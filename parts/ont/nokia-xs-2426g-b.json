@@ -1,0 +1,25 @@
+{
+  "kind": "ont",
+  "model": "nokia-xs-2426g-b",
+  "vendor": "Nokia",
+  "label": "Nokia ONT XS-2426G-B, XGS-PON residential gateway, 3x GE + 1x 2.5G, 2x POTS",
+  "pon": "xgs-pon",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 9,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -9,
+  "ports": {
+    "ge": 3,
+    "2.5ge": 1
+  },
+  "notes": "Every optical figure is Nokia's own print for this unit, in the XGS PON uplinks block of the Nokia ONT XS-2426G-B data sheet (CID210876): 1260-1280 nm upstream / 1575-1580 nm downstream, ITU-T G.9807.1 compliant, 4 dBm ~ 9 dBm launch power, -28 dBm ~ -9 dBm for receiving, SC/APC, 10 G burst-mode upstream transmitter and 10 G downstream receiver, XGEM framing, AES-128, FEC, BOSA on board. What kind of figure it is: the vendor prints the class, not a better part - 4..9 dBm launch, -28 dBm sensitivity and -9 dBm overload are G.9807.1's class N ONU numbers, the same ones nokia-xs-010x-q carries - so this row budgets identically to the generic xgs-pon-ont-1xge and the two Nokia SFUs: the affordable upstream loss is 4 - (-28) = 32 dB and the downstream window 9 - (-9) = 18 dB on all of them. Choosing it buys a product name and four LAN ports, never a decibel. The port map is the same sheet's interface list - three RJ-45 10/100/1000Base-T plus one RJ-45 100M/1G/2.5GBase-T, two FXS/POTS ports with an integrated ATA, one USB 3.0 host port, dual-band 4x4+4x4 Wi-Fi 6 - and only the Ethernet ports are counted here, because the engine reports `ports` and does not budget it (same rule as nokia-g-440g-a, whose four POTS ports are left out of its map too). Why this row exists: the catalogue's XGS-PON CPE were three single-port units - nokia-xs-010x-q's own notes say 'One LAN port', nokia-xs-010s-q is an SFP ONT, xgs-pon-ont-1xge is a one-port class row - so an XGS plant could name a box on the wall but not the residential gateway an XGS order actually ships, while the GPON side had gpon-ont-4ge and gpon-ont-b-plus-4ge for the same job. A customer with a TV, a console and a home office is not served by a single port, and the BOM should say so before the installer finds out. Overload is the verdict a short XGS tail produces, and it is the class's own 13 dB floor doing its job: +4 dBm at the launch floor into -9 dBm needs 13 dB of loss in front of the receiver, +9 dBm at the ceiling needs 18 dB. Measured on this engine against xgs-pon-n2-8, budgeted at 1490 nm because that is the downstream window the cable catalogue publishes: 1 km of g652d-loose-12 is 0.22 dB of ODN, the receiver arrives at +3.78 dBm (4 - 0.22), the verdict is `fail` on overload and the pad the budget asks for is 7 - (-9) = 16 dB, taken from the card's launch ceiling rather than the floor. A bare patch cord into a new XGS ONT blinds it, and more reach is never the fix. The 2.5G port does not make the service 2.5G: the PON carries 9.95328 Gbit/s shared by the splitter ratio, about 311 Mbit/s of average downstream per ONT behind a 1:32, and the port is a LAN convenience for a NAS or a Wi-Fi 6 access point. Other sheet figures, for the record and not modelled by the planner: 226 x 85 x 160 mm, 900 g EU / 1200 g US, 12 VDC local power, power consumption <35 W, -5 to 45 C ambient, desk or wall mount with bracket, TR-069 and TR-369 management, dying gasp. This is CPE, not a slot optic: as kind `ont` it cannot be the transceiver at a site-to-site link end, and the link budget refuses it by name. Replace this row with the ONT actually purchased and confirm its receiver before construction, because the overload point, not the sensitivity, is the figure a short plant fails on.",
+  "sourceUrl": "https://onestore.nokia.com/asset/f/210876/",
+  "tags": [
+    "xgs-pon",
+    "nokia",
+    "gateway",
+    "4-port",
+    "2.5ge",
+    "wifi6"
+  ]
+}
