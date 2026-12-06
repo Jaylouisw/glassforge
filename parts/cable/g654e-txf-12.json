@@ -1,0 +1,27 @@
+{
+  "kind": "cable",
+  "model": "g654e-txf-12",
+  "vendor": "Corning",
+  "label": "Corning TXF G.654.E 12F, ultra-low-loss long haul",
+  "fiberCount": 12,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.654.E",
+  "use": [
+    "feeder"
+  ],
+  "attenuationDbPerKm": {
+    "1550": 0.17
+  },
+  "sourceUrl": "https://www.corning.com/media/worldwide/coc/documents/Fiber/product-information-sheets/PI-1433-AEN.pdf",
+  "notes": "Corning TXF product information sheet PI-1433-AEN (issued November 2022, supersedes September 2019), a FIBRE specification for a G.654.E-compliant fibre: maximum attenuation 1550 nm <= 0.17 dB/km and 1625 nm <= 0.19 dB/km, attenuation-vs-wavelength differential 0.02 dB/km over 1525-1575 nm and 0.03 over 1550-1625 nm, cable cutoff wavelength <= 1520 nm, mode field diameter 12.4 +/- 0.5 um at 1550 nm, effective area 125 um2 typical, dispersion <= 23 ps/(nm.km) at 1550 nm with slope <= 0.070 ps/(nm2.km), PMD link design value <= 0.04 ps/sqrt(km), proof test >= 100 kpsi, and fibre lengths available up to 50.4 km per spool. Why the row exists: the catalogue's site-to-site (DC-to-DC) lane is live - engine/link.js routes diverse legs, budgets each with budget.pointToPoint and checks reach, and every cable it can name carries at least 0.21 dB/km at 1550 nm - G.652.D 0.21, the air-blown micro-cables 0.22 and 0.23. A long-reach 1550 optic is therefore priced against glass nobody would install on a long-haul span: at 80 km, 0.21 dB/km is 16.8 dB of fibre where this fibre's 0.17 is 13.6, so the 3.2 dB this row hands back is more than the default 3 dB margin, and it is what turns an 80 km 1000BASE-ZX span with ten splices and two matings from marginal into ok (measured below). What kind of figure 0.17 is: the sheet's MAXIMUM, not a typical, which is a deliberate departure from the catalogue's installed-typical convention for the G.652.D rows (0.35 / 0.22 / 0.21). For an ultra-low-loss fibre the spec limit is the promise being bought, and Corning quotes the same fibre nominally at 0.166 dB/km at 1550 nm in its Submarine and Long-Haul Fiber Selection Guide and 'expected typical 0.168' in white paper WP8105 - so 0.17 understates the saving rather than overstating it. A rival G.654.E - Sumitomo PureAdvance-125 - publishes <= 0.16 max and 0.156 typical at 1550 nm, so a better cable than this one exists and this row does not claim to be the floor of the family. The row publishes ONE window, and that is the point rather than an omission: G.654.E's cutoff is <= 1520 nm, so 1310 and 1490 nm do not propagate in this fibre at all, and a figure at either would be a fabricated number for a fibre that cannot carry the light. The engine refuses the other windows by name - budget.cableAttenuation throws 'cable \"g654e-txf-12\" publishes no attenuation at 1490 nm (it publishes 1550 nm)' - which makes this the catalogue's first cable a PON cannot be budgeted on: a GPON downstream (1490) or upstream (1310) budget on this row is refused, by design, and the refusal is the correct answer rather than a bug. fibreCount 12 is the ladder's floor rung - cableForSpan sends any span over DROP_CABLE_MAX_M (300 m) to the ladder with a 12-fibre floor - and it is the same rung as g652d-loose-12, so a 2- to 12-fibre long link has an ultra-low-loss cable to name without buying 48 or 96 fibres it will never light; the count, jacket and construction are the cable maker's, not Corning's sheet, and the row is replaced by the cable actually purchased. No drumM, also deliberately: the sheet's 50.4 km is a FIBRE length per spool, not a cable reel, and a putup invented from it would be the ADSS rows' mistake in reverse, so engine/length.js falls back to its 2000 m default and the BOM row prints that as the engine's assumption (measured: a 60 km route bills 31 x 2000 m drums, 62,000 m, design length 61,800 m with the default 3% overlength). Tie-break, and why this row does not hijack its duct twin the way g652d-adss-12 does: cableFor answers with the smallest cable that fits and breaks ties on the plain string order of the model id, and 'g652d-loose-12' sorts before 'g654e-txf-12', so a ladder naming both keeps G.652.D for a 12-fibre span and takes this row only when it is the rung named (measured through cableForSpan). What the tool cannot see: dispersion (23 ps/(nm.km)), OSNR, nonlinear penalty and FEC - a 125 um2 effective area buys reach in the field that the engine never spends, and this row is budgeted on its dB alone. One fibre manufacturer's specification sheet, not a measured cable: replace the attenuation with the as-built OTDR trace of the cable actually purchased before ordering.",
+  "tags": [
+    "corning",
+    "g.654.e",
+    "ultra-low-loss",
+    "long-haul",
+    "1550nm",
+    "12f",
+    "dc-to-dc"
+  ]
+}
