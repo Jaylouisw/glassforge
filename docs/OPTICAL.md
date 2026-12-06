@@ -52,21 +52,27 @@ budgets the figure you will actually get, not the worst one you would accept.
 | `e2000-apc-lowloss` | E2000/APC | grade B | 0.15 dB | 0.25 dB |
 | `mpo-12-apc` | MPO-12/APC | vendor standard loss (SENKO MPO-PLUS 702/712) | 0.20 dB | 0.70 dB |
 | `mpo-12-apc-lowloss` | MPO-12/APC | vendor low loss, at the grade-B ceiling | 0.10 dB | 0.25 dB |
+| `mpo-16-apc-lowloss` | MPO-16/APC | vendor low loss; the sheet prints no standard-loss single-mode 16F row | 0.15 dB | 0.35 dB |
+| `mpo-24-apc` | MPO-24/APC | vendor standard loss | 0.25 dB | 1.00 dB |
+| `mpo-24-apc-lowloss` | MPO-24/APC | vendor low loss | 0.15 dB | 0.35 dB |
 
 The grade is the point of the table, not a footnote. Grade C allows 0.50 dB and grade B 0.25 dB, so a
 grade-B patch cord is a **different part**, never a tolerance on the grade-C one. The MPO rows are the
-one vendor datasheet here rather than a standard, and their ceiling meets no IEC 61753-1 grade at all:
-0.70 dB is what "standard loss" means for a multi-fibre ferrule, which is why a 288-fibre trunk's
-purchase order should say low loss. The MPO's own footnote qualifies the typical figure as a bench
-measurement against a reference jumper, and one dirty end-face costs twelve paths at once where an LC
-pair costs one.
+one vendor datasheet here rather than a standard, and a standard-loss multi-fibre ferrule meets no
+IEC 61753-1 grade at all: 0.70 dB is what "standard loss" means at twelve fibres and 1.00 dB at
+twenty-four, which is why a 288-fibre trunk's purchase order should say low loss. The low-loss
+ceiling is 0.25 dB at twelve fibres (grade B) but 0.35 dB at sixteen and twenty-four, inside grade C
+and above grade B; and sixteen-position single-mode APC has no standard-loss row published at all
+(the datasheet prints N/A), so the catalogue carries that ferrule low-loss only. The MPO's own
+footnote qualifies every typical figure as a bench measurement against a reference jumper, and one
+dirty end-face costs a whole ferrule's paths at once where an LC pair costs one.
 
 `sc-apc` is the row used when none is named. A plant budget and a `pointToPoint` budget select one
 with `connectorModel`, or `connectors: { model, count }`; a link design (`link.design`) takes a
 connector **count** only and budgets `sc-apc` at both ends, so an E2000 or LC/UPC handover cannot be
 named on a circuit yet. The engine charges **one connector per mating** and budgets no return loss, so
-an OLT port plus an ONT is 2 × 0.3 dB, and a path through two MPO ODFs is 2 × 0.10 dB, not
-twelve times that.
+an OLT port plus an ONT is 2 × 0.3 dB, and a path through two MPO ODFs is 2 × 0.10 dB at twelve
+fibres or 2 × 0.15 dB at twenty-four, not one charge per fibre in the ferrule.
 
 ## Splitters
 
