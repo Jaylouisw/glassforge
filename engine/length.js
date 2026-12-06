@@ -141,6 +141,77 @@ function purchaseOf(designM, drumM, minimumPurchaseM) {
 }
 
 /**
+ * The keys a cable calculation *answers* under, which are not options it reads.
+ *
+ * A response is meant to be a valid input - `spliceReserveM` is echoed as a rate for exactly that
+ * reason - but the near-miss guard read every key against the nine options, and `drums` is one edit
+ * from `drumM`, so the calculation refused its own figure (gh#313):
+ *
+ *   cableToBuy(cableToBuy({ routeM: 1000 }))
+ *   TypeError: the cable calculation does not read the option "drums" - did you mean "drumM"?
+ *
+ * and `/api/design/length`, which hands the body straight in, answered `400` to a client re-posting
+ * an answer it had just been sent. Two rules, both needed: an answer key is skipped by the near-miss
+ * search (a typo is a name the calculation never answers under), and it is not read as an option
+ * either (accepting `drums: 5` silently would be the drop the guard exists to prevent). So a re-sent
+ * answer is accepted when its figures agree with what the input prices, and refused by name -
+ * carrying both numbers - when they do not, which is what a stale answer beside a changed
+ * `overlengthPct` needs to hear.
+ */
+const ANSWER_FIELDS = ['overlengthM', 'spliceReserveTotalM', 'closureReserveTotalM', 'designM', 'drums',
+  'purchaseM', 'spareM', 'lines'];
+const ANSWER_UNITS = {
+  overlengthM: 'm', spliceReserveTotalM: 'm', closureReserveTotalM: 'm', designM: 'm',
+  drums: 'drum', purchaseM: 'm', spareM: 'm'
+};
+
+/** A body without its answer keys, for the near-miss guard: `Fields it reads:` stays the options. */
+function optionView(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return o;
+  const view = {};
+  Object.keys(o).forEach(function (key) {
+    if (ANSWER_FIELDS.indexOf(key) === -1) view[key] = o[key];
+  });
+  return view;
+}
+
+/** A figure as a refusal prints it, in the unit that key is counted in. */
+function answerFigure(value, field) {
+  if (field === 'lines') {
+    return Array.isArray(value) ? value.length + '-line plan' : 'a plan that is not a list';
+  }
+  const unit = ANSWER_UNITS[field] || '';
+  const shown = typeof value === 'number' && isFinite(value) ? String(value) : JSON.stringify(value);
+  if (unit === 'drum') return shown + (value === 1 ? ' drum' : ' drums');
+  return unit ? shown + ' ' + unit : shown;
+}
+
+/**
+ * Refuse a re-sent answer whose figures disagree with the input it arrived beside.
+ *
+ * Exact equality is the test: the answer is rounded to the places it reports, so a body copied from
+ * a response carries its figures exactly. A number that merely rounds to the same figure is a
+ * different request - `overlengthM: 30.4` beside a 3% overlength prices 30 - and it is refused by
+ * both figures rather than silently spending the one the caller typed.
+ */
+function assertAnswerEcho(o, answer) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+  Object.keys(o).forEach(function (key) {
+    if (ANSWER_FIELDS.indexOf(key) === -1) return;
+    const sent = o[key];
+    const priced = answer[key];
+    const same = typeof sent === 'number' && typeof priced === 'number'
+      ? sent === priced
+      : JSON.stringify(sent) === JSON.stringify(priced);
+    if (same) return;
+    throw new TypeError('an answer is not an option: the cable calculation prices ' +
+      answerFigure(priced, key) + ' here, and the request carried ' + answerFigure(sent, key) +
+      ' under "' + key + '". A re-sent answer is accepted only where its figures agree with the ' +
+      'input, so drop "' + key + '" and let the calculation price it');
+  });
+}
+
+/**
  * Itemised cable requirement.
  *
  * opts:
@@ -158,7 +229,7 @@ function cableToBuy(opts) {
   const o = opts || {};
   // Before the route is read, because a typo is the cause and "routeM is required" would be the
   // symptom: a caller who sent `routeKM` has a route, just not in a unit this reads.
-  designFields.assertKnownFields(o, OPTION_FIELDS, 'the cable calculation', PURCHASE_NEAR_MISS);
+  designFields.assertKnownFields(optionView(o), OPTION_FIELDS, 'the cable calculation', PURCHASE_NEAR_MISS);
   if (!isNum(o.routeM) || o.routeM < 0) throw new TypeError('routeM is required and must be a non-negative number');
   // gh#164. `routeM: 0` is a figure the caller measured - 0 m of route is 0 m of cable, and reserves
   // are priced against it - but a *positive* route that rounds to 0.00 m is a route this answer
@@ -227,7 +298,7 @@ function cableToBuy(opts) {
     lines.push({ label: 'Spare on site', m: spareM });
   }
 
-  return {
+  const answer = {
     routeM: routeM,
     overlengthPct: overlengthPct,
     overlengthM: overlengthM,
@@ -251,6 +322,8 @@ function cableToBuy(opts) {
     spareM: spareM,
     lines: lines
   };
+  assertAnswerEcho(o, answer);
+  return answer;
 }
 
 /**
