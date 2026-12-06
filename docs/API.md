@@ -68,6 +68,12 @@ POST   /api/projects/:id/ops       → apply one edit (below)
 POST   /api/projects/:id/undo      → take back the last edit
 ```
 
+A create reads `name` and `olt` only - it builds the project itself - so a body that also carries
+`nodes`, `spans`, `history`, `id`, `version`, `createdAt`, `updatedAt` or `derived` is refused with
+`400` naming those keys. A `201` for a plant the create dropped read as a project that is saved and is
+empty; send the plant to `PUT /api/projects/:id` (validated as a whole) or one edit at a time to `/ops`.
+A key that is not a project field stays ignored.
+
 Operations for `/ops`:
 
 ```json
