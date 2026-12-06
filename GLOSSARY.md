@@ -11,6 +11,11 @@ customer's ONT: cable, closures, splices, connectors, splitters.
 **Plant** — the tree the engine designs: nodes joined by spans, each node a type (`olt`, `headend`,
 `splitter`, `closure`, `ont`).
 
+**Customer end** — the `ont` node where a drop terminates, and a leaf: the model is an ONT on a PON
+and a `transceiver` on an active network, but the node type is `ont` in both. A span that leaves one is
+a contradiction, refused by name (SPEC §1), because a plant drawn *through* a customer is where a
+chained ninth customer on a 1:8 spends one port while nine budgets answer `ok` (gh#308).
+
 **Span** — one cable run between two nodes, with a `lengthM` and a `purpose`: `feeder`, `distribution`,
 `drop`, `splitter-tail` (a 1 m tail into a splitter site), `tree` (an auto-design tree edge),
 `home-run` (one active cable per customer) or `link` (a leg of a site-to-site circuit, from
