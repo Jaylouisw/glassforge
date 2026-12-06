@@ -1,0 +1,23 @@
+{
+  "kind": "ont",
+  "model": "uf-loco",
+  "vendor": "Ubiquiti",
+  "label": "Ubiquiti UFiber loco GPON ONU, 1x GE",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "notes": "The box is the datasheet's: Ubiquiti's UFiber GPON datasheet (dl.ui.com/ds/uf_gpon.pdf, the sheet the catalogue's uf-nano-g, uf-gp-b-plus-1 and uf-splitter-4/8/16/32 rows cite) publishes UF-LOCO as (1) SC/APC GPON WAN port, (1) Gigabit RJ45 LAN, 2.488 Gbit/s downstream and 1.244 Gbit/s upstream, 802.3af-free 24 V passive PoE on pins 4/5 (+) and 7/8 (-) or Micro-USB 5 V 1 A, 3.5 W max, 76.5 x 76.5 x 26.4 mm, 77 g, -10 to +45 C. Only the box and the port count are the sheet's; the enclosure figures ride in this note because the model has no field for them.\n\nThe optical window is not the sheet's, deliberately, and it is the same decision uf-nano-g already records. The datasheet prints 'Normal Optical Power Range TX (Class B+): 1.5 to 5 dBm, RX: -28 to -8 dBm' identically for all four ONUs it sells - UF-Nano, UF-LOCO, UF-WIFI and UF-Instant - which are four different boards; the OLT-side class B+ column in the same document is that exact pair, so the ONU rows are almost certainly a reprint of it. The subscriber-side class B+ values are +0.5..+5 dBm launch, -27 dBm sensitivity and -8 dBm overload, and those are what this row carries. The upstream budget on a shared ODN is set by the weakest ONT on it, so a plan that leaned on a +1.5 dBm floor and a -28 dBm receiver would be 1 dB optimistic each way the day a standard ONT joined the same PON.\n\nWhat that costs if the sheet is right: a plant built only from UF-LOCO measures about 1 dB better in both directions than this row predicts, and 1 dB is worth recording in the plan rather than assuming. What it costs if the sheet is a reprint and the row had copied it: every Ubiquiti-only plan is 1 dB short and nothing warns. The asymmetry is why the conservative pair wins.\n\nReplace the row with the ONU actually installed before construction: sensitivity is the number the verdict turns on, and no Ubiquiti sheet here publishes a measured per-unit figure, only the class window.",
+  "sourceUrl": "https://dl.ui.com/ds/uf_gpon.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "ubiquiti",
+    "1ge",
+    "onu"
+  ]
+}

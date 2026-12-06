@@ -1,0 +1,25 @@
+{
+  "kind": "ont",
+  "model": "uf-wifi",
+  "vendor": "Ubiquiti",
+  "label": "Ubiquiti UFiber WiFi GPON ONU, 4x GE + 802.11n",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "wifi": 1
+  },
+  "notes": "The box is the datasheet's: Ubiquiti's UFiber GPON datasheet (dl.ui.com/ds/uf_gpon.pdf) publishes UF-WIFI as (1) SC/APC GPON WAN port, (4) Gigabit RJ45 LAN ports, 802.11n Wi-Fi at up to 300 Mbit/s, 2.488 Gbit/s downstream and 1.244 Gbit/s upstream on the PON, 7 W max, 126.34 x 126.09 x 31.65 mm, 190 g, powered by 24 V passive PoE or a 24 V 0.5 A adapter, -10 to +45 C. The four LAN ports are why the row exists next to uf-loco: a four-port residential gateway is a different BOM line and a different service tier, and the catalogue had no Ubiquiti row for it.\n\nThe optical window is not the sheet's, deliberately. The datasheet prints 'Normal Optical Power Range TX (Class B+): 1.5 to 5 dBm, RX: -28 to -8 dBm' identically for all four ONUs (UF-Nano, UF-LOCO, UF-WIFI, UF-Instant) and that pair is its own OLT-side class B+ column, so the ONU table is a reprint rather than four measurements. This row carries the subscriber-side class B+ values instead - +0.5..+5 dBm launch, -27 dBm sensitivity, -8 dBm overload - the same pair uf-nano-g carries, because the upstream budget of a shared PON is set by its weakest ONT and one optimistic ONT on the plant spoils the ODN for every other customer on it.\n\nWi-Fi is not in the optical model: `ports.wifi` is descriptive, so the row budgets exactly like a 4-GE ONT. That is deliberate - there is no loss figure a radio contributes to the ODN - but it means this row and gpon-ont-b-plus-4ge are the same optical part with different enclosures, and a design that needs the distinction should read the LAN port count, not the budget.\n\nReplace the row with the ONU actually installed before construction: the sheet gives a class window, not a measured sensitivity, and the verdict turns on which receiver arrives in the box.",
+  "sourceUrl": "https://dl.ui.com/ds/uf_gpon.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "ubiquiti",
+    "4ge",
+    "wifi",
+    "onu"
+  ]
+}

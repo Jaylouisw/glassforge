@@ -1,0 +1,24 @@
+{
+  "kind": "ont",
+  "model": "uf-instant",
+  "vendor": "Ubiquiti",
+  "label": "Ubiquiti UFiber Instant GPON ONU, SFP form factor, 1x SGMII",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "sgmii": 1
+  },
+  "notes": "The part is an ONU in an SFP can, and that is the whole point of the row: Ubiquiti's UFiber GPON datasheet (dl.ui.com/ds/uf_gpon.pdf) publishes UF-Instant as (1) SC/APC GPON WAN port and (1) SGMII Ethernet LAN, 2.488 Gbit/s downstream and 1.244 Gbit/s upstream with a 1 Gbit/s LAN, 2 W max, powered from the SFP cage at 3.3 V, 69.46 x 13.70 x 11.30 mm, 30 g, -10 to +45 C. `ports.sgmii` is the LAN, not an RJ45: on site it goes into an SFP cage in a switch or router, so the enclosure work is a cage and a patch lead, not a wall box.\n\nThe optical window is not the sheet's, deliberately. The datasheet prints 'Normal Optical Power Range TX (Class B+): 1.5 to 5 dBm, RX: -28 to -8 dBm' identically for all four of its ONUs, and that pair is its own OLT-side class B+ column reprinted; this row carries the subscriber-side class B+ values - +0.5..+5 dBm launch, -27 dBm sensitivity, -8 dBm overload - as uf-nano-g and uf-loco do. If the printed pair is a real measurement rather than a reprint, a UF-Instant-only plant is about 1 dB better both ways than this row says; the conservative pair is chosen so that error cannot pass a design that would fail in the field.\n\nOne trap this row cannot hide: a 2 W module powered from the cage is not every port's job. A switch SFP cage rated for a 1 W 1000BASE-LX optic may brown out a 2 W ONU, and the failure looks like a link that trains and drops, not a power budget. Check the cage's per-slot power before specifying it, and check that the cage expects an SGMII host and not a plain optical Ethernet PHY.\n\nReplace the row with the unit actually installed before construction: the sheet gives a class window, not a measured sensitivity.",
+  "sourceUrl": "https://dl.ui.com/ds/uf_gpon.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "ubiquiti",
+    "sgmii",
+    "sfp",
+    "onu"
+  ]
+}
