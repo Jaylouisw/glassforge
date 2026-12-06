@@ -143,6 +143,15 @@ A span is one route, not always one cable. `spans[].bundles` is how many cables 
 sets it above one when the span's fibres do not fit the largest cable in the ladder — and the purchase
 and the strand ledger both count every cable, while `routeM` stays the measured route.
 
+The ladder is the caller's list, so its ceiling is a real limit rather than a bug: when no rung in it
+carries a span, `cableFor` answers with the largest one and the span is bought as parallel cables — a
+216-strand trunk over a ladder topping at 144 is `2 x g652d-loose-144`, 288 fibres of cable for 216
+live strands. The design does not refuse that candidate (a bundle is a legitimate purchase) and it no
+longer passes over it in silence: one sentence per plant names the widest bundled span, the ladder's
+largest cable and the rung to add, and supplying that rung removes both the bundle and the sentence.
+Every candidate carries its own `warnings`; a candidate that lost while buying parallel cables is
+named in the run's `notes`, because the winner's sentence is the only one in `best.warnings`.
+
 Bundles multiply a **distribution or feeder** cable; a drop rung is not bundled. Drop cable is the last
 leg — one cable, at or below `DROP_CABLE_MAX_M` (300 m) — and the fibre count is the rung's: a drop rung is
 taken at any count it carries, because "at most two fibres" was only true while the catalogue stopped at
