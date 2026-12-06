@@ -115,6 +115,46 @@ const PROJECT_BUDGET_FIELDS = ['ontId', 'direction', 'wavelength', 'spliceModel'
  */
 const THIRD_PARTY_FIELDS = ['provider', 'lengthM', 'lossDb', 'cost', 'reference'];
 
+/**
+ * The two keys a splice entry is read through - and a near miss of one is refused.
+ *
+ * The block guards stop at the top level of a design, and the splice list is one object below it:
+ * `s.model || DEFAULT_SPLICE_MODEL` and `s.lossDb === undefined` meant a key this code cannot read
+ * was not a setting the budget rejected - it was not a key at all, so the DEFAULT part was charged
+ * and the answer looked complete. Measured on the 76 km GPON C+ design in
+ * `test/budget-part-block-near-miss.test.js` (2 x 0.10 dB fusion splices unless the entry names one):
+ *
+ *   [{ model: 'mechanical' } x 2]          splice 0.30 dB each, ODN 27.82 dB, verdict ok
+ *   [{ modle: 'mechanical' } x 2]          splice 0.10 dB each, ODN 27.42 dB - **0.40 dB optimistic**,
+ *                                          and the sheet says `fusion` at both joints
+ *   [{ model, lossd: 0.05 }]               the stated 0.05 dB vanishes and the part's 0.30 is charged
+ *
+ * The budget already refuses a near miss on the design, on a leased segment and, through
+ * `LINK_OPTION_FIELDS`, on a link; a splice entry names a part that goes on the purchase order, so it
+ * is refused here too rather than defaulted. The rule stays narrow: a caller's own `vendor`/`notes` on
+ * an entry is still ignored.
+ */
+const SPLICE_ENTRY_FIELDS = ['model', 'lossDb'];
+
+/**
+ * The two keys a connector block is read through: how many, and which pair.
+ *
+ * `design.connectors` accepts a bare count or `{ count, model }`, and the object was read with value
+ * guards only - the count was refused when it was not a whole number, and the model was read as
+ * `connectorSpec.model || design.connectorModel || DEFAULT_CONNECTOR_MODEL`. So a misspelt `model`
+ * did not fail: it fell through to the default sc-apc, a different part with a different loss.
+ * Measured on the 76 km GPON C+ design with two low-loss connectors at 0.15 dB:
+ *
+ *   { count: 2, model: 'sc-apc-lowloss' }   0.30 dB pairs, ODN 27.72 dB, headroom 5.28 dB, verdict ok
+ *   { count: 2, modle: 'sc-apc-lowloss' }   0.60 dB sc-apc, ODN 28.02 dB, headroom 4.98 dB, marginal
+ *
+ * The verdict moved from `ok` to `marginal` on a typo, the breakdown named `sc-apc`, and nothing in
+ * the answer said the part had been replaced. The block has exactly two keys, so a near miss of one
+ * is refused by name here the way the link's `optics` pair is (see `assertOpticPair` in
+ * `engine/link.js`); metadata such as `vendor` still passes.
+ */
+const CONNECTOR_BLOCK_FIELDS = ['count', 'model'];
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 2 : places);
@@ -193,6 +233,14 @@ function wholeCount(value, field) {
 function connectorCountOf(input) {
   if (input === undefined) return 0;
   if (input !== null && typeof input === 'object' && !Array.isArray(input)) {
+    // Before the count is read, because a typo is the cause and "connectors.count is required" would
+    // be the symptom: a caller who sent `modle` named a part, just not one this block reads.
+    designFields.assertKnownFields(input, CONNECTOR_BLOCK_FIELDS, 'design.connectors', {
+      noun: 'key',
+      consequence: 'A connector block the budget cannot read keeps the default part ' +
+        DEFAULT_CONNECTOR_MODEL + ', so the loss, the breakdown line and the purchase order describe ' +
+        'a connector the caller did not name - a near miss is refused rather than replaced.'
+    });
     if (input.count === undefined) {
       throw new TypeError('design.connectors names a model without a count and got ' + showValue(input) +
         ' - a connector model on its own is no connectors, so give { model, count }');
@@ -280,6 +328,15 @@ function computeOdn(design, wavelength, registry) {
       if (!s || typeof s !== 'object' || Array.isArray(s)) {
         throw new TypeError(where + ' must be an object naming a splice model or its loss, and got ' + showValue(s));
       }
+      // Same rule one object down: `modle` used to leave the entry with no model, which is the
+      // default fusion splice - 0.20 dB per joint optimistic on two mechanical joints, with the
+      // sheet printing `fusion` at both. See `SPLICE_ENTRY_FIELDS`.
+      designFields.assertKnownFields(s, SPLICE_ENTRY_FIELDS, where, {
+        noun: 'key',
+        consequence: 'A splice entry the budget cannot read keeps the default part ' +
+          DEFAULT_SPLICE_MODEL + ', so the loss in the plan is not the loss the entry names - a near ' +
+          'miss is refused rather than replaced.'
+      });
       const model = s.model || DEFAULT_SPLICE_MODEL;
       const part = s.lossDb === undefined ? lossPart(registry, 'splice', model, DEFAULT_SPLICE_MODEL) : null;
       const db = part ? part.lossDb : spliceEntryLossDb(s.lossDb, where + '.lossDb');
