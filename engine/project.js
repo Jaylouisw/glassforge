@@ -299,11 +299,20 @@ function apply(project, operation, opts) {
       // it lists its type. See `placementProblem`.
       const coordFault = placementProblem(input, 'node');
       if (coordFault) return fail(coordFault);
+      // The refusal names the root that EXISTS, not the one the caller asked for. A project holding
+      // an OLT answered an `add-node` of a headend with "this project already has a head-end node" -
+      // a node it does not hold, so the caller (and the UI's remove dialog) was sent to look for
+      // something that is not there. Both types are the same one-root rule (SPEC 4): the root's type
+      // picks the technology, so the sentence says which root to remove before the other can be added.
       const rootTypes = ['olt', 'headend'];
-      if (rootTypes.indexOf(input.type) !== -1 && next.nodes.some(function (n) { return rootTypes.indexOf(n.type) !== -1; })) {
-        return fail(input.type === 'olt'
-          ? 'this project already has an OLT node'
-          : 'this project already has a head-end node');
+      const existingRoot = next.nodes.filter(function (n) { return rootTypes.indexOf(n.type) !== -1; })[0];
+      if (rootTypes.indexOf(input.type) !== -1 && existingRoot) {
+        const there = existingRoot.type === 'olt' ? 'an OLT node' : 'a head-end node';
+        if (existingRoot.type === input.type) return fail('this project already has ' + there);
+        return fail('this project already has ' + there + ' - a plant has one root, and the root type ' +
+          'picks the technology (' + (existingRoot.type === 'olt' ? 'olt is PON' : 'headend is active') +
+          '), so a ' + (input.type === 'olt' ? 'OLT' : 'head-end') + ' cannot be added beside it: remove the ' +
+          (existingRoot.type === 'olt' ? 'OLT' : 'head-end') + ' first');
       }
       const node = {
         id: input.id || nextId(next.nodes, 'n'),
