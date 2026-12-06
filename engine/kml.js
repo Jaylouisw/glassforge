@@ -131,56 +131,106 @@ function coordinateField(raw) {
     return isFinite(value) ? value : null;
 }
 /**
- * `lon,lat[,alt]` tuples separated by whitespace -> the `{ lat, lon }` points that parsed, and how
- * many tuples did not.
+ * `lon,lat[,alt]` tuples separated by whitespace -> the `{ lat, lon }` points that parsed, and where
+ * the tuples that did not were.
  *
- * A tuple that cannot be read is **dropped**, never placed at zero: a missing longitude is missing,
- * and the route length that counts it is a cable order nobody can defend. The count is returned so
- * the caller can say how many vanished instead of reporting a clean import.
+ * A tuple that cannot be read is **never placed at zero**: a missing longitude is missing, and 0 is
+ * a legal longitude, so a blank cell would land a phantom bend on the Greenwich meridian and quote a
+ * route length nobody can defend. A tuple lost at either *end* of the list only shortens the route
+ * and is trimmed; a tuple lost *between* two readable ones is refused whole (`gapTuple`), because
+ * the survivors would be joined by a straight line over the bend the file drew. Both are counted,
+ * so an import never reports a clean read of a file that lost something.
  */
 function coordinateList(text) {
     const points = [];
-    let dropped = 0;
+    const bad = [];
+    let total = 0;
+    let firstGood = null;
+    let lastGood = null;
     for (const tuple of String(text || '').trim().split(/\s+/)) {
         if (!tuple)
             continue;
+        total += 1;
         const bits = tuple.split(',');
-        if (bits.length < 2) {
-            dropped += 1;
-            continue;
-        }
-        const lon = coordinateField(bits[0]);
-        const lat = coordinateField(bits[1]);
-        if (lon === null || lat === null) {
-            dropped += 1;
-            continue;
-        }
-        const point = { lat: lat, lon: lon };
-        if (!(0, geo_1.isCoordinate)(point)) {
-            dropped += 1;
+        const lon = bits.length < 2 ? null : coordinateField(bits[0]);
+        const lat = bits.length < 2 ? null : coordinateField(bits[1]);
+        const point = lon === null || lat === null ? null : { lat: lat, lon: lon };
+        if (point === null || !(0, geo_1.isCoordinate)(point)) {
+            bad.push({ at: total, value: tuple.length > 40 ? tuple.slice(0, 40) + '...' : tuple });
             continue;
         }
         const alt = bits[2] === undefined ? null : coordinateField(bits[2]);
         if (alt !== null)
             point.alt = alt;
+        if (firstGood === null)
+            firstGood = total;
+        lastGood = total;
         points.push(point);
     }
-    return { points: points, dropped: dropped };
+    return { points: points, dropped: bad.length, total: total, bad: bad, firstGood: firstGood, lastGood: lastGood };
 }
 /** `lon,lat[,alt]` tuples separated by whitespace -> the `{ lat, lon }` points that parsed. */
 function parseCoordinates(text) {
     return coordinateList(text).points;
 }
-/** The shape rules a geometry has to meet before this planner will read it as one. */
-function geometryOfCoords(type, coords, dropped) {
+/**
+ * The tuple that was lost *between* two readable ones, or null.
+ *
+ * A tuple lost at either end only shortens the route - nothing is joined - and that trim is the
+ * documented behaviour. A tuple lost in the middle is different: keeping the points either side
+ * quotes one straight run over ground the file drew a bend on, and the vertex that was the junction
+ * stops being a node. `engine/street.js` already refuses the JSON form of this ("dropping it would
+ * join the street across the gap and measure a route that is not there"); the KML reader counted the
+ * loss and imported the line anyway.
+ */
+function gapTuple(read) {
+    if (read.firstGood === null || read.lastGood === null)
+        return null;
+    for (const entry of read.bad) {
+        if (entry.at > read.firstGood && entry.at < read.lastGood)
+            return entry;
+    }
+    return null;
+}
+/**
+ * The shape rules a geometry has to meet before this planner will read it as one - and the two
+ * refusals that are not about shape.
+ *
+ * A `LineString` with a tuple missing from its middle is refused rather than joined (`gapTuple`).
+ * A `Point` is one coordinate, so the readable tuple has to be the one the file wrote first: reading
+ * a later one moved a closure or an ONT to a place the file never put it, the same silence one node
+ * smaller.
+ */
+function geometryOfCoords(type, read) {
+    const coords = read.points;
+    if (type === 'Point' && read.bad.length && read.bad[0].at === 1 &&
+        read.firstGood !== null && read.firstGood > 1) {
+        return {
+            type: type,
+            reason: 'a Point whose coordinate ' + JSON.stringify(read.bad[0].value) + ' is not a lon,lat ' +
+                'pair - a Point is one coordinate, and a later tuple in the same element is not where the ' +
+                'file placed it'
+        };
+    }
+    if (type === 'LineString') {
+        const gap = gapTuple(read);
+        if (gap) {
+            return {
+                type: type,
+                reason: 'a LineString whose coordinate ' + gap.at + ' of ' + read.total + ' (' +
+                    JSON.stringify(gap.value) + ') is not a lon,lat pair - keeping the points either side ' +
+                    'would join the street across the gap and measure a route that is not there'
+            };
+        }
+    }
     if (!coords.length)
         return null;
     if (type === 'Point')
-        return { type: 'Point', coords: [coords[0]], dropped: dropped };
+        return { type: 'Point', coords: [coords[0]], dropped: read.dropped };
     if (type === 'LineString' && coords.length >= 2)
-        return { type: 'LineString', coords: coords, dropped: dropped };
+        return { type: 'LineString', coords: coords, dropped: read.dropped };
     if (type === 'Polygon' && coords.length >= 3)
-        return { type: 'Polygon', coords: coords, dropped: dropped };
+        return { type: 'Polygon', coords: coords, dropped: read.dropped };
     return null;
 }
 /**
@@ -196,6 +246,7 @@ function geometryOfCoords(type, coords, dropped) {
 function geometriesOf(xml) {
     const re = /<(?:[A-Za-z0-9_.-]+:)?(Point|LineString|LinearRing)\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?\1>/gi;
     const found = [];
+    const refused = [];
     let dropped = 0;
     let m;
     while ((m = re.exec(xml)) !== null) {
@@ -203,12 +254,16 @@ function geometriesOf(xml) {
         const type = tag === 'Point' ? 'Point' : tag === 'LineString' ? 'LineString' : 'Polygon';
         const read = coordinateList(firstText(m[2], 'coordinates'));
         dropped += read.dropped;
-        const geometry = geometryOfCoords(type, read.points, read.dropped);
-        if (geometry)
+        const geometry = geometryOfCoords(type, read);
+        if (geometry === null)
+            continue;
+        if ('reason' in geometry)
+            refused.push(geometry);
+        else
             found.push({ at: m.index, geometry: geometry });
     }
     found.sort(function (a, b) { return a.at - b.at; });
-    return { geometries: found.map(function (f) { return f.geometry; }), dropped: dropped };
+    return { geometries: found.map(function (f) { return f.geometry; }), refused: refused, dropped: dropped };
 }
 /**
  * Why a Placemark contributed no geometry, in the words the caller can act on.
@@ -241,9 +296,10 @@ function unsupportedReason(body) {
 /**
  * Parse KML text.
  * Returns `{ name, placemarks, unsupported }`. `placemarks` holds **one entry per geometry**, so a
- * Placemark with a MultiGeometry of three lines is three entries; `unsupported` counts Placemarks
- * with no geometry this importer understands (folders of styles, screen overlays, models, a
- * LineString with one coordinate).
+ * Placemark with a MultiGeometry of three lines is three entries; `unsupported` counts the geometries
+ * this importer refused - no geometry it understands (folders of styles, screen overlays, models, a
+ * LineString with one coordinate), a line with an unreadable tuple in its middle, a Point whose own
+ * coordinate could not be read - and `unsupportedPlacemarks` names each one.
  */
 function parseKml(text) {
     const xml = String(text || '');
@@ -264,9 +320,18 @@ function parseKml(text) {
         const geometries = read.geometries;
         const name = firstText(body, 'name');
         const description = firstText(body, 'description');
-        if (!geometries.length) {
+        // A geometry the reader refused is named with *its* reason, not the tag heuristic: a line whose
+        // second tuple is blank is not "a LineString with fewer than two readable coordinates", it is a
+        // line that lost its bend, and the person fixing the file needs to be sent to the tuple.
+        for (const refused of read.refused) {
             unsupported++;
-            unsupportedPlacemarks.push({ name: name || null, reason: unsupportedReason(body) });
+            unsupportedPlacemarks.push({ name: name || null, reason: refused.reason });
+        }
+        if (!geometries.length) {
+            if (!read.refused.length) {
+                unsupported++;
+                unsupportedPlacemarks.push({ name: name || null, reason: unsupportedReason(body) });
+            }
             continue;
         }
         for (const geometry of geometries) {
