@@ -1,0 +1,20 @@
+{
+  "kind": "splitter",
+  "model": "uf-splitter-32",
+  "vendor": "Ubiquiti",
+  "label": "Ubiquiti UF-SPLITTER-32 PLC 1x32, SC/APC, connectorised",
+  "ratio": 32,
+  "splitLossDb": 15.05,
+  "excessLossDb": 1.35,
+  "uniformityDb": 1.5,
+  "termination": "connectorised",
+  "technology": "plc",
+  "notes": "Ubiquiti's UFiber GPON datasheet (the document the catalogue's uf-gp-b-plus-1 and uf-nano-g rows cite) prints UF-SPLITTER-32 as (1) SC/APC input and (32) SC/APC outputs, insertion loss 17 dB with connectors, uniformity 1.5 dB, PDL 0.3 dB, 1260-1650 nm, G.657.A1, -40 to +85 C, 4.08 m total length, 160 g. The insertion-loss figure carries no max/typical label on the sheet, so it is the sheet's number and not a guaranteed limit - replace the row with the module actually purchased, because the budget moves with its chip.\n\nWhat the row holds: splitLossDb is the ideal 10*log10(32) = 15.05 dB and excessLossDb is 1.35 dB, so the chip is 16.4 dB. The 17 dB the sheet prints is reached when the engine charges the splitter's own two SC/APC matings (termination connectorised: 2 x sc-apc 0.30 = 0.60 dB) - 15.05 + 1.35 + 0.60 = 17. Loading 17 dB into excessLossDb instead would charge the adapters twice and read 17.6 dB for a module the sheet calls 17. The cost of that split is the mirror image: a caller who names the splitter in a budget and declares no connectors sees 16.4 dB, 0.6 dB better than the sheet, because the budget cannot know a termination it was not told to charge - the same trade plc-1x8-sca-conn makes, and the reason the plant trace, not the bare budget, is what a plan should read.\n\nWhy a vendor row at all: the catalogue's fourteen plc-1x* rows are generic chips priced off ITU-T G.671 - a requirement for a branching component, not a product anyone ships - so until now every splitter in a PON was a figure with no part behind it. UF-SPLITTER-32 is a module with a datasheet, a body and an SC/APC interface, and the datasheet's own uniformity figure is carried in uniformityDb rather than folded into the loss.\n\nNot picked by synthesis: engine/design.js resolves an auto-designed splitter as plc-1x<ratio>-sca, so this row changes no existing design or BOM - it is for a plant drawn by hand, or a UFiber build that buys Ubiquiti's own splitters.",
+  "sourceUrl": "https://dl.ui.com/ds/uf_gpon.pdf",
+  "tags": [
+    "plc",
+    "1x32",
+    "connectorised",
+    "ubiquiti"
+  ]
+}
