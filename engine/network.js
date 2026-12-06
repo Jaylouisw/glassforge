@@ -1203,7 +1203,14 @@ function nodeDepths(plant) {
   return depth;
 }
 
-/** Order the cables at a splitter: the input first, then the outputs, deterministically. */
+/**
+ * Order the cables at a splitter: the input first, then the outputs, deterministically.
+ *
+ * The input is the cable on the head-end side - the smallest hop count. Only a plant with no single
+ * root (so no hop counts at all), or two cables equally far from it, falls back on "a splitter
+ * tail is the input", then on the span id. Which of those two tests runs first is the whole rule:
+ * a tail also leads *away* from a splitter, into the next site of a cascade (gh#303).
+ */
 function orderSplitterCables(node, local, idOf, depth) {
   function farDepth(span) {
     const other = span.from === node.id ? span.to : span.from;
@@ -1214,11 +1221,18 @@ function orderSplitterCables(node, local, idOf, depth) {
     const db = farDepth(b);
     // A cable with no depth is not on the traced tree: it sorts after any cable that is.
     if ((da === null) !== (db === null)) return da === null ? 1 : -1;
-    // A splitter tail into the splitter is the input by definition (it is 1 m of fibre into the box).
+    // While the plant is traceable, the hop count decides: the cable nearer the head end is the
+    // input. This ran *after* the splitter-tail rule until gh#303, so at the upstream splitter of a
+    // cascade the 1 m tail leading *away* to the next site was called the input and the feeder from
+    // the OLT was given output port 1 - a sheet that asks a crew to terminate the PON feeder on an
+    // output port and drive the downstream chip from the input.
+    if (da !== null && da !== db) return da - db;
+    // No hop count to sort by (the plant has no single root), or the two cables are equally far from
+    // it: a splitter tail into the splitter is the input by definition (it is 1 m of fibre into the
+    // box), then the id keeps the order deterministic.
     const ta = a.purpose === 'splitter-tail' ? 0 : 1;
     const tb = b.purpose === 'splitter-tail' ? 0 : 1;
     if (ta !== tb) return ta - tb;
-    if (da !== null && da !== db) return da - db;
     const ia = String(idOf.get(a));
     const ib = String(idOf.get(b));
     return ia < ib ? -1 : ia > ib ? 1 : 0;
