@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 /**
  * Demand: the list of addresses a network has to reach.
  *
@@ -13,16 +13,22 @@
  *   - CSV text with a header naming lat/lon (aliases below), plus optional label/address
  *   - KML points, via `kml.parseKml` + `kml.classify`, converted by the caller
  */
-
-const geo = require('./geo');
-
-const LAT_NAMES = ['lat', 'latitude', 'y'];
-const LON_NAMES = ['lon', 'lng', 'long', 'longitude', 'x'];
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.LON_NAMES = exports.LAT_NAMES = void 0;
+exports.parseCsv = parseCsv;
+exports.parseArray = parseArray;
+exports.dedupe = dedupe;
+exports.prepare = prepare;
+exports.summarise = summarise;
+const geo_1 = require("./geo");
+/** Column names a header may use for each coordinate, in the order a match is preferred. */
+exports.LAT_NAMES = ['lat', 'latitude', 'y'];
+exports.LON_NAMES = ['lon', 'lng', 'long', 'longitude', 'x'];
 const LABEL_NAMES = ['label', 'name', 'id', 'ref', 'house', 'premise'];
 const ADDRESS_NAMES = ['address', 'addr', 'street', 'direccion', 'endereco', 'direction'];
-
-function isNum(v) { return typeof v === 'number' && isFinite(v); }
-
+function isNum(v) {
+    return typeof v === 'number' && isFinite(v);
+}
 /**
  * A JSON value or cell as a finite number, or null when it is not one.
  *
@@ -32,24 +38,22 @@ function isNum(v) { return typeof v === 'number' && isFinite(v); }
  * path already tests the raw cell; this is the same test for the other input path.
  */
 function numberOrNull(value) {
-  if (typeof value === 'number') return isFinite(value) ? value : null;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const n = Number(value);
-    return isFinite(n) ? n : null;
-  }
-  return null;
+    if (typeof value === 'number')
+        return isFinite(value) ? value : null;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const n = Number(value);
+        return isFinite(n) ? n : null;
+    }
+    return null;
 }
-
 /** True when the value says nothing at all: absent, null, or an empty/whitespace string. */
 function isMissing(value) {
-  return value === undefined || value === null ||
-    (typeof value === 'string' && value.trim() === '');
+    return value === undefined || value === null ||
+        (typeof value === 'string' && value.trim() === '');
 }
-
 function normaliseHeader(cell) {
-  return String(cell || '').trim().toLowerCase().replace(/^["']|["']$/g, '');
+    return String(cell || '').trim().toLowerCase().replace(/^["']|["']$/g, '');
 }
-
 /**
  * RFC-4180-ish field split: quoted fields, doubled quotes, the delimiter inside quotes, and a quoted
  * field that spans lines.
@@ -60,26 +64,36 @@ function normaliseHeader(cell) {
  * applying the same wrong rule, then treated the following row's quoted address as still open.
  */
 function splitRow(line, delimiter) {
-  const out = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') { field += '"'; i++; }
-      else if (ch === '"') quoted = false;
-      // A line break inside a quoted field is part of the value (RFC 4180). It is folded to a
-      // space rather than kept: a field becomes a node name and a line of the printed plan, and
-      // neither was ever meant to carry a newline into the table it is printed in.
-      else field += ch === '\n' ? ' ' : ch;
-    } else if (ch === '"' && field.trim() === '') quoted = true;
-    else if (ch === delimiter) { out.push(field); field = ''; }
-    else field += ch;
-  }
-  out.push(field);
-  return out.map(function (f) { return f.trim(); });
+    const out = [];
+    let field = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quoted) {
+            if (ch === '"' && line[i + 1] === '"') {
+                field += '"';
+                i++;
+            }
+            else if (ch === '"')
+                quoted = false;
+            // A line break inside a quoted field is part of the value (RFC 4180). It is folded to a
+            // space rather than kept: a field becomes a node name and a line of the printed plan, and
+            // neither was ever meant to carry a newline into the table it is printed in.
+            else
+                field += ch === '\n' ? ' ' : ch;
+        }
+        else if (ch === '"' && field.trim() === '')
+            quoted = true;
+        else if (ch === delimiter) {
+            out.push(field);
+            field = '';
+        }
+        else
+            field += ch;
+    }
+    out.push(field);
+    return out.map(function (f) { return f.trim(); });
 }
-
 /**
  * Split CSV text into records, honouring quoted fields.
  *
@@ -95,52 +109,70 @@ function splitRow(line, delimiter) {
  * it has always had instead of swallowing every row after the stray quote into one record.
  */
 function splitRecords(text) {
-  const records = [];
-  let current = '';
-  let quoted = false;
-  // A quote opens a field only where a field starts - at the start of a record or right after a
-  // delimiter (spaces between the two are allowed) - exactly the rule `splitRow` applies. Anything
-  // else is text: an inch mark in `12" duct` used to open a quoted section that ran to the next
-  // quote in the file, so the record splitter stopped splitting on the newline and an unrelated
-  // row's multi-line address was cut in half.
-  let atFieldStart = true;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { current += '""'; i++; continue; }
-      if (ch === '"') { quoted = false; atFieldStart = false; }
-      current += ch;
-      continue;
+    const records = [];
+    let current = '';
+    let quoted = false;
+    // A quote opens a field only where a field starts - at the start of a record or right after a
+    // delimiter (spaces between the two are allowed) - exactly the rule `splitRow` applies. Anything
+    // else is text: an inch mark in `12" duct` used to open a quoted section that ran to the next
+    // quote in the file, so the record splitter stopped splitting on the newline and an unrelated
+    // row's multi-line address was cut in half.
+    let atFieldStart = true;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+            if (ch === '"' && text[i + 1] === '"') {
+                current += '""';
+                i++;
+                continue;
+            }
+            if (ch === '"') {
+                quoted = false;
+                atFieldStart = false;
+            }
+            current += ch;
+            continue;
+        }
+        if (ch === '"' && atFieldStart) {
+            quoted = true;
+            current += ch;
+            continue;
+        }
+        if (ch === '\n') {
+            records.push(current);
+            current = '';
+            atFieldStart = true;
+            continue;
+        }
+        current += ch;
+        atFieldStart = ch === ',' || ch === ';' || ch === '\t' ||
+            (atFieldStart && (ch === ' ' || ch === '\r'));
     }
-    if (ch === '"' && atFieldStart) { quoted = true; current += ch; continue; }
-    if (ch === '\n') { records.push(current); current = ''; atFieldStart = true; continue; }
-    current += ch;
-    atFieldStart = ch === ',' || ch === ';' || ch === '\t' ||
-      (atFieldStart && (ch === ' ' || ch === '\r'));
-  }
-  if (quoted) return null;
-  records.push(current);
-  return records;
+    if (quoted)
+        return null;
+    records.push(current);
+    return records;
 }
-
 function sniffDelimiter(headerLine) {
-  const candidates = [',', ';', '\t'];
-  let best = ',';
-  let bestCount = -1;
-  for (const d of candidates) {
-    const count = headerLine.split(d).length;
-    if (count > bestCount) { bestCount = count; best = d; }
-  }
-  return best;
+    const candidates = [',', ';', '\t'];
+    let best = ',';
+    let bestCount = -1;
+    for (const d of candidates) {
+        const count = headerLine.split(d).length;
+        if (count > bestCount) {
+            bestCount = count;
+            best = d;
+        }
+    }
+    return best;
 }
-
 function indexOfAny(header, names) {
-  for (let i = 0; i < header.length; i++) {
-    if (names.indexOf(normaliseHeader(header[i])) !== -1) return i;
-  }
-  return -1;
+    for (let i = 0; i < header.length; i++) {
+        if (names.indexOf(normaliseHeader(header[i])) !== -1)
+            return i;
+    }
+    return -1;
 }
-
 /**
  * Is this record a comment, or a row?
  *
@@ -149,7 +181,7 @@ function indexOfAny(header, names) {
  * and the label column is the first column: an address written the way a street writes it,
  * `#12 Calle 3,51.5,-0.1`, disappeared without a `rejected` entry. Measured on this importer, that
  * file of two houses parsed to `points: 1, rejected: 0` - one house short, with no sentence saying so,
- * which is the silence `demand.js` exists to refuse. The cost of the rule is the other side of the
+ * which is the silence `demand.ts` exists to refuse. The cost of the rule is the other side of the
  * same promise: a note that contains a comma is a row with no coordinates, and it is *rejected by
  * name* rather than swallowed.
  *
@@ -157,10 +189,10 @@ function indexOfAny(header, names) {
  * header may use counts as a field.
  */
 function isCommentLine(line) {
-  if (line.charAt(0) !== '#') return false;
-  return line.indexOf(',') === -1 && line.indexOf(';') === -1 && line.indexOf('	') === -1;
+    if (line.charAt(0) !== '#')
+        return false;
+    return line.indexOf(',') === -1 && line.indexOf(';') === -1 && line.indexOf('\t') === -1;
 }
-
 /**
  * Every record with the 1-based line of the input it starts on.
  *
@@ -175,14 +207,13 @@ function isCommentLine(line) {
  * exactly `split('\n').length`. The final record has no terminator, and nothing follows it.
  */
 function recordLines(records) {
-  let line = 1;
-  return records.map(function (text) {
-    const entry = { line: line, text: text };
-    line += String(text).split('\n').length;
-    return entry;
-  });
+    let line = 1;
+    return records.map(function (text) {
+        const entry = { line: line, text: text };
+        line += String(text).split('\n').length;
+        return entry;
+    });
 }
-
 /**
  * Parse CSV text.
  *
@@ -191,81 +222,76 @@ function recordLines(records) {
  * because a silently mis-parsed address list produces a network in the wrong place.
  */
 function parseCsv(text, opts) {
-  const o = opts || {};
-  const raw = String(text || '').replace(/\r\n?/g, '\n');
-  // Records before lines: a quoted field may carry a line break, so the record splitter has to see
-  // the quote before the newline means anything. `null` means the quotes never balanced.
-  const records = splitRecords(raw) || raw.split('\n');
-  // Rows are refused by the line they sit on, not by their rank among the rows that parsed
-  // (see `recordLines`).
-  const lines = recordLines(records)
-    .map(function (entry) { return { line: entry.line, text: entry.text.trim() }; })
-    .filter(function (entry) { return entry.text && !isCommentLine(entry.text); });
-
-  if (!lines.length) throw new Error('the demand list is empty');
-
-  const delimiter = o.delimiter || sniffDelimiter(lines[0].text);
-  const firstRow = splitRow(lines[0].text, delimiter);
-  let header = firstRow;
-  let latIdx = indexOfAny(header, LAT_NAMES);
-  let lonIdx = indexOfAny(header, LON_NAMES);
-  let assumedHeader = false;
-  let bodyStart = 1;
-
-  if (latIdx === -1 || lonIdx === -1) {
-    // No named columns: is the first row data? (a numeric 2nd and 3rd cell)
-    const looksLikeData = firstRow.length >= 3 && isNum(Number(firstRow[1])) && isNum(Number(firstRow[2]));
-    if (!looksLikeData) {
-      throw new Error('the CSV needs a header naming a latitude and a longitude column ' +
-        '(lat/latitude, lon/lng/long/longitude) - found: ' + firstRow.join(' | '));
+    const o = opts || {};
+    const raw = String(text || '').replace(/\r\n?/g, '\n');
+    // Records before lines: a quoted field may carry a line break, so the record splitter has to see
+    // the quote before the newline means anything. `null` means the quotes never balanced.
+    const records = splitRecords(raw) || raw.split('\n');
+    // Rows are refused by the line they sit on, not by their rank among the rows that parsed
+    // (see `recordLines`).
+    const lines = recordLines(records)
+        .map(function (entry) { return { line: entry.line, text: entry.text.trim() }; })
+        .filter(function (entry) { return entry.text !== '' && !isCommentLine(entry.text); });
+    if (!lines.length)
+        throw new Error('the demand list is empty');
+    const delimiter = o.delimiter || sniffDelimiter(lines[0].text);
+    const firstRow = splitRow(lines[0].text, delimiter);
+    let header = firstRow;
+    let latIdx = indexOfAny(header, exports.LAT_NAMES);
+    let lonIdx = indexOfAny(header, exports.LON_NAMES);
+    let assumedHeader = false;
+    let bodyStart = 1;
+    if (latIdx === -1 || lonIdx === -1) {
+        // No named columns: is the first row data? (a numeric 2nd and 3rd cell)
+        const looksLikeData = firstRow.length >= 3 && isNum(Number(firstRow[1])) && isNum(Number(firstRow[2]));
+        if (!looksLikeData) {
+            throw new Error('the CSV needs a header naming a latitude and a longitude column ' +
+                '(lat/latitude, lon/lng/long/longitude) - found: ' + firstRow.join(' | '));
+        }
+        header = ['label', 'lat', 'lon'];
+        latIdx = 1;
+        lonIdx = 2;
+        assumedHeader = true;
+        bodyStart = 0;
     }
-    header = ['label', 'lat', 'lon'];
-    latIdx = 1;
-    lonIdx = 2;
-    assumedHeader = true;
-    bodyStart = 0;
-  }
-
-  const labelIdx = indexOfAny(header, LABEL_NAMES);
-  const addressIdx = indexOfAny(header, ADDRESS_NAMES);
-  const points = [];
-  const rejected = [];
-
-  for (let i = bodyStart; i < lines.length; i++) {
-    const row = splitRow(lines[i].text, delimiter);
-    const rowNumber = lines[i].line;
-    if (!row.length || row.every(function (c) { return c === ''; })) continue;
-    // An empty cell is not zero: `Number('')` is 0, which would put a house in the Gulf of Guinea
-    // and pass every range check.
-    const rawLat = row[latIdx];
-    const rawLon = row[lonIdx];
-    if (rawLat === '' || rawLon === '' || rawLat === undefined || rawLon === undefined) {
-      rejected.push({ row: rowNumber, reason: 'latitude or longitude is empty', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
-      continue;
+    const labelIdx = indexOfAny(header, LABEL_NAMES);
+    const addressIdx = indexOfAny(header, ADDRESS_NAMES);
+    const points = [];
+    const rejected = [];
+    for (let i = bodyStart; i < lines.length; i++) {
+        const row = splitRow(lines[i].text, delimiter);
+        const rowNumber = lines[i].line;
+        if (!row.length || row.every(function (c) { return c === ''; }))
+            continue;
+        // An empty cell is not zero: `Number('')` is 0, which would put a house in the Gulf of Guinea
+        // and pass every range check.
+        const rawLat = row[latIdx];
+        const rawLon = row[lonIdx];
+        if (rawLat === '' || rawLon === '' || rawLat === undefined || rawLon === undefined) {
+            rejected.push({ row: rowNumber, reason: 'latitude or longitude is empty', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+            continue;
+        }
+        const lat = Number(rawLat);
+        const lon = Number(rawLon);
+        if (!isNum(lat) || !isNum(lon)) {
+            rejected.push({ row: rowNumber, reason: 'latitude/longitude are not numbers', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+            continue;
+        }
+        const point = { lat: lat, lon: lon };
+        if (!(0, geo_1.isCoordinate)(point)) {
+            rejected.push({ row: rowNumber, reason: 'latitude/longitude out of range', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+            continue;
+        }
+        const label = labelIdx !== -1 && row[labelIdx] ? row[labelIdx] : null;
+        const address = addressIdx !== -1 && row[addressIdx] ? row[addressIdx] : null;
+        points.push({ label: label, address: address, lat: lat, lon: lon });
     }
-    const lat = Number(rawLat);
-    const lon = Number(rawLon);
-    if (!isNum(lat) || !isNum(lon)) {
-      rejected.push({ row: rowNumber, reason: 'latitude/longitude are not numbers', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
-      continue;
-    }
-    const point = { lat: lat, lon: lon };
-    if (!geo.isCoordinate(point)) {
-      rejected.push({ row: rowNumber, reason: 'latitude/longitude out of range', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
-      continue;
-    }
-    const label = labelIdx !== -1 && row[labelIdx] ? row[labelIdx] : null;
-    const address = addressIdx !== -1 && row[addressIdx] ? row[addressIdx] : null;
-    points.push({ label: label, address: address, lat: lat, lon: lon });
-  }
-
-  return {
-    points: points,
-    rejected: rejected,
-    meta: { delimiter: delimiter === '\t' ? 'tab' : delimiter, header: header, assumedHeader: assumedHeader }
-  };
+    return {
+        points: points,
+        rejected: rejected,
+        meta: { delimiter: delimiter === '\t' ? 'tab' : delimiter, header: header, assumedHeader: assumedHeader }
+    };
 }
-
 /**
  * A demand row's text fields - `label` and `address` - as the text they will be printed as.
  *
@@ -284,89 +310,108 @@ function parseCsv(text, opts) {
  * field, rather than coerced.
  */
 function textField(value) {
-  if (value === undefined || value === null) return null;
-  if (typeof value === 'string') return value.trim() === '' ? null : value;
-  if (typeof value === 'number' && isFinite(value)) return String(value);
-  return undefined;
+    if (value === undefined || value === null)
+        return null;
+    if (typeof value === 'string')
+        return value.trim() === '' ? null : value;
+    if (typeof value === 'number' && isFinite(value))
+        return String(value);
+    return undefined;
 }
-
 /** A value as the JSON a refusal can quote, never `[object Object]`. */
 function describeJson(value) {
-  try {
-    const text = JSON.stringify(value);
-    return text === undefined ? String(value) : text;
-  } catch (err) {
-    return String(value);
-  }
+    try {
+        const text = JSON.stringify(value);
+        return text === undefined ? String(value) : text;
+    }
+    catch (err) {
+        return String(value);
+    }
 }
+/**
+ * The row a refusal quotes, as text.
+ *
+ * A refusal's `text` is text on every other path - the CSV importer slices the raw line - and the
+ * documented shape (`docs/API.md`) says so. This path copied the cell it happened to reach, so a
+ * row carrying `{ label: 5 }` and no coordinate wrote the number `5`, and one carrying
+ * `{ address: { line1: '12 High St' } }` wrote the object into a field a client prints: the payload
+ * said text and the answer held `[object Object]`. A string is itself (unchanged, and not sliced -
+ * this is the caller's own row, not a line of a file); anything else is rendered as the JSON the
+ * refusal can quote, the same reading `textField` gives `label` and `address` one branch below.
+ */
+function rowText(row) {
+    const value = row.address || row.label || '';
+    return typeof value === 'string' ? value : describeJson(value);
+}
+/** The JSON/array path: rows are whatever the caller sent, so every field is read as `unknown`. */
 function parseArray(rows) {
-  const points = [];
-  const rejected = [];
-  rows.forEach(function (row, i) {
-    if (!row || typeof row !== 'object') {
-      rejected.push({ row: i + 1, reason: 'row is not an object' });
-      return;
-    }
-    if (isMissing(row.lat) || isMissing(row.lon)) {
-      rejected.push({ row: i + 1, reason: 'latitude or longitude is empty', text: row.address || row.label || '' });
-      return;
-    }
-    const lat = numberOrNull(row.lat);
-    const lon = numberOrNull(row.lon);
-    if (lat === null || lon === null) {
-      rejected.push({ row: i + 1, reason: 'latitude/longitude are not numbers', text: row.address || row.label || '' });
-      return;
-    }
-    if (!geo.isCoordinate({ lat: lat, lon: lon })) {
-      rejected.push({ row: i + 1, reason: 'lat/lon out of range', text: row.address || row.label || '' });
-      return;
-    }
-    // A label becomes the node's name in the design and is printed there (`web/scene.js` draws it,
-    // the splice page titles itself with it), so it is text - and so is the address, which `prepare`
-    // falls back to as the label. `{ label: 5 }` used to name the ONT node `5`, and the plant then
-    // carried a number where every reader expects a string; `{ address: 5 }` did the same one field
-    // over, and `network.validate` refused every candidate the design built. Both are read by
-    // `textField`, and a value it cannot read as text is refused here, by row and field.
-    const hasLabel = row.label !== undefined && row.label !== null &&
-      !(typeof row.label === 'string' && row.label.trim() === '');
-    const labelValue = hasLabel ? row.label : row.name;
-    const label = textField(labelValue);
-    const address = textField(row.address);
-    const labelBad = label === undefined;
-    const addressBad = address === undefined;
-    if (labelBad || addressBad) {
-      // One sentence per refusal: a row with a bad address must not read as "address must be text
-      // ... got address {...}", naming the field twice.
-      const which = labelBad && addressBad ? 'label and address' : (labelBad ? 'label' : 'address');
-      const got = labelBad && addressBad
-        ? 'label ' + describeJson(labelValue) + ', address ' + describeJson(row.address)
-        : describeJson(labelBad ? labelValue : row.address);
-      rejected.push({
-        row: i + 1,
-        reason: which + ' must be text - a label or an address is printed as the node name in the ' +
-          'design, and got ' + got,
-        text: describeJson(row).slice(0, 120)
-      });
-      return;
-    }
-    points.push({ label: label, address: address, lat: lat, lon: lon });
-  });
-  return { points: points, rejected: rejected };
+    const points = [];
+    const rejected = [];
+    rows.forEach(function (row, i) {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) {
+            rejected.push({ row: i + 1, reason: 'row is not an object' });
+            return;
+        }
+        const rec = row;
+        if (isMissing(rec.lat) || isMissing(rec.lon)) {
+            rejected.push({ row: i + 1, reason: 'latitude or longitude is empty', text: rowText(rec) });
+            return;
+        }
+        const lat = numberOrNull(rec.lat);
+        const lon = numberOrNull(rec.lon);
+        if (lat === null || lon === null) {
+            rejected.push({ row: i + 1, reason: 'latitude/longitude are not numbers', text: rowText(rec) });
+            return;
+        }
+        if (!(0, geo_1.isCoordinate)({ lat: lat, lon: lon })) {
+            rejected.push({ row: i + 1, reason: 'lat/lon out of range', text: rowText(rec) });
+            return;
+        }
+        // A label becomes the node's name in the design and is printed there (`web/scene.js` draws it,
+        // the splice page titles itself with it), so it is text - and so is the address, which `prepare`
+        // falls back to as the label. `{ label: 5 }` used to name the ONT node `5`, and the plant then
+        // carried a number where every reader expects a string; `{ address: 5 }` did the same one field
+        // over, and `network.validate` refused every candidate the design built. Both are read by
+        // `textField`, and a value it cannot read as text is refused here, by row and field.
+        const hasLabel = rec.label !== undefined && rec.label !== null &&
+            !(typeof rec.label === 'string' && rec.label.trim() === '');
+        const labelValue = hasLabel ? rec.label : rec.name;
+        const label = textField(labelValue);
+        const address = textField(rec.address);
+        if (label === undefined || address === undefined) {
+            // One sentence per refusal: a row with a bad address must not read as "address must be text
+            // ... got address {...}", naming the field twice.
+            const labelBad = label === undefined;
+            const addressBad = address === undefined;
+            const which = labelBad && addressBad ? 'label and address' : (labelBad ? 'label' : 'address');
+            const got = labelBad && addressBad
+                ? 'label ' + describeJson(labelValue) + ', address ' + describeJson(rec.address)
+                : describeJson(labelBad ? labelValue : rec.address);
+            rejected.push({
+                row: i + 1,
+                reason: which + ' must be text - a label or an address is printed as the node name in the ' +
+                    'design, and got ' + got,
+                text: describeJson(rec).slice(0, 120)
+            });
+            return;
+        }
+        points.push({ label: label, address: address, lat: lat, lon: lon });
+    });
+    return { points: points, rejected: rejected };
 }
-
 function dedupe(points, precision) {
-  const p = precision === undefined ? 6 : precision;
-  const seen = new Set();
-  const out = [];
-  for (const point of points) {
-    const key = point.lat.toFixed(p) + ',' + point.lon.toFixed(p);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(point);
-  }
-  return { points: out, duplicates: points.length - out.length };
+    const p = precision === undefined ? 6 : precision;
+    const seen = new Set();
+    const out = [];
+    for (const point of points) {
+        const key = point.lat.toFixed(p) + ',' + point.lon.toFixed(p);
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        out.push(point);
+    }
+    return { points: out, duplicates: points.length - out.length };
 }
-
 /**
  * Parse and prepare demand for design.
  *
@@ -376,60 +421,52 @@ function dedupe(points, precision) {
  * forgotten when one is added.
  */
 function prepare(input, opts) {
-  const o = opts || {};
-  let parsed;
-  if (Array.isArray(input)) {
-    parsed = parseArray(input);
-    parsed.meta = { delimiter: null, header: null, assumedHeader: false };
-  } else if (typeof input === 'string') {
-    parsed = parseCsv(input, o);
-  } else {
-    throw new TypeError('demand must be a CSV string or an array of { lat, lon } rows');
-  }
-
-  if (!parsed.points.length) {
-    throw new Error('no usable demand points: ' + (parsed.rejected.length
-      ? parsed.rejected.length + ' row(s) rejected (' + parsed.rejected[0].reason + ')'
-      : 'the list is empty'));
-  }
-
-  const deduped = dedupe(parsed.points, o.precision);
-  if (deduped.points.length < 1) throw new Error('every demand point is a duplicate of another');
-
-  const points = deduped.points.map(function (p, i) {
+    const o = opts || {};
+    let parsed;
+    if (Array.isArray(input)) {
+        const rows = parseArray(input);
+        parsed = {
+            points: rows.points,
+            rejected: rows.rejected,
+            meta: { delimiter: null, header: null, assumedHeader: false }
+        };
+    }
+    else if (typeof input === 'string') {
+        parsed = parseCsv(input, o);
+    }
+    else {
+        throw new TypeError('demand must be a CSV string or an array of { lat, lon } rows');
+    }
+    if (!parsed.points.length) {
+        throw new Error('no usable demand points: ' + (parsed.rejected.length
+            ? parsed.rejected.length + ' row(s) rejected (' + parsed.rejected[0].reason + ')'
+            : 'the list is empty'));
+    }
+    const deduped = dedupe(parsed.points, o.precision);
+    if (deduped.points.length < 1)
+        throw new Error('every demand point is a duplicate of another');
+    const points = deduped.points.map(function (p, i) {
+        return {
+            id: 'd' + (i + 1),
+            label: p.label || p.address || 'point ' + (i + 1),
+            address: p.address || null,
+            lat: p.lat,
+            lon: p.lon
+        };
+    });
     return {
-      id: 'd' + (i + 1),
-      label: p.label || p.address || 'point ' + (i + 1),
-      address: p.address || null,
-      lat: p.lat,
-      lon: p.lon
+        points: points,
+        rejected: parsed.rejected,
+        duplicates: deduped.duplicates,
+        meta: parsed.meta,
+        geocodingNeeded: 0,
+        bbox: (0, geo_1.bbox)(points),
+        centre: (0, geo_1.centroid)(points)
     };
-  });
-
-  return {
-    points: points,
-    rejected: parsed.rejected,
-    duplicates: deduped.duplicates,
-    meta: parsed.meta,
-    geocodingNeeded: 0,
-    bbox: geo.bbox(points),
-    centre: geo.centroid(points)
-  };
 }
-
 /** A one-line description for a report or an error message. */
 function summarise(demand) {
-  return demand.points.length + ' point(s)' +
-    (demand.duplicates ? ', ' + demand.duplicates + ' duplicate(s) dropped' : '') +
-    (demand.rejected.length ? ', ' + demand.rejected.length + ' row(s) rejected' : '');
+    return demand.points.length + ' point(s)' +
+        (demand.duplicates ? ', ' + demand.duplicates + ' duplicate(s) dropped' : '') +
+        (demand.rejected.length ? ', ' + demand.rejected.length + ' row(s) rejected' : '');
 }
-
-module.exports = {
-  LAT_NAMES: LAT_NAMES,
-  LON_NAMES: LON_NAMES,
-  parseCsv: parseCsv,
-  parseArray: parseArray,
-  dedupe: dedupe,
-  prepare: prepare,
-  summarise: summarise
-};
