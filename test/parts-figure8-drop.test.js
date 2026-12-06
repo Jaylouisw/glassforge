@@ -9,8 +9,10 @@ const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
 const registry = engine.createRegistry();
+const FIG8_1 = 'g657a2-fig8-drop-1';
 const FIG8_2 = 'g657a2-fig8-drop-2';
 const FIG8_4 = 'g657a2-fig8-drop-4';
+const FIG8_6 = 'g657a2-fig8-drop-6';
 
 test('the catalogue carries an aerial drop with an integrated messenger, 2F and 4F', function () {
   const two = registry.get('cable', FIG8_2);
@@ -81,6 +83,61 @@ test('a 640 m spool bills 640 m for an eight-house aerial estate, not the 2,000 
   // With no declared drum the engine falls back to 2,000 m and buys a 2 km reel for 494 m of route.
   const fallback = engine.length.cableToBuy({ routeM: 494.4, overlengthPct: 3 });
   assert.strictEqual(fallback.purchaseM, 2000, 'the default drum: ' + fallback.purchaseM);
+});
+
+test('the family carries the 1F and 6F rungs its own ordering table prints', function () {
+  // The sheet's Recommended Fiber Count table prints four builds across a "Fiber Count Range 1 to 6":
+  // DF81JKT-06-AA-001/002/004/006-BB. The catalogue shipped 002 and 004 only, so a single-service
+  // aerial home run was billed two fibres and a six-service one came off the 12-fibre ladder floor.
+  const one = registry.get('cable', FIG8_1);
+  const six = registry.get('cable', FIG8_6);
+  assert.strictEqual(one.fiberCount, 1);
+  assert.strictEqual(six.fiberCount, 6);
+  // Grouping 06 fixes ONE 6-fibre buffer tube; the 1F build fills one position of it and the 6F build
+  // fills all six, so fibersPerTube is the tube, not the count.
+  assert.strictEqual(one.fibersPerTube, 6, 'one 6-fibre buffer tube: ' + one.fibersPerTube);
+  assert.strictEqual(six.fibersPerTube, 6, 'one 6-fibre buffer tube: ' + six.fibersPerTube);
+  // Same E3 typical row and R-18 ply spool as the 2F and 4F rungs: the dimensions block is one row
+  // for the whole 1-to-6 range.
+  assert.deepStrictEqual(one.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(six.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.strictEqual(one.drumM, 640);
+  assert.strictEqual(six.drumM, 640);
+  assert.deepStrictEqual(one.use, ['drop']);
+  assert.deepStrictEqual(six.use, ['drop']);
+  assert.ok(one.sourceUrl.indexOf('ezDrop') !== -1, one.sourceUrl);
+  assert.ok(six.sourceUrl.indexOf('ezDrop') !== -1, six.sourceUrl);
+  // The 1F row is the one place the sheet argues with itself: the table lists an 001 build, the spec
+  // block says 2 to 6 fibres. The notes have to say so, or the row reads as a straight citation.
+  assert.ok(one.notes.indexOf('Fiber Count 2 to 6 fibers') !== -1, 'the 1F notes name the sheet contradiction');
+});
+
+test('a single-service aerial span buys one fibre, not two', function () {
+  // cableFor answers with the SMALLEST cable that fits, so a ladder naming 1F and 2F takes the 1F;
+  // engine/design.js buys active home-run drops at cableForSpan(1, ...).
+  assert.strictEqual(engine.design.cableForSpan(1, 60, [FIG8_2, FIG8_1], registry).model, FIG8_1);
+  // A ladder naming only the 2F rung is unchanged: the new rung is a choice, not a silent re-bill.
+  assert.strictEqual(engine.design.cableForSpan(1, 60, [FIG8_2], registry).model, FIG8_2);
+});
+
+test('a six-service aerial span takes the 6F figure-8 instead of a 12-fibre run', function () {
+  assert.strictEqual(engine.design.cableForSpan(6, 70, [FIG8_6], registry).model, FIG8_6);
+  // Before this rung six fibres came off the ladder's 12-fibre floor: six spare fibres on a pole drop.
+  assert.strictEqual(engine.design.cableForSpan(6, 70, ['g652d-loose-12', FIG8_4], registry).model,
+    'g652d-loose-12');
+});
+
+test('the 1F rung bills one 640 m reel for a single-service estate', function () {
+  const spans = [];
+  for (let i = 0; i < 8; i++) spans.push({ id: 'd' + i, cable: FIG8_1, lengthM: 60, splices: 0, closures: 0 });
+  const bom = engine.length.billOfMaterials({ spans: spans }, registry, { overlengthPct: 3 });
+  const row = bom.byCable[0];
+  // 8 x 60 m = 480 m route, +3% = 494.4 m of design length; one R-18 spool of 640 m leaves 145.6 m.
+  assert.strictEqual(row.model, FIG8_1);
+  assert.strictEqual(row.designM, 494.4, 'designM: ' + row.designM);
+  assert.strictEqual(row.drums, 1);
+  assert.strictEqual(row.purchaseM, 640, 'one R-18 ply spool: ' + row.purchaseM);
+  assert.strictEqual(row.spareM, 145.6, 'spare: ' + row.spareM);
 });
 
 done();

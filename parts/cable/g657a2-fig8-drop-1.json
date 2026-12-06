@@ -1,0 +1,32 @@
+{
+  "kind": "cable",
+  "model": "g657a2-fig8-drop-1",
+  "vendor": "prysmian",
+  "label": "Prysmian ezDrop Figure 8 1F aerial drop, G.657.A2",
+  "fiberCount": 1,
+  "fibersPerTube": 6,
+  "construction": "loose-tube",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "drop"
+  ],
+  "drumM": 640,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "Prysmian ezDrop Figure 8 Integrated Messenger Drop Cable, product data sheet TLS-DS-A-605-0726. Sheet figure: the Recommended Fiber Count table prints four orderable builds across a \"Fiber Count Range 1 to 6\" - 001, 002, 004 and 006 - so a one-fibre drop is a build the sheet lists, part number DF81JKT-06-AA-001-BB. Read the sheet's own contradiction before ordering: its Specification block and the Ordering Guide both say \"Fiber Count 2 to 6 fibers\", while the recommended-build table names 001. The table is the ordering instruction and the spec line looks like boilerplate that was not updated when 001 was added, but that is an inference: a one-fibre drop is sold only if the vendor confirms the 001 code against the current revision. Same figure-8 build as g657a2-fig8-drop-2: a 3/32 in stranded galvanised steel messenger on a tear-away jacket web, one 1.9 mm gel-filled buffer tube holding up to 6 fibres, aramid strength yarns, non-armoured, toneable messenger, 4.1 mm x 8.8 mm section, 49 kg/km, bend radius 15 cm loaded and unloaded, max short-term pulling load 300 lbf (1,335 N), installation -30 to +60 C - with one fibre in the one tube. Ordering: AA = glass type, BB = attenuation grade; this row names B2 (G.657.A2, B.2 and G.652.D) rather than the sheet's B1 standard (G.657.A1 and G.652.D), and grade E3 (maxima 0.35/0.35/0.25 dB/km at 1310/1383/1550 nm, the other published grade being E1 at 0.40/0.40/0.30), so the line item is DF81JKT-06-B2-001-E3. fibersPerTube is 6, not 1: the ordering code fixes one 6-fibre buffer tube (grouping 06) and a one-fibre build fills one of its positions, so engine/network.js addresses it as T01-F01. Attenuation, and what kind of figure it is: the sheet publishes MAXIMA only and no 1490 nm figure at all; this row carries 0.35 / 0.22 / 0.21, the typical installed row every other cable here carries, so 1490 nm is interpolated between the two published windows and is typical, not a citation. The acceptance figure is E3's 0.25 at 1550 nm, 0.04 above the budgeted 0.21; on a 150 m drop that is 0.006 dB, immaterial to a verdict, and a budget that gets signed should read the as-built OTDR. drumM 640 is the published R-18 ply put-up (2,100 ft), the contractor spool a drop order arrives on, against R-30 ply at 9,500 ft (2,895 m); declaring it stops engine/length.js falling back to its 2,000 m default and billing 2 km of cable for a 60 m drop. Why the rung exists: cableFor answers with the SMALLEST cable that fits and engine/design.js buys active home-run drops at cableForSpan(1,...), so with only the 2F and 4F rungs in a ladder every single-service home run was billed two fibres - half the glass on that span is a purchase line with nothing on it. Name it instead of the buried g657a2-drop-1 for an aerial span, never beside it: cableFor breaks a tie on model id, \"g657a2-drop-1\" sorts before \"g657a2-fig8-drop-1\", and the messenger silently disappears from a ladder holding both. DEFAULT_LADDER names no figure-8 row, so adding this part changes no existing design. One product data sheet's figures, not a measured build: replace with the cable actually purchased and its as-built attenuation before ordering.",
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-605_ezDrop%20Figure%208%20Drop%20Cable.pdf",
+  "tags": [
+    "prysmian",
+    "ezdrop",
+    "figure-8",
+    "aerial",
+    "self-supporting",
+    "messenger",
+    "drop",
+    "g.657.a2",
+    "1f"
+  ]
+}
