@@ -586,6 +586,42 @@ async function main() {
     assert.deepStrictEqual(afterBadNode.body.nodes.map(function (n) { return n.id; }), ['n1', 'n2', 'n3']);
   });
 
+  // ------------------------------------------------------------------ a plant that runs past a customer
+  // gh#308: an ONT is a leaf. A chain of customers validated clean, spent one splitter port and
+  // budgeted ok on every house, because `capacity` stops counting at the first ONT and each budget
+  // walks through the ones in front of it. The drawing and the cable order described different
+  // networks, so both write gates refuse the span that leaves a customer, by name - the way two
+  // roots already are - and name the remedy in the same sentence.
+  const chainId = (await request('POST', '/api/projects', { name: 'Chain' })).body.id;
+  await build(chainId, validPlant.concat([
+    { op: 'add-node', node: { type: 'ont', model: 'gpon-ont-4ge', name: 'Vecina' } }
+  ]));
+  const chainOp = await op(chainId, { op: 'add-span', span: { from: 'n3', to: 'n4', cable: 'g657a2-drop-1', lengthM: 40 } });
+  test('an op that runs the plant past an ONT is a 400 naming the ONT, the span and the far node', function () {
+    assert.strictEqual(chainOp.status, 400, brief(chainOp));
+    assert.ok(chainOp.body.error.indexOf('ont "Casa" (n3) has span "s3" beyond it, to "Vecina" (n4)') !== -1,
+      chainOp.body.error);
+    assert.ok(chainOp.body.error.indexOf('attach "Vecina" (n4) to the closure or splitter above "Casa" (n3)') !== -1,
+      chainOp.body.error);
+  });
+  const afterChainOp = await request('GET', '/api/projects/' + chainId);
+  test('the refused chain was not stored', function () {
+    assert.deepStrictEqual(afterChainOp.body.spans.map(function (s) { return s.id; }), ['s1', 's2']);
+  });
+
+  const chainedPut = await request('PUT', '/api/projects/' + chainId, {
+    nodes: afterChainOp.body.nodes,
+    spans: afterChainOp.body.spans.concat([
+      { id: 's3', from: 'n3', to: 'n4', cable: 'g657a2-drop-1', lengthM: 40, strands: [], splices: 0, closures: 0, route: null }
+    ])
+  });
+  test('PUT refuses the same chain, so both write gates agree', function () {
+    assert.strictEqual(chainedPut.status, 400, brief(chainedPut));
+    assert.strictEqual(chainedPut.body.error, 'the design does not validate');
+    assert.strictEqual(chainedPut.body.errors.length, 1, JSON.stringify(chainedPut.body.errors));
+    assert.ok(chainedPut.body.errors[0].indexOf('beyond it') !== -1, chainedPut.body.errors[0]);
+  });
+
   await new Promise(function (resolve) { server.close(resolve); });
   fs.rmSync(dataRoot, { recursive: true, force: true });
   done();

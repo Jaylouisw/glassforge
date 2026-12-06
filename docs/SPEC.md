@@ -40,9 +40,16 @@ Rules the engine enforces:
   refused, because the bill of materials is a number somebody spends money against.
 - **Nodes and spans have unique ids.** The project layer generates `n1`, `n2`, `s1`, …; the API
   accepts supplied ids and refuses duplicates.
-- **A cycle or an extra span is a warning, not a refusal.** You may be mid-drawing. A *contradiction*
-  (two OLTs, an unknown splitter model, a split ratio over the class limit, more strands on a span than
-  its cable carries - §6) is an error.
+- **A cycle or an extra span is a warning, not a refusal.** You may be mid-drawing, and every
+  customer still has one traceable path back to the root. A *contradiction* (two OLTs, an unknown
+  splitter model, a split ratio over the class limit, more strands on a span than its cable carries
+  - §6, a span that leaves an ONT) is an error.
+- **A customer end is a leaf.** The ONT - a `transceiver` model on an active plant - terminates the fibre, so
+  a span from it to anything but its parent is a contradiction, refused by name: the ONT, the span,
+  the far node and the remedy. Otherwise the plant continues through the house while `capacity`
+  spends one port and every budget walks through the ONTs in front of it, and the drawing and the
+  cable order describe different networks (gh#308). An ONT with *no* span is a different state -
+  mid-drawing, a warning - because it makes no claim the bill has to agree with.
 - **A splitter has as many branches as it has ports.** The port count is the part's ratio, counted per
   site: a downstream splitter costs its parent one port, and a ninth drop on a 1:8 is a contradiction,
   because the OLT-level checks (deepest cascade, total ONTs) cannot see it — nine ONTs behind one 1:8

@@ -958,6 +958,56 @@ function validate(plant, registry) {
       warnings.push('a tree of ' + nodes.length + ' nodes should have ' + Math.max(0, nodes.length - 1) + ' spans, found ' + edges + ' (a cycle or an isolated node)');
     }
 
+    // A customer end terminates the fibre, so an ONT is a leaf: the only span it may carry is the
+    // one back to its parent.
+    //
+    // Nothing used to refuse a span that leaves an ONT, and every surface still called the plant
+    // healthy: `capacity` counts the ONT as one output and stops (right, because a port is spent
+    // where the fibre ends), while `allOntBudgets` traces root ..-> ONT through the drops in front
+    // of it. Nine customers chained after one 1:8 therefore spent ONE port and budgeted ok nine
+    // times, and the BOM bought cable to houses the light never reaches (gh#308). The drawing and
+    // the purchase order describe different networks, which is why this is an error by name and not
+    // the "you may be mid-drawing" warning a cycle between closures earns: a cycle still leaves one
+    // traceable path per customer, and a chain does not.
+    //
+    // The parent is the node the root reaches the ONT *through*; a span to any other node is the
+    // plant continuing through the house. A second span to the same parent is not that - it is two
+    // parallel cables into one customer, which the "should have N-1 spans" cycle warning already
+    // covers - so a test fixture that adds a parallel drop stays writable. Ties break on span id, so
+    // the same plant always names the same span.
+    {
+      const parent = new Map();
+      const queue = [roots[0].id];
+      parent.set(roots[0].id, null);
+      for (let head = 0; head < queue.length; head++) {
+        const id = queue[head];
+        for (const edge of adj.get(id) || []) {
+          if (parent.has(edge.to)) continue;
+          parent.set(edge.to, id);
+          queue.push(edge.to);
+        }
+      }
+      const named = function (node) {
+        return node.name ? '"' + node.name + '" (' + node.id + ')' : '"' + node.id + '"';
+      };
+      for (const node of nodes) {
+        if (node.type !== 'ont' || !seen.has(node.id)) continue;
+        const outSpan = spans
+          .filter(function (span) {
+            if (span.from !== node.id && span.to !== node.id) return false;
+            return (span.from === node.id ? span.to : span.from) !== parent.get(node.id);
+          })
+          .sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; })[0];
+        if (!outSpan) continue;
+        const far = nodeById(plant, outSpan.from === node.id ? outSpan.to : outSpan.from);
+        if (!far) continue;
+        errors.push('ont ' + named(node) + ' has span "' + outSpan.id + '" beyond it, to ' + named(far) +
+          ' - a customer end terminates the fibre, so a plant that continues past it draws a fibre the ' +
+          'budget, the splice sheet and the cable order disagree about; attach ' + named(far) +
+          ' to the closure or splitter above ' + named(node));
+      }
+    }
+
     for (const node of nodes) {
       if (node.type !== 'ont') continue;
       // An ONT that is not connected yet is a design in progress, not a contradiction: it already

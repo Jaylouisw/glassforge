@@ -34,6 +34,15 @@ rung to add.
 **Head end** — where the provider's signal starts. `olt` for a PON, `headend` for an active
 point-to-point or active-over-tree design. The root node type selects the budget that is applied.
 
+**Customer end** — the leaf the fibre terminates at: an `ont` node, carrying an ONT model on a PON and
+a `transceiver` model on an active plant. It is a leaf in the topology as well as in the drawing: its
+only span is the one back to its parent, and a span from it to any other node is a contradiction
+refused by `network.validate` (the ONT, the span and the far node, plus the remedy), not the cycle
+warning earned by a loop between closures. Without that rule a chain of customers spends one splitter
+port and budgets `ok` on every house, because a port is counted where the fibre stops and a budget
+traces the drops in front of the ONT. An ONT with *no* span is the "not on a map yet" state — a
+warning, not a refusal — because a design in progress has no customer behind it to bill.
+
 **Splitter site** — a closure that holds a splitter, reached by a 1 m **splitter tail** so a feeder
 cable passing three sites is not mistaken for three cascaded splitters.
 
