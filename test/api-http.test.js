@@ -864,6 +864,23 @@ async function main() {
     assert.ok(typoSwapped.body.error.indexOf('did you mean "overlengthPct"') !== -1, typoSwapped.body.error);
   });
 
+  // The answer is a document a client may send back, and the same guard refused it: `drums` is one
+  // edit from `drumM`, so a verbatim re-post answered 400 "did you mean \"drumM\"?" to a caller who
+  // had typed nothing. The endpoint hands the body straight to `cableToBuy`, so this is that sentence
+  // one layer up - and a *changed* `drums` is still a 400, naming the count the input prices.
+  const echoAnswer = await request('POST', '/api/design/length', { routeM: 1000, splices: 2, closures: 1 });
+  const echoed = await request('POST', '/api/design/length', echoAnswer.body);
+  const staleDrums = await request('POST', '/api/design/length', { routeM: 1000, drums: 5 });
+  test('a re-posted answer is answered, and a drums the input does not price is a 400', function () {
+    assert.strictEqual(echoAnswer.status, 200, JSON.stringify(echoAnswer.body));
+    assert.strictEqual(echoAnswer.body.designM, 1110, '1000 + 3% + 2 x 30 + 20');
+    assert.strictEqual(echoed.status, 200, 'status ' + echoed.status + ': ' + JSON.stringify(echoed.body));
+    assert.strictEqual(echoed.body.designM, echoAnswer.body.designM, 'the echo adds no term');
+    assert.strictEqual(echoed.body.drums, echoAnswer.body.drums);
+    assert.strictEqual(staleDrums.status, 400, 'status ' + staleDrums.status + ': ' + JSON.stringify(staleDrums.body));
+    assert.ok(staleDrums.body.error.indexOf('answers "drums" (1 from the input sent)') !== -1, staleDrums.body.error);
+  });
+
   // The route form of the same endpoint had no measured length and said nothing: `{"points":[]}`
   // answered 200 with `routeM: 0, drums: 0, purchaseM: 0` - a purchase order for nothing. A caller's
   // mistake is a 400 (see AGENTS.md), and it names what a route needs.

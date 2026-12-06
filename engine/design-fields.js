@@ -121,9 +121,15 @@ function assertKnownFields(design, known, what, wording) {
     const consequence = wording !== undefined && wording.consequence !== undefined
         ? wording.consequence
         : DEFAULT_NEAR_MISS_CONSEQUENCE;
+    const answers = wording !== undefined && wording.answers !== undefined ? wording.answers : [];
     const keys = Object.keys(design);
     for (const key of keys) {
         if (known.indexOf(key) !== -1)
+            continue;
+        // A figure the calculation answered is not an option it reads, and it is not a typo either: the
+        // exact name it answers under is skipped here, and `engine/length.js` refuses an echo whose value
+        // the input no longer prices.
+        if (answers.indexOf(key) !== -1)
             continue;
         const suggestion = suggestField(key, known);
         if (suggestion === null)

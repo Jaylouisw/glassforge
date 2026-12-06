@@ -97,6 +97,19 @@ export interface NearMissWording {
   noun?: string;
   /** The sentence after the question: why a near miss is refused instead of skipped. */
   consequence?: string;
+  /**
+   * The names the caller's own calculation **answers** with, if it answers with a named object.
+   *
+   * A re-sent answer is not a typo. `engine/length.js` answers `{ designM, drums, purchaseM, ... }`
+   * beside the nine options it reads, and `drums` is one edit from `drumM` - so replaying a response
+   * through `cableToBuy` was refused with `did you mean "drumM"?` for a caller who had sent the
+   * calculation's own figure back, which the module documents as supported ("the answer has to echo
+   * the same quantity under the same name or the response cannot be fed back"). The calculation knows
+   * which of its own names are outputs, so it says so here: an exact match to one is the answer
+   * coming back, not a misspelt option, and it is left to the caller's own echo check for a value
+   * that disagrees with what the input prices. `Fields it reads:` stays the list it really reads.
+   */
+  answers?: FieldList;
 }
 
 /** The budget's wording - the default, because four refusals already read exactly this way. */
@@ -123,9 +136,14 @@ export function assertKnownFields(design: unknown, known: FieldList, what: strin
   const consequence = wording !== undefined && wording.consequence !== undefined
     ? wording.consequence
     : DEFAULT_NEAR_MISS_CONSEQUENCE;
+  const answers: FieldList = wording !== undefined && wording.answers !== undefined ? wording.answers : [];
   const keys = Object.keys(design as Record<string, unknown>);
   for (const key of keys) {
     if (known.indexOf(key) !== -1) continue;
+    // A figure the calculation answered is not an option it reads, and it is not a typo either: the
+    // exact name it answers under is skipped here, and `engine/length.js` refuses an echo whose value
+    // the input no longer prices.
+    if (answers.indexOf(key) !== -1) continue;
     const suggestion = suggestField(key, known);
     if (suggestion === null) continue;
     throw new TypeError(what + ' does not read the ' + noun + ' "' + key + '" - did you mean "' +

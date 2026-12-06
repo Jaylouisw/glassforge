@@ -70,6 +70,49 @@ const PURCHASE_NEAR_MISS = {
     'miss is refused rather than skipped.'
 };
 
+/**
+ * The half of `cableToBuy`'s answer it does not read: the figures it computes.
+ *
+ * The module promises its own answer can be sent back. That promise is why `spliceReserveM` is echoed
+ * as a rate and not as the total it prices - a total under the rate's name doubled the reserve on the
+ * next call (designM 1150 -> 1330 on a 1 km route). The near-miss guard broke the promise one key
+ * later: `drums` is one edit from `drumM`, so replaying a response was refused with
+ * `did you mean "drumM"?` at a caller who had typed nothing wrong. These names are declared to the
+ * guard as answers, so it does not read them as typos; a value that disagrees with what the input
+ * prices is refused by `refuseEcho` below rather than quietly ignored, because a caller who sends
+ * `drums: 5` is trying to set a count this calculation does not set, and answering the one drum the
+ * input buys in silence is the defect the guard exists to prevent.
+ */
+const ANSWER_FIELDS = ['overlengthM', 'spliceReserveTotalM', 'closureReserveTotalM',
+  'designM', 'drums', 'purchaseM', 'spareM'];
+
+/** The wording the cable calculation gives the guard, its answers included. */
+const PURCHASE_GUARD = Object.assign({}, PURCHASE_NEAR_MISS, { answers: ANSWER_FIELDS });
+
+/**
+ * Refuse a re-sent answer whose figure the input no longer prices.
+ *
+ * A verbatim echo is accepted and changes nothing - that is the round trip the module promises. An
+ * echo that disagrees is a caller setting a figure `cableToBuy` computes (`drums: 5` beside a
+ * `routeM` that buys one drum), and silently ignoring it would print a purchase order the caller did
+ * not ask for while telling them it was theirs. The figure that was computed is in the sentence, so
+ * the caller can see which input produced it. Only numbers are compared: the list fields (`lines`)
+ * are a rendering of these figures, not a term, and they are not in `ANSWER_FIELDS`.
+ */
+function refuseEcho(input, answer) {
+  for (const key of ANSWER_FIELDS) {
+    const sent = input[key];
+    if (sent === undefined) continue;
+    const computed = answer[key];
+    const same = isNum(sent) && isNum(computed) ? Math.abs(sent - computed) < 0.005 : sent === computed;
+    if (same) continue;
+    throw new TypeError('the cable calculation answers "' + key + '" (' + computed + ' from the input ' +
+      'sent), it does not read it: the ' + JSON.stringify(sent) + ' sent with it would be ignored, so it ' +
+      'is refused instead. A re-sent answer whose figures agree is accepted unchanged; send the options ' +
+      'it reads and the figure follows from them. Fields it reads: ' + OPTION_FIELDS.join(', '));
+  }
+}
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 1 : places);
@@ -158,7 +201,7 @@ function cableToBuy(opts) {
   const o = opts || {};
   // Before the route is read, because a typo is the cause and "routeM is required" would be the
   // symptom: a caller who sent `routeKM` has a route, just not in a unit this reads.
-  designFields.assertKnownFields(o, OPTION_FIELDS, 'the cable calculation', PURCHASE_NEAR_MISS);
+  designFields.assertKnownFields(o, OPTION_FIELDS, 'the cable calculation', PURCHASE_GUARD);
   if (!isNum(o.routeM) || o.routeM < 0) throw new TypeError('routeM is required and must be a non-negative number');
   // gh#164. `routeM: 0` is a figure the caller measured - 0 m of route is 0 m of cable, and reserves
   // are priced against it - but a *positive* route that rounds to 0.00 m is a route this answer
@@ -213,6 +256,18 @@ function cableToBuy(opts) {
   const drums = purchase.drums;
   const purchaseM = purchase.purchaseM;
   const spareM = purchase.spareM;
+
+  // Before the answer is built: an echo of a figure the input does not price is refused by the
+  // figure it does, and a re-sent answer is accepted exactly as it was answered.
+  refuseEcho(o, {
+    overlengthM: overlengthM,
+    spliceReserveTotalM: spliceReserveTotalM,
+    closureReserveTotalM: closureReserveTotalM,
+    designM: designM,
+    drums: drums,
+    purchaseM: purchaseM,
+    spareM: spareM
+  });
 
   const lines = [
     { label: 'Route (measured on the map)', m: routeM },
