@@ -104,33 +104,36 @@ function request(method, pathname, body) {
 async function main() {
   await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
   base = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const first = await request('POST', '/api/design/length', OPTS);
+    test('the endpoint answers a body it can be handed back', function () {
+      assert.strictEqual(first.status, 200, first.text);
+      assert.strictEqual(first.body.designM, 1110);
+    });
 
-  const first = await request('POST', '/api/design/length', OPTS);
-  test('the endpoint answers a body it can be handed back', function () {
-    assert.strictEqual(first.status, 200, first.text);
-    assert.strictEqual(first.body.designM, 1110);
-  });
+    const again = await request('POST', '/api/design/length', first.body);
+    test('POST /api/design/length accepts its own answer', function () {
+      assert.strictEqual(again.status, 200, 'a re-posted answer is refused: ' + again.text);
+      assert.strictEqual(again.body.purchaseM, 2000);
+      assert.strictEqual(again.body.drums, 1);
+    });
 
-  const again = await request('POST', '/api/design/length', first.body);
-  test('POST /api/design/length accepts its own answer', function () {
-    assert.strictEqual(again.status, 200, 'a re-posted answer is refused: ' + again.text);
-    assert.strictEqual(again.body.purchaseM, 2000);
-    assert.strictEqual(again.body.drums, 1);
-  });
-
-  const stale = await request('POST', '/api/design/length', Object.assign({}, first.body, { drums: 5 }));
-  test('POST /api/design/length refuses a drums its input does not price', function () {
-    assert.strictEqual(stale.status, 400, stale.text);
-    assert.ok(/drums/.test(stale.body.error), stale.body.error);
-    assert.ok(/prices 1 drum/.test(stale.body.error), stale.body.error);
-  });
-
-  server.close();
+    const stale = await request('POST', '/api/design/length', Object.assign({}, first.body, { drums: 5 }));
+    test('POST /api/design/length refuses a drums its input does not price', function () {
+      assert.strictEqual(stale.status, 400, stale.text);
+      assert.ok(/drums/.test(stale.body.error), stale.body.error);
+      assert.ok(/prices 1 drum/.test(stale.body.error), stale.body.error);
+    });
+  } finally {
+    // The server is the handle that would keep this process alive after a failed assertion.
+    await new Promise(function (resolve) { server.close(resolve); });
+    fs.rmSync(dataRoot, { recursive: true, force: true });
+  }
   done();
 }
 
 main().catch(function (err) {
-  console.error(err);
+  console.error(err && err.stack ? err.stack : err);
   process.exitCode = 1;
   done();
 });
