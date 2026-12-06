@@ -137,7 +137,7 @@ POST /api/design/synthesise
     network?, maxSnapM?, joinToleranceM?, ladder?, overlengthPct?, kmeansIterations?,
     pon?: { ratios, olt, ont, maxDropM },
     active?: { headEndOptic, cpeOptic, optics: [{ headEndOptic, cpeOptic }] },
-    costs?, applyToProject? }
+    costs?, includeAllPlants?, applyToProject? }
   → { ok, demand, headEnd, objective, routeMethod, technology, best, candidates, plant, runs,
       rationale, notes, applied? }
 
@@ -178,10 +178,15 @@ one, but it is not on the wire, so a caller that wants it averages `points` from
 `/api/import/network` builds that graph and hands it back so the caller can preview it (and send it as
 `network` unchanged). `applyToProject` replaces the project's plant in one operation (one undo step)
 *after* validating it; without it, the design is returned and nothing is written. Candidates that fail
-are returned with `feasible: false` and their reasons, never dropped. Every
-candidate carries `budgets`, one row per ONT (`{ ont, name, verdict, marginalReason, headroomDb,
-rxPowerDbm, launchWindowPad, upstreamVerdict, upstreamRxPowerDbm, error }`) and its own `warnings`
-(the array the winner's copy is taken from), and `metrics.marginalOnts`
+are returned with `feasible: false` and their reasons, never dropped. A candidate carries a `plant`
+only when it won, or when `includeAllPlants` is set: a request that answers **nine** candidates (the
+defaults) carries one `plant` between them, and nine with the flag (a truthy value, absent by default);
+the top-level `plant` is the winner either way. `best` is the winner's label, settings, metrics,
+`feasible` and `warnings` - not its plant - so a script that wants the plant a losing candidate would
+have built sets the flag; the design tests use it for exactly that. Every candidate carries `budgets`,
+one row per ONT (`{ ont, name, verdict, marginalReason, headroomDb, rxPowerDbm, launchWindowPad,
+upstreamVerdict, upstreamRxPowerDbm, error }`) and its own `warnings` (the array the winner's copy is
+taken from), and `metrics.marginalOnts`
 counts the ONTs that pass only marginally; the chosen design's `warnings` names the tightest one once for
 the whole plant. Both directions are budgeted: `verdict` is downstream (OLT → ONT, 1490 nm), the
 `upstream*` columns are the ONT into the OLT at 1310 nm, and `metrics.upstreamFailOnts` counts the rows
@@ -267,7 +272,7 @@ POST /api/design/link
     direction?: "down" (default) | "up",
     thirdParty?: [{ provider, lengthM, lossDb, leg?: "a"|"b"|"both", cost?, reference? }],
     fibres?, cable?, ladder?, connectors?, splices?, splicesPerJoint?, closure?, marginDb?,
-    splitters? (read only to be refused), maxSnapM?, joinToleranceM? }
+    overlengthPct?, routeFactor?, splitters? (read only to be refused), maxSnapM?, joinToleranceM? }
   → { ok, mode: "link", technology, routeMethod, network, sites, protection, legs, paths, runs,
       diversity, thirdParty, bom, verdict, upstreamVerdict, reasons, warnings, notes }
 ```
@@ -291,6 +296,18 @@ or budget the PON with POST /api/design/budget, which charges a splitter.` An ab
 is "no splitter" and still designs. Measured on `main` at `5443234`, the same request answered `200`,
 `ok: true`, with leg `odnLossDb` 1.067 dB and no splitter in the BOM: the 10.50 dB part was in neither
 the loss nor the bill, which is why the key is refused now rather than dropped.
+
+`overlengthPct` and `routeFactor` change what is bought and how it is measured rather than where the
+cable runs. `overlengthPct` is the BOM slack over the routed legs: the default 3% on the grid in
+`test/link-design.test.js` quotes `designM` 1199.15 over 1164.22 m of leg, and `{"overlengthPct":10}`
+quotes 1280.64. `routeFactor` is the factor a circuit with **no** `network` is measured at, since there
+is nothing to route along: two sites 415.3 m apart (0.006 deg of longitude at 51.5) are `cableM` 498.39 at
+the default 1.2 and 830.65 at `2`, with `routeMethod` reading `straight-line x1.2` and
+`straight-line x2`, and `notes` saying `No duct/street network supplied: lengths are straight-line x2
+and no protected leg can be drawn without a graph`. A graph makes `routeFactor` inert - the legs are
+measured on the streets - and that graph-less circuit builds **one** leg,
+`protection.method: "straight-line"`, `diversity.sharedM: null`, with the sentence
+`one straight-line leg: without a graph no protected pair can be drawn`.
 
 Two named sites and an optic at each end, with **both legs routed along the supplied duct/street
 graph** — there is no straight-line fallback while a graph is present. With `protection: "diverse"` the
