@@ -505,7 +505,7 @@ async function handle(req, res, ctx) {
         // is checked here only for an OLT root, once, before any ONT is budgeted. Left to the rows, a
         // caller with `{"direction":"up","wavelength":"1550"}` got a `200` whose every row repeated the
         // same sentence, which reads as a plant full of broken ONTs instead of one wrong field.
-        const roots = (project.nodes || []).filter(function (n) {
+        const roots = engine.network.listOf(project, 'nodes').filter(function (n) {
           return n && (n.type === 'olt' || n.type === 'headend');
         });
         if (roots.length === 1 && roots[0].type === 'olt') engine.budget.assertPonWavelength(body);
@@ -532,7 +532,7 @@ async function handle(req, res, ctx) {
           return fail(req, res, 400, 'ontId must be a node id string and got an empty string' +
             ' - /budget narrows to one ONT by node id; omit the field to budget the whole plant');
         }
-        const nodes = project.nodes || [];
+        const nodes = engine.network.listOf(project, 'nodes');
         const onts = nodes.filter(function (n) { return n && n.type === 'ont'; });
         const target = nodes.find(function (n) { return n && n.id === body.ontId; });
         if (!target) {
@@ -567,7 +567,12 @@ async function handle(req, res, ctx) {
         // The same read as the validator, naming the span. A file edited by hand never met the write
         // gate, and cableToBuy's own sentence ("splices must be a number or an array") tells the
         // caller the server broke when it was the file's field that is not a count.
-        const unpriceable = (project.spans || []).map(function (span, i) {
+        // A list that is not a list is the file fault this reader exists to name: `"spans": "oops"`
+        // reached `.map` and answered 500 from inside the catch, which is the opposite of a sentence.
+        if (!Array.isArray(project.spans)) {
+          return fail(req, res, 400, 'spans must be an array - the bill of materials prices a list of spans');
+        }
+        const unpriceable = project.spans.map(function (span, i) {
           if (!engine.network.isEntry(span)) {
             return 'span #' + i + ' is not a span object - the bill of materials prices objects ' +
               'with an id, a cable and a length in metres';
@@ -868,13 +873,13 @@ function metres(n) {
 
 function planSvg(project) {
   const width = 900, height = 560;
-  const transform = scene.project(project.nodes || [], { width: width, height: height, pad: 46 });
+  const transform = scene.project(engine.network.listOf(project, 'nodes'), { width: width, height: height, pad: 46 });
   const placed = new Map(transform.nodes.map(function (n) { return [n.id, n]; }));
   const parts = [];
 
   parts.push('<rect x="0" y="0" width="' + width + '" height="' + height + '" fill="#ffffff"/>');
 
-  for (const span of project.spans || []) {
+  for (const span of engine.network.listOf(project, 'spans')) {
     if (!span) continue;
     const a = placed.get(span.from);
     const b = placed.get(span.to);
@@ -965,7 +970,7 @@ function printPage(req, res, project, registry) {
   const stats = engine.network.stats(project, registry);
   const check = engine.project.check(project, registry);
   const plan = planSvg(project);
-  const root = (project.nodes || []).find(function (n) {
+  const root = engine.network.listOf(project, 'nodes').find(function (n) {
     return engine.network.isEntry(n) && (n.type === 'olt' || n.type === 'headend');
   });
   const technology = root ? (root.type === 'olt' ? 'PON' : 'active') : 'no head-end';

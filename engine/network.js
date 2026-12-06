@@ -50,7 +50,7 @@ function rootNoun(root) {
 }
 
 function rootNodes(plant) {
-  return ((plant && plant.nodes) || []).filter(function (n) { return n && ROOT_TYPES.indexOf(n.type) !== -1; });
+  return listOf(plant, 'nodes').filter(function (n) { return n && ROOT_TYPES.indexOf(n.type) !== -1; });
 }
 
 /**
@@ -83,6 +83,24 @@ function isNum(v) { return typeof v === 'number' && isFinite(v); }
  */
 function isEntry(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * A plant list, read as the list it is.
+ *
+ * `nodes` and `spans` are arrays in every plant this engine writes, but a project is also a JSON
+ * file a person can edit, and `{}` or a string where a list belongs is a fault `validate` names by
+ * field (`nodes must be an array`). The derived readers run on files that never met that gate -
+ * `GET /api/projects/:id`, the printed plan, the picker - and a project the user cannot open is a
+ * project they cannot fix, so a non-list is read as the empty list here and the sentence is left to
+ * `validate`. Measured before this guard, driven through the real server against a file holding
+ * `"nodes": {}` and a healthy OLT: `GET /api/projects/:id` answered `500 (project.nodes ||
+ * []).filter is not a function`, the picker drew it as "(unreadable) <id>.json", the printed plan
+ * threw from `stats`, and an edit threw out of `next.nodes.some`.
+ */
+function listOf(plant, key) {
+  const value = plant ? plant[key] : undefined;
+  return Array.isArray(value) ? value : [];
 }
 
 /**
@@ -131,13 +149,13 @@ function quotedValue(value) {
 }
 
 function nodeById(plant, id) {
-  return (plant.nodes || []).find(function (n) { return isEntry(n) && n.id === id; }) || null;
+  return listOf(plant, 'nodes').find(function (n) { return isEntry(n) && n.id === id; }) || null;
 }
 
 function adjacency(plant) {
   const adj = new Map();
-  for (const node of plant.nodes || []) if (isEntry(node)) adj.set(node.id, []);
-  for (const span of plant.spans || []) {
+  for (const node of listOf(plant, 'nodes')) if (isEntry(node)) adj.set(node.id, []);
+  for (const span of listOf(plant, 'spans')) {
     if (!isEntry(span)) continue;
     if (adj.has(span.from)) adj.get(span.from).push({ span: span, to: span.to });
     if (adj.has(span.to)) adj.get(span.to).push({ span: span, to: span.from });
@@ -360,7 +378,7 @@ function budgetRow(plant, ontId, registry, opts) {
 
 /** Every ONT's budget, in one pass. This is the "signal" page of the planner. */
 function allOntBudgets(plant, registry, opts) {
-  const onts = (plant.nodes || []).filter(function (n) { return isEntry(n) && n.type === 'ont'; });
+  const onts = listOf(plant, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'ont'; });
   return onts.map(function (node) { return budgetRow(plant, node.id, registry, opts); });
 }
 
@@ -453,7 +471,7 @@ function strandLedger(plant, registry) {
   let totalStrands = 0;
   let totalUsed = 0;
 
-  (plant.spans || []).forEach(function (span, i) {
+  listOf(plant, 'spans').forEach(function (span, i) {
     // A list entry that is not a span is named by `validate` (`spans[i] is not a span object`); the
     // ledger is a read surface for files that never met that gate, so it counts the spans it can
     // read instead of throwing on the one it cannot.
@@ -527,8 +545,8 @@ function strandLedger(plant, registry) {
 /** Capacity of the plant against the OLT's limits and each splitter's own: ports, split ratio, ONTs
  * per port, branches per splitter. */
 function capacity(plant, registry) {
-  const onts = (plant.nodes || []).filter(function (n) { return isEntry(n) && n.type === 'ont'; });
-  const splitters = (plant.nodes || []).filter(function (n) { return isEntry(n) && n.type === 'splitter'; });
+  const onts = listOf(plant, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'ont'; });
+  const splitters = listOf(plant, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'splitter'; });
   const roots = rootNodes(plant);
   if (roots.length !== 1) {
     // Refuse to pick a root. Reporting the first OLT's ports for a plant that has two of them (or
@@ -578,7 +596,7 @@ function capacity(plant, registry) {
   let maxCascade = 1;
   const adj = adjacency(plant);
   {
-    const oltOrHead = (plant.nodes || []).find(function (n) {
+    const oltOrHead = listOf(plant, 'nodes').find(function (n) {
       return isEntry(n) && (n.type === 'olt' || n.type === 'headend');
     });
     const stack = oltOrHead ? [{ id: oltOrHead.id, ratio: 1, seen: new Set([oltOrHead.id]) }] : [];
@@ -589,7 +607,7 @@ function capacity(plant, registry) {
       // step and threw `Cannot read properties of null (reading 'id')` out of `capacity`, which
       // `project.summary` calls for `GET /api/projects/:id` - a 500 on a project the user cannot
       // open to fix. Appending the entry hid this; the test now puts it first.
-      const node = (plant.nodes || []).find(function (n) { return isEntry(n) && n.id === step.id; });
+      const node = listOf(plant, 'nodes').find(function (n) { return isEntry(n) && n.id === step.id; });
       let ratio = step.ratio;
       if (node && node.type === 'splitter' && node.model && registry.has('splitter', node.model)) {
         ratio *= registry.get('splitter', node.model).ratio;
@@ -644,7 +662,7 @@ function capacity(plant, registry) {
       list.push(child);
       children.set(parent, list);
     }
-    const typeOf = new Map((plant.nodes || []).filter(isEntry).map(function (n) { return [n.id, n.type]; }));
+    const typeOf = new Map(listOf(plant, 'nodes').filter(isEntry).map(function (n) { return [n.id, n.type]; }));
     // Outputs in use, in fibres: an ONT is one, a downstream splitter is one and ends the walk.
     const outputsInUse = function (splitterId) {
       const walked = new Set([splitterId]);
@@ -660,7 +678,7 @@ function capacity(plant, registry) {
       }
       return used;
     };
-    for (const node of plant.nodes || []) {
+    for (const node of listOf(plant, 'nodes')) {
       if (!isEntry(node) || node.type !== 'splitter' || !node.model || !registry.has('splitter', node.model)) continue;
       const part = registry.get('splitter', node.model);
       const used = outputsInUse(node.id);
@@ -944,7 +962,7 @@ function validate(plant, registry) {
       if (row.error) errors.push(row.error);
     });
 
-    (plant.nodes || []).forEach(function (node) {
+    listOf(plant, 'nodes').forEach(function (node) {
       if (node.type !== 'closure' || !node.model || !registry.has('closure', node.model)) return;
       const closure = registry.get('closure', node.model);
       // A span is one route, not always one cable: `bundles` cables enter the box, which is what its
@@ -988,14 +1006,14 @@ function routeLengthM(plant) {
 }
 
 function stats(plant, registry) {
-  const spans = plant.spans || [];
+  const spans = listOf(plant, 'spans');
   const routeM = routeLengthM(plant);
   return {
-    nodes: (plant.nodes || []).length,
+    nodes: listOf(plant, 'nodes').length,
     spans: spans.length,
-    onts: (plant.nodes || []).filter(function (n) { return isEntry(n) && n.type === 'ont'; }).length,
-    splitters: (plant.nodes || []).filter(function (n) { return isEntry(n) && n.type === 'splitter'; }).length,
-    closures: (plant.nodes || []).filter(function (n) { return isEntry(n) && n.type === 'closure'; }).length,
+    onts: listOf(plant, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'ont'; }).length,
+    splitters: listOf(plant, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'splitter'; }).length,
+    closures: listOf(plant, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'closure'; }).length,
     routeM: Math.round(routeM * 10) / 10,
     routeKm: Math.round((routeM / 1000) * 1000) / 1000,
     capacity: capacity(plant, registry),
@@ -1046,8 +1064,8 @@ function tubeOptions(span, registry) {
  * print page die.
  */
 function spliceTable(plant, registry) {
-  const nodes = (plant && plant.nodes) || [];
-  const spans = (plant && plant.spans) || [];
+  const nodes = listOf(plant, 'nodes');
+  const spans = listOf(plant, 'spans');
   const idOf = new Map();
   const spanById = new Map();
   spans.forEach(function (span, i) {
@@ -1225,6 +1243,7 @@ function splitterPoint(node, local, idOf, depth, registry) {
 module.exports = {
   NODE_TYPES: NODE_TYPES,
   isEntry: isEntry,
+  listOf: listOf,
   trace: trace,
   designForOnt: designForOnt,
   allOntBudgets: allOntBudgets,
