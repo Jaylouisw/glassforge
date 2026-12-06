@@ -444,6 +444,53 @@ async function main() {
     assert.ok(bundleBom.body.error.indexOf('span "s1" has an invalid bundles count "1.5"') !== -1, bundleBom.body.error);
   });
 
+  // ------------------------------------------------------------------ an additional reserve that is not metres
+  // `dropReserveM` is a term of the same BOM: `billOfMaterials` hands it to `cableToBuy`, which adds
+  // it to the design length. `add-span` has refused a value that is not metres by name, but `PUT`
+  // copies the body straight into the saved project and `validate` never looked at the field -- so
+  // `dropReserveM: -5` was stored with a 200 and the very next `/bom` for that project answered
+  // `500 dropReserveM must be a non-negative number, got "-5"`, the server blamed for the caller's
+  // own span. Same rule for both writers: a non-negative number of metres, or absent.
+  const reserveId = (await request('POST', '/api/projects', { name: 'Additional reserves' })).body.id;
+  await build(reserveId, validPlant);
+  const storedReserve = await request('GET', '/api/projects/' + reserveId);
+  const putBadReserve = await request('PUT', '/api/projects/' + reserveId, {
+    nodes: storedReserve.body.nodes,
+    spans: storedReserve.body.spans.map(function (span, i) {
+      return i === 0 ? Object.assign({}, span, { dropReserveM: -5 }) : span;
+    })
+  });
+  test('PUT refuses a negative additional reserve, naming the span and the field', function () {
+    assert.strictEqual(putBadReserve.status, 400, brief(putBadReserve));
+    assert.deepStrictEqual(putBadReserve.body.errors,
+      ['span "s1" has an invalid additional reserve "-5" - dropReserveM is a non-negative number ' +
+       'of metres the bill of materials adds to the span, so a value that is not metres is refused ' +
+       'rather than priced as zero']);
+  });
+  const afterBadReserve = await request('GET', '/api/projects/' + reserveId + '/bom');
+  test('the refused reserve was not saved, and the stored plant still prices', function () {
+    assert.strictEqual(afterBadReserve.status, 200, brief(afterBadReserve));
+    assert.strictEqual(afterBadReserve.body.spanCount, 2);
+  });
+
+  // A file edited by hand (or saved before this gate) never met the write gate. `/bom` names the
+  // span instead of throwing the purchase calculation's sentence through the 500 path.
+  const reservePath = path.join(dataRoot, 'projects', reserveId + '.json');
+  const reserveFile = JSON.parse(fs.readFileSync(reservePath, 'utf8'));
+  reserveFile.spans[0].dropReserveM = '50';
+  fs.writeFileSync(reservePath, JSON.stringify(reserveFile));
+  const reserveRead = await request('GET', '/api/projects/' + reserveId);
+  const reserveBom = await request('GET', '/api/projects/' + reserveId + '/bom');
+  test('a hand-edited reserve is named by the validator and by the BOM, not blamed on the server', function () {
+    assert.deepStrictEqual(reserveRead.body.derived.errors,
+      ['span "s1" has an invalid additional reserve "50" - dropReserveM is a non-negative number ' +
+       'of metres the bill of materials adds to the span, so a value that is not metres is refused ' +
+       'rather than priced as zero']);
+    assert.strictEqual(reserveBom.status, 400, brief(reserveBom));
+    assert.ok(reserveBom.body.error.indexOf('span "s1" has an invalid additional reserve "50"') !== -1,
+      reserveBom.body.error);
+  });
+
   // ------------------------------------------------------------------ a strand list that is not a list
   // `strands` is the list of strand numbers in use on a span. `PUT` copied a caller's value through
   // raw and the validator never looked at its shape, so `"strands": "1,2"` saved with a 200 and every

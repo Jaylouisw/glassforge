@@ -565,6 +565,12 @@ async function handle(req, res, ctx) {
           if (!engine.network.isBundleCount(span.bundles)) {
             return 'span "' + span.id + '" has an invalid bundles count "' + String(span.bundles) + '"';
           }
+          // `dropReserveM` is the last field `billOfMaterials` reads off the span; the validator
+          // now refuses it by name at the write gate, but a file on disk predates that gate (or was
+          // edited by hand), and `cableToBuy`'s sentence for it is the one that used to arrive as a
+          // 500. Same rule, same wording as the validator.
+          const reserveFault = engine.network.reserveProblem(span);
+          if (reserveFault) return reserveFault;
           // A span can be finite per cable and still overflow once its bundle count is applied:
           // 1e308 m over two cables is Infinity. `billOfMaterials` refuses that by span, and this
           // scan is what turns the refusal into a 400 naming the span instead of a 500 - so it reads
