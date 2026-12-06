@@ -1413,6 +1413,57 @@ function dropClassRefusals(plant, registry) {
   return out;
 }
 
+/**
+ * Spans the ladder's ceiling turns into parallel cables, said out loud (gh#280).
+ *
+ * `cableFor` answers with the ladder's LARGEST cable when nothing in it carries the fibres, and every
+ * builder reads that as `bundles = ceil(fibres / fiberCount)` (SPEC 5). Bundling is a real answer - a
+ * 20-fibre span over a ladder of 12s is two cables - but it was never said, so a 108-house active
+ * tree's trunk came out as 2 x g652d-loose-144 - 216 strands on 288 fibres of cable - and the candidate
+ * table, the warnings and the notes were all silent. The ranking then priced a plant nobody could see
+ * was parallel.
+ *
+ * This reports the shape and changes no number: raising DEFAULT_LADDER to the catalogue's 216/288
+ * rungs re-ranks every candidate (the same decision gh#155 owes for `g657a2-drop-4`), and a sentence
+ * cannot be wrong about a plant. One sentence per plant, naming the widest bundled span and the rung
+ * that would carry it as one cable - a taper is a dozen near-identical sentences otherwise, and the
+ * remedy is the same rung for all of them.
+ *
+ * A bundled DROP span is skipped: `dropClassRefusals` already refuses that shape by name, and two
+ * sentences about the same metres read as two faults.
+ */
+function ladderShortfalls(plant, registry, ladder) {
+  let largest = null;
+  for (const model of ladder) {
+    if (!registry.has('cable', model)) continue;
+    const cable = registry.get('cable', model);
+    if (!largest || cable.fiberCount > largest.fiberCount ||
+        (cable.fiberCount === largest.fiberCount && cmpIds(cable.model, largest.model) < 0)) {
+      largest = cable;
+    }
+  }
+  if (!largest) return [];
+  let bundled = 0;
+  let widest = null;
+  for (const span of plant.spans) {
+    const bundles = span.bundles || 1;
+    if (bundles < 2) continue;
+    if (isDropCable(registry.get('cable', span.cable))) continue;
+    const strands = span.strands ? span.strands.length : 0;
+    bundled++;
+    if (!widest || strands > widest.strands ||
+        (strands === widest.strands && cmpIds(span.id, widest.id) < 0)) {
+      widest = { id: span.id, strands: strands, bundles: bundles, cable: span.cable };
+    }
+  }
+  if (!bundled || !widest) return [];
+  return [bundled + ' span' + (bundled === 1 ? '' : 's') + ' carr' + (bundled === 1 ? 'ies' : 'y') +
+    " more strands than the cable ladder's largest cable, " + largest.model + ' (' + largest.fiberCount +
+    ' fibres), so ' + (bundled === 1 ? 'it is' : 'they are') + ' bought as parallel cables - the widest, ' +
+    widest.id + ', carries ' + widest.strands + ' strands as ' + widest.bundles + ' x ' + widest.cable +
+    '; supply a rung of at least ' + widest.strands + ' fibres in `ladder` to pull it as one cable'];
+}
+
 function evaluate(plant, opts, registry, meta) {
   const structural = network.validate(plant, registry);
   const budgets = network.allOntBudgets(plant, registry, { marginDb: opts.marginDb, direction: 'down' });
@@ -1470,6 +1521,8 @@ function evaluate(plant, opts, registry, meta) {
   // the largest rung answered a span nothing in the ladder fits. A span outside the class is a
   // candidate refusal naming the rung that cannot buy it - not a silent BOM of drums nobody pulls.
   Array.prototype.push.apply(reasons, dropClassRefusals(plant, registry));
+  // The ladder ceiling, reported rather than refused: it is a purchase shape, not a contradiction.
+  const shortfalls = ladderShortfalls(plant, registry, opts.ladder);
   failures.slice(0, 5).forEach(function (f) {
     reasons.push((f.name || f.ont) + ': ' + (f.error || (f.result && f.result.reasons.join('; '))));
   });
@@ -1618,8 +1671,12 @@ function evaluate(plant, opts, registry, meta) {
     // The same contract for the other three terms: read by `synthesise` to refuse the request, never
     // part of the candidate table.
     unpricedTerms: Array.from(new Set(unpricedTerms)).sort(),
+    // Read by `synthesise` for the run notes when this candidate is not the winner, and already part
+    // of `warnings` - one computation, two surfaces, never two sentences about one span.
+    shortfalls: shortfalls,
     reasons: reasons,
     warnings: structural.warnings
+      .concat(shortfalls)
       // An upstream failure is the strongest thing this report can say, so it reads first.
       .concat(upstreamReport ? [upstreamReport.text] : [])
       .concat(launchWindowNote ? [launchWindowNote] : [])
@@ -1856,6 +1913,32 @@ function synthesise(demandInput, userOptions, registry) {
     }).join('; '));
   }
 
+  // A candidate that is not the winner never reaches `best.warnings`, so the run says its purchase
+  // shape here - the auto-design tab renders `notes`, and a tree that lost because the ladder built it
+  // as parallel cables is exactly the comparison the ranking is explaining. The winner's sentence is
+  // already in `best.warnings` and is not repeated. One note per distinct shape, because the ratio
+  // variants of one estate carry the same numbers.
+  const shortfallShapes = new Map();
+  for (const candidate of candidates) {
+    // Only a candidate that could have been built: a design refused for its budget has no purchase
+    // shape to explain, and its reasons already say why it is not the winner.
+    if (candidate === best || !candidate.feasible) continue;
+    for (const sentence of candidate.shortfalls || []) {
+      const entry = shortfallShapes.get(sentence) || { sentence: sentence, labels: [] };
+      entry.labels.push(candidate.label);
+      shortfallShapes.set(sentence, entry);
+    }
+  }
+  const shapes = Array.from(shortfallShapes.values());
+  shapes.slice(0, 2).forEach(function (entry) {
+    notes.push(entry.labels[0] +
+      (entry.labels.length > 1 ? ' (+' + (entry.labels.length - 1) + ' more)' : '') +
+      ': ' + entry.sentence);
+  });
+  if (shapes.length > 2) {
+    notes.push('and ' + (shapes.length - 2) + ' more candidate shape(s) buy parallel cables for the same reason');
+  }
+
   const rationale = [];
   if (best) {
     rationale.push('Chosen: ' + describe(best) + '.');
@@ -1922,6 +2005,9 @@ function synthesise(demandInput, userOptions, registry) {
         metrics: c.metrics,
         budgets: c.budgets,
         bom: c.bom,
+        // Every candidate's warnings, not only the winner's: a candidate the caller can see is a
+        // candidate whose purchase shape has to be visible, and `best.warnings` is this array.
+        warnings: c.warnings,
         plant: opts.includeAllPlants || c === best ? c.plant : undefined
       };
     }),

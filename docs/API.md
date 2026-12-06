@@ -160,7 +160,8 @@ one, but it is not on the wire, so a caller that wants it averages `points` from
 *after* validating it; without it, the design is returned and nothing is written. Candidates that fail
 are returned with `feasible: false` and their reasons, never dropped. Every
 candidate carries `budgets`, one row per ONT (`{ ont, name, verdict, marginalReason, headroomDb,
-rxPowerDbm, launchWindowPad, upstreamVerdict, upstreamRxPowerDbm, error }`), and `metrics.marginalOnts`
+rxPowerDbm, launchWindowPad, upstreamVerdict, upstreamRxPowerDbm, error }`) and its own `warnings`
+(the array the winner's copy is taken from), and `metrics.marginalOnts`
 counts the ONTs that pass only marginally; the chosen design's `warnings` names the tightest one once for
 the whole plant. Both directions are budgeted: `verdict` is downstream (OLT → ONT, 1490 nm), the
 `upstream*` columns are the ONT into the OLT at 1310 nm, and `metrics.upstreamFailOnts` counts the rows
@@ -199,6 +200,15 @@ reshapes the whole plan: the same eight-house estate quotes 707.3 m of design le
 755.4 m at `{"overlengthPct":10}` (707.3 / 1.03 x 1.10 = 755.4), while `{"overlengthPct":"ten"}` is
 `the design reads "overlengthPct" as a percentage of design length and got "ten" (a string)` and
 `{"ladder":["nope"]}` names the cable models the catalogue has.
+
+A ladder that stops below a span's fibre count is a purchase shape, not a silent one: the span is
+built as `bundles` parallel cables, and the design says so once per plant, naming the widest such span
+and the rung to add — `21 spans carry more strands than the cable ladder's largest cable,
+g652d-loose-144 (144 fibres), so they are bought as parallel cables - the widest, s-root-d1, carries
+216 strands as 2 x g652d-loose-144; supply a rung of at least 216 fibres in `ladder` to pull it as one
+cable`. Every candidate carries that sentence in its own `warnings`; a candidate that lost while
+buying parallel cables also appears in `notes` (`<label>: <sentence>`), because `best.warnings` holds
+the winner's only. Supplying the rung removes the bundle and the sentence together.
 
 `kmeansIterations` (default 8, a whole number ≥ 1) is the number of assignment/re-centring passes the PON
 clusterer runs before it places splitter sites. It changes the plant, not a label: on the thirteen-house L
