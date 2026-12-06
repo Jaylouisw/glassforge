@@ -489,4 +489,43 @@ test('the answer echoes the reserve RATE it read, and names the totals apart', f
   close(again.designM, r.designM, 0.01, 'the answer can be sent back unchanged');
 });
 
+test('a finite route is priced in finite metres, never as a null purchase', function () {
+  // A length is refused or answered - it is never answered as null. `round(n, 2)` scales by 100 to
+  // round, and `1e308 x 100` is Infinity, so a route the caller sent as a finite number came back with
+  // every metre null: JSON has no Infinity, so `JSON.stringify` writes null. Measured on main at
+  // b77f289: `POST /api/design/length {"routeM":1e308}` answered 200 with `routeM: null, designM: null,
+  // drums: null, purchaseM: null`, and the purchase line read "Purchase (Infinity x 2000 m drum)" - a
+  // purchase order with no number on it.
+  const r = length.cableToBuy({ routeM: 1e308, overlengthPct: 3 });
+  // 1e308 m is finite and 3% of it is finite: the answer has to stay finite too.
+  assert.ok(Number.isFinite(r.routeM), 'routeM echoes the finite route');
+  assert.ok(Number.isFinite(r.designM), 'the design length is finite');
+  assert.ok(Number.isFinite(r.drums) && r.drums >= 1, 'the purchase is at least one drum');
+  assert.ok(Number.isFinite(r.purchaseM), 'the purchase is a finite number of metres');
+  const line = r.lines.filter(function (l) { return /^Purchase/.test(l.label); })[0];
+  assert.ok(line && Number.isFinite(line.m), 'the purchase line carries a finite total, got ' + (line && line.label));
+  assert.ok(line.label.indexOf('Infinity') === -1, 'and names a drum count, not Infinity: ' + line.label);
+});
+
+test('a purchase whose drum count overflows is refused by its cause, not answered as null', function () {
+  // A subnormal drum divides the design length into a drum count no double can hold. The calculation
+  // used to answer `drums: null, purchaseM: null`: a purchase order with no number, on a 200.
+  const err = throws(function () { length.cableToBuy({ routeM: 1000, drumM: 1e-320 }); }, 'drum');
+  assert.ok(/cannot price|beyond/.test(err.message), 'the refusal says the figure cannot be priced: ' + err.message);
+});
+
+test('a span whose route overflows its bundle count is refused by name at the BOM', function () {
+  // `lengthM x bundles` is the route the BOM prices. Two cables over a 1e308 m span is Infinity, and
+  // it reached `cableToBuy` as `routeM: Infinity`, which refused with "routeM is required and must be
+  // a non-negative number" - a claim about a missing field, for a span that has one. At
+  // `/api/projects/:id/bom` that sentence was a 500 blaming the server.
+  const err = throws(function () {
+    length.billOfMaterials({
+      spans: [{ id: 's1', from: 'a', to: 'b', cable: 'g652d-loose-12', lengthM: 1e308, bundles: 2 }]
+    }, registry, {});
+  });
+  assert.ok(err.message.indexOf('s1') !== -1, 'the refusal names the span: ' + err.message);
+  assert.ok(err.message.indexOf('routeM is required') === -1, 'and does not claim the route is missing: ' + err.message);
+});
+
 done();
