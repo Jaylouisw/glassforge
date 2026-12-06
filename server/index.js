@@ -38,6 +38,19 @@ const CONTENT_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+/**
+ * The fields of a stored project that `POST /api/projects` cannot write.
+ *
+ * A create reads `name` and, when it is given, `olt` - it builds the project itself, so every other
+ * field of a project is not a setting there. Measured on main at 7de0123, a POST of
+ * `{ name, nodes: [olt, splitter, ont], spans: [two spans] }` answered `201` with an empty project
+ * whose `/bom` was `{ lines: [], byCable: [], spanCount: 0 }`: the plant was dropped and the caller
+ * held a create response that reads as success. The list is `engine/project.js` `createProject`'s
+ * own shape plus `derived`, which a GET adds - a caller's bookkeeping key (`notes`) is not on it and
+ * is still ignored.
+ */
+const CREATE_UNSTORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'nodes', 'spans', 'history', 'version', 'derived'];
+
 const staticCache = new Map();
 
 function etagOf(body) {
@@ -366,6 +379,20 @@ async function handle(req, res, ctx) {
       // model: 400, naming the field, before anything is written.
       const nameFault = engine.network.nameProblem(body.name);
       if (nameFault) return fail(req, res, 400, nameFault);
+      // Before anything is written, for the same reason the name and the OLT model are checked here:
+      // a create that answered 201 for a plant it dropped is a project that looks saved and is empty.
+      // The refusal names what could not be stored and the endpoint that can store it, so the caller
+      // is not left to discover it on their next GET.
+      const unstored = CREATE_UNSTORED_FIELDS.filter(function (key) {
+        return Object.prototype.hasOwnProperty.call(body, key);
+      });
+      if (unstored.length) {
+        return fail(req, res, 400, 'POST /api/projects creates a project from "name" (and "olt", which ' +
+          'plants the root node) and stores nothing else, so the ' +
+          unstored.map(function (key) { return '"' + key + '"'; }).join(', ') +
+          ' in this body would be dropped: create the project, then send the plant to ' +
+          'PUT /api/projects/<id> (validated, whole project) or a single edit to POST /api/projects/<id>/ops');
+      }
       const project = engine.project.createProject(body.name || 'Untitled project', { id: store.newId() });
       // The OLT model is another field a create can get wrong that the caller then cannot see. An
       // unknown model used to be saved with a 201 (apply() refuses op-level faults only), and every
