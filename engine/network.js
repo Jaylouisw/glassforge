@@ -173,6 +173,40 @@ function quotedValue(value) {
   }
 }
 
+/** A list of ids as a sentence: `"a"`, `"a" and "b"`, `"a", "b" and "c"`. */
+function quotedList(ids) {
+  const quoted = ids.map(function (id) { return '"' + id + '"'; });
+  if (quoted.length < 2) return quoted.join('');
+  return quoted.slice(0, -1).join(', ') + ' and ' + quoted[quoted.length - 1];
+}
+
+/**
+ * Why a span that leaves a customer end is a contradiction, in the caller's words.
+ *
+ * An ONT terminates the fibre: the drop reaches the customer's equipment and stops. A plant drawn
+ * through one - `h2` below `h1`, `h9` below `h8` - used to validate `ok` with no warning, and three
+ * surfaces then described a network that does not exist (gh#308, measured on `main` at 8b656c1 with
+ * nine ONTs chained off one 1:8 site): `capacity().splitterPorts` answered `portsUsed: 1,
+ * overbooked: false`, because the port walk is right to stop counting at an ONT; nine budgets
+ * answered `ok`, each charging the drops in front of it for light that never leaves the first house;
+ * and the BOM bought cable to customers the fibre does not reach. Nine customers on a 1:8 is the
+ * contradiction GLOSSARY already names - "a fibre with nowhere to go" - so the chain is refused where
+ * it is drawn, naming the span to move and the site the far customer has to hang from.
+ *
+ * An error rather than a warning, unlike a cycle: a cycle still gives every customer one traceable
+ * path, so the drawing is merely unfinished. A chain makes the topology and the purchase order
+ * disagree about how many fibres leave a splitter, which is the number a warning list nobody reads
+ * cannot rescue.
+ */
+function customerNotLeafProblem(node, beyond) {
+  const spans = quotedList(beyond.map(function (edge) { return edge.span.id; }));
+  const nodes = quotedList(beyond.map(function (edge) { return edge.to; }));
+  return 'ont "' + node.id + '" is not a leaf: ' +
+    (beyond.length === 1 ? 'span ' + spans + ' leaves' : 'spans ' + spans + ' leave') +
+    ' it for ' + nodes + ' - an ONT is the customer end of the fibre, so the plant does not continue ' +
+    'past it; attach ' + nodes + ' to the closure or splitter above "' + node.id + '"';
+}
+
 function nodeById(plant, id) {
   return listOf(plant, 'nodes').find(function (n) { return isEntry(n) && n.id === id; }) || null;
 }
@@ -943,12 +977,19 @@ function validate(plant, registry) {
     // Connectivity and cycles, from the OLT outward.
     const adj = adjacency(plant);
     const seen = new Set();
+    // Who reached a node first, walking out from the root: an edge whose far end names this node as
+    // its parent is a span *beyond* it. `trace` finds the same path one customer at a time; this map
+    // is what lets the customer-is-a-leaf rule below tell a child from the span that fed the node.
+    const parentOf = new Map();
     let stack = roots.map(function (n) { return n.id; });
     while (stack.length) {
       const id = stack.pop();
       if (seen.has(id)) continue;
       seen.add(id);
-      for (const edge of adj.get(id) || []) stack.push(edge.to);
+      for (const edge of adj.get(id) || []) {
+        if (!seen.has(edge.to) && !parentOf.has(edge.to)) parentOf.set(edge.to, id);
+        stack.push(edge.to);
+      }
     }
     for (const node of nodes) {
       if (!seen.has(node.id)) warnings.push('node "' + node.id + '" is not connected to ' + rootNoun(roots[0]));
@@ -964,6 +1005,13 @@ function validate(plant, registry) {
       // gets the "not connected" warning above, and refusing the save would lose the rest of the
       // drawing. It is the *budget* that fails loudly for it, on the signal page.
       if (!seen.has(node.id)) continue;
+      // A customer is a leaf. An ONT with a span leaving it is a chain, and a chain is where the
+      // ninth customer on a 1:8 spends one port and budgets `ok` (gh#308) - refused by name here
+      // rather than left to `capacity()` to under-count.
+      const beyond = (adj.get(node.id) || []).filter(function (edge) {
+        return parentOf.get(edge.to) === node.id;
+      });
+      if (beyond.length) errors.push(customerNotLeafProblem(node, beyond));
       try {
         const path = trace(plant, node.id);
         const last = path.spans[path.spans.length - 1];

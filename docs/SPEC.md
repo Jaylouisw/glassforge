@@ -47,6 +47,11 @@ Rules the engine enforces:
   site: a downstream splitter costs its parent one port, and a ninth drop on a 1:8 is a contradiction,
   because the OLT-level checks (deepest cascade, total ONTs) cannot see it — nine ONTs behind one 1:8
   is a cascade of 8, well inside any `maxSplitRatio`.
+- **A customer end is a leaf.** The drop reaches the customer and stops, so a span that *leaves* an ONT
+  is a contradiction refused by name — the span to move, and the closure or splitter the far customer
+  has to hang from. A plant drawn *through* a customer hides everything beyond it from every count
+  built on an end: a chained ninth customer on a 1:8 spends one port, and nine budgets answer `ok`
+  for light that never leaves the first house (gh#308).
 
 Why a tree and not a general graph: every number the planner produces — budget, splice diagram, cable
 order — is derived from the path between the OLT and one ONT. A general graph would let two of those
