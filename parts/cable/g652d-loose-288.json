@@ -1,0 +1,26 @@
+{
+  "kind": "cable",
+  "model": "g652d-loose-288",
+  "vendor": "generic",
+  "label": "G.652.D loose-tube 288F",
+  "fiberCount": 288,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "Twenty-four gel-filled loose tubes of twelve, so the strands address as T01-F01 (blue) through T24-F12 (aqua) per TIA-598 - the last strand is T24-F12. It is the top rung of the stranded loose-tube family here (12, 24, 36, 48, 60, 72, 96, 144, 216, 288); above it the catalogue carries ribbon to 432 and aerial ADSS to 288, which are different products with different splicing (mass fusion on ribbon, dielectric self-support on ADSS). Why the rung exists: without a 288 stranded row, a duct plant above 216 strands could only name a ribbon or a dry aerial cable, and a plant bought from the 216 rung becomes TWO cables in parallel - cableFor answers with the largest rung of the ladder (engine/design.js) and the builder bills bundles = ceil(fibres / fiberCount), so a shortfall is parallel cables rather than a refusal (the ladder warning in design.js only inspects spans that landed on a DROP row). Measured on this engine at the branch head, a 144-house active tree: the widest span is 288 strands at 1,334.3 m. Under the duct ladder as it stood (g652d-loose-144 at the head) the 26 spans above 96 strands bill 7,148.9 m of 144F cable - two in parallel wherever the count passed 144 - and the row buys 4 x 2,000 m drums (8,000 m). With this row and 216 ahead of 144 the same plant bills 3,134.8 m of 288F over 21 spans, 329.7 m of 216 over 3 and 219.8 m of 144 over 2: the same 4 x 2,000 m drums (8,000 m of cable bought), but 1,872,000 purchased fibre-metres against 1,152,000, because three minimum drum buys replace one. That is the honest trade: no extra cable length, more spare fibre in the ground, half the parallel pulls and the splices that go with them. Naming a model the catalogue lacks is refused: ladder ['g652d-loose-288', ...] threw 'the design reads \"ladder\" as cable model names and \"g652d-loose-288\" is not in the cable catalogue' before this row existed. Attenuation is the family typical row (0.35 / 0.22 / 0.21 dB/km) against G.652.D's 0.40 dB/km maximum over 1310-1625 nm and 0.30 dB/km over 1530-1565 nm; 1490 nm is a typical interpolated value, not a published figure, because neither ITU-T G.652 nor any sheet cited here prints one for this grade. All three are typical installed performance, not a limit, and must be replaced with the purchased cable's test report before construction. 2000 m is a typical putup, not a standard - replace drumM with the reel actually ordered, and note that a 288F drum is heavy enough that a 2 km span is usually two pulls with a mid-span splice. This row is not on DEFAULT_LADDER (engine code, engine lane, and raising the ladder's top re-ranks auto-design candidates).",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.652/en",
+  "tags": [
+    "generic",
+    "g.652.d",
+    "288f"
+  ]
+}
