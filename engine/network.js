@@ -1214,11 +1214,15 @@ function orderSplitterCables(node, local, idOf, depth) {
     const db = farDepth(b);
     // A cable with no depth is not on the traced tree: it sorts after any cable that is.
     if ((da === null) !== (db === null)) return da === null ? 1 : -1;
-    // A splitter tail into the splitter is the input by definition (it is 1 m of fibre into the box).
+    // Nearer the head end is the input, whenever the hop counts are available. This has to be read
+    // before the tail rule: on a cascade the upstream splitter's 1 m tail leads *away* to the next
+    // site, and calling it the input made the feeder an output port (gh#303).
+    if (da !== null && db !== null && da !== db) return da - db;
+    // A splitter tail into the splitter is the input by definition (it is 1 m of fibre into the box),
+    // but only as a tie-break: the plant is untraceable from a root, or both cables are level.
     const ta = a.purpose === 'splitter-tail' ? 0 : 1;
     const tb = b.purpose === 'splitter-tail' ? 0 : 1;
     if (ta !== tb) return ta - tb;
-    if (da !== null && da !== db) return da - db;
     const ia = String(idOf.get(a));
     const ib = String(idOf.get(b));
     return ia < ib ? -1 : ia > ib ? 1 : 0;
