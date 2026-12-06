@@ -68,11 +68,19 @@ footnote qualifies every typical figure as a bench measurement against a referen
 dirty end-face costs a whole ferrule's paths at once where an LC pair costs one.
 
 `sc-apc` is the row used when none is named. A plant budget and a `pointToPoint` budget select one
-with `connectorModel`, or `connectors: { model, count }`; a link design (`link.design`) takes a
-connector **count** only and budgets `sc-apc` at both ends, so an E2000 or LC/UPC handover cannot be
-named on a circuit yet. The engine charges **one connector per mating** and budgets no return loss, so
-an OLT port plus an ONT is 2 × 0.3 dB, and a path through two MPO ODFs is 2 × 0.10 dB at twelve
-fibres or 2 × 0.15 dB at twenty-four, not one charge per fibre in the ferrule.
+with `connectorModel`, or `connectors: { model, count }`; a link design (`link.design`) takes the
+connector **count** in `connectors` (patch panels per leg, both ends) *and* the model in
+`connectorModel`, and the same `spliceModel`, so the model the budget charged is the one the order
+names. On the 1384.41 m tee in `test/link-budget-models.test.js` - one interior joint, the default two
+patch panels - `sc-apc` gives an ODN loss of 0.991 dB (fibre 0.291 + fusion 0.10 + 2 × 0.30) and
+`{"connectorModel": "lc-apc"}` gives 0.891 dB at 0.25 dB a pair, with `bom.connectors.model` reading
+`lc-apc` and the breakdown row `2 x lc-apc connector`; `{"spliceModel": "mechanical"}` makes the same
+joint 1.191 dB. An unknown model is refused before anything is routed, naming the option the caller
+wrote and the rows that exist, rather than from inside the per-leg budget loop. A link also reads
+`allowanceDb`, design slack that lands on `totalLossDb`, not on `odnLossDb`: 2 dB on that leg leaves the
+ODN at 0.991 dB and moves the total to 2.991 dB. The engine charges **one connector per mating** and
+budgets no return loss, so an OLT port plus an ONT is 2 × 0.3 dB, and a path through two MPO ODFs is
+2 × 0.10 dB at twelve fibres or 2 × 0.15 dB at twenty-four, not one charge per fibre in the ferrule.
 
 ## Splitters
 
