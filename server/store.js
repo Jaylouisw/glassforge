@@ -52,6 +52,39 @@ function listOf(value) {
   return Array.isArray(value) ? value : [];
 }
 
+/**
+ * A file whose whole content is not a project - and the sentence that says so.
+ *
+ * `listOf` and `isEntry` above guard the lists and entries *inside* a file. One level up is the
+ * value `JSON.parse` returns for the file itself, and that value was trusted: measured on main at
+ * 8802b98, a `data/projects/x.json` holding `null` (an interrupted save, an editor writing an empty
+ * buffer) answered `GET /api/projects/x` with `500 Cannot read properties of null (reading 'id')`,
+ * a JSON array holding a project answered `200 {"0":1,"1":2,"derived":{...}}` - the array's indices
+ * spread into a project object - and a file holding `"glassforge"` answered `200` with `{"0":"g",...}`,
+ * five "nodes" in a project with no plant. In the picker those last two were rows with no id, no
+ * name and no `error` field: nothing said the file was wrong.
+ *
+ * A project file is user work, so a fault in it is a sentence naming what the file holds and what a
+ * project is - docs/API.md reserves the `500` for the server breaking. The readers that compose the
+ * sentence are `readProject` (which refuses the file) and `listProjects` (which labels the row
+ * `(unreadable)`), so the picker, the detail, the printed plan and every `/ops` edit agree.
+ */
+function projectProblem(value) {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return null;
+  return 'does not hold a project - a project is a JSON object with an id, nodes and spans, and ' +
+    'this file holds ' + shapeOf(value);
+}
+
+/** How a value looks in that sentence: `null`, `an array`, `a string`, `the number 42`. */
+function shapeOf(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'an array';
+  if (typeof value === 'string') return 'a string';
+  if (typeof value === 'number') return 'the number ' + value;
+  if (typeof value === 'boolean') return 'the value ' + value;
+  return typeof value;
+}
+
 function safeId(id) {
   const s = String(id || '');
   if (!ID_RE.test(s)) throw new Error('invalid project id "' + s + '"');
@@ -76,6 +109,10 @@ function listProjects(root) {
     if (!file.endsWith('.json')) continue;
     try {
       const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+      // The file's root is the value a project is; a `null`, an array or a bare string is the
+      // fault named here rather than a row the picker draws with no id and no error.
+      const rootProblem = projectProblem(parsed);
+      if (rootProblem) throw new Error(rootProblem);
       // Readable entries only: a `null` among the nodes is a fault `validate` names by position, not
       // a node, and counting it as one plus crashing on its `.type` are the same mistake twice.
       const nodes = listOf(parsed.nodes).filter(isEntry);
@@ -101,7 +138,16 @@ function readProject(id, root) {
     err.code = 'ENOENT';
     throw err;
   }
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // Refused by name, so the detail, the printed plan and every edit answer one sentence about the
+  // file instead of a 500 out of a reader that expected an object.
+  const rootProblem = projectProblem(parsed);
+  if (rootProblem) {
+    const err = new Error('the project file "' + safeId(id) + '.json" ' + rootProblem);
+    err.code = 'ENOTPROJECT';
+    throw err;
+  }
+  return parsed;
 }
 
 function writeProject(project, root) {
