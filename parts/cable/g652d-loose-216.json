@@ -1,0 +1,26 @@
+{
+  "kind": "cable",
+  "model": "g652d-loose-216",
+  "vendor": "generic",
+  "label": "G.652.D loose-tube 216F",
+  "fiberCount": 216,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "Eighteen gel-filled loose tubes of twelve, so the strands address as T01-F01 (blue) through T18-F12 (aqua) per TIA-598 - the last strand is T18-F12, not an inferred count. Why the rung exists: the stranded loose-tube family in this catalogue ran 12, 24, 36, 48, 60, 72, 96, 144 and stopped, while the ribbon family beside it runs 24 to 432 and the aerial ADSS family to 288, so a duct or direct-buried span above 144 strands had no stranded product to name. 216 is the rung between 144 and 288 that stranded-tube manufacturers build (18 x 12 is a standard tube position count). What happens without it, measured on this engine rather than assumed: cableFor answers with the LARGEST rung of the ladder it was given (engine/design.js) and the builder bills bundles = ceil(fibres / fiberCount), so a span's shortfall becomes parallel cables and nothing is said - the ladder warning in design.js only inspects spans that landed on a DROP row, and design-fields.js's assertCableLadder refuses an unknown name only in an explicit ladder. Measured: a 108-house active tree's widest span is 216 strands at 1,334.3 m, and under the duct ladder as it stood (g652d-loose-144 at the head) that span is billed as TWO g652d-loose-144 in parallel, the estate's 144 row buying 4 x 2,000 m drums (8,000 m), where with this row ahead of 144 the span is one cable and the 216 row buys 2 x 2,000 m drums (4,000 m). The estate's purchased fibre-metres are 1,586,000 either way, so this is a product, splice-count and drum fix, not a cost or ranking change (test/parts-loose-216-288.test.js). Naming a rung the catalogue lacks is refused, not silently replaced: ladder ['g652d-loose-216', ...] threw 'the design reads \"ladder\" as cable model names and \"g652d-loose-216\" is not in the cable catalogue' before this row existed, so two parallel 144s were the only honest bill for a 216-strand duct span. Attenuation is the same typical installed row every feeder cable here carries (0.35 / 0.22 / 0.21 dB/km), and deliberately so: G.652.D publishes 0.40 dB/km maximum over 1310-1625 nm and 0.30 dB/km over 1530-1565 nm, so 0.35 sits under the first maximum and 0.21 under the second, while 1490 nm is a typical interpolated value - neither ITU-T G.652 nor a sheet this catalogue cites publishes a 1490 nm figure for this grade. All three are typical installed performance, not a limit, and must be replaced with the purchased cable's test report before construction. 2000 m is a typical putup for stranded loose tube, not a standard - replace drumM with the reel actually ordered. This row is not on DEFAULT_LADDER (engine code, engine lane, and raising the ladder's top re-ranks auto-design candidates), so it is reached by naming it in a design's ladder.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.652/en",
+  "tags": [
+    "generic",
+    "g.652.d",
+    "216f"
+  ]
+}
