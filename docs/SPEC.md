@@ -221,10 +221,10 @@ fifty-first edit is the one that becomes permanent. The server persists projects
 - A splitter in an active plant, or a transceiver at the customer end of a PON → **error**.
 - An unknown part model → **error** naming the models that do exist, up to eight of them in plain
   string order (`g652d-loose-144` sorts before `g652d-loose-24`), then `, ...` when the catalogue holds
-  more. Run against `394a27c` (137 parts, 34 cable models on 2026-11-28;
+  more. Run against `5a9ba75` (150 parts, 41 cable models on 2026-12-06;
   `node scripts/count-parts.js` prints both), `registry.get('cable', 'nope-9000')` answers
   `unknown cable model "nope-9000" - known models: atlas-lite-airblown-12, atlas-lite-airblown-24,
-  g652d-adss-12, g652d-adss-144, g652d-adss-24, g652d-adss-36, g652d-adss-48, g652d-adss-60, ...`
+  g652d-adss-12, g652d-adss-144, g652d-adss-24, g652d-adss-288, g652d-adss-36, g652d-adss-48, ...`
   — the list is the catalogue's, so it moves when a cable is added: the eight are the first eight in
   string order, the duct `atlas-lite-airblown-*` and aerial `g652d-adss-*` rungs sort ahead of the
   loose-tube ones, and a cable that sorts inside the eight pushes the eighth out rather than being
