@@ -1,0 +1,25 @@
+{
+  "kind": "olt",
+  "model": "sfp-10g-olt20-x",
+  "vendor": "Cisco",
+  "label": "Cisco SFP-10G-OLT20-X XGS-PON OLT SFP+, class N2, 1 port",
+  "pon": "xgs-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -7,
+  "budgetDb": 31,
+  "ports": 1,
+  "maxSplitRatio": 128,
+  "notes": "Datasheet figures: Cisco 10G Routed PON Modules data sheet (updated 2025-06-20) - Table 4 put the SFP-10G-OLT20-X XGS-PON OLT SFP+ at transmit power 4 to 7 dBm and receive power -7 to -28 dBm, 1577 nm TX / 1270 nm RX; Table 2 at SC/UPC on G.652 SMF with a 20 km maximum distance; and the feature text calls it an ODN Class N2 transceiver with a 1:128 maximum split ratio. Those are class N2 field for field - ITU-T G.9807.1 Table B.9.3 (9.95328 Gbit/s downstream) gives the OLT mean launch as +4.0..+7.0 dBm and the ONU receiver -28.0 dBm, Table B.9.4 gives the OLT receiver -28.0 dBm sensitivity with -7.0 dBm overload, and Table B.9.2 puts class N2 at 16..31 dB of ODN loss - so this row is the class in a pluggable, not a vendor measurement dressed up as one, the argument uf-gp-b-plus-1 makes for B+. Why a one-port row: a plant is a tree with exactly one root (SPEC section 1) and the design's port limit counts splitter sites, so the catalogue's N2 rows - xgs-pon-n2-8 and xgs-pon-n2-16 - force a school, a single MDU or a business park with one splitter site onto a card it lights one port of. Measured with this row: a twelve-house estate at 1:16 designs feasible on its single port, and a forty-house one is refused by name, 'needs 3 PON port(s) but sfp-10g-olt20-x has 1'. That refusal is the row's shape and not a bug - one port is one splitter site, and a second site wants xgs-pon-n2-8. What 1:128 costs, and why both directions have to be read: plc-1x128-sca is 21.07 dB of split plus 2.73 dB of excess, 23.8 dB of the 31 dB class before the first metre of glass. Measured on this row over 20 km of g652d-loose-12 with two fusion splices and two SC/APC matings, downstream (1490 nm, 0.22 dB/km) is 23.8 + 4.4 + 0.2 + 0.6 = 29.0 dB and reads 3.0 dB of receiver headroom - marginal, and 2 dB inside the class; upstream (1310 nm, 0.35 dB/km) is 23.8 + 7.0 + 0.8 = 31.6 dB and reads 0.4 dB of headroom, 0.6 dB outside the class. The same 1:128 site is therefore marginal one way and failing the other, and 1310 nm binds because the upstream fibre loss is 2.6 dB heavier over that span. Honouring the default 3 dB margin, a 1:128 site is about a 12.6 km site (23.8 + 0.8 + 0.35 x 12.6 = 29.0 dB); at 20 km the 1:64 reads 28.3 dB and 3.7 dB, inside the class and still marginal. Longer or lossier than that wants the 1:64 or an E-class row, not a pad. Reach caveats that come with the sheet: 20 km is Cisco's stated maximum distance, and the same page notes that a reach beyond 20 km is supported as long as the differential distance between the nearest and farthest ONTs stays within 20 km - a differential-reach rule, not a loss one, so budget the span here on the class. Class N2 assumes at least 16 dB of ODN loss: a short spur saturates the ONT and the budget answers with an attenuator, never more reach - measured on a 500 m twelve-house design, this row's 1:8 candidate is refused with 'fit a 5 dB inline pad'. The port is SC/UPC while this catalogue's splitters and closures are SC/APC, so a UPC plug into an APC adapter is a reflective mismatch: patch through a UPC-to-APC adaptor lead and count its connector pairs. These are the recommendation's class limits as Cisco reprints them, not one measured module - replace the row with the module actually purchased before construction, because the budget moves with its optics - and 1:128 is the module's advertised MAC limit, not a loss figure.",
+  "sourceUrl": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/pon-sfp-modules-ds.html",
+  "tags": [
+    "xgs-pon",
+    "n2",
+    "1-port",
+    "sfp",
+    "cisco",
+    "routed-pon"
+  ]
+}
