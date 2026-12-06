@@ -556,11 +556,25 @@ POST /api/import/kml      body: KML text, or a KMZ buffer with Content-Type: app
 ```
 
 A `lon,lat[,alt]` tuple whose longitude or latitude cell is blank, non-numeric or out of range is
-**dropped, never read as 0** — 0 is a legal longitude, so a missing cell would otherwise import as a
-phantom bend on the Greenwich meridian and a route length nobody can defend. Every dropped tuple is
-counted: `routes[].dropped` for a route that lost a bend, `droppedCoordinates` for the whole file. A
-route quotes the length of the points it still has, and a placemark that lost its only coordinate is
-reported as `unsupported`, not as an empty route.
+**never read as 0** — 0 is a legal longitude, so a missing cell would otherwise import as a phantom
+bend on the Greenwich meridian and a route length nobody can defend. What happens to the geometry
+depends on where the tuple was:
+
+- **lost at either end** — the route is trimmed to the points it still has and quotes their length.
+  Nothing is joined, so this is a shortening the caller can see: `routes[].dropped` says how many
+  tuples that route lost, and `droppedCoordinates` counts them for the whole file.
+- **lost between two readable ones** — the `LineString` is **refused, not joined**. Keeping the points
+  either side would draw one straight run over the bend the file put at the missing tuple and stop the
+  vertex there being a node, so a property beside it would be routed from somewhere it is not. The
+  line appears in `skipped` with its name and the reason, which names the tuple
+  (`a LineString whose coordinate 2 of 4 ("") is not a lon,lat pair - keeping the points either side
+  would join the street across the gap and measure a route that is not there`), and the file's other
+  routes still import.
+- **a `Point` whose own tuple is unreadable** (KML gives a Point one coordinate) — refused by name
+  rather than moved to a later tuple in the same element.
+
+A placemark that lost its only coordinate is reported as `unsupported`, not as an empty route, and a
+route is never quoted at a length that includes a bend it does not have.
 
 Nothing is written: the caller decides which routes and points become spans and nodes.
 

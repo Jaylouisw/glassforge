@@ -704,11 +704,12 @@
         headers: { 'Content-Type': isKmz ? 'application/vnd.google-earth.kmz' : 'application/vnd.google-earth.kml+xml' },
         body: reader.result
       }).then(function (res) { return res.json(); }).then(function (result) {
-        // A tuple the parser could not read is dropped and counted, never read as 0 - and the route
-        // length in this sentence is measured on fewer bends because of it. Saying so here is the
-        // difference between an import a planner can trust and one that quietly lost a corner.
+        // A tuple the parser could not read is never read as 0. At the end of a line it shortens the
+        // route; between two readable points it refuses the line, because keeping the survivors would
+        // join the street across the gap. Both are said here: the import that quietly came back one
+        // street short is the one a planner trusts and should not.
         const lost = result.droppedCoordinates
-          ? ' ' + result.droppedCoordinates + ' coordinate tuple(s) could not be read and were dropped.'
+          ? ' ' + result.droppedCoordinates + ' coordinate tuple(s) could not be read: a route that lost one at its end is measured on the points it still has, and a route that lost one in its middle is refused rather than joined across the gap.'
           : '';
         banner('Imported ' + result.routes.length + ' route(s), ' + result.points.length + ' point(s), ' +
           result.duplicates + ' duplicate(s) skipped, ' + result.routeM + ' m of route.' + lost,
