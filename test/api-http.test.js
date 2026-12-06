@@ -291,6 +291,47 @@ async function main() {
     assert.strictEqual(legacyGet.status, 200);
   });
 
+  // A finite route is answered in finite metres. `round(n, 2)` multiplies by 100 to round, so a
+  // 1e308 m span became `routeM: Infinity` before the first term was added: /bom answered 500
+  // "routeM is required and must be a non-negative number" - a missing field named for a span that
+  // has one - and the cable page quoted `purchaseM: null`.
+  const hugeId = 'plegacy0003';
+  fs.writeFileSync(path.join(dataRoot, 'projects', hugeId + '.json'), JSON.stringify({
+    id: hugeId,
+    name: 'Routes beyond a double',
+    nodes: [
+      { id: 'n1', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT' },
+      { id: 'n2', type: 'ont', model: 'gpon-ont-4ge', name: 'ONT' }
+    ],
+    spans: [{ id: 's1', from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: 1e308 }]
+  }));
+  const hugeBom = await request('GET', '/api/projects/' + hugeId + '/bom');
+  test('a 1e308 m span prices in finite metres, not as a null purchase', function () {
+    assert.strictEqual(hugeBom.status, 200, JSON.stringify(hugeBom.body));
+    const row = hugeBom.body.byCable[0];
+    assert.ok(Number.isFinite(row.designM) && Number.isFinite(row.purchaseM),
+      'the purchase is a finite number of metres, got ' + JSON.stringify(row));
+    assert.ok(Number.isFinite(hugeBom.body.lines[0].routeM), 'the span line traces a finite route');
+  });
+
+  const bundledId = 'plegacy0004';
+  fs.writeFileSync(path.join(dataRoot, 'projects', bundledId + '.json'), JSON.stringify({
+    id: bundledId,
+    name: 'A route that overflows its bundles',
+    nodes: [
+      { id: 'n1', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT' },
+      { id: 'n2', type: 'ont', model: 'gpon-ont-4ge', name: 'ONT' }
+    ],
+    spans: [{ id: 's1', from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: 1e308, bundles: 2 }]
+  }));
+  const bundledBom = await request('GET', '/api/projects/' + bundledId + '/bom');
+  test('a span whose bundle product overflows is a 400 naming the span, not a 500 naming routeM', function () {
+    assert.strictEqual(bundledBom.status, 400, JSON.stringify(bundledBom.body));
+    assert.ok(bundledBom.body.error.indexOf('s1') !== -1, bundledBom.body.error);
+    assert.ok(bundledBom.body.error.indexOf('routeM is required') === -1,
+      'the route is present; the product is what overflows: ' + bundledBom.body.error);
+  });
+
   // A legacy file can also hold a shape the write gate now refuses: a headend root with a splitter under
   // it. The budget used to walk past the splitter (an active design has no `splitters` field), charge its
   // tail splice and none of its 10.5 dB, and answer a clean verdict on a link ten decibels short. The row

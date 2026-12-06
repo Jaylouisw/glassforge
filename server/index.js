@@ -565,6 +565,16 @@ async function handle(req, res, ctx) {
           if (!engine.network.isBundleCount(span.bundles)) {
             return 'span "' + span.id + '" has an invalid bundles count "' + String(span.bundles) + '"';
           }
+          // A span can be finite per cable and still overflow once its bundle count is applied:
+          // 1e308 m over two cables is Infinity. `billOfMaterials` refuses that by span, and this
+          // scan is what turns the refusal into a 400 naming the span instead of a 500 - so it reads
+          // the same product, after the count it depends on, and says the same thing.
+          const spanRouteM = span.lengthM * (span.bundles === undefined ? 1 : span.bundles);
+          if (!isFinite(spanRouteM)) {
+            return 'span "' + span.id + '" runs ' + (span.bundles === undefined ? 1 : span.bundles) +
+              ' cable(s) over ' + span.lengthM + ' m, so its route is beyond what this bill of ' +
+              'materials can price: the product overflows to Infinity, and a purchase order cannot carry it';
+          }
           return null;
         }).filter(function (problem) { return problem !== null; });
         if (!unpriceable.length) throw err;

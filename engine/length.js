@@ -73,7 +73,14 @@ const PURCHASE_NEAR_MISS = {
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 1 : places);
-  return Math.round(n * f) / f;
+  const scaled = n * f;
+  // `1e308 * 100` is Infinity, and scaling is the only thing a length with no fractional metres can
+  // lose itself to: every figure here arrived finite, so a finite figure is returned as it is rather
+  // than as a number `JSON.stringify` writes as null. Measured on main at b77f289: a 1e308 m route
+  // answered `routeM: null, designM: null, drums: null, purchaseM: null` - a purchase order with no
+  // numbers on it - because the four-decimal round overflowed before the first term was added.
+  if (!isFinite(scaled)) return n;
+  return Math.round(scaled) / f;
 }
 
 /**
@@ -120,6 +127,16 @@ function purchaseOf(designM, drumM, minimumPurchaseM) {
   let drums = Math.ceil(designM / drumM);
   if (drums * drumM < minimumPurchaseM) drums = Math.ceil(minimumPurchaseM / drumM);
   const purchaseM = round(drums * drumM, 2);
+  // A drum is bought whole, so the count is a number the order prints. A subnormal drum divides the
+  // design length into a count no double holds, and `ceil(Infinity)` is Infinity: the line read
+  // "Purchase (Infinity x 1e-320 m drum)" and every metre of the answer was null in JSON. A purchase
+  // that cannot be expressed is refused by the figure that cannot be expressed - never quoted as null,
+  // which reads as "nothing to buy" on the one number this function exists to produce.
+  if (!isFinite(drums) || !isFinite(purchaseM)) {
+    throw new TypeError('a purchase of ' + designM + ' m at a ' + drumM + ' m drum is beyond what this ' +
+      'calculation can price: the drum count overflows to Infinity, and a purchase order cannot carry a ' +
+      'number it cannot print. A purchase that cannot be expressed is refused, not quoted as null');
+  }
   return { drums: drums, purchaseM: purchaseM, spareM: round(purchaseM - designM, 2) };
 }
 
@@ -183,6 +200,14 @@ function cableToBuy(opts) {
   const spliceReserveTotalM = round(splices * spliceReserveM, 2);
   const closureReserveTotalM = round(closures * closureReserveM, 2);
   const designM = round(routeM + overlengthM + spliceReserveTotalM + closureReserveTotalM + dropReserveM, 2);
+  // The sum of finite terms can still leave the range a double holds - a route at an overlength
+  // percentage that is itself enormous, for instance - and every figure below is read off it. Refused
+  // here, naming the two figures that produced it, so the answer is never a design length of null.
+  if (!isFinite(designM)) {
+    throw new TypeError('the design length is beyond what this calculation can price: ' + routeM +
+      ' m of route at ' + overlengthPct + '% overlength plus the reserves overflows to Infinity. A ' +
+      'length the calculation cannot represent is refused, not quoted as null metres');
+  }
 
   const purchase = purchaseOf(designM, drumM, minimumPurchaseM);
   const drums = purchase.drums;
@@ -328,6 +353,16 @@ function billOfMaterials(plant, registry, opts) {
     // trace-back line disagreed with the map it is there to explain. Refused by the figure it
     // measured, the way the drawn-route form refuses one that rounds away.
     const spanRouteM = span.lengthM * bundles;
+    // Two finite figures, an unrepresentable product: 1e308 m over two cables is Infinity. It used to
+    // arrive at `cableToBuy` as `routeM: Infinity`, which refused with "routeM is required and must
+    // be a non-negative number" - a missing field named for a span that has one - and at
+    // `/api/projects/:id/bom` that sentence was a 500 blaming the server. The span is named here,
+    // where the route it produced is still in hand.
+    if (!isFinite(spanRouteM)) {
+      throw new Error('span "' + (span.id || '#' + i) + '" runs ' + bundles + ' cable(s) over ' +
+        span.lengthM + ' m, so its route is beyond what this bill of materials can price: the product ' +
+        'overflows to Infinity, and a purchase order cannot carry it');
+    }
     if (round(spanRouteM, 2) <= 0) {
       const shown = round(spanRouteM, 4);
       throw new Error('span "' + (span.id || '#' + i) + '" measures ' +
