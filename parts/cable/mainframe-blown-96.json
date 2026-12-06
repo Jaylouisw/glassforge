@@ -1,0 +1,28 @@
+{
+  "kind": "cable",
+  "model": "mainframe-blown-96",
+  "vendor": "Mainframe Comms",
+  "label": "Mainframe blown micro cable 96F G.657.A1, 4 km reel",
+  "fiberCount": 96,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.657.A1",
+  "use": [
+    "feeder"
+  ],
+  "drumM": 4000,
+  "attenuationDbPerKm": {
+    "1310": 0.36,
+    "1490": 0.26,
+    "1550": 0.22
+  },
+  "notes": "96-fibre rung of the same blown micro-cable family: eight 12-fibre gel-filled loose tubes, 6.3 mm over sheath and about 36 kg/km, for an 8-12 mm microduct and 900 N installation tension. The sheet prints one optical table for both counts, so 0.36 dB/km at 1310 nm and 0.22 dB/km at 1550 nm are the maximum after cabling here too - not typicals - and 1490 nm is the same straight-line 0.26 dB/km as the 48F row, rounded up so the downstream budget errs high. Two sheet inconsistencies that do not enter a loss budget: 250 um in the header against G.657.A1 200 um in the construction table, and a document published on folan.net but footered Mainframe Communications. drumM is the sheet 4 km standard reel length. Feeder only - a 96 is a feeder cable, not a distribution rung. Replace the attenuation figures with the bought cable test report before ordering.",
+  "sourceUrl": "https://www.folan.net/wp-content/uploads/2023/01/Datasheet-Blown-fibre-250um.pdf",
+  "tags": [
+    "mainframe",
+    "air-blown",
+    "microduct",
+    "duct",
+    "g.657.a1"
+  ]
+}

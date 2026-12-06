@@ -1,0 +1,29 @@
+{
+  "kind": "cable",
+  "model": "mainframe-blown-48",
+  "vendor": "Mainframe Comms",
+  "label": "Mainframe blown micro cable 48F G.657.A1, 4 km reel",
+  "fiberCount": 48,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.657.A1",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 4000,
+  "attenuationDbPerKm": {
+    "1310": 0.36,
+    "1490": 0.26,
+    "1550": 0.22
+  },
+  "notes": "48-fibre rung of the blown micro-cable family: four 12-fibre gel-filled loose tubes plus two fillers, SZ-stranded round an FRP central member, HDPE sheath, 6.1 mm over sheath and about 30 kg/km, for an 8-12 mm microduct and 650 N installation tension. Attenuation: 0.36 dB/km at 1310 nm and 0.22 dB/km at 1550 nm are the sheet MAXIMUM AFTER CABLING, not typicals - the same table prints 0.35 and 0.21 before cabling - and a blown cable is budgeted worst case here. 1490 nm is not on the sheet: 0.26 dB/km is the straight line between the two after-cable maxima, 0.22 + (0.36 - 0.22) x 60/240 = 0.255, rounded up so a PON downstream budget errs high rather than low. Two points in the sheet do not agree and neither enters a loss budget: the header calls the fibre 250 um while the construction table prints G.657.A1 200 um per tube, and the document is hosted at folan.net while the sheet itself names Mainframe Communications as the maker, which is the vendor on this row. drumM is the sheet 4 km standard reel length. Replace the attenuation figures with the bought cable test report before ordering.",
+  "sourceUrl": "https://www.folan.net/wp-content/uploads/2023/01/Datasheet-Blown-fibre-250um.pdf",
+  "tags": [
+    "mainframe",
+    "air-blown",
+    "microduct",
+    "duct",
+    "g.657.a1"
+  ]
+}
