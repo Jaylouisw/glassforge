@@ -69,6 +69,29 @@ function siteOf(input, fallbackName) {
   return { name: input.name || fallbackName, lat: input.lat, lon: input.lon };
 }
 
+/**
+ * A catalogue model named as an option - or a refusal naming the kind and the models that exist.
+ *
+ * `closure` has refused an unknown model by naming the catalogue since gh#192; the connector and the
+ * splice are the same shape of option. Left to `budget.pointToPoint`, an unknown one was refused from
+ * inside the per-leg loop in the budget's own field names (`design.connectors`), after the graph had
+ * been routed - a sentence about a field the link caller never wrote. Refused here, by the option's
+ * own name, before anything is measured.
+ */
+function partModelOption(registry, kind, value, field) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !value) {
+    throw new TypeError('the link design reads "' + field + '" as a ' + kind + ' model name and got ' +
+      JSON.stringify(value) + ' - name a part the ' + kind + ' catalogue carries');
+  }
+  if (registry.has(kind, value)) return value;
+  const known = registry.all(kind).map(function (part) { return part.model; }).sort();
+  throw new TypeError('the link design reads "' + field + '" as a model the ' + kind +
+    ' catalogue carries, and "' + value + '" is not one' + (known.length
+      ? ' - ' + kind + ' models: ' + known.join(', ')
+      : ' - the ' + kind + ' catalogue is empty'));
+}
+
 function protectionOf(value) {
   if (value === undefined || value === null || value === 'diverse') return 'diverse';
   if (value === 'single') return 'single';
@@ -101,6 +124,13 @@ function protectionOf(value) {
 const LINK_OPTION_FIELDS = ['sites', 'a', 'from', 'b', 'to', 'optics', 'optic', 'opticA', 'opticB',
   'fibres', 'connectors', 'splices', 'splicesPerJoint', 'protection', 'network', 'maxSnapM',
   'joinToleranceM', 'routeFactor', 'marginDb', 'direction', 'cable', 'ladder', 'overlengthPct',
+  // The parts the budget charges and the slack it carries. Both other budget surfaces
+  // (`opticalBudget` and the project budget) read these three names and this one did not: a stated
+  // `connectorModel` left `2 x sc-apc` in the breakdown and `sc-apc` on the purchase order, a
+  // `spliceModel` left the fusion splice's 0.10 dB, and `allowanceDb: 2` never reached
+  // `totalLossDb` - each answered `ok` with the default applied (gh#319). Listed here so a near
+  // miss of one is a refusal rather than a silently different purchase order.
+  'connectorModel', 'spliceModel', 'allowanceDb',
   'closure', 'thirdParty',
   // Read only to be refused - see `refuseSplitters`. It is a field the budget side of the engine
   // does read (a PON design carries it), so a caller who budgeted a PON and then asked for a
@@ -241,6 +271,17 @@ function options(input, registry) {
   // that is not a number is not a reserve, and a direction it cannot place is a different receiver
   // at a different wavelength - `direction` was answered as `down` and nothing said so.
   designFields.assertNumberField(input, 'marginDb', 0, 'the link design');
+  // Design slack is a budget knob, not a cable allowance: it is added to the ODN loss in both
+  // directions and moves headroom, the class verdict and the pad. A value the link design cannot
+  // read used to be dropped - `{"allowanceDb": 2}` answered the ODN loss with no slack in it
+  // (gh#319).
+  designFields.assertNumberField(input, 'allowanceDb', 0, 'the link design', {
+    measure: 'dB of design slack added to the ODN loss in both directions',
+    unusable: 'An allowance the link design cannot read is dropped, so both legs are budgeted ' +
+      'optimistically and the verdict signs off loss the circuit still has.',
+    belowMin: 'A negative allowance claims the circuit loses less than its own glass, which is not ' +
+      'slack - it is a budget with the loss taken out of it.'
+  });
   designFields.assertChoiceField(input, 'direction', ['up', 'down'], 'the link design');
   // The routing, BOM and crew knobs below are normalised the same way and move a number the plan is
   // bought on: `routeFactor: '1.4'` fell back to 1.2 (a leg 15% short of what was asked for),
@@ -286,6 +327,8 @@ function options(input, registry) {
   // auto-design endpoint has refused both shapes by name since #157; a circuit buys cable too.
   designFields.assertCableLadder(o.ladder, function (model) { return registry.has('cable', model); },
     registry.all('cable').map(function (cable) { return cable.model; }), 'the link design');
+  const connectorModel = partModelOption(registry, 'connector', o.connectorModel, 'connectorModel');
+  const spliceModel = partModelOption(registry, 'splice', o.spliceModel, 'spliceModel');
   // A crew count is whole, and this one reaches the purchase order: the BOM's `splices` is
   // `spliceEvents x splicesPerJoint` and each splice also charges 30 m of splice reserve. Three joints
   // at 2.5 splices is 7.5, which `round` answered as 8 - a splice nobody makes, quoted on a document
@@ -354,6 +397,11 @@ function options(input, registry) {
     cable: o.cable || null,
     ladder: Array.isArray(o.ladder) && o.ladder.length ? o.ladder : designModule.DEFAULT_LADDER,
     overlengthPct: isNum(o.overlengthPct) ? o.overlengthPct : undefined,
+    // Null when the caller named none: the budget's own default is then the one the BOM echoes, so
+    // "which connector" is resolved once and not twice.
+    connectorModel: connectorModel,
+    spliceModel: spliceModel,
+    allowanceDb: isNum(o.allowanceDb) ? o.allowanceDb : undefined,
     closure: o.closure || DEFAULTS.closure,
     thirdParty: thirdPartySegments(o.thirdParty)
   };
@@ -853,6 +901,11 @@ function design(input, registry) {
           return { provider: seg.provider, lengthM: seg.lengthM, lossDb: seg.lossDb };
         }),
         marginDb: opts.marginDb,
+        // The parts the plant budget would charge for the same glass. Both directions of a circuit
+        // are the same ODN, so both pay the same connector and splice and carry the same slack.
+        connectorModel: opts.connectorModel,
+        spliceModel: opts.spliceModel,
+        allowanceDb: opts.allowanceDb,
         direction: direction
       };
     }
@@ -1020,7 +1073,14 @@ function design(input, registry) {
       model: closureChoice.spec.model,
       count: jointCount
     },
-    connectors: { model: budget.DEFAULT_CONNECTOR_MODEL, count: opts.connectors * legs.length },
+    // The model the budget charged, not a constant: `bom.connectors.model` read `sc-apc` whatever
+    // the circuit was budgeted on, so an order could buy a part its own loss figures did not
+    // describe (gh#319). `options` resolved it against the catalogue, so it is a part a supplier
+    // sells; absent means the budget's default, which is the same one the breakdown names.
+    connectors: {
+      model: opts.connectorModel || budget.DEFAULT_CONNECTOR_MODEL,
+      count: opts.connectors * legs.length
+    },
     thirdParty: thirdParty,
     leasedTotalM: thirdParty.totalM
   };
