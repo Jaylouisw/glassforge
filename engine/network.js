@@ -132,6 +132,31 @@ function isBundleCount(value) {
 }
 
 /**
+ * A span's additional reserve, in metres.
+ *
+ * `dropReserveM` is a term of the bill of materials: `billOfMaterials` hands it to `cableToBuy`,
+ * which adds it to the design length, so it moves the purchase order exactly like `bundles` does.
+ * Absent means none. Otherwise it is a non-negative finite number of metres - a negative reserve
+ * shortens the order, and text is not a length. `add-span` has refused such a value by name, but
+ * `PUT` copies the body into the saved project and this validator never looked at the field, so
+ * `-5` was stored with a 200 and every `/bom` for it answered `500 dropReserveM must be a
+ * non-negative number, got -5` - the server blamed for the caller's own span. One rule, one
+ * sentence, for the write gate and for the BOM's hand-edited-file scan.
+ */
+function isReserveM(value) {
+  if (value === undefined) return true;
+  return typeof value === 'number' && isFinite(value) && value >= 0;
+}
+
+/** The sentence a bad `dropReserveM` is refused with, or `null` for a readable one. */
+function reserveProblem(span) {
+  if (isReserveM(span.dropReserveM)) return null;
+  return 'span "' + span.id + '" has an invalid additional reserve "' + quotedValue(span.dropReserveM) +
+    '" - dropReserveM is a non-negative number of metres the bill of materials adds to the span, ' +
+    'so a value that is not metres is refused rather than priced as zero';
+}
+
+/**
  * How a span's `strands` or `route` value is quoted back when it is not the list it has to be.
  *
  * The value may be anything a JSON body can hold, so it is rendered as JSON where that reads
@@ -876,6 +901,8 @@ function validate(plant, registry) {
     if (!isBundleCount(span.bundles)) {
       errors.push('span "' + span.id + '" has an invalid bundles count "' + String(span.bundles) + '"');
     }
+    const reserve = reserveProblem(span);
+    if (reserve) errors.push(reserve);
     // A strand list is a list, or it is absent (a cable drawn with nothing assigned, which is spare
     // capacity, not zero capacity). Every reader walks it as one: the strand ledger counts its
     // length into `used`, the splice schedule addresses each entry, and a design's `runs[].strands`
@@ -1255,6 +1282,8 @@ module.exports = {
   nameProblem: nameProblem,
   isSpanCount: isSpanCount,
   isBundleCount: isBundleCount,
+  isReserveM: isReserveM,
+  reserveProblem: reserveProblem,
   routeLengthM: routeLengthM,
   stats: stats
 };
