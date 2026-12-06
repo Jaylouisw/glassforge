@@ -25,20 +25,19 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 151, byKind: { cable: 41, splitter: 14, olt: 17, ont: 13, transceiver: 32,
+    parts: { total: 154, byKind: { cable: 44, splitter: 14, olt: 17, ont: 13, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `8802b98` (after the 216F and 288F stranded loose-tube rungs, gh#279, and the Nokia XGS-PON
-residential gateway ONT, gh#286) on 2026-12-06, it is illustrative and will drift as the catalogue
-grows. The authorities are the endpoint itself and `node scripts/count-parts.js`, whose `--check` mode
-keeps README's copy of that line honest — it does not read this block, so a stale snapshot here is
-invisible to CI. A part PR that moves the total therefore re-records this block in the same PR
-(CONTRIBUTING.md, *Adding a part*, step 4). Re-record it with the command below, never by editing the
-numbers by hand.
+`main` at `8b656c1` (after the 216F aerial rung, gh#294, and the blown 48F/96F micro-cable rungs,
+gh#301) on 2026-12-06, it is illustrative and will drift as the catalogue grows. The authorities are
+the endpoint itself and `node scripts/count-parts.js`, whose `--check` mode keeps README's copy of
+that line honest — it does not read this block, so a stale snapshot here is invisible to CI. A part
+PR that moves the total therefore re-records this block in the same PR (CONTRIBUTING.md, *Adding a
+part*, step 4). Re-record it with the command below, never by editing the numbers by hand.
 
 ```
 GF_DATA=/tmp/gf-port node server/index.js &
