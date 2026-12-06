@@ -76,6 +76,19 @@ A create reads `name` and `olt` only - it builds the project itself - so a body 
 empty; send the plant to `PUT /api/projects/:id` (validated as a whole) or one edit at a time to `/ops`.
 A key that is not a project field stays ignored.
 
+A project file that does not hold a project — `null` from an interrupted save, or a JSON array from a
+tool that exported a list — is a `404` naming the file and what it holds, never a `500`:
+
+```
+the project file "x.json" does not hold a project - a project is a JSON object with an id, nodes and
+spans, and this file holds an array
+```
+
+A project file is user work, so the answer is the sentence a person can act on: the detail, `/bom`,
+`/ops` and `/print/project/:id` all carry it, `GET /api/projects` lists the file as
+`(unreadable) <id>.json` with that sentence instead of a project row with no name, and
+`DELETE /api/projects/:id` still removes it — deleting the file is one of the two ways to fix it.
+
 Operations for `/ops`:
 
 ```json

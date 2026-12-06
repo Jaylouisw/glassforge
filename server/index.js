@@ -420,6 +420,19 @@ async function handle(req, res, ctx) {
   if (projectMatch) {
     const id = projectMatch[1];
     const action = projectMatch[2] || '';
+    // DELETE asks the store for the *file*, not for a project: `readProject` refuses a file whose
+    // root is not a project (a `null` from an interrupted save, an array from an export), and
+    // deleting that file is one of the two ways to fix it - so checking it out of existence must
+    // not first fail to read it. Every other method reads the project and answers the store's
+    // sentence (see `readProject`).
+    if (!action && method === 'DELETE') {
+      try {
+        return sendJson(req, res, 200, store.removeProject(id, ctx.dataRoot));
+      } catch (err) {
+        return fail(req, res, 404, err.message);
+      }
+    }
+
     let project;
     try {
       project = store.readProject(id, ctx.dataRoot);
@@ -428,7 +441,6 @@ async function handle(req, res, ctx) {
     }
 
     if (!action && isRead) return sendJson(req, res, 200, withDerived(project, registry));
-    if (!action && method === 'DELETE') return sendJson(req, res, 200, store.removeProject(id, ctx.dataRoot));
 
     if (!action && method === 'PUT') {
       const body = await readJsonBody(req);
