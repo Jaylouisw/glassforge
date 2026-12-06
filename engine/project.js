@@ -271,6 +271,12 @@ function apply(project, operation, opts) {
   // `x[object Object]` back as the history). `apply` returns a refusal for bad input instead.
   const historyIssue = historyProblem(project);
   if (historyIssue) return { error: historyIssue };
+  // The copy below and every op read `nodes` and `spans` as arrays. A file holding `{}` where a list
+  // belongs was refused by `validate` and then thrown at by `snapshot`/`.some` anyway - `/ops`
+  // answered 500 `next.nodes.some is not a function` for the caller own file. The field is named
+  // here in the same words `validate` uses, and the old project is left untouched.
+  if (!Array.isArray(project.nodes)) return { error: 'nodes must be an array' };
+  if (!Array.isArray(project.spans)) return { error: 'spans must be an array' };
 
   const next = {
     id: project.id,
@@ -566,9 +572,12 @@ function summary(project, registry) {
     id: project.id,
     name: project.name,
     updatedAt: project.updatedAt,
-    nodes: (project.nodes || []).length,
-    spans: (project.spans || []).length,
-    onts: (project.nodes || []).filter(function (n) { return isEntry(n) && n.type === 'ont'; }).length,
+    // A list that is not a list has no entries, however many keys the object holds: the counts read
+    // the list, and `validate` names the field (`nodes must be an array`). Reading `.length` off a
+    // string made `nodes: "oops"` four nodes and `spans: "oops"` four spans.
+    nodes: network.listOf(project, 'nodes').length,
+    spans: network.listOf(project, 'spans').length,
+    onts: network.listOf(project, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'ont'; }).length,
     // The plant's own sum, not a second rule: `n + "100"` concatenates, so this line read two
     // hand-edited 100 m spans as 100100 m while `stats.routeM` beside it read 0 (both are under
     // `GET /api/projects/:id`'s `derived`). See `network.routeLengthM` - one definition.

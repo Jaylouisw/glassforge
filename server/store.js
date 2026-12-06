@@ -39,6 +39,19 @@ function isEntry(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+/**
+ * A project list, read as the list it is.
+ *
+ * `nodes: {}` or `spans: "oops"` is a fault `validate` names by field, not a file the picker should
+ * call unreadable: `.filter` on the object threw into the catch below, and the project the user
+ * recognises was drawn as "(unreadable) <id>.json" with a TypeError for a name. The list entry skips
+ * an entry it cannot read (`isEntry`); this skips a list it cannot read, and the project opens with
+ * the named fault on its own page.
+ */
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+
 function safeId(id) {
   const s = String(id || '');
   if (!ID_RE.test(s)) throw new Error('invalid project id "' + s + '"');
@@ -65,13 +78,13 @@ function listProjects(root) {
       const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
       // Readable entries only: a `null` among the nodes is a fault `validate` names by position, not
       // a node, and counting it as one plus crashing on its `.type` are the same mistake twice.
-      const nodes = (parsed.nodes || []).filter(isEntry);
+      const nodes = listOf(parsed.nodes).filter(isEntry);
       out.push({
         id: parsed.id,
         name: parsed.name,
         updatedAt: parsed.updatedAt,
         nodes: nodes.length,
-        spans: (parsed.spans || []).filter(isEntry).length,
+        spans: listOf(parsed.spans).filter(isEntry).length,
         onts: nodes.filter(function (n) { return n.type === 'ont'; }).length
       });
     } catch (err) {
