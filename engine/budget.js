@@ -115,6 +115,22 @@ const PROJECT_BUDGET_FIELDS = ['ontId', 'direction', 'wavelength', 'spliceModel'
  */
 const THIRD_PARTY_FIELDS = ['provider', 'lengthM', 'lossDb', 'cost', 'reference'];
 
+/**
+ * The keys a nested part block is read through, for `designFields.assertKnownFields`: a connector
+ * spec is `{ count, model }`, a splice entry is `{ model, lossDb }`.
+ *
+ * The top-level design guard cannot see these - it guards the object it is handed, and the typo is
+ * one object down. A misspelt `model` there is not a count the budget can refuse: the count is
+ * right, the block is simply not read, so the **default part** is charged and the breakdown, the
+ * verdict and the order describe a plant the caller did not name. Measured on a GPON C+ design,
+ * 63.182 km of G.652.D 12F, 1:8 splitter, marginDb 3: `{ count: 2, modle: 'sc-apc-lowloss' }`
+ * charges 2 x sc-apc (0.60 dB) instead of 2 x sc-apc-lowloss (0.30), and the verdict moves from
+ * `ok` to `marginal`; `[{ modle: 'mechanical' }, ...]` charges fusion (0.10) per entry instead of
+ * mechanical (0.30) - 0.4 dB optimistic on two splices.
+ */
+const CONNECTOR_SPEC_FIELDS = ['count', 'model'];
+const SPLICE_ENTRY_FIELDS = ['model', 'lossDb'];
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 2 : places);
@@ -280,6 +296,14 @@ function computeOdn(design, wavelength, registry) {
       if (!s || typeof s !== 'object' || Array.isArray(s)) {
         throw new TypeError(where + ' must be an object naming a splice model or its loss, and got ' + showValue(s));
       }
+      // Before the keys are read: a misspelt part key is the cause, and the default part it would
+      // be replaced with is the symptom - one the budget cannot name, because the key is absent.
+      designFields.assertKnownFields(s, SPLICE_ENTRY_FIELDS, where, {
+        noun: 'field',
+        consequence: 'A key the budget does not read is not a setting: the splice it names is replaced ' +
+          'by the default model, and a stated loss by the rated loss of the model, so the budget describes ' +
+          'a plant that is not the one being built.'
+      });
       const model = s.model || DEFAULT_SPLICE_MODEL;
       const part = s.lossDb === undefined ? lossPart(registry, 'splice', model, DEFAULT_SPLICE_MODEL) : null;
       const db = part ? part.lossDb : spliceEntryLossDb(s.lossDb, where + '.lossDb');
@@ -301,6 +325,14 @@ function computeOdn(design, wavelength, registry) {
   const connectorSpec = connectorInput !== null && typeof connectorInput === 'object' && !Array.isArray(connectorInput)
     ? connectorInput
     : null;
+  if (connectorSpec) {
+    designFields.assertKnownFields(connectorSpec, CONNECTOR_SPEC_FIELDS, 'design.connectors', {
+      noun: 'field',
+      consequence: 'A key the budget does not read is not a setting: the connector it names is ' +
+        'replaced by the default model, so the breakdown, the verdict and the order are for a part ' +
+        'the caller did not name.'
+    });
+  }
   const connectorModel = (connectorSpec && connectorSpec.model) || design.connectorModel || DEFAULT_CONNECTOR_MODEL;
   const connectorCount = connectorCountOf(connectorInput);
   if (connectorCount > 0) {
