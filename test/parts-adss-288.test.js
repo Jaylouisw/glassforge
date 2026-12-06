@@ -84,6 +84,9 @@ test('without the row a 192-strand trunk is bought as two 144F cables and says n
   assert.strictEqual(row.purchaseM, 8000, '8,000 m bought');
 });
 
+// A 192-strand trunk is served by the 216F rung now that the catalogue has one
+// (test/parts-adss-216.test.js: 281 kg/km instead of this row's 421). This ladder names no 216, so the
+// claim below is about a pole route that stocks 288 as its top rung, which is still the 217-288 answer.
 test('with the row the same trunk is one 288F cable, and the drums follow', function () {
   const after = trunk(WITH_288);
   assert.strictEqual(after.span.cable, MODEL, 'the trunk bought ' + after.span.cable);
