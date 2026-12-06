@@ -52,6 +52,22 @@ function listOf(value) {
   return Array.isArray(value) ? value : [];
 }
 
+/**
+ * What a project file must hold at its root.
+ *
+ * `isEntry` and `listOf` guard the fields *inside* a file; this guards the value `JSON.parse`
+ * returns for the file itself. Measured on main at 8802b98, a `null` file answered a 500 from
+ * `reading 'id'`, and `[1,2]` / `"glassforge"` / `42` answered a 200 - the array's indices spread
+ * into a "project" with no nodes and no error. A file under `GF_DATA/projects/` is user work, so
+ * the fault is a sentence naming the file and what it holds, not a status the caller cannot act on.
+ */
+function projectFileFault(value, file) {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return null;
+  const held = value === null ? 'null' : Array.isArray(value) ? 'an array' : 'a ' + typeof value;
+  return 'the project file "' + file + '" does not hold a project - a project is a JSON object ' +
+    'with an id, nodes and spans, and this file holds ' + held;
+}
+
 function safeId(id) {
   const s = String(id || '');
   if (!ID_RE.test(s)) throw new Error('invalid project id "' + s + '"');
@@ -76,6 +92,13 @@ function listProjects(root) {
     if (!file.endsWith('.json')) continue;
     try {
       const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+      // The root before the fields: an array or a scalar is a file a tool wrote wrongly, not a
+      // project, and `parsed.id` on it used to build a row with no id and no error.
+      const rootFault = projectFileFault(parsed, file);
+      if (rootFault) {
+        out.push({ id: file.replace(/\.json$/, ''), name: '(unreadable) ' + file, error: rootFault });
+        continue;
+      }
       // Readable entries only: a `null` among the nodes is a fault `validate` names by position, not
       // a node, and counting it as one plus crashing on its `.type` are the same mistake twice.
       const nodes = listOf(parsed.nodes).filter(isEntry);
@@ -101,7 +124,14 @@ function readProject(id, root) {
     err.code = 'ENOENT';
     throw err;
   }
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const fault = projectFileFault(parsed, path.basename(file));
+  if (fault) {
+    const err = new Error(fault);
+    err.code = 'ENOTPROJECT';
+    throw err;
+  }
+  return parsed;
 }
 
 function writeProject(project, root) {
@@ -132,6 +162,7 @@ module.exports = {
   newId: newId,
   safeId: safeId,
   listProjects: listProjects,
+  projectFileFault: projectFileFault,
   readProject: readProject,
   writeProject: writeProject,
   removeProject: removeProject

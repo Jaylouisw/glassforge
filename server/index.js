@@ -420,6 +420,16 @@ async function handle(req, res, ctx) {
   if (projectMatch) {
     const id = projectMatch[1];
     const action = projectMatch[2] || '';
+    // DELETE before the read: a file that is not a project cannot be opened, and reading it first
+    // made it undeletable through the API - the user had to find it in the data directory. Removing
+    // is about the file, not its contents; an id with no file is still a 404.
+    if (!action && method === 'DELETE') {
+      try {
+        return sendJson(req, res, 200, store.removeProject(id, ctx.dataRoot));
+      } catch (err) {
+        return fail(req, res, 404, err.message);
+      }
+    }
     let project;
     try {
       project = store.readProject(id, ctx.dataRoot);
@@ -428,7 +438,6 @@ async function handle(req, res, ctx) {
     }
 
     if (!action && isRead) return sendJson(req, res, 200, withDerived(project, registry));
-    if (!action && method === 'DELETE') return sendJson(req, res, 200, store.removeProject(id, ctx.dataRoot));
 
     if (!action && method === 'PUT') {
       const body = await readJsonBody(req);
