@@ -1,0 +1,25 @@
+{
+  "kind": "olt",
+  "model": "zte-c320-gtxo-xgpon-n2-16",
+  "vendor": "ZTE",
+  "label": "ZTE ZXA10 C320, 2x GTXO 8-port XG-PON1 boards, class N2, 16 PON ports",
+  "pon": "xg-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 8,
+  "rxSensitivityDbm": -29.5,
+  "rxOverloadDbm": -9,
+  "budgetDb": 31,
+  "ports": 16,
+  "maxSplitRatio": 64,
+  "notes": "The first XG-PON1 root in this catalogue that names a chassis: every other xg-pon row is a port-count block or an SFP stick, so an XG-PON plant had no vendor shelf to be rooted on. Two kinds of figure, kept apart. THE OPTICS ARE THE CLASS: ITU-T G.987.2 (02/2023), the same Recommendation xg-pon-n2-16 rests on - downstream Table 9-3, class N2a mean launched power +4.0..+8.0 dBm against an ONU receiver of -28.0 dBm sensitivity and -8.0 dBm overload (that is the receiver xg-pon-ont-1xge carries), upstream Table 9-4, class N2 OLT receiver sensitivity -29.5 dBm and minimum overload -9.0 dBm, and class N2 is 31 dB of ODN loss over an attenuation range of 16-31 dB (Table 6-1). Arithmetic: 4.0 - (-28.0) = 32.0 dB downstream against a 31 dB class and 2.0 - (-29.5) = 31.5 dB upstream against the same, i.e. 1.0 and 0.5 dB of slack - identical to xg-pon-n2-16, because the class is the class and ZTE publishes no card-specific optical measurement to quote in its place. Below 16 dB of ODN the ONU overloads: at the +8.0 dBm launch ceiling a 16 dB ODN arrives exactly at -8.0 dBm, so a short span needs a pad rather than a longer run, and the budget's attenuator verdict sizes it at the top of the launch window. THE PORTS ARE ZTE'S: the ZXA10 C300/C350/C320 Hardware Description V2.1.0 (ZTE, 2018) - Table 3-1 lists GTXO as the 8-port XG-PON1 interface card (8 XG-PON1 interfaces, section 3.3.4), the C320 is the 2U 19-inch shelf (section 2.4, Table 2-7), and the C320 Product Description V1.2.0 gives that shelf two universal line-card slots (the same five-slot layout zte-c320-gtgh-cplus-32 records). So 16 XG-PON1 ports is two GTXO boards in one shelf, not a 16-port card - the reading nokia-fx4-fglt-cplus (64), huawei-ma5800-x7-gphf-cplus (112) and zte-c320-gtgh-cplus-32 (32) use, and the engine needs one root per plant. Both documents are ZTE's own manuals, mirrored by integrators, because ZTE's support portal wants an account. WHY maxSplitRatio IS 64 AND NOT MORE: neither ZTE document read for this row states a per-port split ratio for GTXO; reseller listings print 1:256, which would make this row promise 16 x 256 = 4096 ONUs to a shelf whose own product description prints 2048 GPON ONUs (V1.2.0, Table 4-22). The row therefore takes G.987.1 clause 8.5's 1:64 - the figure every other xg-pon row in the catalogue takes, and the same shelf-capacity rule that made zte-c320-gtgh-cplus-32 a 1:64 row rather than the 1:128 ZTE advertises. At 64 the plant capacity is 16 x 64 = 1024 ONUs, inside that 2048 ceiling; an operator holding a GTXO sheet that states 1:128 should add that row rather than edit this one. MEASURED through budget.opticalBudget at 1490 nm - 12 km of g652d-loose-12 (12 x 0.22 = 2.64), one plc-1x32-sca (15.05 split + 2.05 excess = 17.10), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) - the ODN is 20.74 dB, the receive power 4.0 - 20.74 = -16.74 dBm, headroom 11.26 dB against the ONT's -28.0 dBm and class headroom 31 - 20.74 = 10.26 dB, verdict ok. xg-pon-n2-16 answers those same figures to the hundredth, which is the point of the row: it changes the vendor and the port table, not the physics. Wavelengths are 1575-1580 nm downstream and 1260-1280 nm upstream; the engine budgets one wavelength and its PON defaults (1490 down / 1310 up) sit within 0.01-0.02 dB/km of the real windows. Combo GPON/XG-PON1 on the same port is ZTE's GTBO board, a different part, not modelled here. Class figures from the Recommendation and port counts from ZTE's manuals, not one measured card: replace the row with the shelf, the GTXO boards and their optical modules actually purchased before construction.",
+  "sourceUrl": "https://xcombg.com/upload/ZTE.pdf",
+  "tags": [
+    "xg-pon",
+    "n2",
+    "zte",
+    "c320",
+    "gtxo",
+    "chassis"
+  ]
+}
