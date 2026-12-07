@@ -93,16 +93,23 @@ async function main() {
   // -1.4 dBm, over its -8 dBm overload point, so the budget was `fail` and the plan printed
   // "No errors and no warnings" over it (#138). A genuinely clean plant needs an ODN deep enough
   // that the top of the launch window is still inside overload: 1:8 (9.03 + 1.47 = 10.50) over
-  // 20 km of G.652.D (4.40), 2 splices (0.20), connectors and the 40 m drop (0.51) = 15.61 dB.
-  // Rx is -12.61 dBm at +3 dBm (17.39 dB of headroom) and -8.61 dBm at +7 dBm - 0.61 dB inside the
-  // overload point, so neither `attenuator` nor the launch-window band is set.
+  // 20 km of G.652.D (4.40), the spliced splitter's one input splice (0.10), two connectors and the
+  // 40 m drop (0.61) = 15.61 dB. Rx is -12.61 dBm at +3 dBm (17.39 dB of headroom) and -8.61 dBm at
+  // +7 dBm - 0.61 dB inside the overload point, so neither `attenuator` nor the launch-window band
+  // is set.
+  //
+  // The span used to declare `splices: 2, closures: 1` here, and this fixture called the plant clean
+  // because the budget read none of them: only a design's own `splices` is charged, and a count on a
+  // *span* is the bill of materials' reserve. gh#415 makes the plant say so, which is right - a
+  // fixture cannot be "clean" in virtue of a field nothing reads - so the counts go. The ODN above is
+  // unchanged (15.609 dB with or without them), which is the point the issue makes.
   const clean = await request('POST', '/api/projects', { name: 'Clean' });
   const cleanId = clean.body.id;
   for (const step of [
     { op: 'add-node', node: { type: 'olt', model: 'gpon-c-plus-8', name: 'OLT' } },
     { op: 'add-node', node: { type: 'splitter', model: 'plc-1x8-sca', name: 'Splitter' } },
     { op: 'add-node', node: { type: 'ont', model: 'gpon-ont-4ge', name: 'Casa 40' } },
-    { op: 'add-span', span: { from: 'n1', to: 'n2', cable: 'g652d-loose-24', lengthM: 20000, splices: 2, closures: 1 } },
+    { op: 'add-span', span: { from: 'n1', to: 'n2', cable: 'g652d-loose-24', lengthM: 20000 } },
     { op: 'add-span', span: { from: 'n2', to: 'n3', cable: 'g657a2-drop-1', lengthM: 40 } }
   ]) {
     const answer = await request('POST', '/api/projects/' + cleanId + '/ops', step);

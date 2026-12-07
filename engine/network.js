@@ -118,6 +118,27 @@ function isSpanCount(value) {
 }
 
 /**
+ * A span's splice or closure count as the number the BOM prices: a count, or a list counted by its
+ * length.
+ *
+ * This is deliberately the same reading `length.billOfMaterials` makes (`Array.isArray -> .length`,
+ * a number as itself, anything else as 0), so the warning below counts the joints the purchase order
+ * pays for and not a second, hopeful reading of its own. A value `isSpanCount` has already refused
+ * reads as 0 here: the plant is being refused, and a warning on one of its spans would be a second,
+ * quieter verdict on the same mistake.
+ */
+function spanJointCount(span, field) {
+  const value = span[field];
+  if (Array.isArray(value)) return value.length;
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/** `1 splice`, `2 splices` - the noun the warning names. */
+function jointPhrase(count, noun) {
+  return count + ' ' + noun + (count === 1 ? '' : 's');
+}
+
+/**
  * How many cables run a span.
  *
  * A span is one route but not always one cable: auto-design sets `bundles` when the fibres it has to
@@ -1006,6 +1027,37 @@ function validate(plant, registry) {
     }
     if (!isSpanCount(span.closures)) {
       errors.push('span "' + span.id + '" has an invalid closures count ' + showValue(span.closures));
+    }
+    // A joint named inside a span buys cable and reaches no verdict - and nothing used to say so.
+    //
+    // `span.splices` and `span.closures` are the bill of materials' reserve, and only that:
+    // `cableToBuy` prices 30 m a splice and 20 m a closure, and `length.billOfMaterials` passes
+    // exactly this field in. The optical budget reads the other evidence - one splice per closure
+    // *node* on the path (SPEC 3) and a row in the splice sheet only at a node - so a 10 km span
+    // declaring `splices: 5, closures: 2` bought 190 m of cable (10300 x 1.03 + 5 x 30 + 2 x 20 =
+    // 10490) while its ODN was 2.8 dB, the same figure with the counts removed. Two derived answers
+    // reading one plant's joints from different evidence is the thing the tree rule exists to
+    // prevent, and the plant said nothing about it on any surface.
+    //
+    // Reported, not refused and not charged. A joint inside a span is a real thing to draw, so
+    // refusing it would delete a legitimate way to say "there is a box here"; and whether a declared
+    // count is a loss event is a model decision SPEC 3 does not make, so charging it here would move
+    // every verdict on every plant that uses the field. The conservative half - the shape gh#280 used
+    // for the ladder ceiling - is one sentence naming the span, the figures, what is and is not
+    // priced, and the model that does charge it.
+    const declaredSplices = spanJointCount(span, 'splices');
+    const declaredClosures = spanJointCount(span, 'closures');
+    if (declaredSplices || declaredClosures) {
+      const joints = [];
+      if (declaredSplices) joints.push(jointPhrase(declaredSplices, 'splice'));
+      if (declaredClosures) joints.push(jointPhrase(declaredClosures, 'closure'));
+      // The rates are named as the bill of materials' own defaults, not as this plant's purchase
+      // order: `validate` has no BOM options in hand, and `/bom` may be called with its own.
+      warnings.push('span "' + span.id + '" declares ' + joints.join(' and ') +
+        ' - the bill of materials reserves cable for them (30 m per splice and 20 m per closure by ' +
+        'default), but the optical budget charges a splice only for a closure node on the path and ' +
+        'the splice sheet has a row only at a node, so the cable is bought and their loss is in no ' +
+        'verdict: draw the joint as a closure node, or drop the count');
     }
     if (!isBundleCount(span.bundles)) {
       errors.push('span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles));
