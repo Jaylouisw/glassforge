@@ -19,10 +19,11 @@ node server/index.js          # then open http://127.0.0.1:8000
 
 Node 18 or newer. Nothing has to be installed to run it, because it has no runtime dependencies: the
 server is Node's own `http`, `fs`, `path`, `zlib` and `crypto` (no framework); the UI is one HTML file
-and five scripts (`app.js`, `scene.js`, `signal.js`, `auto.js`, `dom.js`) served verbatim, plus `fiber.js`, which
+and five scripts (`app.js`, `scene.js`, `signal.js`, `auto.js`, `dom.js`) served as committed `.js` — `auto.js`
+is compiled in place from `auto.ts` — plus `fiber.js`, which
 comes from the engine so the canvas colours a strand from the table the budget addressed it with; and
-the engine is CommonJS. New engine modules are TypeScript (`engine/geo.ts`), compiled in place with the
-emitted `.js` committed, so a clone still starts with no build — see
+the engine is CommonJS. New modules are TypeScript (`engine/geo.ts`, `web/auto.ts`), compiled in place with
+the emitted `.js` committed, so a clone still starts with no build — see
 [ADR 0004](docs/adr/0004-typescript-hybrid-and-no-any.md) and [Development](#development).
 
 <!-- parts:start -->
