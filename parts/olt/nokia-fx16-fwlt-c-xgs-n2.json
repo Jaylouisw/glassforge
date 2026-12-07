@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "nokia-fx16-fwlt-c-xgs-n2",
+  "vendor": "Nokia",
+  "label": "Nokia Lightspan FX-16, FWLT-C 16-port Multi-PON cards in XGS-PON mode, class N2 optics, 256 PON ports",
+  "pon": "xgs-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -7,
+  "budgetDb": 31,
+  "ports": 256,
+  "maxSplitRatio": 128,
+  "sourceUrl": "https://onestore.nokia.com/asset/i/206446",
+  "notes": "Three kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS, not a measurement of a shelf: ITU-T G.9807.1 Table B.9.3 (9.95328 Gbit/s downstream) prints one class N2 column - OLT mean launched power +4.0..+7.0 dBm, ONU minimum sensitivity -28.0 dBm - Table B.9.4 gives the OLT receiver -28.0 dBm sensitivity with -7.0 dBm minimum overload, and Table B.9.2 puts class N2 at 16..31 dB of ODN loss, field for field the figures xgs-pon-n2-8/-16/-32 already carry. Nokia's Multi-PON card data sheet (CID 207692, August 2023) prints no launch window per port and no class at all: FWLT-C is a universal 16-port PON card whose ports are pluggable cages - \"pluggable optics supporting various ODN link budgets, reach and temperature grades\" - carrying ITU-T G.9807.1 XGS-PON including dual-rate upstream and XG-PON ONU compatibility, G.984 GPON, G.989 NG-PON2 and 25G PON on even ports. So this row is the class N2 member of that card and nothing above it: the same card fitted with N1 pluggables is the 29 dB class, the engine's class verdict moves with the row, and a quote that reads 31 dB here is a promise about the pluggable actually bought, not about the chassis. THE PORT COUNT IS NOKIA'S, AND IT IS A CHASSIS COUNT: Lightspan Access Node FX data sheet (CID 206446, April revision) gives FX-16 as \"16 slots for line termination cards\" and \"16x16 = 256 PON ports\", and names FWLT-C as available in the FX-16, FX-8 and FX-4. 256 is a shelf capacity, not a 256-port card - no PON card has that many ports - and the engine reads `ports` as a total, so it checks 256 x 1:128 = 32768 ONTs and cannot know how they are spread across the 16 cards or which cards they are. WHY THE ROW EXISTS: the top of the FX shelf family at XGS-PON: a plant of 129 to 256 splitter sites in one subrack, which is the size of a large FTTH town served from one CO. Before this row the largest Nokia root was 64 GPON ports and the largest XGS root anywhere in the catalogue was Huawei's 112, so a Nokia XGS estate past 128 sites had no root of its own. Measured on the catalogue's default XGS plant (g652d-loose-12, 20 km, plc-1x64-sca, 4 splices, 2 SC/APC matings, 1490 nm): fibre 20 km x 0.22 = 4.40 dB plus the 1:64 cassette 20.50 plus 4 splices x 0.10 = 0.40 plus 2 matings x 0.30 = 0.60, so ODN 25.90 dB; receive at the 4 dBm launch floor is -21.90 dBm, headroom 6.10 dB against the -28 dBm ONT receiver, class headroom 5.10 dB against the 31 dB N2 budget, verdict ok - the same four numbers every N2 root in the catalogue returns, which is the point of budgeting the class. WHAT IT DOES NOT BUY: no decibel the class does not publish - two hundred and fifty-six ports is capacity, not reach, and class N2 is the 31 dB this row signs. It is also a shelf the engine cannot model as cards: `ports` is one total, so 256 x 1:128 is checked as 32768 ONTs and nothing stops a caller filling the chassis with GPON cards instead. Class figures from the Recommendation plus one vendor's slot table: replace the optics with the test report of the pluggable actually purchased before construction, and confirm whether the plant runs the card in Multi-PON mode (GPON and XGS-PON on one port), because a row carries one PON's figures and the GPON member of this card is not this row.",
+  "tags": [
+    "nokia",
+    "lightspan",
+    "fx-16",
+    "fwlt-c",
+    "multi-pon",
+    "xgs-pon",
+    "n2",
+    "olt"
+  ]
+}
