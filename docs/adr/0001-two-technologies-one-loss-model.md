@@ -16,12 +16,22 @@ keep one engine and make the root node type choose the model.
 
 One engine, one passive-loss calculation (`computeOdn`), two verdicts selected by the root node type:
 
-- `olt` → PON: the class budget (28/32/35 dB), split ratio and cascade limits apply.
+- `olt` → PON: the class budget (GPON 28/32/35 dB; XG-PON and XGS-PON 29/31/33/35 dB —
+  `parts.CLASS_BUDGET_DB`), split ratio and cascade limits apply.
 - `headend` → active: launch power minus sensitivity with the transceiver's own figures, plus reach and
   overload checks.
 
 Transceivers are catalogue parts (`kind: transceiver`) with `speedMbps`, `wavelengthNm`, `reachM`,
 launch power, sensitivity and overload.
+
+## Amendment, 2026-12-07
+
+The `olt` → PON line named only the three GPON classes (28/32/35 dB), but the catalogue has carried
+XG-PON and XGS-PON class budgets since 0.1.0. `parts.CLASS_BUDGET_DB` holds eleven rows — GPON B+/C+/C++
+at 28/32/35 dB and XG-PON and XGS-PON N1/N2/E1/E2 at 29/31/33/35 dB — and `docs/OPTICAL.md` prints each
+with the recommendation it comes from. The decision is unchanged: the root still selects the model and
+the class budget still checks ODN loss. Only the list of classes it checks against was narrower than
+this line first recorded.
 
 ## Consequences
 
