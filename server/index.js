@@ -681,7 +681,17 @@ async function handle(req, res, ctx) {
           }
           return null;
         }).filter(function (problem) { return problem !== null; });
-        if (!unpriceable.length) throw err;
+        if (!unpriceable.length) {
+          // A refusal the scan above does not model - a span whose route rounds to 0.00 m (gh#164),
+          // or a splice count so large the design length overflows to Infinity - is still a fault
+          // of the plant the file holds, and `billOfMaterials` marks it with the span it priced.
+          // Measured on main at b255d13: a project the API had just saved (PUT 200) with a 0.004 m
+          // span answered `/bom` 500 carrying the BOM's own "measure the route" sentence, which
+          // reads as the server breaking when it is the file's span to fix (gh#444). An error with
+          // no span attribution is not caller input and still escapes as a 500.
+          if (err && err.spanId !== undefined) throw asBadRequest(err);
+          throw err;
+        }
         throw asBadRequest(new Error(unpriceable.join('; ')));
       }
       return sendJson(req, res, 200, bom);
