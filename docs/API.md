@@ -25,24 +25,26 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 206, byKind: { cable: 66, splitter: 18, olt: 33, ont: 23, transceiver: 32,
+    parts: { total: 207, byKind: { cable: 66, splitter: 18, olt: 34, ont: 23, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `2a73042` on 2026-12-07, at 206 parts and 66 cables. Working back from there, the last eight
-moves were the Calix E9-2 GPON root (gh#488, 205 → 206, the OLTs 32 → 33), the ZTE ZXA10 C320
-(gh#483, 203 → 205, the OLTs 30 → 32), the Huawei MA5800-X7 (gh#476, 202 → 203, the OLTs 29 → 30),
-the three Calix GPON CPE rows (gh#466, 199 → 202, the ONTs 20 → 23), the Nokia Lightspan FX-4 roots
-(gh#460, 197 → 199, the OLTs 27 → 29), the Adtran SDX 630 XGS-PON ONT (gh#455, 196 → 197, the ONTs
-19 → 20), the Huawei GPON CPE family (gh#448, 194 → 196, the ONTs 17 → 19) and the ResiLink flat-drop
-family (gh#442, 192 → 194, the cables 64 → 66).
-Before those, the ZTE ZXHN GPON gateway (gh#436, 191 → 192, the ONTs 16 → 17), the universal 96 and
-144 F rungs (gh#423, 189 → 191, the cables 62 → 64), the universal 72 F rung (gh#417, 188 → 189,
-61 → 62), the universal 36 and 48 F rungs (gh#413, 186 → 188, 59 → 61), the universal indoor/outdoor
-cable (gh#396, 184 → 186, 57 → 59) and the 36 F indoor rung (gh#401, 183 → 184).
+`main` at `df04f34` on 2026-12-07, at 207 parts and 66 cables. Working back from there, the last eight
+moves were the Adtran SDX 6320 XGS-PON root (gh#493, 206 → 207, the OLTs 33 → 34), the
+Calix E9-2 GPON root (gh#488, 205 → 206, the OLTs 32 → 33), the ZTE ZXA10 C320 (gh#483,
+203 → 205, the OLTs 30 → 32), the Huawei MA5800-X7 (gh#476, 202 → 203, the OLTs 29 → 30),
+the three Calix GPON CPE rows (gh#466, 199 → 202, the ONTs 20 → 23), the Nokia Lightspan
+FX-4 roots (gh#460, 197 → 199, the OLTs 27 → 29), the Adtran SDX 630 XGS-PON ONT (gh#455,
+196 → 197, the ONTs 19 → 20), the Huawei GPON CPE family (gh#448, 194 → 196, the ONTs
+17 → 19).
+Before those, the ResiLink flat-drop family (gh#442, 192 → 194, the cables 64 → 66), the ZTE ZXHN
+GPON gateway (gh#436, 191 → 192, the ONTs 16 → 17), the universal 96 and 144 F rungs (gh#423,
+189 → 191, the cables 62 → 64), the universal 72 F rung (gh#417, 188 → 189, 61 → 62), the universal
+36 and 48 F rungs (gh#413, 186 → 188, 59 → 61), the universal indoor/outdoor cable (gh#396,
+184 → 186, 57 → 59) and the 36 F indoor rung (gh#401, 183 → 184).
 Before those, the 36 F ribbon rung (gh#369, 182 → 183), the 216 F and 288 F armoured rungs (gh#387,
 180 → 182) and the 96 F and 144 F armoured rungs (gh#383, 178 → 180).
 Before those, the two one-port XG-PON SFP+ roots (gh#333, 175 → 177, the OLTs 25 → 27), the 12 F
