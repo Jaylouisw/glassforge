@@ -1,0 +1,29 @@
+{
+  "kind": "cable",
+  "model": "g657a2-drop-6",
+  "vendor": "prysmian",
+  "label": "Prysmian ResiLink ADF flat drop 6F, G.657.A2",
+  "fiberCount": 6,
+  "fibersPerTube": 12,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "drop"
+  ],
+  "drumM": 800,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-602-0825_ResiLink%E2%84%A2%20ADF%20Flat%20Drop%20Dielectric%20Cable%20(1%20to%2024%20Fibers).pdf",
+  "notes": "Prysmian ResiLink ADF (All-Dielectric Flat Drop) technical data sheet TLS-DS-A-602-0825: all-dielectric flat drop cable, HDPE outer jacket over one 3.0 mm gel-filled buffer tube carrying up to 24 fibres (the ordering grouping is 12 for a 1-12 fibre cable and 24 for 14-24), dual dielectric strength members, water-blocking material, 4.3 mm x 8.3 mm section, 34 kg/km, maximum cable length 10,000 m, 150 mm dynamic and 100 mm static bend radius, 1,336 N (300 lbf) installation load, -40 to +70 C operating and -30 to +60 C installation, built to Telcordia GR-20 and ICEA 717. Ordering: DFD1JKT-12-B2-00N-E3, with N the fibre count, B2 the glass (G.657.A2, also sold as G.657.B2 and G.652.D) and E3 the one attenuation grade this revision prints. This row is the 6-fibre cable, line item DFD1JKT-12-B2-006-E3. Six fibres in the one tube. Why this rung: an active tree produces short five- and six-strand spans, and this was the hole above four - a drop-only ladder REFUSES a six-fibre span with \"a span is not built by bundling drop cable\" because the largest drop was four fibres, and a ladder with a 12F floor answers g652d-loose-12, twelve fibres of gel-filled outdoor loose tube on the 2,000 m fallback drum to light six over 26 m. Six is an ordering code on this sheet, so it is the smallest rung that was missing rather than a size invented for the horizon. Trap: cableFor buys the SMALLEST rung that fits, so a ladder naming this row and g657a2-drop-4 still buys this one for six strands - name the size the span needs, not every size in the family. Attenuation: the sheet publishes E3 only, as a MAXIMUM of 0.35 dB/km at 1310 nm, 0.35 at 1383 and 0.25 at 1550, and no 1490 nm figure at all. This row carries 0.35 / 0.22 / 0.21, the typical installed row every cable in this catalogue carries, so a drop budgets the same way as the feeder or riser it hangs off: 0.35 and 0.21 sit at and 0.04 under the sheet ceilings, and 1490 nm is interpolated between the two published windows - a convention, not a citation. Replace all three with the as-built OTDR trace before construction. drumM 800 is the sheet 18 in plywood reel (2,600 ft / 800 m; the other package is a 29.5 in reel at 8,000 ft / 2,450 m), the reel a drop is actually bought on, and it keeps the drop BOM in reels instead of the engine 2,000 m fallback. It replaces the 1,000 m this row carried until 2026-12-07, a round number no sheet printed. Replace with the putup of the cable actually bought, and every figure on this row with that cable as-built. Why the row cites a cable now: until 2026-12-07 its sourceUrl was ITU-T G.657, a fibre recommendation that publishes a bend-insensitive glass and its attenuation maxima but no cable - no jacket, no tube, no drum, no product - so the BOM line for the most-used drop in the catalogue named a standard rather than something buyable and none of its cable figures had an owner. The ResiLink sheet is the product those figures now belong to. Bend and mounting: G.657.A2 is the glass, but nothing in the engine budgets macrobend loss, so the grade only helps if the crew holds the 100 mm static radius. The flats are all-dielectric and NOT self-supporting: they hang from a clamp (the sheet names Belden 23-88881) and its NESC aerial ratings at 1% sag are 45 m Heavy, 79 m Medium and 100 m Light, all shorter than the engine 300 m drop ceiling - a span over those figures needs a messenger, and the self-supporting aerial row here is g657a2-fig8-drop-*.",
+  "tags": [
+    "prysmian",
+    "resilink",
+    "flat-drop",
+    "drop",
+    "g.657.a2",
+    "6f"
+  ]
+}
