@@ -128,11 +128,13 @@ term is a total nobody can spend.
    address, so a box can be placed); the cluster count rises until every cluster is within the
    splitter ratio **and** within `pon.maxDropM`. The number of passes is the `kmeansIterations` option
    (default 8, a whole number ≥ 1), and it is not cosmetic: on the thirteen-house L in
-   `test/design-clustering-iterations.test.js` one pass leaves the 1:8 candidate on 4 splitter sites
-   and 14,812.2 fibre-metres, while eight passes reach 2 sites and 13,555 - a different plant and a
-   different ranking. Zero or fewer is refused rather than run, because an assignment that never
-   happens answers no clusters and the candidate ranks feasible with no ONT on 0 fibre-metres; a
-   fraction and a string are refused by name (see [API.md](API.md#auto-design)).
+   `test/design-clustering-iterations.test.js` one pass leaves the 1:8 candidate on 2 splitter sites
+   and 15,204 fibre-metres, while two or more passes reach 13,555 at the same 2 sites - a different
+   plant and a different ranking. On that file's twenty-four-house two-row estate the count itself
+   moves too: 6 sites at one pass, 5 from two passes on. Zero or fewer is refused rather than run,
+   because an assignment that never happens answers no clusters and the candidate ranks feasible with
+   no ONT on 0 fibre-metres; a fraction and a string are refused by name (see
+   [API.md](API.md#auto-design)).
 2. **Feeder**: a minimum spanning tree from the head-end through a closure at every splitter site.
    Each splitter hangs off its closure on a 1 m tail. That tail is not decoration: without it the
    feeder would pass *through* splitter nodes and a path to the third site would be charged three

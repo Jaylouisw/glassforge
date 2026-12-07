@@ -269,9 +269,12 @@ the winner's only. Supplying the rung removes the bundle and the sentence togeth
 
 `kmeansIterations` (default 8, a whole number ≥ 1) is the number of assignment/re-centring passes the PON
 clusterer runs before it places splitter sites. It changes the plant, not a label: on the thirteen-house L
-the design tests use, one pass leaves the 1:8 candidate on 4 splitter sites and 14,812.2 fibre-metres,
-while two or more passes contract it to 2 sites and 13,555 - a different design and, on the default
-objective, a different ranking. Zero or fewer is refused because the assignment never runs: the candidate
+the design tests use, one pass leaves the 1:8 candidate on 2 splitter sites and 15,204 fibre-metres,
+while two or more passes reach 13,555 at the same 2 sites - a different plant and, on the default
+objective, a different ranking. One pass already meets the ratio and the radius there, because a cluster
+is capped by the splitter ratio rather than a perfect share of the estate; on the twenty-four-house
+two-row estate in the same file the site count itself moves, 6 sites at one pass and 5 from two passes
+on. Zero or fewer is refused because the assignment never runs: the candidate
 would carry no ONT and win the ranking on 0 fibre-metres (`... and the candidate is a plant with no ONT,
 ranked feasible on 0 fibre-metres`). A fraction is refused too - the loop runs `iteration < maxIterations`,
 so 1.5 would mean two passes nobody chose - and `"3"`, `null`, `true` are refused by name rather than
