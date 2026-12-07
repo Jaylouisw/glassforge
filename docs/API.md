@@ -25,24 +25,27 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 225, byKind: { cable: 66, splitter: 18, olt: 41, ont: 26, transceiver: 36,
+    parts: { total: 226, byKind: { cable: 66, splitter: 18, olt: 41, ont: 27, transceiver: 36,
                                   closure: 18, connector: 18, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `6248f77` on 2026-12-07, at 225 parts and 66 cables. The last move was the Fiberhome
-AN6001-GF16 box OLT at class C+ (gh#560, 224 → 225, the OLTs 40 → 41); #560 regenerated README's
-count line but left this block at 224 — honest at `4907ca4`, one parts PR stale by the time it
-landed. Before it, the Fiberhome AN5506-04-FA GPON ONT, the catalogue's first Fiberhome row (gh#556,
-223 → 224, the ONTs 25 → 26); #556 regenerated README's count line but left this block at 223 —
-honest at `884e1c8`, one parts PR stale by the time it landed. Before it, the CommScope hardened
-1x8 terminal and the port connector its sheet rates (gh#549, 221 → 223, the closures 17 → 18 and
-the connectors 17 → 18); #549 regenerated README's count line but left this block at 221 — honest
-at `025d534`, one parts PR stale by the time it landed. Before that, the two hardened connector
-rows (gh#542, 219 → 221, the connectors 15 → 17); #542 regenerated README's count line but left
-this block at 219 — honest at `c15b775`, one parts PR stale by the time it landed. Before that,
+`main` at `37b978c` on 2026-12-07, at 226 parts and 66 cables. The last move was the Fiberhome
+AN5221-F8UPX XGS-PON ONU (gh#565, 225 → 226, the ONTs 26 → 27); #565 regenerated README's count
+line but left this block at 225 — honest at `6248f77`, one parts PR stale by the time it landed.
+Before it, the Fiberhome AN6001-GF16 box OLT at class C+ (gh#560, 224 → 225, the OLTs 40 → 41);
+#560 regenerated README's count line but left this block at 224 — honest at `4907ca4`, one parts
+PR stale by the time it landed. Before it, the Fiberhome AN5506-04-FA GPON ONT, the catalogue's
+first Fiberhome row (gh#556, 223 → 224, the ONTs 25 → 26); #556 regenerated README's count line
+but left this block at 223 — honest at `884e1c8`, one parts PR stale by the time it landed. Before it,
+the CommScope hardened 1x8 terminal and the port connector its sheet rates (gh#549, 221 → 223, the
+closures 17 → 18 and the connectors 17 → 18); #549 regenerated README's count line but left this
+block at 221 — honest at `025d534`, one parts PR stale by the time it landed. Before that, the two
+hardened connector rows (gh#542, 219 → 221, the connectors 15 → 17); #542 regenerated README's count
+line but left this block at 219 — honest at `c15b775`, one parts PR stale by the time it landed.
+Before that,
 the fourteen moves were the ZTE ZXA10 C320 at 16 XG-PON1 ports (gh#536, 218 → 219, the OLTs 39 → 40), the
 three Nokia FWLT-C XGS-PON roots (gh#531, 215 → 218, the OLTs 36 → 39), the
 two 800G transceiver rows (gh#523, 213 → 215, the transceivers 34 → 36), the
