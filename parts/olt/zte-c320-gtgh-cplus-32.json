@@ -1,0 +1,26 @@
+{
+  "kind": "olt",
+  "model": "zte-c320-gtgh-cplus-32",
+  "vendor": "ZTE",
+  "label": "ZTE ZXA10 C320, 2x GTGH 16-port GPON boards, class C+ optics, 32 PON ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 32,
+  "maxSplitRatio": 64,
+  "notes": "Two kinds of figure, kept apart. THE OPTICS ARE THE CLASS: ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, receiver sensitivity -32 dBm, minimum overload -12 dBm, class C+ ODN range 17..32 dB - the figures gpon-c-plus-8/16/32 already carry, and ZTE's GTGH C+ module sheet prints the same set field for field (3.00..7.00 dBm, -32.00 dBm, -12.0 dBm, 8.2 dB extinction, SC/PC or SC/UPC depending on the revision). THE CHASSIS IS ZTE'S: the ZXA10 C320 is a 2U shelf with five slots - two universal line-card slots, two switch-and-control slots, one fan - and ZTE's datasheet gives the GPON line cards as 8 ports (GTGO) or 16 (GTGH), which is 32 GPON ports at full configuration, 8 XG-PON1 ports per GTXO card (16 in a shelf) and 24/48 per P2P card. So 32 is two GTGH cards in one shelf, not a 32-port card, the same reading nokia-fx4-fglt-cplus (64) and huawei-ma5800-x7-gphf-cplus (112) use; the engine needs it because a plant is a tree with exactly one root, so two chassis cannot be drawn as one plant.\n\nWHY maxSplitRatio IS 64 AND NOT THE 1:128 THE SHEET ADVERTISES: ZTE's datasheet says \"Support 1:128 optical split ratio for xPON\" and the V1.2.0 product description lists 128 ONUs per port, but the same document caps a shelf at 2048 GPON ONUs, and 2048 / 32 ports = 64 average. The engine's capacity is ports x maxSplitRatio, so 128 would make this row promise a 4096-ONT plant to a shelf ZTE rates at 2048 - it would be the only GPON row in the catalogue selling twice the ONUs the hardware declares. Measured: network.capacity on this row answers theoreticalMaxOnts 2048, exactly the sheet's ceiling, and a 1:128 splitter budgets to verdict 'fail' with the reason \"splitter cascade is 1:128, beyond the OLT limit of 1:64\". A real 1:128 design does not escape the shelf: 2048 ONUs over 32 ports is 64 per port whatever the splitter says. Split ratio on a GPON row is the ONU ceiling divided by the ports, not a vendor headline.\n\nREACH: the datasheet commits to max logical reach 60 km, max physical reach 20 km and max link difference 20 km; the V1.2.0 product description prints 60 km physical instead - the two ZTE documents disagree, so this row trusts the 20 km the datasheet prints and the budget binds long before either number. Measured with budget.opticalBudget at 1490 nm over 20 km of g652d-loose-12 (0.22 dB/km = 4.40), one 1:64 spliced PLC (20.50), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) with zte-f6201b at the far end: ODN 25.90 dB, headroom 4.10 dB against the ONT's -27 dBm, class headroom 6.10 dB against the 32 dB budget, verdict 'marginal'.\n\nCONNECTOR: ZTE's GPON interface table prints SC/PC and reseller GTGH sheets print SC/UPC - both flat polish, neither APC - while every GPON ONT in this catalogue is SC/APC, so the frame needs SC/UPC-to-SC/APC hybrid patches (or an all-UPC feeder). A UPC ferrule mated to an APC one is not a valid pair at any loss figure, and the engine charges whatever connector model the design names, not a polish mismatch. Overload is the other end of the same class: the same plant cut to 300 m with a 1:2 reads -1.67 dBm at zte-f6201b against its -8 dBm overload and the engine asks for an 11 dB pad, which holds at the 7 dBm top of this row's launch window - a short span needs a pad, never more reach.\n\nWHY THE RUNG EXISTS: the catalogue carried a ZTE ONT (zte-f6201b) with no ZTE OLT, so a ZTE plant could only be rooted on another vendor's shelf - the same gap huawei-ma5800-x7-gphf-cplus closed for Huawei. What this row adds over gpon-c-plus-32 is the vendor identity, the chassis and the 2048-ONU ceiling stated as arithmetic; the decibels are the class's, and zte-c320-gtgh-bplus-32 is the same shelf with the B+ SFP, 4 dB less budget: measured on the identical 20 km plant it gives headroom 2.60 dB and class headroom 2.10 dB, verdict 'fail', where this row is 'marginal'. These are the recommendation's class limits plus ZTE's chassis table, not one measured card: replace this row with the shelf, GTGO/GTGH cards and SFPs actually purchased before construction, because the budget moves with the optics fitted.",
+  "sourceUrl": "https://cdr.pl/download/ZTE/ZXA10_C320_(v1.2.0)_product_description.pdf",
+  "tags": [
+    "gpon",
+    "c+",
+    "32-port",
+    "zte",
+    "c320",
+    "gtgh",
+    "chassis"
+  ]
+}
