@@ -1,0 +1,33 @@
+{
+  "kind": "cable",
+  "model": "g657a2-universal-36",
+  "vendor": "belden",
+  "label": "Belden GUMTF36 universal indoor/outdoor tight-buffer 36F G.657.A2 LSZH",
+  "fiberCount": 36,
+  "fibersPerTube": 12,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "distribution",
+    "indoor"
+  ],
+  "drumM": 650,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "Belden GUMTF36 technical data sheet (catalog.belden.com/techdata/EN/GUMTF36_techdata.pdf), the 36-fibre rung of the universal family g657a2-universal-12 cites: Universal (Indoor/Outdoor) tight-buffered distribution cable, 36 fibres OS2 to ITU-T G.657.A2 in three subunits of twelve, 0.9 mm LSZH tight buffer, LSZH jacket, waterblocking aramid yarns in each subunit instead of gel, GRP central strength member, TIA colour coding repeated per subunit (blue, orange, green, brown, grey, white, red, black, yellow, violet, pink, aqua - three groups of twelve, not one tube of thirty-six, so a 36-fibre entry addresses T01-F01 to T03-F12 and the splice diagram numbers the strands the way the cable is built), CPR Euroclass Dca-s1,d1,a1, IEC 60794-2-20 family specification, waterblocking to IEC 60794-1-22-F5, zero halogen to IEC 60754-1 and 60754-2, flame IEC 60332-1-2 single cable and IEC 60332-3-24 bundle, -5 to +50 C installation and -30 to +70 C operating and storage. Why this rung exists: the universal family stopped at 24, so a 25-36 strand building entry - a thirty-flat block with spares, or an entry cable that is also the house riser - had no universal row at all. cableForSpan answers the SMALLEST cable that fits, and every rung above 24 is either an outdoor cable with no reaction-to-fire class (g652d-loose-36, g652d-armoured-36, g652d-adss-36) or the indoor-only g657a2-indoor-36 with no water or UV rating: whichever the ladder names, one half of a single building-entry span is unrated, which is the mis-selection the 12- and 24-fibre rows exist to stop, one size up. Attenuation: the sheet publishes MAXIMA of 0.40 dB/km at 1310 nm and 0.30 dB/km at 1550 and 1625 nm. This row carries 0.35 / 0.22 / 0.21, the catalogue's typical installed row, for the reason g657a2-universal-12 records - budgeting an entry at the maxima prices every building as the worst cable ever shipped. 1490 nm is interpolated and is not a citation: no document this catalogue cites publishes a 1490 nm figure for this cable. The sheet's 1625 nm window cannot be budgeted here - engine/budget.js accepts 1310, 1490 and 1550 only - so a 1625 nm request is refused by name rather than quietly read as 0.21. drumM 650: the sheet prints no per-model part number, but Belden's family ordering table gives 650 m as the delivery length for the 36/48/72-fibre counts, and Belden's own GUMTA48 product page - the same 4 x 12 universal tight-buffer construction on G.652.D / G.657.A1 glass - sells exactly one putup, GUMTA48.10650, a 650 m reel. Measured on this engine (engine/length.js cableToBuy, 300 m route, the default 3% overlength, no splices): 309 m of design length bills one 650 m reel with 341 m spare, against 2,000 m on a row that states no drumM - the engine default, printed in the BOM as if it were a product. The 2,100 m putup the 12- and 24-fibre rows are priced on would bill a 544 kg reel (2,100 m x 259 kg/km) of 36-fibre cable into a 300 m building entry. Two limits. The 2026 sheet and Belden's family catalogue do not agree on the mechanical figures: the sheet prints a 17.3 mm jacket, 259 kg/km and 2700 N / 900 N tensile, the catalogue prints 19.7 mm, 246 kg/km and 5400 N / 2700 N for the same 3 x 12 construction, and the sheet's weight is the wrong way round against the 48-fibre sheet's 249 kg/km. Neither figure is budgeted by this row - the geometry is the planner's, not the optical model's - but a pull-tension or reel-weight decision should take the supplier's current sheet, not this note. And the tie-break is the family's: cableFor breaks ties on model id and g657a2-indoor-36 sorts before g657a2-universal-36, so a ladder naming both buys the indoor-only cable for every 25-36 strand entry and the outdoor rating is silently dropped - name this row INSTEAD of g657a2-indoor-36, not beside it, the same rule g657a2-fig8-drop-* records against g657a2-drop-*. The sheet's 'Indoor/Outdoor' line is an environmental suitability class, not a UV or burial rating this row can quote: a long exposed run stays g652d-adss-*, burial stays g652d-armoured-*, and the row carries no 'drop' in use, so isDropCable is false and an eaves drop is still the wrong cable. One data sheet's figures, not a measured build: replace the attenuation with the as-built OTDR trace and the reel with the packaging actually purchased before pricing a build.",
+  "sourceUrl": "https://catalog.belden.com/techdata/EN/GUMTF36_techdata.pdf",
+  "tags": [
+    "belden",
+    "universal",
+    "indoor",
+    "outdoor",
+    "building-entry",
+    "riser",
+    "g.657.a2",
+    "36f",
+    "lszh"
+  ]
+}
