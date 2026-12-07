@@ -130,7 +130,13 @@
           : (kind === 'splitter') ? '1:' + part.ratio + ' · ' + (part.splitLossDb + part.excessLossDb).toFixed(2) + ' dB'
           : (kind === 'olt' || kind === 'ont') ? part.pon + (part.class ? ' ' + part.class : '') + ' · ' + (part.rxSensitivityDbm) + ' dBm rx'
           : (part.lossDb !== undefined ? part.lossDb + ' dB' : '');
-        row.appendChild(el('div', { class: 'meta', text: meta }));
+        // A part the canvas cannot place says so before the click, not after: the palette is the
+        // catalogue, and a connector is on the bill, not in the drawing.
+        const placeable = GFPalette.actionFor(kind).action !== 'refuse';
+        row.appendChild(el('div', {
+          class: 'meta',
+          text: meta + (placeable ? '' : (meta ? ' · ' : '') + 'budget part, not a node')
+        }));
         row.addEventListener('click', function () { pickPart(kind, part); });
         box.appendChild(row);
       }
@@ -138,15 +144,21 @@
   }
 
   function pickPart(kind, part) {
-    if (kind === 'cable') {
-      state.selectedCable = part.model;
-      banner('Cable for new spans: ' + part.label, 'ok');
+    // One rule for every kind, tested in Node (web/palette.js): a click either picks the cable for new
+    // spans, places a node, or refuses by name. It used to fall through to `closure` for every kind it
+    // did not name - a clicked connector or splice became a closure node with a connector's model,
+    // charged as a splice on the path and shown in the splice schedule - and it threw
+    // `Cannot read properties of null (reading 'id')` when no project was open (gh#543).
+    const placement = GFPalette.placementFor(kind, part, { hasProject: !!state.project });
+    if (placement.action === 'refuse') { banner(placement.message); return; }
+    if (placement.action === 'cable') {
+      state.selectedCable = placement.model;
+      banner(placement.message, 'ok');
       return;
     }
-    const type = kind === 'olt' ? 'olt' : kind === 'splitter' ? 'splitter' : kind === 'ont' ? 'ont' : 'closure';
     api('/api/projects/' + state.project.id + '/ops', {
       method: 'POST',
-      body: JSON.stringify({ op: 'add-node', node: { type: type, model: part.model, name: part.label } })
+      body: JSON.stringify({ op: 'add-node', node: { type: placement.type, model: placement.model, name: part.label } })
     }).then(function (project) {
       state.project = project;
       state.derived = project.derived;

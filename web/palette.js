@@ -1,0 +1,120 @@
+/**
+ * What a click in the Parts palette does.
+ *
+ * The palette is the catalogue, so it lists every kind the engine carries - cables, splitters, OLTs,
+ * ONTs, closures, connectors (`web/app.js`, `renderPalette`). A click then has to do one of three
+ * things, and the rule used to be a chain of ternaries that quietly collapsed everything else into
+ * "closure": clicking a connector (`e2000-apc`) or a splice (`fusion`) answered 200 and added
+ * `{ type: 'closure', model: 'e2000-apc' }`. An unknown closure model is a validator *warning*, so
+ * the plant saved; once a span was drawn through that node it was a joint on the path and the budget
+ * charged it. Measured on `main` at c15b775, OLT -> ONT over 180 m of `g657a2-drop-2`:
+ *
+ *   straight path             ODN 0.64 dB   fibre + 2 x sc-apc connector
+ *   through the click-built node ODN 0.74 dB   fibre + 1 x fusion splice + 2 x sc-apc connector
+ *
+ * - a splice the budget was already charging at the ends, bought a second time, and a splice schedule
+ * with a row at a node named after a connector.
+ *
+ * The same function had no project guard: with no project open the palette is still drawn, and
+ * clicking a part threw `Cannot read properties of null (reading 'id')` out of the click handler - no
+ * banner, so the palette read as dead rather than as "open a project first".
+ *
+ * The rule lives here, and not inside the render function, for the reason `dom.js` and `signal.js`
+ * exist: a decision buried in a builder can only be asserted by grepping the builder. This one is a
+ * kind in and a plan out, and `test/ui-palette-placement.test.js` drives it in Node.
+ *
+ * Works in the browser (`GFPalette`) and in Node (`module.exports`).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GFPalette = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /**
+   * Kinds the canvas draws a node for, mapped to the type the plant stores.
+   *
+   * `transceiver` is the customer end of an active plant, and the plant models it as an `ont` node
+   * carrying a transceiver model (`engine/network.js` `NODE_TYPES` has no `transceiver`); the root of
+   * an active plant is a `headend` node, also modelled with an optic's model. Whether a transceiver
+   * is legal at a customer end is the root's decision and the write gate's (`SPEC` section 1), not the
+   * palette's - a PON root refuses one by name with a 400.
+   */
+  const NODE_TYPE = { olt: 'olt', closure: 'closure', splitter: 'splitter', ont: 'ont', transceiver: 'ont' };
+
+  /**
+   * Kinds that are parts the budget charges, never a node the canvas draws: what the part is, and
+   * where the budget charges it. The two sentences differ because the two parts are charged
+   * differently - a connector at each end of the ODN and at both ends of a connectorised splitter, a
+   * splice once at every closure node on the path.
+   */
+  const BUDGET_KIND = {
+    connector: {
+      what: 'a connector',
+      where: 'at the OLT, the ONT and both ends of a connectorised splitter'
+    },
+    splice: {
+      what: 'a splice',
+      where: 'once at every closure node the path crosses'
+    }
+  };
+
+  /** Classify a kind on its own, without a part or a project: what a row in the palette promises. */
+  function actionFor(kind) {
+    if (kind === 'cable') return { action: 'cable' };
+    if (Object.prototype.hasOwnProperty.call(NODE_TYPE, kind)) {
+      return { action: 'node', type: NODE_TYPE[kind] };
+    }
+    return { action: 'refuse' };
+  }
+
+  /** The part as the sentence names it: its label when the catalogue gives one, its model otherwise. */
+  function nameOf(part, kind) {
+    if (part && typeof part.label === 'string' && part.label) return part.label;
+    if (part && typeof part.model === 'string' && part.model) return part.model;
+    return String(kind);
+  }
+
+  /**
+   * What clicking this part should do: `{ action, type?, model?, message? }`.
+   *
+   * `opts.hasProject` is required for a node, because a part is added to the plant of the project
+   * that is open - and an absent project is exactly the shape that used to throw. A caller that
+   * forgets the option gets the refusal, never the request.
+   */
+  function placementFor(kind, part, opts) {
+    const o = opts || {};
+    const model = part && typeof part.model === 'string' ? part.model : null;
+    const who = nameOf(part, kind);
+    const verdict = actionFor(kind);
+    if (verdict.action === 'cable') {
+      return { action: 'cable', model: model, message: 'Cable for new spans: ' + who };
+    }
+    if (verdict.action === 'refuse') {
+      const budgetPart = BUDGET_KIND[kind];
+      if (budgetPart) {
+        return {
+          action: 'refuse', model: model,
+          message: who + ' is ' + budgetPart.what + ' - the budget charges it ' + budgetPart.where + ', so it ' +
+            'is a part on the bill, not a node on the map. Draw a closure where the glass is joined'
+        };
+      }
+      return {
+        action: 'refuse', model: model,
+        message: 'the palette cannot place a "' + kind + '" part: it places OLT, closure, splitter and ONT ' +
+          'nodes and selects the cable for new spans'
+      };
+    }
+    if (o.hasProject !== true) {
+      return {
+        action: 'refuse', type: verdict.type, model: model,
+        message: 'open or create a project before placing a ' + kind + ' - a part is added to the plant of ' +
+          'the project that is open, and none is'
+      };
+    }
+    return { action: 'node', type: verdict.type, model: model };
+  }
+
+  return { actionFor: actionFor, placementFor: placementFor, NODE_TYPE: NODE_TYPE };
+});
