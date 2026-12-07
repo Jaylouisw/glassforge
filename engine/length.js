@@ -293,10 +293,23 @@ function cableToBuy(opts) {
   ];
   if (dropReserveM > 0) lines.push({ label: 'Additional reserve', m: round(dropReserveM, 2) });
   lines.push({ label: 'Design length', m: designM, total: true });
+  // The purchase is a line for every cable, drummed or not: this list is what explains `purchaseM`,
+  // and a cut reel used to leave it out - a 100 m route with a 500 m supplier minimum answered
+  // `purchaseM: 500` beside a plan that stopped at 103 m, with the 397 m of spare unnamed (gh#340).
+  // `purchaseOf` applies the minimum to a cut reel too, so the line has to say what was bought and
+  // why it is more than the design.
   if (drumM > 0) {
     lines.push({ label: 'Purchase (' + drums + ' x ' + drumM + ' m drum)', m: purchaseM, total: true });
-    lines.push({ label: 'Spare on site', m: spareM });
+  } else {
+    lines.push({
+      label: minimumPurchaseM > designM
+        ? 'Purchase (cut reel, ' + minimumPurchaseM + ' m supplier minimum)'
+        : 'Purchase (cut reel)',
+      m: purchaseM,
+      total: true
+    });
   }
+  lines.push({ label: 'Spare on site', m: spareM });
 
   const answer = {
     routeM: routeM,
