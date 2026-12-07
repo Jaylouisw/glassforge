@@ -38,7 +38,7 @@ Read `docs/SPEC.md` for the model and `GLOSSARY.md` for the vocabulary before ch
 ```bash
 npm run verify                             # the test job's guards + the Dockerfile check - not the smoke job
 npm test                                   # the no-install subset: counts, control bytes, node surface, suites
-npm run build                              # tsc: engine/x.ts -> engine/x.js (commit the output)
+npm run build                              # tsc in place: x.ts -> x.js in engine/, server/, web/, scripts/
 node scripts/smoke-http.js                 # boots the server on a real socket - CI's own job, not in verify
 node scripts/audit-parts.js                # catalogue validation
 node server/index.js                       # :8000, GF_DATA for the data root
