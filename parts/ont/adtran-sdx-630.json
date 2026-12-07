@@ -1,0 +1,21 @@
+{
+  "kind": "ont",
+  "model": "adtran-sdx-630",
+  "vendor": "Adtran",
+  "label": "Adtran SDX 630 XGS-PON SFP+ ONT (1287940F1)",
+  "pon": "xgs-pon",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 8,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -9,
+  "ports": {
+    "10ge": 1
+  },
+  "notes": "What kind of figure: Adtran's own SDX 630 data sheet (adtran.com, updated 7 October 2025), 'Network interfaces' block - XGS-PON uplink, single-fibre SC/APC connector, 9.9532 Gbit/s symmetric, 1577 nm downstream and 1270 nm upstream, ITU-T G.9807.1 PMD, and the line every dB in this row rests on: 'Power level(s) Transmit: +4 to +8dBm, Receive: -9 to -28dBm', with FEC and up to 1:128 split; part 1287940F1, minimum order of 12. Those are the module's own guaranteed window, not a class limit copied out of a recommendation. How it sits beside the class row: xgs-pon-ont-1xge carries G.9807.1 Table B.9.4's ONU launch +4.0..+9.0 dBm and the same -28.0 dBm sensitivity and -9.0 dBm overload. The floors agree, so a downstream budget - which is built on the floor launch - is identical on either row: 5 km of G.652.D at 1490 nm through one 1:32 splitter and two connector pairs is 18.80 dB of ODN, -14.80 dBm at the receiver, 13.20 dB of headroom and 12.20 dB inside the 31 dB N2 class, measured on this engine. The ceilings do not agree, and the ceiling is the figure the launch-window check reads: on a 100 m upstream run at 1310 nm through a 1:2 splitter the receiver sits at -0.24 dBm, which is 11.76 dB over the OLT's -7 dBm overload point on the class row (9 dBm launch) and 10.76 dB over on this one (8 dBm), so the pad the engine asks for is 11 dB here and 12 dB there. A short OLT-to-NAP run is where a class row is optimistic and a data sheet is not. The form factor is the other reason the row exists: the ONT is itself an SFP+ module in the CPE's cage (host interface 1G/2.5G/10G Base-FX via XGMII/SGMII), so no external ONT enclosure and no separate power supply are part of the buy, and `ports` records that cage rather than a row of RJ45s. One limit of this row: the series data sheet prints the shapes of the other members (SDX 631 10GbE, 631q 2.5GbE, 631qv/632v/632vh with POTS, 635/635w multiport) but prints the power-level line only on the 630's own single-model sheet, so no sibling is a row here - an optical figure inferred from a sibling model is not a datasheet figure. Replace this row with the module actually purchased and its own sheet before construction.",
+  "sourceUrl": "https://www.adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-630.pdf",
+  "tags": [
+    "xgs-pon",
+    "sfp+",
+    "adtran"
+  ]
+}
