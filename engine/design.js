@@ -893,7 +893,15 @@ function opticLabel(model, registry) {
 
 // The NAP ladder, smallest first: the units a branch point is actually sold in (`ports` counts
 // CABLES - 8 drops and their feeder entry is 9 - the same field engine/network.js warns against).
-const CLOSURE_LADDER = ['nap-8', 'nap-16', 'nap-24'];
+//
+// Every NAP row in the catalogue belongs here. The list is explicit rather than derived from the
+// registry because synthesis must buy a NAP and not the 17-port `splitter-box-16` it ties on ports,
+// nor a duct cabinet; but an explicit list drifts, and it did: `nap-12` and `nap-32` were added to the
+// catalogue for exactly this path (gh#253, gh#259) and never reachable from it, so a twelve-drop site
+// was still boxed as a `nap-16` with four ports unused and a 33-cable junction as a `nap-24` with a
+// shortfall warning (gh#344). test/design-closure-ports.test.js drives a design at 13 and at 33
+// cables, so the next NAP row that is added and not listed here fails a test instead of a BOM.
+const CLOSURE_LADDER = ['nap-8', 'nap-12', 'nap-16', 'nap-24', 'nap-32'];
 
 /**
  * The enclosure for a branch point, chosen by the cables that reach it.
