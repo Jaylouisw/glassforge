@@ -517,7 +517,11 @@ test('a near-miss link option is refused by name, not silently defaulted', funct
 // circuit routed, budgeted and billed on a reach and a loss budget nobody named. A 40 km ER pair on
 // a 15 km duct run would have been refused by the LR pair's reach, or worse, signed off where the
 // tighter 10 km loss budget happens to pass.
-test('an optic pair the link cannot read is refused, not replaced by the 10 km default', function () {
+// This case used to assert that the refusal named `sfp-plus-10g-lr-10km`, "the default pair that
+// would have been bought". There is no default pair any more: optics are required at each end
+// (test/link-optic-pair-required.test.js), so the refusal names the shape it reads, the two keys it
+// reads, and the fact that an optic the caller never named would otherwise be bought.
+test('an optic pair the link cannot read is refused, not replaced by an optic nobody named', function () {
   const ER40 = 'sfp-plus-10g-er-40km';
   // The pair shape one endpoint over: `/api/design/synthesise` names `active.optics` as
   // [{ headEndOptic, cpeOptic }], and a caller who copies it here names two optics the link ignores.
@@ -532,23 +536,21 @@ test('an optic pair the link cannot read is refused, not replaced by the 10 km d
   throws(function () { gridLink({ optics: { A: ER40, B: ER40 } }); }, 'did you mean "a"', 'a case slip on a');
   // A third key in the block: the pair is exactly two models, so anything else is not a setting.
   throws(function () { gridLink({ optics: { a: ER40, b: ER40, note: 'MO-1' } }); }, '"note"', 'a third key');
-  // The refusal names the shape, the consequence, and the fix - the default pair it would have used.
+  // The refusal names the shape, the consequence, and the fix. It used to name the default pair it
+  // would have bought; that pair is gone, and the sentence now says the unnamed optic is not bought.
   const err = throws(function () { gridLink({ optics: { headEndOptic: ER40, cpeOptic: ER40 } }); });
-  assert.ok(err.message.indexOf('sfp-plus-10g-lr-10km') !== -1,
-    'the refusal names the default pair that would have been bought: ' + err.message);
+  assert.ok(err.message.indexOf('an optic the caller never named') !== -1,
+    'the refusal says an optic nobody named is not bought: ' + err.message);
   assert.ok(err.message.indexOf('"a"') !== -1 && err.message.indexOf('"b"') !== -1,
     'the refusal names the two keys the pair reads: ' + err.message);
-  // One end named, the other defaulting: the named end is read, not ignored. ER is 1550 nm and the
-  // default LR is 1310 nm, so the budget refuses the mixed pair - if `a` had been dropped this call
-  // would have answered 200 on two LR optics instead.
-  throws(function () { gridLink({ optics: { a: ER40 } }); }, 'different wavelengths', 'the named end is read');
-  // What still reads as before: an empty block and no block at all are "no opinion", not a refusal.
-  const partial = gridLink({ optics: { a: 'sfp-plus-10g-lr-10km' } });
-  assert.strictEqual(partial.legs[0].optics.b, 'sfp-plus-10g-lr-10km', 'the end named nowhere keeps the default');
-  const empty = link.design({ sites: { a: A, b: B }, optics: {} }, registry);
-  assert.strictEqual(empty.legs[0].optics.a, 'sfp-plus-10g-lr-10km', 'an empty block is no opinion');
-  const absent = link.design({ sites: { a: A, b: B } }, registry);
-  assert.strictEqual(absent.legs[0].optics.b, 'sfp-plus-10g-lr-10km', 'an absent block is no opinion');
+  // This block used to assert that one end named, an empty block and no block at all were "no
+  // opinion" and defaulted to sfp-plus-10g-lr-10km - the partial pair's error even read "different
+  // wavelengths", a sentence about an optic the caller never sent. All three are refused by name
+  // now: a circuit is budgeted on the optics it names (test/link-optic-pair-required.test.js).
+  throws(function () { gridLink({ optics: { a: ER40 } }); }, 'optics.b', 'the missing end is named');
+  throws(function () { gridLink({ optics: {} }); }, 'named none', 'an empty block names no optic');
+  throws(function () { link.design({ sites: { a: A, b: B } }, registry); }, 'named none',
+    'an absent block names no optic');
 });
 
 test('a leased segment scoped with a near-miss key is refused, not put on both legs', function () {

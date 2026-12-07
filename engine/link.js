@@ -42,7 +42,6 @@ const DEFAULTS = {
   marginDb: 3,
   maxSnapM: street.DEFAULT_MAX_SNAP_M,
   joinToleranceM: street.DEFAULT_JOIN_M,
-  optic: 'sfp-plus-10g-lr-10km',
   closure: 'mufa-inline-24',
   direction: 'down',
   protection: 'diverse'
@@ -163,6 +162,79 @@ const LINK_OPTIC_FIELDS = ['a', 'b'];
 const THIRD_PARTY_FIELDS = ['provider', 'lengthM', 'lossDb', 'leg', 'cost', 'reference'];
 
 /**
+ * One optic model a caller named, or null when the option is absent.
+ *
+ * The empty string, 0 and false are present values that name no part. Read through value || default,
+ * each became the engine's default transceiver - the silence gh#360 fixed for spliceModel - so a
+ * present value is read or refused, and only undefined/null is "absent".
+ */
+function namedOptic(value, field) {
+  if (value === undefined || value === null) return null;
+  const model = modelOf(value);
+  if (!model) {
+    throw new TypeError('the link design reads ' + field + ' as a transceiver model name and got ' +
+      JSON.stringify(value) + ' - a present value this design cannot read is refused rather than ' +
+      'replaced by a default optic, whose reach and loss budget the circuit would then be priced on');
+  }
+  return model;
+}
+
+/**
+ * The optic named for one end: optics.<key>, then opticA/opticB, then the symmetric optic.
+ *
+ * A value present at any of those three places is read or refused; only an end named nowhere falls
+ * through, and readOptics turns that into a refusal. null is "not named", as everywhere else here.
+ */
+function endOptic(block, key, alias, shorthand) {
+  if (block[key] !== undefined && block[key] !== null) {
+    return namedOptic(block[key], '"optics.' + key + '"');
+  }
+  const named = namedOptic(alias, key === 'a' ? '"opticA"' : '"opticB"');
+  return named || shorthand;
+}
+
+/**
+ * The optic at each end, named by the caller and never guessed.
+ *
+ * A circuit's reach, loss budget, overload point and verdict are the optics' own, so the module
+ * header ("two named sites, an optic at each end") is a rule this function enforces rather than a
+ * description. It used to default both ends to sfp-plus-10g-lr-10km: a body of only { sites }
+ * answered ok: true with a complete 10G-LR circuit - 10 km of reach and a 6.2 dB budget - and
+ * optic: "" took the same default, because || reads an empty cell as no opinion. A partial pair was
+ * worse than silent: optics: { a: ER } defaulted B to LR and the answer blamed a wavelength mismatch
+ * (1550 and 1310 nm) between an optic the caller sent and one they never named.
+ *
+ * optic names one model for both ends and opticA/opticB name the ends separately; those shorthands
+ * are kept. An end with no optic is refused by its own name, and a body that names none is refused
+ * once, as the pair it is missing.
+ */
+function readOptics(o) {
+  const shorthand = namedOptic(o.optic, '"optic"');
+  assertOpticPair(o.optics);
+  const block = o.optics || {};
+  const opticA = endOptic(block, 'a', o.opticA, shorthand);
+  const opticB = endOptic(block, 'b', o.opticB, shorthand);
+  const named = 'send "optics": { "a": "<model>", "b": "<model>" }, or one model for both ends as ' +
+    '"optic": "<model>" (or "opticA" and "opticB" to name the ends separately)';
+  if (!opticA && !opticB) {
+    throw new TypeError('a link needs an optic at each end, and this body named none - ' + named +
+      '. A circuit is budgeted on its optics: reach, loss budget and the overload point are theirs, ' +
+      'so an engine-chosen pair would answer for a circuit the caller did not ask for.');
+  }
+  if (!opticA) {
+    throw new TypeError('a link needs an optic at each end: "optics.a" (the optic at site A) is ' +
+      'missing - ' + named + '. The other end was named, so the circuit was meant; an engine-chosen ' +
+      'optic would give it a reach and a loss budget the caller never asked for.');
+  }
+  if (!opticB) {
+    throw new TypeError('a link needs an optic at each end: "optics.b" (the optic at site B) is ' +
+      'missing - ' + named + '. The other end was named, so the circuit was meant; an engine-chosen ' +
+      'optic would give it a reach and a loss budget the caller never asked for.');
+  }
+  return { a: opticA, b: opticB };
+}
+
+/**
  * The optic pair, or a refusal naming the shape the link reads.
  *
  * `optics` is the one nested block the link reads, and it was read without a shape guard:
@@ -176,15 +248,16 @@ const THIRD_PARTY_FIELDS = ['provider', 'lengthM', 'lossDb', 'leg', 'cost', 'ref
  * different loss budget, and the answer looked complete.
  *
  * The pair is exactly two models, so a third key is the wrong block, not a caller's bookkeeping. An
- * end named nowhere keeps the default; a pair that cannot meet (two wavelengths, two rates) is
- * already refused by the budget, so this guard only refuses a pair the link cannot read at all.
+ * end named nowhere is refused by that end's own name (see readOptics), because the optic is what
+ * the reach, the loss budget and the verdict are computed from; a pair that cannot meet (two
+ * wavelengths, two rates) is already refused by the budget, so this guard only refuses a pair the
+ * link cannot read at all.
  */
-function assertOpticPair(value, fallbackOptic) {
+function assertOpticPair(value) {
   if (value === undefined || value === null) return;
   const example = '{"a":"sfp-1g-lx-10km","b":"sfp-1g-lx-10km"}';
-  const consequence = ' A pair of another shape is refused rather than replaced: the default ' +
-    fallbackOptic + ' at both ends would be routed, budgeted and billed instead of the optics the ' +
-    'caller named, with its own reach and loss budget.';
+  const consequence = ' A pair of another shape is refused rather than replaced: an optic the caller ' +
+    'never named would be routed, budgeted and billed instead, with its own reach and loss budget.';
   if (typeof value !== 'object' || Array.isArray(value)) {
     const got = typeof value === 'string' ? JSON.stringify(value)
       : (Array.isArray(value) ? 'a list' : 'a ' + typeof value);
@@ -357,15 +430,12 @@ function options(input, registry) {
     throw new Error('sites A and B are the same place - a link needs two different sites');
   }
 
-  const fallbackOptic = o.optic || DEFAULTS.optic;
-  // The optic pair is the one nested block this function reads, so a shape it cannot read is
-  // refused by name rather than read as "no opinion" - see `assertOpticPair`.
-  assertOpticPair(o.optics, fallbackOptic);
-  const opticInput = o.optics || {};
-  const opticA = modelOf(opticInput.a !== undefined ? opticInput.a : (o.opticA || fallbackOptic));
-  const opticB = modelOf(opticInput.b !== undefined ? opticInput.b : (o.opticB || fallbackOptic));
-  if (!opticA) throw new TypeError('optics.a is required (the optic at site A)');
-  if (!opticB) throw new TypeError('optics.b is required (the optic at site B)');
+  // The optic pair is read, never defaulted: it is what the reach, the loss budget and the verdict
+  // are computed from, and the module header says a link is "two named sites, an optic at each end".
+  // See readOptics for the measured defect this replaces.
+  const optics = readOptics(o);
+  const opticA = optics.a;
+  const opticB = optics.b;
 
   const fibres = o.fibres === undefined ? DEFAULTS.fibres : o.fibres;
   if (!isNum(fibres) || !Number.isInteger(fibres) || fibres < 1) {
