@@ -65,4 +65,23 @@ test('a supplied ladder is not described as the default', function () {
   assert.deepStrictEqual(ladderNotes(r), [], 'the caller named the ladder, so there is nothing to say');
 });
 
+test('a named cable buys every leg, so the default ladder is not claimed', function () {
+  // gh#392. `design()` substituted DEFAULT_LADDER even when `cable` named the model, but the leg is
+  // bought by `cableForFibres(opts.cable ? registry.get(...) : cableForSpan(...))` - the ladder is
+  // never consulted, so the sentence named a ladder nothing was bought from. Measured on main at
+  // 09cbe25: this body's BOM was g652d-loose-24 and the notes still said "each leg is bought from
+  // the default cable ladder ...". The note's subject is which ladder priced the BOM; with a named
+  // cable, none did.
+  const r = gridLink({ cable: 'g652d-loose-24' });
+  assert.strictEqual(r.bom.cable[0].model, 'g652d-loose-24', 'the named cable, not the ladder');
+  assert.deepStrictEqual(ladderNotes(r), [],
+    'the ladder priced no leg, so there is nothing to say about it: ' + JSON.stringify(r.notes));
+});
+
+test('a named cable and a named ladder both leave the note out', function () {
+  const r = gridLink({ cable: 'g652d-loose-24', ladder: ['g652d-loose-48'] });
+  assert.strictEqual(r.bom.cable[0].model, 'g652d-loose-24', 'the cable wins, and is what was bought');
+  assert.deepStrictEqual(ladderNotes(r), [], 'neither ladder priced the BOM');
+});
+
 done();

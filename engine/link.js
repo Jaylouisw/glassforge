@@ -848,13 +848,19 @@ function design(input, registry) {
     notes.push('No duct/street network supplied: lengths are straight-line x' + opts.routeFactor +
       ' and no protected leg can be drawn without a graph.');
   }
-  if (!opts.ladderSupplied) {
+  if (!opts.ladderSupplied && !opts.cable) {
     // The same sentence `design.synthesise` gives, for the same reason: a ladder the caller did not
     // name is the one the cable BOM is bought from, and an answer that does not say so cannot be
     // checked against what was asked for. Measured on the two-leg grid before this note: a body with
     // no `ladder` bought both legs on `g652d-loose-12` (the default ladder's 12-fibre floor over
     // 300 m) and the reply said only that no network was supplied. `[]` is the documented way to ask
     // for the default, so it is answered with the same sentence rather than treated as "no note".
+    //
+    // A named `cable` buys every leg directly - `cableForFibres(opts.cable ? registry.get(...) :
+    // cableForSpan(...))` below - so the ladder never prices the BOM and the substitution sentence
+    // would be false (gh#392: `cable: 'g652d-loose-24'` bought that model while the notes claimed
+    // the default ladder). `ladderSupplied` alone is not the condition: the note's subject is which
+    // ladder priced the BOM, not which key the caller filled in.
     notes.push('No cable ladder supplied: each leg is bought from the default cable ladder ' +
       designModule.DEFAULT_LADDER.join(', ') + '.');
   }
