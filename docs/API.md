@@ -25,16 +25,17 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 169, byKind: { cable: 46, splitter: 18, olt: 23, ont: 16, transceiver: 32,
+    parts: { total: 171, byKind: { cable: 46, splitter: 18, olt: 25, ont: 16, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `91b4935` on 2026-12-07, after three part PRs took it from 163 to 169 parts — the one-port
-XGS-PON root (gh#328), the UFiber OLT chassis in its 4- and 8-port sizes (gh#338) and the 32-port
-class rows (gh#343), OLTs 17 → 23 — so it is illustrative and will drift as the catalogue grows.
+`main` at `7d9260f` on 2026-12-07, at 171 parts and 25 OLTs: the 32-port XG-PON N1 and N2 rows
+(gh#349) added the last two OLTs, after the one-port XGS-PON root (gh#328), the UFiber OLT chassis in
+its 4- and 8-port sizes (gh#338) and the 32-port class rows (gh#343) had taken the total from 163 to
+169 and the OLTs from 17 to 23. The snapshot is illustrative and will drift as the catalogue grows.
 The authorities are the endpoint itself and `node scripts/count-parts.js`, whose `--check` mode
 keeps README's copy of that line honest — it does not read this block, so a stale snapshot here is
 invisible to CI. A part PR that moves the total therefore re-records this block in the same PR
