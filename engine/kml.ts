@@ -537,7 +537,10 @@ export function classify(parsed: ParsedKml | null | undefined, opts?: ClassifyOp
       seen.add(key);
       points.push({ name: pm.name, description: pm.description, lat: at.lat, lon: at.lon });
     } else {
-      skipped.push({ name: pm.name, type: pm.geometry.type, reason: 'polygons are not imported as cable routes' });
+      // The reason is a noun phrase because it is *composed*: `engine/street.js` writes
+      // `"<placemark>" holds <reason>` into its refusal, and "holds polygons are not imported as
+      // cable routes" is not a sentence. `/api/import/kml` shows it beside the same names.
+      skipped.push({ name: pm.name, type: pm.geometry.type, reason: 'a polygon - a boundary is not a cable route' });
     }
   }
 
