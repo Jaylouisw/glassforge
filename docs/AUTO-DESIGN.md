@@ -35,11 +35,28 @@ refused with `node "n-headend" uses unknown transceiver model "10G-LR-10KM"`.
 
 Each candidate is reported whether it wins or not, with its numbers and the reason it was refused.
 
-`demand` in the answer summarises that parse: `{ points, rejected, duplicates, meta, bbox }`, where
-`points` is the **count** of usable points the design was built from — a number, not the point rows
-(`POST /api/import/demand` returns those) — and each refused row carries its 1-based input line, reason
-and text, so the refusals sit beside the design rather than in a second call. `headEnd` is the site it
-was given. The shape and the refusal are in [API.md](API.md#auto-design).
+`demand` in the answer summarises that parse:
+`{ points, rejected, duplicates, droppedDuplicates, meta, bbox }`. `points` is the **count** of usable
+points the design was built from — a number, not the point rows (`POST /api/import/demand` returns
+those) — and each entry in `rejected` carries its 1-based input line, reason and text, so the refusals
+sit beside the design rather than in a second call. `duplicates` is how many points were folded into an
+earlier one at the same coordinate, and `droppedDuplicates` names each of them rather than only counting
+them: `{ row, label, address, lat, lon, keptRow, keptLabel }`, where `row` and `keptRow` are input
+lines (the header is line 1, the first data row is line 2) and `label`/`keptLabel` are the name of the
+dropped point and of the one it was folded into. A count is not a name: a geocoder that returns one
+centroid for every flat in a block leaves the customer it dropped on no page and in no answer, and
+`keptLabel` is the point that survived.
+
+```
+POST /api/design/synthesise, three data rows, two of them at 51.5000,-0.1000
+→ demand: { points: 2, rejected: [], duplicates: 1,
+            droppedDuplicates: [{ row: 3, label: "Casa 2", address: "2 High St",
+                                  lat: 51.5, lon: -0.1, keptRow: 2, keptLabel: "Casa 1" }],
+            meta: { delimiter: ",", header: ["label", "address", "lat", "lon"], assumedHeader: false },
+            bbox: { minLat: 51.5, maxLat: 51.5005, minLon: -0.1, maxLon: -0.0998 } }
+```
+
+`headEnd` is the site it was given. The shape and the refusal are in [API.md](API.md#auto-design).
 
 ## In the UI
 
