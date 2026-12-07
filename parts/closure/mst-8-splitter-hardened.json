@@ -1,0 +1,22 @@
+{
+  "kind": "closure",
+  "model": "mst-8-splitter-hardened",
+  "vendor": "commscope",
+  "label": "CommScope MST 8-port terminal with 1x8 splitter (hardened)",
+  "type": "splitter-box",
+  "ports": 9,
+  "spliceCapacity": 0,
+  "trays": 0,
+  "sourceUrl": "https://www.alldataresource.com/assets/images_commscope/146013-p360-mst-0jrh00-a0500u-comprehensiveexternal.pdf",
+  "notes": "The hardened splitter site the catalogue did not have: its splitter boxes were SC/APC 16- and 32-drop boxes (splitter-box-16 at 17 cable ports, fch32-compact-hub at 36) and its hardened rows were connectors only, so a 1:8 site on an OptiTap-style aerial plant had no box to name. Figures are CommScope's product sheet for MST-0JRH00-A0500U, revised 25 November 2020 - Product Type 'Access terminal, with splitter', Distribution Type '1 x 8 splitter', Port Type 'Hardened full-size SC/APC', Port quantity 8, Splitter quantity 1, one dielectric flat loose-tube stub (500 ft / 152.4 m), 286 x 188 x 92.1 mm, 1.36 kg without cable, -40 to +70 C, IEC 60529 IP68 + 2 m waterhead, Telcordia GR-3120-CORE / GR-326-CORE / GR-771-CORE, UL 94 5VA. `ports` is 9: 8 hardened drop adapters plus the one stub cable that feeds them, the cable count docs/PARTS.md asks for and engine/network.js compares against the spans touching the node. Measured on this engine (OLT - 500 m - this box - 8 x 40 m drops): 9 cables into 9 ports and silent; a ninth drop reads 'closure MST has 10 cables into 9 ports'. `type` is splitter-box, not nap, and that is the engine's distinction rather than a product one: engine/design.js's CLOSURE_LADDER is the NAP ladder it buys a junction from, and the guard at 'every NAP row in the catalogue is reachable from synthesis' (gh#344) holds every type-nap row to being the box synthesis picks at its own size - which a second 9-port NAP cannot be. A hardened terminal is placed at a splitter site by a designer, so it belongs in the class this model already gives a hand-placed splitter box (the same reason fch32-compact-hub is one). A plain hardened terminal with no splitter has no type of its own yet and is not a row here; that is a tracker decision, not a data one. The 1x8 it ships with is NOT charged by this row: a splitter is its own node (SPEC section 1), and engine/network.js refuses a `splitter` key on a closure by name so a plant cannot look budgeted on a cassette that is not on the path. Draw the site as this box plus a `splitter` node - plc-1x8-sca charges 9.03 + 1.47 = 10.5 dB - or the ODN is 10.5 dB light while reading ok. The box's own splitter prints a tighter pair than that row: 'Insertion Loss, Splitter, typical 10 dB', maximum 10.4 dB, return loss minimum 55 dB, so a build that accepts the pigtailed cassette is within 0.5 dB of what the budget charges and the budget is the conservative of the two. What the sheet prints for the port a drop mates into: 'Insertion Loss, Terminal Connector, typical 0.16 dB', maximum 0.4 dB, return loss minimum 65 dB, 1260-1635 nm - budget this box with hardened-sc-apc-optitap (0.16 typical / 0.4 maximum, the sheet's own pair), not with the Clearfield 0.2 dB hardened-sc-apc row, whose ceiling is half this port's rating, and never with the indoor sc-apc pair: an indoor ferrule cannot be bought for, or plugged into, a sealed port. `spliceCapacity` and `trays` are 0 because the body has no splice tray - the stub is jointed in the closure that holds the tray - and engine/network.js reads a 0 capacity as 'not stated', so this row cannot flag a splice drawn inside it. Hand-select: not in engine/design.js's CLOSURE_LADDER, so no auto-design moves to this row. One vendor's product figures, not a measured install: replace with the terminal and splitter actually purchased before ordering.",
+  "tags": [
+    "commscope",
+    "mst",
+    "hardened",
+    "optitap",
+    "aerial",
+    "splitter-box",
+    "1x8",
+    "ftth"
+  ]
+}
