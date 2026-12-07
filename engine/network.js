@@ -151,9 +151,26 @@ function isReserveM(value) {
 /** The sentence a bad `dropReserveM` is refused with, or `null` for a readable one. */
 function reserveProblem(span) {
   if (isReserveM(span.dropReserveM)) return null;
-  return 'span "' + span.id + '" has an invalid additional reserve "' + quotedValue(span.dropReserveM) +
-    '" - dropReserveM is a non-negative number of metres the bill of materials adds to the span, ' +
+  return 'span "' + span.id + '" has an invalid additional reserve ' + showValue(span.dropReserveM) +
+    ' - dropReserveM is a non-negative number of metres the bill of materials adds to the span, ' +
     'so a value that is not metres is refused rather than priced as zero';
+}
+
+/**
+ * A value as the JSON body sent it: `1.5` is a number and `"1.5"` is text, `null` is null.
+ *
+ * A count refusal is only useful if the caller can read back which shape arrived. `1.5` and
+ * `"1.5"` are two different mistakes with two different fixes - send a whole number, or stop
+ * quoting it - and `String()` in a quoted template rendered both as `"1.5"`, so the text round
+ * trip could not be seen. It is the same renderer `coordinateProblem` uses for `lat`/`lon`
+ * (`engine/project.js`), so one value is described one way on both writers of this rule:
+ * `add-span`, which refuses it while the caller is looking, and `validate`, which refuses it on a
+ * `PUT` body or a hand-edited file.
+ */
+function showValue(value) {
+  if (typeof value === 'number' && !isFinite(value)) return String(value);
+  const text = JSON.stringify(value);
+  return text === undefined ? String(value) : text;
 }
 
 /**
@@ -927,13 +944,13 @@ function validate(plant, registry) {
     if (!isNum(span.lengthM) || span.lengthM <= 0) errors.push('span "' + span.id + '" has no measured length');
     if (span.lengthM > 20000) warnings.push('span "' + span.id + '" is over 20 km - is the length in metres?');
     if (!isSpanCount(span.splices)) {
-      errors.push('span "' + span.id + '" has an invalid splices count "' + String(span.splices) + '"');
+      errors.push('span "' + span.id + '" has an invalid splices count ' + showValue(span.splices));
     }
     if (!isSpanCount(span.closures)) {
-      errors.push('span "' + span.id + '" has an invalid closures count "' + String(span.closures) + '"');
+      errors.push('span "' + span.id + '" has an invalid closures count ' + showValue(span.closures));
     }
     if (!isBundleCount(span.bundles)) {
-      errors.push('span "' + span.id + '" has an invalid bundles count "' + String(span.bundles) + '"');
+      errors.push('span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles));
     }
     const reserve = reserveProblem(span);
     if (reserve) errors.push(reserve);
@@ -1346,6 +1363,7 @@ module.exports = {
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,
+  showValue: showValue,
   routeLengthM: routeLengthM,
   stats: stats
 };

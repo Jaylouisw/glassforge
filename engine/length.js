@@ -417,8 +417,11 @@ function billOfMaterials(plant, registry, opts) {
     // count that is not a positive whole number is refused by name, never read as one or as zero.
     const bundles = span.bundles === undefined ? 1 : span.bundles;
     if (!network.isBundleCount(bundles)) {
-      throw new Error('span "' + (span.id || '#' + i) + '" has an invalid bundles count "' +
-        String(span.bundles) + '" - a span runs one whole cable or more');
+      // The same sentence the validator gives, and the same renderer: a number is shown as a number
+      // and a file holding text is shown quoted, so the BOM and `GET /api/projects/:id` describe one
+      // span one way.
+      throw new Error('span "' + (span.id || '#' + i) + '" has an invalid bundles count ' +
+        network.showValue(span.bundles) + ' - a span runs one whole cable or more');
     }
     // gh#164. The check above refuses a span with no length at all; a span longer than 0 but shorter
     // than half a centimetre passed it and was priced at zero: on 19269af a 0.004 m span answered a

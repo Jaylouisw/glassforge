@@ -428,8 +428,11 @@ async function main() {
     })
   });
   test('PUT refuses a bundles count of zero, naming the span and the field', function () {
+    // The body sent the number 0, and the sentence shows it as one. It used to wrap every value in
+    // quotes, so a number read as the text "0" - and a body posting the text could not be told
+    // apart. See test/span-refusal-shows-value.test.js.
     assert.strictEqual(putBadBundle.status, 400, brief(putBadBundle));
-    assert.deepStrictEqual(putBadBundle.body.errors, ['span "s1" has an invalid bundles count "0"']);
+    assert.deepStrictEqual(putBadBundle.body.errors, ['span "s1" has an invalid bundles count 0']);
   });
 
   const bundlePath = path.join(dataRoot, 'projects', bundleId + '.json');
@@ -439,9 +442,11 @@ async function main() {
   const bundleRead = await request('GET', '/api/projects/' + bundleId);
   const bundleBom = await request('GET', '/api/projects/' + bundleId + '/bom');
   test('a hand-edited bundles count is named by the validator and by the BOM, not blamed on the server', function () {
-    assert.deepStrictEqual(bundleRead.body.derived.errors, ['span "s1" has an invalid bundles count "1.5"']);
+    // The file holds the number 1.5 (see the write above), so the sentence shows a number. A file
+    // holding the text would be quoted - the rendering says which shape arrived.
+    assert.deepStrictEqual(bundleRead.body.derived.errors, ['span "s1" has an invalid bundles count 1.5']);
     assert.strictEqual(bundleBom.status, 400, brief(bundleBom));
-    assert.ok(bundleBom.body.error.indexOf('span "s1" has an invalid bundles count "1.5"') !== -1, bundleBom.body.error);
+    assert.ok(bundleBom.body.error.indexOf('span "s1" has an invalid bundles count 1.5') !== -1, bundleBom.body.error);
   });
 
   // ------------------------------------------------------------------ an additional reserve that is not metres
@@ -462,8 +467,10 @@ async function main() {
   });
   test('PUT refuses a negative additional reserve, naming the span and the field', function () {
     assert.strictEqual(putBadReserve.status, 400, brief(putBadReserve));
+    // The body sent the number -5, so the reserve is shown bare; the hand-edited text '50' below is
+    // still quoted, which is the distinction the renderer exists to keep.
     assert.deepStrictEqual(putBadReserve.body.errors,
-      ['span "s1" has an invalid additional reserve "-5" - dropReserveM is a non-negative number ' +
+      ['span "s1" has an invalid additional reserve -5 - dropReserveM is a non-negative number ' +
        'of metres the bill of materials adds to the span, so a value that is not metres is refused ' +
        'rather than priced as zero']);
   });
