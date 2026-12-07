@@ -696,12 +696,36 @@ const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
  * The fibre count is not the test for a short run - the length is - because the drop family now
  * carries four fibres and the 12-fibre floor above two was what a catalogue that stopped at two
  * implicitly said, not a rule about spans.
+ *
+ * Over the limit the rung must be a **distribution** one, which is the rule `cableFor` alone cannot
+ * express: it matches on fibre count, and the flat-drop family now reaches twelve fibres. Measured
+ * on this engine at c15b775, two houses 480.4 m apart on `ladder: ['g657a2-drop-12',
+ * 'g652d-loose-24']`: the feeder was priced on the 12-fibre drop and every candidate was then refused
+ * with `g657a2-drop-12 is a 12-fibre drop cable and drop cable is the last leg, at most 300 m - ...
+ * add a distribution cable at 12 fibres or more to the ladder` - advice that ladder already followed.
+ * A circuit read the other way: `link.design` on the same ladder buys 480 m of drop cable with no
+ * refusal at all, because a link never calls `dropClassRefusals`. The smallest distribution rung that
+ * carries the fibres is the answer; only when the ladder has no distribution rung at that count does
+ * the span fall back to `cableFor` and the drop rung, so `dropClassRefusals` still names the rung to
+ * add instead of the caller guessing.
  */
 function cableForSpan(fibres, lengthM, ladder, registry) {
   if (lengthM <= DROP_CABLE_MAX_M) {
     return cableForDistribution(fibres, ladder, registry);
   }
-  return cableFor(Math.max(12, fibres), ladder, registry);
+  const floor = Math.max(12, fibres);
+  const distribution = [];
+  for (const model of ladder) {
+    if (!registry.has('cable', model)) continue;
+    const cable = registry.get('cable', model);
+    if (cableClass.isDropCable(cable)) continue;
+    if (cable.fiberCount >= floor) distribution.push(cable.model);
+  }
+  // A rung that carries the fibres is never the larger of two: `cableFor` takes the smallest, and a
+  // tie on fibre count is broken on model id, so a mixed ladder still buys `g652d-loose-12` over a
+  // 12-fibre drop exactly as it does at or below 300 m (`test/parts-flat-drop-ladder.test.js`).
+  if (distribution.length) return cableFor(floor, distribution, registry);
+  return cableFor(floor, ladder, registry);
 }
 
 /**
