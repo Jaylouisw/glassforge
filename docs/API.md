@@ -25,15 +25,16 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 218, byKind: { cable: 66, splitter: 18, olt: 39, ont: 25, transceiver: 36,
+    parts: { total: 219, byKind: { cable: 66, splitter: 18, olt: 40, ont: 25, transceiver: 36,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `db7753b` on 2026-12-07, at 218 parts and 66 cables. Working back from there, the last
-thirteen moves were the three Nokia FWLT-C XGS-PON roots (gh#531, 215 → 218, the OLTs 36 → 39), the
+`main` at `c15b775` on 2026-12-07, at 219 parts and 66 cables. Working back from there, the last
+fourteen moves were the ZTE ZXA10 C320 at 16 XG-PON1 ports (gh#536, 218 → 219, the OLTs 39 → 40), the
+three Nokia FWLT-C XGS-PON roots (gh#531, 215 → 218, the OLTs 36 → 39), the
 two 800G transceiver rows (gh#523, 213 → 215, the transceivers 34 → 36), the
 400GBASE-FR8 and 400GBASE-LR8 pair (gh#516, 211 → 213, the transceivers 32 → 34), the Huawei
 MA5800-X7 112-port XGS-PON root (gh#510, 210 → 211, the OLTs 35 → 36), the Nokia GPON SFP ONT pair
