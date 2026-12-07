@@ -113,9 +113,11 @@ test('60 houses (120 strands) bury one 144 instead of twenty-four parallel 72s',
 });
 
 test('above 144 the design still bundles and says so, and the 72 no longer claims the ceiling', function () {
-  // 73 houses x 2 = 146 strands: the family prints 192 and 288, this catalogue does not claim them, so the
-  // honest answer is 2 x 144 and a warning rather than a third invented rung. The 7.8 m spacing keeps the
-  // far house inside the 3 dB margin - at 10 m the same estate fails on headroom, not on cable.
+  // 73 houses x 2 = 146 strands, on the ladder this suite passes - which stops at 144 by construction, so
+  // 146 strands are 2 x 144 and a warning. That is the scenario the LADDER here names, not a claim about
+  // the catalogue: g652d-armoured-216 and g652d-armoured-288 were added later and carry this span as one
+  // cable (test/parts-armoured-216-288.test.js drives that). The 7.8 m spacing keeps the far house inside
+  // the 3 dB margin - at 10 m the same estate fails on headroom, not on cable.
   const t = tree(design.synthesise(estate(73, 0.00007), { headEnd: HEAD_END, technology: 'active', ladder: LADDER }, registry));
   assert.ok(t, 'the 73-house active tree is feasible');
   assert.strictEqual(widest(t).strands.length, 146, '73 houses x 2 strands');
