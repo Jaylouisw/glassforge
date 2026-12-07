@@ -31,7 +31,9 @@ function street(n, stepDeg) {
 
 function winner(n) {
   const out = engine.design.synthesise(street(n, 0.0008), { headEnd: HEAD_END, costs: COSTS }, registry);
-  const candidate = out.candidates.filter(function (c) { return c.feasible; })[0];
+  // The ranked candidate, not the first feasible one: under a money objective `best` is the cheapest
+  // feasible candidate, and that is not always the first in the list (PON 1:16 arrives after 1:8).
+  const candidate = out.candidates.filter(function (c) { return c.label === out.best.label; })[0];
   assert.ok(candidate, 'a feasible candidate to price');
   return { out: out, candidate: candidate };
 }

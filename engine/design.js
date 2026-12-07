@@ -751,14 +751,14 @@ function clusterPoints(points, headEnd, ratio, maxDropM, factor, maxIterations) 
   // points, so k + 1 attempts reuse the same numbers instead of re-deriving them (`pointDistances`).
   const between = pointDistances(ordered, factor);
   for (let attempt = 0; attempt <= ordered.length; attempt++) {
-    const clusters = kmeans(ordered, headEnd, k, factor, maxIterations, between);
+    const clusters = kmeans(ordered, headEnd, k, factor, maxIterations, between, ratio);
     const bad = clusters.filter(function (c) {
       return c.members.length > ratio || c.maxDistM > maxDropM;
     });
     if (!bad.length || k >= ordered.length) return { clusters: clusters, k: k };
     k = Math.min(ordered.length, k + 1);
   }
-  return { clusters: kmeans(ordered, headEnd, ordered.length, factor, maxIterations, between), k: ordered.length };
+  return { clusters: kmeans(ordered, headEnd, ordered.length, factor, maxIterations, between, ratio), k: ordered.length };
 }
 
 /**
@@ -807,7 +807,7 @@ function membersOf(assignment, c) {
   return out;
 }
 
-function kmeans(points, headEnd, k, factor, maxIterations, between) {
+function kmeans(points, headEnd, k, factor, maxIterations, between, capFibres) {
   const centres = [];
   let first = 0;
   for (let i = 1; i < points.length; i++) {
@@ -832,43 +832,47 @@ function kmeans(points, headEnd, k, factor, maxIterations, between) {
 
   let assignment = new Array(points.length).fill(-1);
   for (let iteration = 0; iteration < maxIterations; iteration++) {
+    // The capacity is the splitter ratio - the constraint the caller asked for - not the perfect
+    // share `ceil(n / k)`. A share makes every cluster exactly full at the `k` the ratio asks for, so
+    // the overflow repair has no seat to move a house to and drops it wherever one is free; on 400
+    // houses that put eight members in clusters spanning 2.6 km (gh#486). An absent ratio falls back
+    // to "no cap": the pass still returns every point, and `clusterPoints` asks for a larger `k` when
+    // the constraints are breached.
+    const cap = isNum(capFibres) ? Math.max(1, capFibres) : points.length;
+    // Most-constrained-first: a house whose nearest centre is far away has the least freedom, so it is
+    // placed before a house that sits beside three candidate centres. Without this the near houses fill
+    // every cluster to the ratio and the far ones land wherever a seat is left.
+    const queue = [];
+    for (let i = 0; i < points.length; i++) {
+      let nearest = Infinity;
+      for (let c = 0; c < centres.length; c++) nearest = Math.min(nearest, between(i, centres[c]));
+      queue.push({ i: i, d: nearest });
+    }
+    // The array index is `radialOrder`'s, so a tie here is a tie about the estate, not about the row
+    // the house was exported on (gh#478).
+    queue.sort(function (x, y) {
+      if (Math.abs(x.d - y.d) > 1e-6) return y.d - x.d;
+      return x.i - y.i;
+    });
     const next = new Array(points.length).fill(-1);
     const counts = new Array(centres.length).fill(0);
-    for (let i = 0; i < points.length; i++) {
+    for (const entry of queue) {
+      const i = entry.i;
       let chosen = -1;
       let bestDistance = Infinity;
       for (let c = 0; c < centres.length; c++) {
+        if (counts[c] >= cap) continue;
         const d = between(i, centres[c]);
         if (d < bestDistance - 1e-6) { bestDistance = d; chosen = c; }
+      }
+      if (chosen < 0) {
+        for (let c = 0; c < centres.length; c++) {
+          const d = between(i, centres[c]);
+          if (d < bestDistance - 1e-6) { bestDistance = d; chosen = c; }
+        }
       }
       next[i] = chosen;
       counts[chosen] += 1;
-    }
-    const cap = Math.ceil(points.length / Math.max(1, centres.length));
-    const overflow = [];
-    for (let i = 0; i < points.length; i++) {
-      if (counts[next[i]] <= cap) continue;
-      overflow.push(i);
-    }
-    overflow.sort(function (x, y) {
-      const dx = between(x, centres[next[x]]);
-      const dy = between(y, centres[next[y]]);
-      if (Math.abs(dx - dy) > 1e-6) return dy - dx;
-      return cmpCoords(points[x], points[y]);
-    });
-    for (const i of overflow) {
-      let chosen = next[i];
-      let bestDistance = Infinity;
-      for (let c = 0; c < centres.length; c++) {
-        if (c === chosen || counts[c] >= cap) continue;
-        const d = between(i, centres[c]);
-        if (d < bestDistance - 1e-6) { bestDistance = d; chosen = c; }
-      }
-      if (chosen !== next[i]) {
-        counts[next[i]] -= 1;
-        counts[chosen] += 1;
-        next[i] = chosen;
-      }
     }
 
     const stable = next.every(function (value, i) { return value === assignment[i]; });
