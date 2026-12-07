@@ -71,6 +71,35 @@ test('the 480.4 m estate designs on the distribution rung instead of being refus
   assert.strictEqual(short.cable, DROP_12, 'the 120.1 m feeder still buys the flat-drop 12');
 });
 
+test('a feeder between two splitter sites over the limit is a distribution run too', function () {
+  // gh#551's fix reached `cableForSpan` - the terminal tree, the splitter tail and the circuit - but
+  // `emitFeederTree` chose its cable with `cableFor`, which matches on fibre count alone. Measured on
+  // `main` at 687f6fb, two splitter sites 576.8 m apart (480.4 m of straight line x1.2) on this
+  // ladder: PON 1:8, 1:16 and 1:32 all answered `feasible: false` with
+  //   the cable ladder names no cable that carries 576.8 m: g657a2-drop-12 is a 12-fibre drop cable
+  //   and drop cable is the last leg, at most 300 m - f-site-1-site-2 is 576.8 m; add a distribution
+  //   cable at 12 fibres or more to the ladder
+  // - advice the ladder already followed - while the same 576.8 m span in an active tree bought
+  // loose-24. The feeder was the last real span still asking the length-blind chooser.
+  const dLat = 480.4 / 111132.95;
+  const out = DESIGN.synthesise([
+    { label: 'd1', lat: 51.5000, lon: -0.1000 },
+    { label: 'd2', lat: 51.5000 + dLat, lon: -0.1000 }
+  ], { headEnd: { lat: 51.4990, lon: -0.1000, model: 'gpon-b-plus-8' }, ladder: LADDER, includeAllPlants: true }, registry);
+  const pon = out.candidates.filter(function (c) { return /^PON 1:8/.test(c.label); })[0];
+  assert.ok(pon, 'the estate designed a 1:8 candidate: ' + JSON.stringify(out.candidates.map(
+    function (c) { return [c.label, c.feasible, c.reasons.slice(0, 1)]; })));
+  assert.deepStrictEqual(pon.reasons, [], 'a feeder over 300 m is not a refusal');
+  assert.strictEqual(pon.feasible, true, 'the two-site estate is feasible');
+  const feeder = pon.plant.spans.filter(function (s) { return s.purpose === 'feeder' && s.lengthM > 300; });
+  assert.strictEqual(feeder.length, 1, 'one feeder is over the limit');
+  assert.strictEqual(feeder[0].id, 'f-site-1-site-2');
+  assert.strictEqual(feeder[0].cable, DROP_24, 'the 576.8 m feeder is bought on the distribution rung');
+  // And the short feeder behind it is untouched: 133.4 m is still a drop.
+  const shortFeeder = pon.plant.spans.filter(function (s) { return s.id === 'f-root-site-1'; })[0];
+  assert.strictEqual(shortFeeder.cable, DROP_12, 'the 133.4 m feeder still buys the flat-drop 12');
+});
+
 test('a circuit leg over 300 m is quoted on the distribution rung too', function () {
   // `link.design` calls `cableForSpan` for each leg and never calls `dropClassRefusals`, so before the
   // fix this leg's BOM was 600 m of flat drop: a purchase for a product nobody pulls 600 m.
