@@ -266,10 +266,41 @@ function cableAttenuation(cable, wavelength) {
   return value;
 }
 
+/**
+ * The insertion loss a splitter part charges: its split plus its excess loss.
+ *
+ * Both are the part's figures, and the rule is SPEC §8's: a missing figure stays missing. The excess
+ * used to be read as 0 dB, so a `parts/splitter/*.json` that omitted `excessLossDb` was priced at the
+ * ideal split alone - a 1:8 cassette charged 9.03 dB instead of 10.50, 1.47 dB the budget invented
+ * for a part that never stated it, on the very figure the class verdict is decided by.
+ * `parts.validateSpec` refuses such a file, but `createRegistry` still loads it - the server prints
+ * the catalogue problems and keeps serving - so the budget is the last place the figure can be
+ * refused, exactly as `cableAttenuation` refuses a cable that publishes no attenuation.
+ *
+ * The ideal split is different: `10*log10(ratio)` is arithmetic, not a datasheet claim, so a part
+ * that states only its excess is priced at the ideal split plus that excess. A part that states
+ * neither - no `splitLossDb` and no usable `ratio` - has nothing to price and is refused by the
+ * fields it is missing.
+ */
 function splitterLoss(part) {
-  const split = isNum(part.splitLossDb) ? part.splitLossDb : round(10 * Math.log10(part.ratio), 2);
-  const excess = isNum(part.excessLossDb) ? part.excessLossDb : 0;
-  return round(split + excess, 3);
+  const model = String(part.model);
+  let split;
+  if (isNum(part.splitLossDb)) {
+    split = part.splitLossDb;
+  } else if (isNum(part.ratio) && part.ratio > 1) {
+    split = round(10 * Math.log10(part.ratio), 2);
+  } else {
+    throw new Error('splitter "' + model + '" publishes no split loss and no usable ratio (' +
+      showValue(part.ratio) + ') - the ideal split is 10*log10(ratio) and the part states neither, ' +
+      'so there is nothing to price: give it "splitLossDb" or a "ratio" in parts/splitter/' + model + '.json');
+  }
+  if (!isNum(part.excessLossDb)) {
+    throw new Error('splitter "' + model + '" publishes no excess loss - a splitter charges its ' +
+      'split plus its excess, and the excess is a datasheet figure, so the budget refuses to assume ' +
+      '0 dB: add "excessLossDb" to parts/splitter/' + model + '.json (node scripts/audit-parts.js ' +
+      'names the parts that do not validate)');
+  }
+  return round(split + part.excessLossDb, 3);
 }
 
 function lossPart(registry, kind, model, fallbackModel) {
