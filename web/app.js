@@ -354,7 +354,18 @@
     }
     const card = el('div', { class: 'card' });
     card.appendChild(el('h3', { text: 'Strand usage' }));
-    card.appendChild(el('p', { class: 'muted', text: state.strands.totalUsed + ' of ' + state.strands.totalStrands + ' strands used (' + state.strands.utilisation + '%)' }));
+    // The engine answers `utilisation: null` when a span's cable is not in the catalogue: the
+    // denominator is partial, so a percentage would be a figure the plant does not support. Printing
+    // `null%` would be worse than the figure it replaced, so the caption names the rows instead.
+    const unreadable = state.strands.rows.filter(function (r) { return r.fiberCount === null; }).length;
+    card.appendChild(el('p', {
+      class: 'muted',
+      text: state.strands.totalUsed + ' of ' + state.strands.totalStrands + ' strands used' +
+        (state.strands.utilisation === null
+          ? ' — no percentage: ' + unreadable + ' span' + (unreadable === 1 ? '' : 's') +
+            ' with no cable in the catalogue'
+          : ' (' + state.strands.utilisation + '%)')
+    }));
     const table = el('table', {});
     const head = el('tr', {});
     ['Span', 'Cable', 'Used', 'Spare'].forEach(function (h) { head.appendChild(el('th', { text: h })); });

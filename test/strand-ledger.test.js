@@ -78,4 +78,20 @@ test('overbooking on a bundled span names both cables', function () {
   assert.ok(/25 strands of 2 x 12-fibre cable/.test(ledger.rows[0].error), ledger.rows[0].error);
 });
 
+test('a plant with a span whose capacity is unknown does not quote a utilisation', function () {
+  // `totalStrands` can only count the spans whose cable the catalogue has, so the percentage was
+  // divided by a partial denominator while `totalUsed` still counted the strands assigned on the
+  // span it could not read: measured on main, 5 of 12 read as 41.7% for a plant whose second cable
+  // may be a one-fibre drop - on which those three strands are overbooked, not spare. A ratio that
+  // cannot be stated is `null`, the reading `spare` on that row already takes. The two counts stay:
+  // 12 readable strands and 5 assigned strands are facts.
+  const plant = plantWith([1, 2]);
+  plant.spans.push({ id: 's2', from: 'n2', to: 'n1', cable: 'not-a-cable', lengthM: 100, strands: [1, 2, 3] });
+  const ledger = engine.network.strandLedger(plant, registry);
+  assert.strictEqual(ledger.rows[1].fiberCount, null);
+  assert.strictEqual(ledger.totalStrands, 12, 'the readable capacity is still counted');
+  assert.strictEqual(ledger.totalUsed, 5, 'every assigned strand is still counted');
+  assert.strictEqual(ledger.utilisation, null, 'a percentage over a partial denominator is not a fact');
+});
+
 done();
