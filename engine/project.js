@@ -493,8 +493,12 @@ function apply(project, operation, opts) {
       // A different kind of node is a remove and an add. The same value echoed back is not a change,
       // so a writer that sends the whole node keeps working.
       if (patch.type !== undefined && patch.type !== node.type) {
-        return fail('node "' + node.id + '" is a ' + node.type + ' - update-node cannot change the type of a node to "' +
-          String(patch.type) + '"; patch takes name, model, lat and lon, and a node of another kind is a remove and an add');
+        // The type is quoted, never spliced after an article: `'is a ' + 'olt'` reads `is a olt`, and
+        // two of the five node kinds (`olt`, `ont`) are the two a planner meets first. `network.trace`
+        // already answers `has type "olt", not "ont"` for the same reason, so a caller reading either
+        // sentence sees one wording.
+        return fail('node "' + node.id + '" has type "' + node.type + '", not "' + String(patch.type) +
+          '" - update-node cannot change the type of a node; patch takes name, model, lat and lon, and a node of another kind is a remove and an add');
       }
       // The pair as the patch would leave it, not just the keys it names: setting one axis of an
       // unplaced node is the same half an `add-node` refuses, and `lng` here is a patch that moves
