@@ -21,6 +21,7 @@ exports.dedupe = dedupe;
 exports.prepare = prepare;
 exports.summarise = summarise;
 const geo_1 = require("./geo");
+const design_fields_1 = require("./design-fields");
 /** Column names a header may use for each coordinate, in the order a match is preferred. */
 exports.LAT_NAMES = ['lat', 'latitude', 'latitud', 'y'];
 exports.LON_NAMES = ['lon', 'lng', 'long', 'longitude', 'longitud', 'x'];
@@ -444,6 +445,15 @@ function parseArray(rows) {
             return;
         }
         const rec = row;
+        // A JSON row is the documented `{ lat, lon }` shape. `lng`/`long`/`longitude` is the spelling a
+        // map library exports and a CSV *header* may use, so it is named here rather than read as a
+        // missing longitude: the row used to be rejected as `latitude or longitude is empty` while the
+        // value sat in the body one key away. See `longitudeAliasProblem`.
+        const aliasFault = (0, design_fields_1.longitudeAliasProblem)(rec, 'demand row ' + (i + 1));
+        if (aliasFault) {
+            rejected.push({ row: i + 1, reason: aliasFault, text: rowText(rec) });
+            return;
+        }
         if (isMissing(rec.lat) || isMissing(rec.lon)) {
             rejected.push({ row: i + 1, reason: 'latitude or longitude is empty', text: rowText(rec) });
             return;
