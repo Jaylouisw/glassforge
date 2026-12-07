@@ -1,0 +1,25 @@
+{
+  "kind": "ont",
+  "model": "zyxel-pmg3000-d20b",
+  "vendor": "Zyxel",
+  "label": "Zyxel PMG3000-D20B GPON SFP-stick ONT, SC/APC, class B+",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "notes": "THE SHEET NAMES A CLASS, NOT dBm, and this row says so rather than dressing a class up as a measurement. Zyxel's PMG3000-D20B datasheet (5-100-01917006 11/17, repeated on the product page) prints \"provide an ITU-T Class B+ sensitivity\", \"Complies ITU-T G.984.2 Class B+ laser\" and \"FEC enabled by OLT shall increase 2 dBm\", and prints no launch power, sensitivity or overload in dBm anywhere. So the three figures here are the ITU-T G.984.2 Amendment 1 (02/2006) Appendix III class B+ ONU window - +0.5..+5 dBm launch, -27 dBm minimum sensitivity, -8 dBm minimum overload - which is the statement gpon-ont-b-plus-4ge makes, with the same three numbers. Not one of them is a Zyxel measurement, and none is invented: the vendor states the class it complies with, which is as much as a catalogue can carry from a sheet with no dBm column.\n\nTHE 2 dB OF FEC IS NOT BANKED HERE. \"FEC enabled by OLT shall increase 2 dBm\" is a real gain (G.984.3 FEC buys about 3 dB in the standards and Zyxel claims 2), but the engine has no FEC field and opticalBudget credits nothing for it - so a plant this row reads 'marginal' may be comfortable with FEC on, and a plan must not spend those 2 dB twice by also shaving the margin. Measured: the same plant at 29.5 km through a 1:64 is an ODN of 27.99 dB, 2.01 dB of headroom against this row's -27 dBm and 4.01 dB of class headroom - the engine fails it on the 3 dB design margin alone, and the sheet's 2 dB of FEC would take it to 4.01 dB and 'ok'. That is the distance between a justified 'marginal' and a hopeful one, and the row leaves it to the reader instead of spending it.\n\nWHY THE ROW EXISTS: the Zyxel shelf above ships with Zyxel CPE, and a Zyxel plant with no Zyxel ONT row is the vendor mix the Calix, Fiberhome and Huawei families closed. It is also an SC/APC SFP stick - the unit's headline spec is \"the world first SC/APC in GPON SFP stick\" - so a drop lands on it without the UPC-to-APC hybrid lead that the Ubiquiti and ZTE UPC roots have to record. Check the OLT-side module's polish before assuming APC end to end: the OLT1408A datasheet does not print one for its SFPs.\n\nports.ge is 1 because the only customer-facing interface is one MSA SFP electrical socket at 1000Base-X - the unit is an SFP-size ONT that plugs into a router, switch or Ethernet access device - and the engine reports ports rather than budgeting it. Kind ont and not transceiver, for the reason nokia-xs-010s-q records: it is CPE with a PON MAC and OMCI management behind it (the sheet cites G.984.1/.2/.3/.4), while link mode reads transceiver rows, and a link budget that treated a PON end as a site optic would describe a network nobody builds. Replace this row with the unit actually bought, and confirm the host cage accepts it before ordering.",
+  "sourceUrl": "https://aselcom.com/Anexos%20PS/Folletos/PMG3000.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "zyxel",
+    "sfp-ont",
+    "sc-apc",
+    "sfu",
+    "1ge"
+  ]
+}
