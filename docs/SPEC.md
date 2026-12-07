@@ -149,8 +149,9 @@ purchase      = ceil(design length / drum) × drum
   lengths that have to reach the tray and come back out.
 - **Drums are rounded once per cable model**, on the total. Rounding per span buys a spare drum for
   every short run on the map.
-- **The drum is the cable's own when the part states one** (`parts/cable/*.json` `drumM`): 1-fibre
-  drop ships on 1 km, trunk on 2 km. `drumM` is optional, and a row may state none — the ADSS aerial
+- **The drum is the cable's own when the part states one** (`parts/cable/*.json` `drumM`): a
+  1-fibre flat drop ships on 800 m (the self-supporting fig-8 drop on 640 m), trunk on 2 km.
+  `drumM` is optional, and a row may state none — the ADSS aerial
   family, `g654e-txf-12`, the `g657a2-indoor` rungs from 24 fibres up (24, 36, 48 and 72 today) and
   the `g657a2-universal` 96 and 144 do, each one's `notes` saying why — in which case the engine
   falls back to its own `drumM` option,
