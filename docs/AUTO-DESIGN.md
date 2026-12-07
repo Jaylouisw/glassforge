@@ -192,8 +192,11 @@ KML / KMZ / { edges }  →  graph (vertices merged within 1.5 m; T-junctions and
   number.
 - **A property the graph cannot reach is refused by name.** More than `maxSnapM` (default 250 m) from
   the nearest edge, or disconnected from the head-end, and the candidate is infeasible with
-  `"2 address(es) are not on the street network or not reachable along it: d7, d19"`. Connecting it
-  with a straight line would be the one number in the design nobody could defend.
+  `"2 address(es) are not on the street network or not reachable along it: \"Casa 30\" (d7), \"12 Calle
+  3\" (d19)"` — the row's label (or its address, when it carries no label) and the importer's id, the
+  way a splitter site and a closure are named. The id alone would name nothing the planner typed or
+  can see on the canvas, and this sentence is the one the candidate table prints. Connecting it with a
+  straight line would be the one number in the design nobody could defend.
 - **The head-end must be on the network too.** A PoP 2 km from the nearest street is a data problem,
   and it is reported as one rather than snapped from afar. Its own gap to the street is cable like
   anybody's: every edge leaving the head end carries the measured `spurM` and its route starts at the
