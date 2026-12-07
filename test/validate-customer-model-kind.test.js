@@ -34,7 +34,11 @@ test('an active plant refuses an ONT model at the customer end, naming the node 
   assert.strictEqual(result.errors.length, 1, result.errors.join(' | '));
   const message = result.errors[0];
   assert.ok(message.indexOf('needs a transceiver at the customer end, not an ONT') !== -1, message);
-  assert.ok(message.indexOf('node "n2" is a gpon-ont-4ge') !== -1, 'the offending node and model are named: ' + message);
+  // This assertion used to read `node "n2" is a gpon-ont-4ge`. That sentence posed a model slug after a
+  // fixed `a`, which read `is a adtran-sdx-630` for the catalogue's vowel-leading ONT models (gh#579);
+  // it now says `has model` and quotes the slug, the shape `trace` and `update-node` already use. The
+  // fact asserted is unchanged: the offending node and the model it carries are both named.
+  assert.ok(message.indexOf('node "n2" has model "gpon-ont-4ge"') !== -1, 'the offending node and model are named: ' + message);
   // The reason, not only the verdict: the root type is what picks the budget, so the sentence says so.
   assert.ok(message.indexOf('a head end budgets an optic pair') !== -1, message);
 });
@@ -68,7 +72,9 @@ test('a second offending customer is a count on one sentence, not a second entry
   const result = engine.network.validate(p, registry);
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.errors.length, 1, result.errors.join(' | '));
-  assert.ok(result.errors[0].indexOf('node "n2" is a gpon-ont-4ge (and 1 more)') !== -1, result.errors[0]);
+  // `(and 1 more)` became `(and 1 more node)`: with the model quoted, a bare `and 1 more` sat beside the
+  // model and read as one more model rather than one more customer (gh#579).
+  assert.ok(result.errors[0].indexOf('node "n2" has model "gpon-ont-4ge" (and 1 more node)') !== -1, result.errors[0]);
 });
 
 test('the write gate refuses it, so the plant is never saved and priced before the budget objects', function () {

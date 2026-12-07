@@ -621,7 +621,11 @@ function designForOnt(plant, ontId, registry, opts) {
     if (!root.model) throw new Error('the headend node has no model');
     if (!endNode.model) throw new Error('ont "' + ontId + '" has no model');
     if (!registry.has('transceiver', endNode.model)) {
-      throw new Error('ont "' + ontId + '" is a ' + endNode.model + ', which is not a transceiver - an active network needs optics at both ends');
+      // The model is quoted, never posed after a fixed article. 'is a ' + 'adtran-sdx-630' reads
+      // 'a adtran', and the catalogue holds models that begin with a vowel (parts/ont/adtran-sdx-630,
+      // parts/connector/e2000-apc): the same 'a olt' splice that trace and update-node were fixed
+      // for (gh#568, gh#579). A model is a name, so it says 'has model' and carries the slug.
+      throw new Error('ont "' + ontId + '" has model "' + endNode.model + '", which is not a transceiver - an active network needs optics at both ends');
     }
     const design = Object.assign({}, common, {
       headEnd: { model: root.model },
@@ -1259,9 +1263,13 @@ function validate(plant, registry) {
     }) : [];
     if (ontEnds.length) {
       const first = ontEnds[0];
+      // Quoted, and never after 'is a': the model is a name, and several catalogue ONT models start
+      // with a vowel (adtran-sdx-630, uf-instant), so 'node "n5" is a adtran-sdx-630' was the 'a olt'
+      // splice in the rule's mirror (gh#568, gh#579).
+      // The count stays a count, but it counts nodes now that the model is the thing quoted beside it.
+      const more = ontEnds.length > 1 ? ' (and ' + (ontEnds.length - 1) + ' more node' + (ontEnds.length > 2 ? 's' : '') + ')' : '';
       errors.push('an active network (headend root) needs a transceiver at the customer end, not an ONT - ' +
-        'node "' + first.id + '" is a ' + first.model +
-        (ontEnds.length > 1 ? ' (and ' + (ontEnds.length - 1) + ' more)' : '') +
+        'node "' + first.id + '" has model "' + first.model + '"' + more +
         ', and the root type picks the budget: a head end budgets an optic pair, so the customer end is ' +
         'the optic it is patched to');
     }
