@@ -551,6 +551,12 @@ async function handle(req, res, ctx) {
         // caller asked for came back `ok`. The guard stays narrow - only a case slip, a plural, a
         // prefix or one letter wrong - so a caller's own metadata still passes through.
         engine.budget.assertProjectBudgetFields(body);
+        // A value outside the catalogue's windows is the request's mistake on **any** plant: no
+        // optic is budgeted at "1550 ", so the readability is refused once here - an active plant
+        // used to reach the rows and answer a 200 with one identical `unknown wavelength` error per
+        // ONT, the shape this whole block exists to stop. A plant with no root yet is not skipped:
+        // it has no pair to break, but the value it sent is still unreadable.
+        engine.budget.assertWavelengthValue(body);
         // The wavelength that pairs with the direction is a PON rule - the ONT launches upstream at
         // 1310 nm - and an active plant budgets its optic's own wavelength in either direction, so it
         // is checked here only for an OLT root, once, before any ONT is budgeted. Left to the rows, a
