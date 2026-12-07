@@ -267,11 +267,12 @@ cable`. Every candidate carries that sentence in its own `warnings`; a candidate
 buying parallel cables also appears in `notes` (`<label>: <sentence>`), because `best.warnings` holds
 the winner's only. Supplying the rung removes the bundle and the sentence together.
 
-`kmeansIterations` (default 8, a whole number ≥ 1) is the number of assignment/re-centring passes the PON
-clusterer runs before it places splitter sites. It changes the plant, not a label: on the thirteen-house L
-the design tests use, one pass leaves the 1:8 candidate on 4 splitter sites and 14,812.2 fibre-metres,
-while two or more passes contract it to 2 sites and 13,555 - a different design and, on the default
-objective, a different ranking. Zero or fewer is refused because the assignment never runs: the candidate
+`kmeansIterations` (default 8, a whole number ≥ 1) is the number of Lloyd passes the PON clusterer runs
+after the merge has decided how many splitter sites the demand needs. The count comes from the merge
+(see [AUTO-DESIGN.md](AUTO-DESIGN.md#pon)), so extra passes move each site inside its cluster rather than
+adding or removing sites. It still changes the plant, not a label: on the thirteen-house L the design
+tests use, one pass leaves the 1:8 candidate on 15,204 fibre-metres and eight passes reach 13,555 on the
+same two sites. Zero or fewer is refused because the assignment never runs: the candidate
 would carry no ONT and win the ranking on 0 fibre-metres (`... and the candidate is a plant with no ONT,
 ranked feasible on 0 fibre-metres`). A fraction is refused too - the loop runs `iteration < maxIterations`,
 so 1.5 would mean two passes nobody chose - and `"3"`, `null`, `true` are refused by name rather than

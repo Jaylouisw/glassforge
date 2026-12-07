@@ -1,17 +1,18 @@
 'use strict';
 // The splitter-site count on a big estate, and the radius a splitter has to cover (gh#486).
 //
-// The clustering balanced the houses across `k` centres exactly - the capacity was `ceil(n / k)`, the
-// perfect share - so at the `k` the ratio asks for every cluster was exactly full and the overflow
-// repair had nowhere to put a house: it dropped it into whichever cluster had a free seat, however
-// far away. On 400 houses on a 20 x 20 grid at 1:8 that produced 159 splitter sites for a floor of 50
-// (3.2x the plant), on 480 houses 144, on 600 houses 180 - and the count fell as the estate grew
-// (240 houses: 34 sites, 260: 60), because a larger estate happened to land in a better local optimum.
+// The count used to jump about with the size of the demand. The pass escalated `k` one at a time from
+// the ratio floor, re-seeded k-means from the farthest house at every `k`, and accepted the first `k`
+// whose clusters all fit the ratio and `maxDropM`. Because each `k` is a different local optimum, a
+// bigger estate could land on a *smaller* count: on the 20-wide grid below, 240 houses at 1:8 needed 34
+// sites and 260 needed 60, and at 1:32 the ladder read 8, 19, 18, 19, 25, 20, 24, 26, 33, 40.
 //
-// The capacity is now the splitter ratio - the actual constraint - and the assignment places the
-// most-constrained house first, so a cluster fills to at most `ratio` members near its own centre.
-// The same 400-house estate is 59 sites, 480 is 74, 600 is 109, and one 600-house clustering drops
-// from 25.5 s to 0.9 s.
+// `clusterPoints` now merges upwards: every house starts as its own cluster and the pair whose union is
+// a legal cluster is merged, largest union first and then the closest medoids. A merge is only taken
+// when one of the houses in the union is within `maxDropM` of every other and the union fits the
+// splitter ratio, so both constraints are tested on the partition that will be built. The count falls
+// out of the geometry rather than out of a guessed `k`, and on the ladder below it does not fall as the
+// estate grows. It is a greedy cover, not the smallest one: 27 sites for 25 at the floor on 200 houses.
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
@@ -37,10 +38,11 @@ function sites(n) {
   return { clusters: out.clusters, k: out.k };
 }
 
-test('400 houses at 1:8 cluster into 59 sites, not the 159 a full-at-the-share capacity produced', function () {
-  // 400 / 8 = 50 is the floor; 100 is twice it, which the old capacity cleared by 59 sites.
+test('400 houses at 1:8 merge into 53 sites, close to the ratio floor of 50', function () {
+  // 400 / 8 = 50 is the floor; 53 is the merge's cover, against the 159 the old full-at-the-share
+  // capacity produced and the 59 the first-feasible-k escalation stopped at.
   const out = sites(400);
-  assert.strictEqual(out.clusters.length, 59, '400 houses, 1:8, 500 m');
+  assert.strictEqual(out.clusters.length, 53, '400 houses, 1:8, 500 m');
   assert.ok(out.clusters.length <= 2 * Math.ceil(400 / 8),
     'no more than twice the ratio floor, got ' + out.clusters.length + ' for 50');
   for (const cluster of out.clusters) {
@@ -52,10 +54,26 @@ test('400 houses at 1:8 cluster into 59 sites, not the 159 a full-at-the-share c
 });
 
 test('the site count does not fall as the estate grows', function () {
-  // The gh#486 symptom: 240 houses needed 34 sites and 260 needed 60. Sampled at 1:8 the count now
-  // rises with the demand - 33, 37, 39, 59 for 200, 240, 260 and 400 houses.
-  const counts = [200, 240, 260, 400].map(function (n) { return sites(n).clusters.length; });
-  assert.deepStrictEqual(counts, [33, 37, 39, 59], 'the sampled ladder');
+  // The gh#486 symptom: 240 houses needed 34 sites and 260 needed 60 on `main`. The whole ladder now
+  // rises - 27, 31, 34, 36, 40, 43, 48, 53, 58, 63 for 200..480 houses at 1:8 - and the pinned list is
+  // the regression: a change that makes a bigger estate cheaper must disagree with this line.
+  const counts = [200, 240, 260, 280, 300, 320, 360, 400, 440, 480].map(function (n) {
+    return sites(n).clusters.length;
+  });
+  assert.deepStrictEqual(counts, [27, 31, 34, 36, 40, 43, 48, 53, 58, 63], 'the 1:8 ladder');
+  for (let i = 1; i < counts.length; i++) {
+    assert.ok(counts[i] >= counts[i - 1], 'more houses, no fewer sites: ' + counts.join(', '));
+  }
+});
+
+test('at 1:32, where the radius rather than the ratio binds, the count still rises', function () {
+  // This is the half the previous fixes left open: the ratio floor at 1:32 is 7..15, and the 500 m
+  // radius is what decides the count. The first-feasible-k escalation read 8, 19, 18, 19, 25, 20, ...
+  // here. Merging towards the largest legal union reads 8, 12, 12, 12, 12, 15, 16, 16, 20, 20.
+  const counts = [200, 240, 260, 280, 300, 320, 360, 400, 440, 480].map(function (n) {
+    return engine.design.clusterPoints(grid(n, 20), HEAD_END, 32, 500, 1.2, 8).clusters.length;
+  });
+  assert.deepStrictEqual(counts, [8, 12, 12, 12, 12, 15, 16, 16, 20, 20], 'the 1:32 ladder');
   for (let i = 1; i < counts.length; i++) {
     assert.ok(counts[i] >= counts[i - 1], 'more houses, no fewer sites: ' + counts.join(', '));
   }

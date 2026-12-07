@@ -7,8 +7,9 @@
 //
 // It moves real numbers. Measured on thirteen houses on an L (eight down the north-south street,
 // five along the east-west one, the head end at the corner): one pass leaves the 1:8 candidate on
-// 15,204 fibre-metres, the 8-pass default on 13,555. Twenty-four houses in two rows move the site
-// count itself: six sites at one pass, five at two - so the count is the caller's.
+// 15,204 fibre-metres, the 8-pass default on 13,555. It no longer moves the *count*: the merge-down
+// behind gh#486 decides how many splitter sites there are, and these passes settle where each site
+// sits inside its cluster.
 //
 // And a value the loop cannot use is refused rather than run: with `maxIterations: 0` the assignment
 // pass never runs, `clusterPoints` answers no clusters, and the candidate comes back with 0 ONT,
@@ -47,12 +48,15 @@ test('one pass is one pass: the caller\'s count clusters the estate, it is not a
   assert.strictEqual(eightPasses.metrics.splitters, 2, 'eight passes: the medoids move');
   close(eightPasses.metrics.fibreMetres, 13555, 0.5, 'eight passes of fibre-metres');
   assert.ok(one.metrics.fibreMetres > eightPasses.metrics.fibreMetres,
-    'an unconverged pass leaves the drops longer, so the count belongs to the caller');
+    "an unconverged pass leaves the drops longer: the pass count is the caller's");
 });
 
-test('the site count itself follows the pass count on an estate the pass has to contract', function () {
-  // Twenty-four houses in two rows: one pass splits them into six 1:8 sites, a second merges one pair
-  // and the rest are stable. The option is not cosmetic on a bigger estate either.
+test('the site count is the one the merge decides, and extra passes do not buy a smaller plant', function () {
+  // This used to assert the opposite: one pass split twenty-four houses in two rows into six 1:8 sites
+  // and a second pass merged one pair to five, so the count followed the pass count. Under the
+  // merge-down the count is the number of legal clusters the merge builds - four here - and a Lloyd
+  // pass moves each site within its cluster without changing that. What the option still buys is the
+  // tree's length (13,555 against 15,204 on the L above).
   const demand = [];
   for (let i = 0; i < 24; i++) {
     demand.push({ id: 'r' + (i + 1), lat: 51.5 + (i < 12 ? 0 : 0.004), lon: -0.1 + (i % 12) * 0.0020 });
@@ -63,9 +67,9 @@ test('the site count itself follows the pass count on an estate the pass has to 
     }, registry);
     return out.candidates.filter(function (c) { return c.label.indexOf('PON 1:8') === 0; })[0].metrics.splitters;
   }
-  assert.strictEqual(sitesAt(1), 6, 'one pass: six initial clusters');
-  assert.strictEqual(sitesAt(2), 5, 'two passes: one merge');
-  assert.strictEqual(sitesAt(8), 5, 'eight passes: stable at five');
+  assert.strictEqual(sitesAt(1), 4, 'one pass: the four clusters the merge built');
+  assert.strictEqual(sitesAt(2), 4, 'two passes: same four');
+  assert.strictEqual(sitesAt(8), 4, 'eight passes: same four');
 });
 
 test('zero passes is refused: it builds a plant with no ONT and ranks it feasible', function () {

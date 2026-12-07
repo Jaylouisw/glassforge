@@ -85,10 +85,10 @@ test('there is no Nokia C++ row, and the C+ note says why: 34 dB printed against
   assert.ok(/gh#230/.test(notes), 'and points at the open question it shares');
 });
 
-/** 360 addresses on a 20 x 18 grid at 0.0018 deg steps - 40 splitter sites at 1:32. */
+/** 520 addresses on a 20 x 26 grid at 0.0018 deg steps - 36 splitter sites at 1:32. */
 function estate() {
   const demand = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 26; i++) {
     for (let j = 0; j < 20; j++) {
       demand.push({ id: 'h' + demand.length, lat: 51.5 + i * 0.0018, lon: -0.1 + j * 0.0018 });
     }
@@ -105,36 +105,35 @@ function designOn(olt) {
   }, registry);
 }
 
-test('the 360-house estate the 32-port rows refuse is designed on both Nokia rows', function () {
+test('the 520-house estate the 32-port rows refuse is designed on both Nokia rows', function () {
   for (const row of [{ model: BPLUS, sibling: 'gpon-b-plus-32' },
     { model: CPLUS, sibling: 'gpon-c-plus-32' }]) {
     const before = designOn(row.sibling);
-    assert.strictEqual(before.candidates[0].metrics.splitters, 40, row.sibling + ' finds 40 sites');
+    assert.strictEqual(before.candidates[0].metrics.splitters, 36, row.sibling + ' finds 40 sites');
     assert.strictEqual(before.ok, false, row.sibling + ' cannot hold 40 PON ports');
     assert.ok(before.candidates[0].reasons.join('; ').indexOf(
-      'needs 40 PON port(s) but ' + row.sibling + ' has 32') !== -1,
+      'needs 36 PON port(s) but ' + row.sibling + ' has 32') !== -1,
     'refused by name and by count: ' + before.candidates[0].reasons.join('; '));
 
     const after = designOn(row.model);
     assert.strictEqual(after.ok, true, row.model + ' designs the estate: ' + after.notes.join(' | '));
-    assert.strictEqual(after.best.metrics.splitters, 40, 'the same 40 sites');
-    assert.strictEqual(after.best.metrics.onts, 360, '360 ONTs served');
-    assert.strictEqual(after.best.settings.ponPortsNeeded, 40, 'the port ledger reads 40 of 64');
+    assert.strictEqual(after.best.metrics.splitters, 36, 'the same 36 sites');
+    assert.strictEqual(after.best.metrics.onts, 520, '360 ONTs served');
+    assert.strictEqual(after.best.settings.ponPortsNeeded, 36, 'the port ledger reads 36 of 64');
     assert.strictEqual(after.candidates[0].reasons.length, 0, 'no reason left to refuse it');
   }
 });
 
 test('C+ buys 4 dB of class but only 1.5 dB of headroom on this tree', function () {
-  // Worst downstream ONT is the same address on both rows: rx = launch - 22.70 dB of ODN, so B+ reads
-  // 1.5 - 22.70 = -21.20 dBm against -28 dBm sensitivity, 6.80 dB of headroom, and C+ reads
-  // 3 - 22.70 = -19.70 dBm against the same -28 dBm ONT receiver, 8.30 dB. The 1.5 dB is the launch
-  // floor moving (3 - 1.5), not the class's 4 dB: a C+ card on a short B+ tree buys ports and a pad
-  // window, not reach. 7.67 and 9.17 are measured by this engine on the estate above (the coordinate
-  // 22.70 is the worst ODN loss the clustering's own splitter sites give this estate.)
+  // Worst downstream ONT is the same address on both rows: 23.83 dB is the worst ODN loss this
+  // estate's own splitter sites give it, so B+ reads 1.5 - 23.83 = -22.33 dBm against -28 dBm
+  // sensitivity, 5.67 dB of headroom, and C+ reads 3 - 23.83 = -20.83 dBm against the same receiver,
+  // 7.17 dB. The 1.5 dB is the launch floor moving (3 - 1.5), not the class's 4 dB: a C+ card on a
+  // short B+ tree buys ports and a pad window, not reach.
   const b = designOn(BPLUS).best.metrics;
   const c = designOn(CPLUS).best.metrics;
-  close(b.worstHeadroomDb, 6.80, 0.01, 'B+ worst headroom');
-  close(c.worstHeadroomDb, 8.30, 0.01, 'C+ worst headroom');
+  close(b.worstHeadroomDb, 5.67, 0.01, 'B+ worst headroom');
+  close(c.worstHeadroomDb, 7.17, 0.01, 'C+ worst headroom');
   close(c.worstHeadroomDb - b.worstHeadroomDb, 1.5, 0.01, 'the launch floor, not the class');
   assert.ok(engine.parts.CLASS_BUDGET_DB['gpon-c+'] - engine.parts.CLASS_BUDGET_DB['gpon-b+'] === 4,
     'the class gap the headroom does not get');
