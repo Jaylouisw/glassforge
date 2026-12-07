@@ -28,6 +28,35 @@ test('a supplier minimum can push the purchase above the design', function () {
   const r = length.cableToBuy({ routeM: 100, drumM: 0, minimumPurchaseM: 500 });
   assert.strictEqual(r.purchaseM, 500);
   assert.ok(r.spareM > 0);
+  // gh#340. The itemised plan is what explains the purchase total, and a cut reel's plan used to stop
+  // at the design length: `lines` ended at 103 m while `purchaseM` was 500, so the sheet and the order
+  // disagreed by the 397 m of spare - and with no minimum they agreed only by luck.
+  assert.strictEqual(r.lines.filter(function (l) { return l.total; }).length, 2,
+    'design and purchase are both totals, cut reel included');
+  const line = r.lines.filter(function (l) { return /^Purchase/.test(l.label); })[0];
+  assert.strictEqual(line.m, 500, 'the purchase line carries the purchase total, got ' + JSON.stringify(line));
+  assert.ok(line.label.indexOf('cut reel') !== -1, 'the line names the cut reel it buys, got ' + line.label);
+  assert.ok(line.label.indexOf('500 m supplier minimum') !== -1,
+    'the line names the minimum that lifted it, got ' + line.label);
+  const spare = r.lines.filter(function (l) { return /^Spare/.test(l.label); })[0];
+  assert.ok(spare, 'the spare is on the sheet');
+  assert.strictEqual(spare.m, r.spareM, 'the spare line carries the spare the purchase implies');
+});
+
+test('a cut reel with no supplier minimum still shows its purchase and spare', function () {
+  // The same omission with nothing to blame it on: 100 m of route prices 103 m, and the plan stopped at
+  // the design length so it happened to agree. A plan that only carries the purchase when it differs
+  // from the design length is one that cannot be read as a purchase order.
+  const r = length.cableToBuy({ routeM: 100, drumM: 0 });
+  assert.strictEqual(r.purchaseM, 103);
+  assert.strictEqual(r.spareM, 0);
+  const line = r.lines.filter(function (l) { return /^Purchase/.test(l.label); })[0];
+  assert.ok(line, 'the cut reel has a purchase line');
+  assert.strictEqual(line.m, 103);
+  assert.strictEqual(line.label, 'Purchase (cut reel)', 'no minimum lifted it, so none is named');
+  const spare = r.lines.filter(function (l) { return /^Spare/.test(l.label); })[0];
+  assert.ok(spare, 'the spare is on the sheet even when it is zero');
+  assert.strictEqual(spare.m, 0);
 });
 
 test('bad inputs are refused', function () {

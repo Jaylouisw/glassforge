@@ -293,10 +293,24 @@ function cableToBuy(opts) {
   ];
   if (dropReserveM > 0) lines.push({ label: 'Additional reserve', m: round(dropReserveM, 2) });
   lines.push({ label: 'Design length', m: designM, total: true });
+  // Every cable has a purchase total on the sheet, cut reel included (gh#340). These two lines used to
+  // sit inside `if (drumM > 0)`, which is right about rounding - a cut reel has no drum to round up -
+  // and wrong about the plan: `purchaseOf` still applies `minimumPurchaseM` to a cut reel, so
+  // `cableToBuy({ routeM: 100, drumM: 0, minimumPurchaseM: 500 })` answered `purchaseM: 500` beside a
+  // plan ending at 103 m, and the 397 m of spare that explains the gap was on neither line. The
+  // purchase is a total whoever it is bought from; the label says which, and names the minimum when
+  // that is the term that lifted it.
   if (drumM > 0) {
     lines.push({ label: 'Purchase (' + drums + ' x ' + drumM + ' m drum)', m: purchaseM, total: true });
-    lines.push({ label: 'Spare on site', m: spareM });
+  } else {
+    const liftedByMinimum = minimumPurchaseM > designM;
+    lines.push({
+      label: 'Purchase (cut reel' + (liftedByMinimum ? ', ' + minimumPurchaseM + ' m supplier minimum' : '') + ')',
+      m: purchaseM,
+      total: true
+    });
   }
+  lines.push({ label: 'Spare on site', m: spareM });
 
   const answer = {
     routeM: routeM,
