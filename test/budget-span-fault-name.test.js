@@ -11,6 +11,12 @@
 //   GET  /api/projects/<id>/bom     400  "span \"s1\" has no measured length - measure the route..."
 //   GET  /api/projects/<id>              derived.errors: ["span \"s1\" has no measured length"]
 //
+// gh#517 was still open when #514 wrote this file: the length sentence it quotes above is the one
+// gh#517 replaced, and after #518 merged the budget row, the BOM, the printed plan and
+// `derived.errors` all carry the value that arrived - `span "s1" has measured length "100", which
+// is not a number of metres - the quotes are the fault, not a missing route`. The span *name* rule
+// this suite exists for is unchanged; only the length wording moved.
+//
 // `design.spans[0]` is a field of no file the caller has, and it is not the span's id: the caller is
 // sent to look for a `design` object that only exists inside the server. That is the rule gh#506
 // settled for the length endpoint (name the thing that arrived, not an internal) and gh#470 for
@@ -84,11 +90,16 @@ function rowError(rows) {
 }
 
 test('a text length on a project span is named by the span, in the validator\'s own words', function () {
+  // Both surfaces used to expect `span "s1" has no measured length` for the text `"100"` - the
+  // pre-gh#517 wording, which told a caller whose file held a number-as-text to measure a route it
+  // had measured. gh#517 changed the sentence on purpose: the span is still named by the file's own
+  // id (that is #514's point), and the value that arrived is quoted so the quotes are the fault.
+  const sentence = 'span "s1" has measured length "100", which is not a number of metres - ' +
+    'the quotes are the fault, not a missing route';
   const answer = engine.network.allOntBudgets(plant(textSpan), registry, {});
-  assert.strictEqual(rowError(answer), 'span "s1" has no measured length');
-  // The same words network.validate uses for that file - one fault, one name.
-  assert.deepStrictEqual(engine.network.validate(plant(textSpan), registry).errors,
-    ['span "s1" has no measured length']);
+  assert.strictEqual(rowError(answer), sentence);
+  // The same words network.validate uses for that file - one fault, one name, one sentence.
+  assert.deepStrictEqual(engine.network.validate(plant(textSpan), registry).errors, [sentence]);
 });
 
 test('a span with no cable is named by the span, not by the design index', function () {
@@ -101,13 +112,21 @@ test('a span with no cable is named by the span, not by the design index', funct
 test('a negative length is the measured-length fault, the sentence the validator gives it', function () {
   // The validator refuses <= 0 with one sentence (a negative length is not a length); the budget
   // says the same rather than quoting "must be a non-negative number" about a span it cannot name.
+  // A negative is a direction fault, not a missing route: gh#517 names the number and the reason,
+  // where this used to reuse the missing-length sentence.
   const answer = engine.network.allOntBudgets(plant(negativeSpan), registry, {});
-  assert.strictEqual(rowError(answer), 'span "s1" has no measured length');
+  assert.strictEqual(rowError(answer),
+    'span "s1" has measured length -5 - a route runs forward from where it starts, so a negative ' +
+    'is not a distance in metres');
 });
 
 test('a span with no id is named #index, the bill of materials own fallback', function () {
+  // The name is the file's own position (#0), never `design.spans[0]`. The quoting around the
+  // fallback label now matches the bill of materials, which renders it with `showValue` (gh#517).
   const answer = engine.network.allOntBudgets(plant(anonSpan), registry, {});
-  assert.strictEqual(rowError(answer), 'span #0 has no measured length');
+  assert.strictEqual(rowError(answer),
+    'span "#0" has measured length "100", which is not a number of metres - the quotes are the ' +
+    'fault, not a missing route');
 });
 
 test('a fault that is not one span\'s keeps its own words', function () {
@@ -121,6 +140,10 @@ test('a fault that is not one span\'s keeps its own words', function () {
     .filter(function (row) { return row.ont === 'n3'; })[0];
   assert.strictEqual(spare.error, 'ont "n3" is not connected to the OLT');
 });
+
+// The one sentence the three HTTP surfaces must all carry for the text-length file.
+const TEXT_SENTENCE = 'span "s1" has measured length "100", which is not a number of metres - ' +
+  'the quotes are the fault, not a missing route';
 
 const server = createServer({ dataRoot: dataRoot });
 let base = null;
@@ -154,20 +177,21 @@ async function main() {
   const budget = await request('POST', '/api/projects/budget-span-text-length/budget', {});
   test('the endpoint still answers the row on a 200, and the row names the span', function () {
     assert.strictEqual(budget.status, 200, budget.status + ': ' + budget.text.slice(0, 200));
-    assert.strictEqual(budget.body.budgets[0].error, 'span "s1" has no measured length');
+    assert.strictEqual(budget.body.budgets[0].error, TEXT_SENTENCE);
   });
 
   const bom = await request('GET', '/api/projects/budget-span-text-length/bom');
   test('the BOM on the same file names the same span, so the two surfaces agree', function () {
     assert.strictEqual(bom.status, 400, bom.status + ': ' + bom.text.slice(0, 200));
-    assert.ok(bom.body.error.indexOf('span "s1" has no measured length') === 0, bom.body.error);
+    assert.strictEqual(bom.body.error, TEXT_SENTENCE);
   });
 
   const print = await request('GET', '/print/project/budget-span-text-length');
   test('the printed plan carries the same span, in the Signal section a crew signs off', function () {
     assert.strictEqual(print.status, 200, print.status + ': ' + print.text.slice(0, 200));
     // escapeHtml renders the quote, and the sentence has to name the span, not design.spans[0].
-    assert.ok(print.text.indexOf('span &quot;s1&quot; has no measured length') !== -1,
+    // It names the value too: a text `"100"` is quoted, not called a missing route (gh#517).
+    assert.ok(print.text.indexOf('span &quot;s1&quot; has measured length &quot;100&quot;') !== -1,
       'the plan does not name the span: ' + print.text.slice(print.text.indexOf('could not be run'), print.text.indexOf('could not be run') + 200));
     assert.ok(print.text.indexOf('design.spans[') === -1, 'the plan still quotes the design index');
   });

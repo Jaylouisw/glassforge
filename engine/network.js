@@ -441,12 +441,13 @@ function spanFaultNamed(plant, pathSpans, err) {
   const index = Number(match[1]);
   const span = pathSpans[index];
   const id = span && typeof span.id === 'string' && span.id !== '' ? span.id : null;
+  // The bill of materials' fallback for a span with no id: its position in the plant's own list.
+  // Hoisted because the length sentence reuses the same index when the span has no id.
+  const plantIndex = span ? listOf(plant, 'spans').indexOf(span) : -1;
   let name;
   if (id) {
     name = 'span "' + id + '"';
   } else {
-    // The bill of materials' fallback for a span with no id: its position in the plant's own list.
-    const plantIndex = span ? listOf(plant, 'spans').indexOf(span) : -1;
     name = 'span #' + (plantIndex === -1 ? index : plantIndex);
   }
   const rest = match[2];
@@ -454,7 +455,14 @@ function spanFaultNamed(plant, pathSpans, err) {
   if (rest === '.cable is required') {
     sentence = name + ' has no cable model';
   } else if (rest === '.lengthM must be a non-negative number') {
-    sentence = name + ' has no measured length';
+    // The span's own value, in the one sentence the other three readers give (gh#517). This rewrite
+    // used to answer "has no measured length" for text and a negative alike - the sentence gh#517
+    // replaced on `validate`, the BOM and the `/bom` scan - so the Signal tab and the printed plan
+    // told the caller to measure a route the file had measured, and split the surfaces gh#513 had
+    // just joined. The span is in hand here, so the value that arrived can be quoted; an id-less
+    // span keeps the file's own index, the same `#<n>` the bill of materials uses.
+    sentence = (span && measuredLengthProblem(span, '#' + plantIndex)) ||
+      (name + ' has no measured length');
   } else {
     sentence = name + ': ' + rest.replace(/^\./, '');
   }
