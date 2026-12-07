@@ -1,0 +1,26 @@
+{
+  "kind": "ont",
+  "model": "iskratel-innbox-g21",
+  "vendor": "Iskratel",
+  "label": "Iskratel Innbox G21 GPON ONT, 1x GE, SC/APC, class B+",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "notes": "ALL THREE FIGURES ARE THE VENDOR'S, and one of them is better than the class the row is sold as. Iskratel's Innbox G21 datasheet (issued by Iskratel, d.o.o., Kranj; 8.4.2016 / version 2.0) prints the WAN specifications in dBm: a DFB transmitter at 1310 nm, 1.25 Gbit/s upstream, launch power 0.5..+5 dBm; and an APD receiver at 1490 nm, 2.5 Gbit/s downstream, 'input power overload -8 dBm, Sensitivity -28 dBm'. Those four numbers are this row, and none of them is a class dressed up as a measurement. The sheet also says 'Compliant with ITU-T G.984.5, Class B+' - the class the ONT is sold as - and class B+'s own floor is -27 dBm sensitivity against a -8 dBm overload with a 28 dB ODN (ITU-T G.984.2 Amendment 1 Appendix III, the statement gpon-ont-b-plus-4ge carries). An APD receiver that beats the class floor by 1 dB is allowed to say so: the catalogue's rule runs the other way round - an OLT receiver may not fall short of the class its ONTs launch into (gh#230), because that makes the class verdict unanswerable, while an ONT receiver may exceed it, and nokia-g-010g-q already carries -28 for the same reason. The sheet cites G.984.5 where G.984.2 is the recommendation that defines the class; the row takes its decibels from the vendor and its class from the engine, so that citation slip moves no number.\n\nMEASURED on budget.opticalBudget, not read off the sheet: 10 km of g652d-loose-12 through one plc-1x16-sca with 4 fusion splices and 2 SC/APC matings is an ODN of 17.00 dB (2.20 of fibre at 1490 nm, 10.50 of splitter, 0.40 and 0.60 of joints); at the class B+ launch floor 1.5 dBm the CPE receives -15.50 dBm, 12.50 dB above this row's -28 dBm against 11.50 dB above gpon-ont-b-plus-4ge's -27 on the identical plant - the vendor decibel is exactly 1 dB, and the class headroom is 11.00 dB for both, because the class verdict reads the class and not the module. The near end is where a -8 dBm overload, which is the class's and not the vendor's improvement, actually bites: 100 m of g652d-loose-12 through one plc-1x2-sca is 4.62 dB of ODN and lands at -3.12 dBm from the +1.5 dBm floor, 4.88 dB over the overload, so the engine fails it and asks for a 9 dB pad sized at the +5 dBm top of the launch window. A back-to-back test patch or a 1:2 cassette 100 m from the OLT wants an attenuator, not a longer cable.\n\nWHY THE ROW EXISTS: the catalogue carried no Iskratel/Innbox part at all, and Innbox is the CPE half of an Iskratel access plant - the vendor mix the Calix, Fiberhome, Huawei, ZTE and Zyxel families were added to stop. It is also a small indoor unit (1x GE, 125 x 90 x 32 mm, 3-5 W, 5..45 C, an optional PSU-less FTU accessory) with an SC/APC drop port, so an APC plant lands on it without the UPC-to-APC hybrid lead a UPC CPE needs. ports.ge is 1 because one gigabit Ethernet socket is the whole customer interface; the unit is bridging-only by design, which is why its sheet offers it as the ONT beside a separate home gateway. Replace this row with the unit actually bought before construction, because the budget moves with the receiver actually fitted.",
+  "sourceUrl": "https://www.mtlcable.cz/img.asp?attid=774788",
+  "tags": [
+    "gpon",
+    "b+",
+    "iskratel",
+    "innbox",
+    "g21",
+    "sc-apc",
+    "sfu",
+    "1ge"
+  ]
+}
