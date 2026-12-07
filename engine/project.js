@@ -204,7 +204,7 @@ function patchProblem(operation) {
     if (UPDATE_NODE_READS.indexOf(key) !== -1 || key === 'type' || key === 'lng') continue;
     const suggestion = designFields.suggestField(key, UPDATE_NODE_READS);
     return 'update-node.patch does not read the field "' + key + '"' +
-      (suggestion ? ' - did you mean "' + suggestion + '"?' : '') +
+      (suggestion ? ' - did you mean "' + suggestion + '"?' : '.') +
       ' Fields it reads: ' + UPDATE_NODE_READS.join(', ') + '.';
   }
   return null;
