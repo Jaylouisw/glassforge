@@ -712,23 +712,40 @@ function worstVerdict(verdicts) {
 /**
  * A link that cannot be drawn is still a report: the sites, the method, and the one reason it failed.
  * It is never a straight line pretending to be a duct route.
+ *
+ * `snaps` is the snap that actually happened, passed in rather than dropped (gh#567). On a graph of
+ * two components both sites are ON the network and the refusal is about the space between them; the
+ * report used to answer `onNetwork: null` for both (`sitesOf(opts, null)`), which is this envelope's
+ * word for "this site missed the network", which sent a planner after the wrong fault. A site that
+ * genuinely did not snap keeps `null`, because that is what happened to it.
+ *
+ * `method` is `null` and not `context.method`, for the same reason `sharedM` is null: nothing was
+ * measured. `context.method` still held the pre-graph default here, so a refusal that happened on the
+ * street graph read `diversity.method: "straight-line"` in the same object whose `routeMethod` named
+ * the graph - a shape no caller can act on. `protection.method` is null too, so the two envelopes stay
+ * one shape: the key exists on every answer, and a caller reading it does not have to special-case the
+ * answer it most needs to interpret.
+ *
+ * `notes` is empty: the notes this design carries describe a build ("both legs are routed along the
+ * N-edge graph", "each leg is bought from the default ladder"), and none of those legs exist here. A
+ * refusal describes itself in `reasons`, which names the fault and what to do about it.
  */
-function refusal(opts, context, reason) {
+function refusal(opts, context, reason, snaps) {
   return {
     ok: false,
     mode: 'link',
     technology: 'p2p',
     routeMethod: context.routeMethod,
     network: context.network,
-    sites: sitesOf(opts, null),
-    protection: { requested: opts.protection, achieved: false, legs: 0 },
+    sites: sitesOf(opts, snaps),
+    protection: { requested: opts.protection, achieved: false, legs: 0, method: null },
     legs: [],
     paths: [],
     runs: [],
     diversity: {
       requested: opts.protection,
       achieved: false,
-      method: context.method,
+      method: null,
       legs: 0,
       sharedM: null,
       shared: [],
@@ -746,7 +763,7 @@ function refusal(opts, context, reason) {
     upstreamVerdict: null,
     reasons: [reason],
     warnings: [],
-    notes: context.notes
+    notes: []
   };
 }
 
@@ -836,7 +853,10 @@ function design(input, registry) {
   const notes = [];
   const warnings = [];
 
-  const context = { routeMethod: 'straight-line x' + opts.routeFactor, network: null, method: 'straight-line', notes: notes };
+  // `method` is not on the context: how a leg was measured is `diversity.method` / `protection.method`
+  // (and `runs[].method` is the route method). A second copy on the context was read only by the
+  // refusal, which claimed `straight-line` for a route that was never measured (gh#567).
+  const context = { routeMethod: 'straight-line x' + opts.routeFactor, network: null, notes: notes };
 
   let graph = null;
   let snaps = null;
@@ -853,7 +873,7 @@ function design(input, registry) {
       const snapped = street.snap(graph, opts.sites[key], { maxSnapM: opts.maxSnapM });
       if (!snapped) {
         return refusal(opts, context, 'site ' + key.toUpperCase() + ' (' + opts.sites[key].name +
-          ') is more than ' + opts.maxSnapM + ' m from the nearest duct/street edge - it is not on the network');
+          ') is more than ' + opts.maxSnapM + ' m from the nearest duct/street edge - it is not on the network', snaps);
       }
       snaps[key] = snapped;
     }
@@ -899,7 +919,6 @@ function design(input, registry) {
         lengthM: 0,
         route: [{ lat: coincidentAt.lat, lon: coincidentAt.lon }]
       }];
-      context.method = 'coincident';
       diversity = {
         requested: opts.protection,
         method: 'coincident',
@@ -915,10 +934,9 @@ function design(input, registry) {
       const routed = street.diversePaths(graph, snaps.a.nodeId, snaps.b.nodeId);
       if (!routed) {
         return refusal(opts, context, 'the duct/street graph does not connect ' + opts.sites.a.name +
-          ' to ' + opts.sites.b.name + ' - the two sites are on different components');
+          ' to ' + opts.sites.b.name + ' - the two sites are on different components', snaps);
       }
       routedLegs = routed.legs;
-      context.method = routed.method;
       diversity = {
         requested: 'diverse',
         method: routed.method,
@@ -934,10 +952,9 @@ function design(input, registry) {
       const path = street.routePath(graph, snaps.a.nodeId, snaps.b.nodeId);
       if (!path) {
         return refusal(opts, context, 'the duct/street graph does not connect ' + opts.sites.a.name +
-          ' to ' + opts.sites.b.name);
+          ' to ' + opts.sites.b.name, snaps);
       }
       routedLegs = [path];
-      context.method = 'shortest-path';
       diversity = { requested: 'single', method: 'shortest-path', disjoint: false, shared: [], sharedM: null, sharedNodes: [] };
     }
   } else {
