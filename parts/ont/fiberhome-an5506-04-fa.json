@@ -1,0 +1,28 @@
+{
+  "kind": "ont",
+  "model": "fiberhome-an5506-04-fa",
+  "vendor": "Fiberhome",
+  "label": "Fiberhome AN5506-04-FA, GPON 4x GE + 2 POTS + dual-band Wi-Fi ONT (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "wifi": 1
+  },
+  "sourceUrl": "https://conectar.oiw.com.br/Produtos/Downloads/AN5506-04%20FA%20Series%20GPON%20Optical%20Network%20Terminal%20Product%20Manual_1581605807.pdf",
+  "notes": "Fiberhome's AN5506-04 GPON optical network terminal product manual, FA series - a Fiberhome document hosted publicly by the operator Oi (the PDF at the URL this row cites is Fiberhome-authored; the same arrangement calix-812g and calix-813g have with a distributor-hosted Calix sheet). Three figures on this row come from three places in Fiberhome's own material, and the note says which, because the series does not print one receiver figure twice. What the manual's AN5506-04-FA section prints: one GPON interface (SC/UPC or SC/APC), transmission distance up to 20 km, ITU-T G.984; user side Phone1/Phone2 (RJ-11), LAN1-LAN4 at 10/100/1000 auto-negotiation, 2.4 GHz and 5 GHz WLAN each with its own WLAN/WPS button, USB1/USB2. That is the port set for `ports` - 4 GE and 1 radio, the two the BOM and the UI name - with the two POTS ports recorded here instead of in the object, exactly as huawei-eg8145v5 and calix-813g record theirs: `ports` is a label the engine does not budget. The receiver this row carries is -27 dBm, not the -29 dBm another -04 document names: the series datasheet table for the -F and -A variants prints 'Supports Class B+, with receiving sensitivity less than -29 dBm', and the -FG specification table in the same series prints 'Tx optical power 0.5 dBm to 5.0 dBm; Rx optical power -8 dBm to -29 dBm; Receiving sensitivity -27 dBm to -29 dBm; maximum overload optical power -8 dBm' - a floor and a typical, the same pair huawei-eg8145v5 documents. This row banks the floor, -27, so a design claims no decibel the purchase order does not promise. Parking a -29 here would read 2 dB more downstream headroom on every design that names this ONT, which on the measured plant below is the difference between 'ok' and 'fail', so confirm the receiver on the delivered unit's test report before relying on either figure. Launch power 0.5-5 dBm is a class limit rather than a measurement: it is the G.984.2 class B+ ONU launch window the unit is certified to, and the -FG table prints the same pair. Overload -8 dBm is the class B+ ONU figure and the -FG table's, and it is the figure that matters on a short tail. Measured on this engine (budget.opticalBudget, gpon-b-plus-8 head end, 1490 nm, 20 km of g652d-loose-12 at 0.22 dB/km, one plc-1x64-sca spliced splitter, 4 fusion splices, 2 sc-apc matings): ODN 25.90 dB (20 x 0.22 = 4.40, plus 18.06 + 2.44 = 20.50 split, plus 4 x 0.10 = 0.40, plus 2 x 0.30 = 0.60), receive power -24.40 dBm, headroom 2.60 dB against -27 - fail at the 3 dB default margin - and class headroom 2.10 dB against the 32 dB C+ budget the head end is set to. Identical to huawei-eg8145v5 and zte-f6201b to the second decimal, deliberately: all three bank the class B+ floor, so no design is handed a decibel this unit may not have. The same plant reads 5.60 dB and 'ok' against gpon-ont-4ge, whose -30 dBm receiver is a C+ figure and not what a B+ order ships. Overload is the verdict a short tail produces, and the class's own 13 dB floor is doing the work: 0.5-5 dBm of launch into a -8 dBm saturation point is 13 dB of loss in front of the receiver, exactly the bottom of G.984.2's class B+ ODN range (13-28 dB), so a bare patch cord or a very short spur overdrives this ONT and the budget's attenuator verdict names the pad. A pad is ODN loss in both directions, so size it against the 5 dBm top of the launch window. Measured on this engine with a 30 m g657a2-drop-2 tail and two sc-apc matings: ODN 0.61 dB, receive power +0.89 dBm against a -8 dBm overload, verdict 'fail', and the answer names the pad - 13 dB at the 5 dBm top of the window, with up to 24 dB still passing the margin and the class budget. Why the row exists: Fiberhome is the vendor a large part of the world's GPON plant is built from and the catalogue carried no Fiberhome row of any kind, so a Fiberhome order had to name a Huawei, Nokia, ZTE or generic CPE. This is a GPON ONT only - the -04 series is GPON, and an XGS-PON or XG-PON plant needs a different model. The sheet's 20 km is the PON logical reach, not a reach this row promises: reach is fiber length and the budget is loss, and on this row the loss binds first. Replace every figure with the unit actually bought and its test report before pricing a build.",
+  "tags": [
+    "fiberhome",
+    "an5506",
+    "gpon",
+    "ont",
+    "class-b+",
+    "4ge",
+    "pots",
+    "wifi",
+    "ftth"
+  ]
+}
