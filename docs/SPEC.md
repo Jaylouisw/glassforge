@@ -151,8 +151,9 @@ purchase      = ceil(design length / drum) × drum
   every short run on the map.
 - **The drum is the cable's own when the part states one** (`parts/cable/*.json` `drumM`): 1-fibre
   drop ships on 1 km, trunk on 2 km. `drumM` is optional, and a row may state none — the ADSS aerial
-  family, `g654e-txf-12` and the indoor rungs from 24 fibres up (24, 36, 48 and 72 today) do, each
-  one's `notes` saying why — in which case the engine falls back to its own `drumM` option,
+  family, `g654e-txf-12`, the `g657a2-indoor` rungs from 24 fibres up (24, 36, 48 and 72 today) and
+  the `g657a2-universal` 96 and 144 do, each one's `notes` saying why — in which case the engine
+  falls back to its own `drumM` option,
   **2000 m** by default. The per-model BOM row reports the figure it used as `drumM` and nothing
   else, so a 2000 m row cannot tell a stated drum from the fallback: pass `drumM` to the BOM if the
   reel matters, and enter the reel actually ordered. A drum length assumed from the trunk ladder buys
