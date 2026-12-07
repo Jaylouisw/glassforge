@@ -462,22 +462,39 @@ function billOfMaterials(plant, registry, opts) {
     }
     if (round(spanRouteM, 2) <= 0) {
       const shown = round(spanRouteM, 4);
-      throw new Error('span "' + (span.id || '#' + i) + '" measures ' +
+      // Marked with the span it priced: `/bom` answers 400 to a span-marked refusal instead of the
+      // 500 this sentence used to arrive as, for a project the API had just saved (gh#444).
+      const refusal = new Error('span "' + (span.id || '#' + i) + '" measures ' +
         (shown > 0 ? shown + ' m' : 'under 0.0001 m') +
         ', which rounds to 0.00 m - a span that cannot be measured is not a purchase of 0 m: ' +
         'measure the route before building a BOM');
+      refusal.spanId = span.id || '#' + i;
+      throw refusal;
     }
-    const calc = cableToBuy({
-      routeM: round(spanRouteM, 2),
-      overlengthPct: o.overlengthPct,
-      splices: splices,
-      spliceReserveM: o.spliceReserveM,
-      closures: closures,
-      closureReserveM: o.closureReserveM,
-      dropReserveM: span.dropReserveM,
-      drumM: cable.drumM || o.drumM,
-      minimumPurchaseM: minimumPurchaseM
-    });
+    let calc;
+    try {
+      calc = cableToBuy({
+        routeM: round(spanRouteM, 2),
+        overlengthPct: o.overlengthPct,
+        splices: splices,
+        spliceReserveM: o.spliceReserveM,
+        closures: closures,
+        closureReserveM: o.closureReserveM,
+        dropReserveM: span.dropReserveM,
+        drumM: cable.drumM || o.drumM,
+        minimumPurchaseM: minimumPurchaseM
+      });
+    } catch (err) {
+      // `cableToBuy` prices one route and is never told which span it came from, and a term the span
+      // states can still run the design length past what a double holds (1e308 splices at 30 m of
+      // reserve each). Its sentence names the arithmetic and not the map, and `/bom` answered 500
+      // for a project it had just saved (gh#444): put the span in front of the sentence and mark it,
+      // so the endpoint answers 400 with the same cause. The marker is what `server/index.js` reads;
+      // an error without it still escapes as a 500, because a real fault is not caller input.
+      const named = new Error('span "' + (span.id || '#' + i) + '": ' + err.message);
+      named.spanId = span.id || '#' + i;
+      throw named;
+    }
     // Metres only. A span line is here to trace the aggregate back to the map; the drum count and the
     // purchase belong to the per-model row below, because rounding each span would buy a drum per run.
     // (This line used to carry `drums`/`purchaseM`/`spareM` computed per span, so two 500 m runs of one
