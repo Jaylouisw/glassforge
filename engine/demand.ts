@@ -323,6 +323,28 @@ export function parseCsv(text: string, opts?: { delimiter?: string }): ParsedDem
     const row = splitRow(lines[i].text, delimiter);
     const rowNumber = lines[i].line;
     if (!row.length || row.every(function (c) { return c === ''; })) continue;
+    // A row with more cells than the header states is not read from the first N.
+    //
+    // Dropping a spare cell off the end is harmless; dropping the cell that *shifted* the row is
+    // not. An address list whose label carries an unquoted comma (`Calle 3, 12`) writes its
+    // coordinates one column right, and the first three cells read as `label, lat, lon` answer a
+    // point: on main, `label,lat,lon` + `Calle 3, 12,51.5,-0.1` was one house at 12, 51.5 - 51.5 deg
+    // of longitude from the street it names, in range, so every check downstream passed. The header
+    // is the file stating its own column count, so a row that disagrees with it is refused by its
+    // line and told to quote the field (RFC 4180), rather than priced into a design in the wrong
+    // country. A trailing empty cell is the comma a spreadsheet leaves and carries nothing, so it
+    // is tolerated; a list with no header has stated no shape at all (`assumedHeader`), so the
+    // guard is the header's and a fourth cell there is still read past.
+    if (!assumedHeader) {
+      let last = row.length - 1;
+      while (last >= header.length && String(row[last]).trim() === '') last--;
+      if (last + 1 > header.length) {
+        rejected.push({ row: rowNumber, reason: 'the row has ' + (last + 1) + ' cells but the header names ' +
+          header.length + ' columns - a field that contains the delimiter has to be quoted, or every ' +
+          'figure after it is read from the wrong column', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+        continue;
+      }
+    }
     // An empty cell is not zero: `Number('')` is 0, which would put a house in the Gulf of Guinea
     // and pass every range check.
     const rawLat: string | undefined = row[latIdx];
