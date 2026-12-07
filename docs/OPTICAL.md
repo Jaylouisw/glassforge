@@ -130,7 +130,8 @@ The engine stores both and sums them, so a 1:8 cassette with 10.5 dB insertion l
 These are typical values for a good PLC cassette, not a guarantee: replace them with the purchased
 part's datasheet. The 1:128 row is the one that needs it most: published figures for that ratio span
 23.5 to 24.5 dB, because it is the last single-chip ratio and some vendors build it as two chips.
-A splitter with 1.2 dB of excess loss where you assumed 0.5 dB is half a kilometre of reach.
+A splitter with 1.2 dB of excess loss where you assumed 0.5 dB spends 0.7 dB of the ODN budget — the
+reach of 3.2 km of 1490 nm G.652.D cable (0.7 / 0.22), or 2.0 km at 1310 nm (0.7 / 0.35).
 
 ## PON classes
 
