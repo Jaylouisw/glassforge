@@ -450,9 +450,13 @@ function billOfMaterials(plant, registry, opts) {
       throw new Error('span "' + (span.id || '#' + i) + '" has no cable model');
     }
     const cable = registry.get('cable', span.cable);
-    if (!isNum(span.lengthM) || span.lengthM <= 0) {
-      throw new Error('span ' + (span.id || '#' + i) + ' has no measured length - measure the route before building a BOM');
-    }
+    // The value that arrived, in the sentence the validator and the `/bom` scan use: a span holding
+    // `"300"` is a route in metres sent as text, not a route nobody measured, and `-5` is a number
+    // the caller can act on. Reporting either as "no measured length" told the caller to measure a
+    // route they had already drawn (gh#517), and the two other readers of this field had already
+    // stopped doing it - one field is refused one way.
+    const lengthFault = network.measuredLengthProblem(span, '#' + i);
+    if (lengthFault) throw new Error(lengthFault);
     const splices = span.splices === undefined ? 0 : span.splices;
     const closures = span.closures === undefined ? 0 : span.closures;
     // A span is one route, not always one cable: `bundles` is how many cables run it, set by

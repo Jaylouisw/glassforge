@@ -202,6 +202,54 @@ function reserveProblem(span) {
 }
 
 /**
+ * A span's measured length, refused by the value that actually arrived - or `null` for a readable one.
+ *
+ * `lengthM` was the last span field with no renderer (gh#517). `add-span` has quoted the value since
+ * gh#438, but the three readers that run on a *stored* file - `validate` (the project page and a
+ * `PUT`), `length.billOfMaterials` and the `/bom` pre-scan in `server/index.js` - each answered one
+ * sentence for four different states:
+ *
+ *   absent, `null`, `0`, `"300"`, `-5`  ->  `span "s1" has no measured length`
+ *
+ * A form that posts `"300"` was told to measure a route it had already measured, and a hand-edited
+ * `-5` was told the field was missing, so the caller had to open the file to find a value the
+ * sentence never printed. This is the same rule as gh#506 on `/api/design/length` and gh#438 on the
+ * other span fields: render the value as the JSON that carried it, and call a field *missing* only
+ * when the key is absent (or `null`: two writers of the file use `null` for "not set yet").
+ *
+ * One sentence for all three readers, because the server's scan exists to answer the same 400 the
+ * BOM would throw - two wordings for one fault is how the API and the printed plan come to describe
+ * one span differently. `fallbackLabel` keeps the `#<index>` name the BOM and the file scan use for a
+ * span with no id, which `validate` has already refused by then.
+ */
+function measuredLengthProblem(span, fallbackLabel) {
+  const label = span.id || fallbackLabel || '?';
+  const value = span.lengthM;
+  // A key that is not there, or is deliberately unset, is the field the file is missing. Zero is
+  // also no measured length: a span that covers no ground cannot be priced, and `cableToBuy`'s own
+  // 0 m route is a route somebody drew, not a span between two nodes.
+  if (value === undefined || value === null || value === 0) {
+    return 'span "' + label + '" has no measured length - measure the route in metres';
+  }
+  if (typeof value === 'number') {
+    if (isFinite(value) && value > 0) return null;
+    if (isFinite(value)) {
+      return 'span "' + label + '" has measured length ' + showValue(value) +
+        ' - a route runs forward from where it starts, so a negative is not a distance in metres';
+    }
+    return 'span "' + label + '" has measured length ' + showValue(value) +
+      ', which is not a finite number of metres - a length is a finite distance';
+  }
+  // Text, a boolean, an array, an object. The value is quoted as the JSON that carried it, so the
+  // quotes on `"300"` are visible as the fault rather than the number reading as missing.
+  return 'span "' + label + '" has measured length ' + showValue(value) +
+    ', which is not a number of metres - ' +
+    (typeof value === 'string'
+      ? 'the quotes are the fault, not a missing route'
+      : 'a length is a number, and this is not one');
+}
+
+/**
  * A span's `purpose` outside the vocabulary, as the warning that reports it - or `null`.
  *
  * `purpose` is not decoration. The splice sheet reads `splitter-tail` to order a splitter's cables
@@ -1199,7 +1247,8 @@ function validate(plant, registry) {
     else if (!registry.has('cable', span.cable)) {
       errors.push('span "' + span.id + '" uses unknown cable model "' + span.cable + '"' + registry.knownModelsTail('cable'));
     }
-    if (!isNum(span.lengthM) || span.lengthM <= 0) errors.push('span "' + span.id + '" has no measured length');
+    const lengthFault = measuredLengthProblem(span);
+    if (lengthFault) errors.push(lengthFault);
     if (span.lengthM > 20000) warnings.push('span "' + span.id + '" is over 20 km - is the length in metres?');
     if (!isSpanCount(span.splices)) {
       errors.push('span "' + span.id + '" has an invalid splices count ' + showValue(span.splices));
@@ -1685,6 +1734,7 @@ module.exports = {
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,
+  measuredLengthProblem: measuredLengthProblem,
   SPAN_PURPOSES: SPAN_PURPOSES,
   purposeProblem: purposeProblem,
   showValue: showValue,

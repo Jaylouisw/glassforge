@@ -566,6 +566,18 @@ async function main() {
     assert.ok(absentBom.body.error.indexOf('span "s1" has no measured length') !== -1, absentBom.body.error);
   });
 
+  // A form that saves "300" as text is the commonest file-edited length, and the scan called it
+  // "no measured length" too - telling the caller to measure a route that was already there (gh#517).
+  // The scan now renders the value with the validator's helper, so the quotes are visible.
+  lengthFile.spans[0].lengthM = '300';
+  fs.writeFileSync(lengthPath, JSON.stringify(lengthFile));
+  const textBom = await request('GET', '/api/projects/' + lengthId + '/bom');
+  test('a text length is quoted as text, not called a missing route', function () {
+    assert.strictEqual(textBom.status, 400, brief(textBom));
+    assert.ok(textBom.body.error.indexOf('"300"') !== -1, textBom.body.error);
+    assert.strictEqual(textBom.body.error.indexOf('has no measured length'), -1, textBom.body.error);
+  });
+
   // ------------------------------------------------------------------ a name that is not a string
   // `rename` ran `String(name).trim()`, so `{ name: {} }` renamed the project to "[object Object]"
   // - the exact sentence `#129` added the create/PUT refusal for, reached through the one write that
