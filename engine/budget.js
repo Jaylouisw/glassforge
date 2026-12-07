@@ -530,8 +530,25 @@ function computeOdn(design, wavelength, registry) {
   let fibreDb = 0;
   let fibreLengthM = 0;
   spans.forEach(function (span, i) {
-    if (!span || !span.cable) throw new TypeError('design.spans[' + i + '].cable is required');
-    if (!isNum(span.lengthM) || span.lengthM < 0) throw new TypeError('design.spans[' + i + '].lengthM must be a non-negative number');
+    const where = 'design.spans[' + i + ']';
+    // A list entry that is not an object was answered "cable is required" - a field of a span the
+    // caller never sent - so `null` and `"x"` read as a cable that went missing rather than as the
+    // entries they are. The value that arrived, as `listField` and `spliceEntryLossDb` already do.
+    if (span === null || typeof span !== 'object' || Array.isArray(span)) {
+      throw new TypeError(where + ' must be a span object with a cable and a measured length, and got ' +
+        showValue(span) + ' - a list entry the budget cannot read is refused rather than priced as 0 m, ' +
+        'which would delete the loss it names from the ODN');
+    }
+    if (!span.cable) throw new TypeError(where + '.cable is required');
+    // gh#517's rule on the endpoint that still speaks in `design.spans[0]`: `"100"` (a JSON form
+    // field that arrived as text) and `-5` (a sign slip) used to answer one sentence with no figure
+    // in it, so a caller could not tell which they had typed. The validator, the BOM and the printed
+    // plan all quote the value now; this was the last reader that did not.
+    if (!isNum(span.lengthM) || span.lengthM < 0) {
+      throw new TypeError(where + '.lengthM must be a non-negative number of metres and got ' +
+        showValue(span.lengthM) + ' - a length sent as text is not a route nobody measured, and a ' +
+        'negative length is not a short one');
+    }
     const cable = registry.get('cable', span.cable);
     const dbPerKm = cableAttenuation(cable, wavelength);
     const db = dbPerKm * (span.lengthM / 1000);

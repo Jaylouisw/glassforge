@@ -201,7 +201,30 @@ async function main() {
       spans: [{ cable: 'g652d-loose-12', lengthM: '100' }] });
   test('a design body still names its own design.spans[0] - that input really is a design', function () {
     assert.strictEqual(design.status, 400, design.status + ': ' + design.text.slice(0, 200));
-    assert.strictEqual(design.body.error, 'design.spans[0].lengthM must be a non-negative number');
+    // This sentence used to stop at the field name, so `lengthM: "100"` here and `lengthM: -5` below
+    // answered the same words with no figure in them - a caller could not tell a unit slip from a
+    // sign slip. Every other reader of the field (the validator, the BOM, the printed plan) quotes
+    // the value since gh#517; this endpoint now does too, in its own `design.spans[0]` words.
+    assert.strictEqual(design.body.error,
+      'design.spans[0].lengthM must be a non-negative number of metres and got "100" - a length sent ' +
+      'as text is not a route nobody measured, and a negative length is not a short one');
+  });
+
+  const negative = await request('POST', '/api/design/budget',
+    { olt: { model: 'gpon-c-plus-8' }, ont: { model: 'gpon-ont-4ge' },
+      spans: [{ cable: 'g652d-loose-12', lengthM: -5 }] });
+  test('a negative design length answers with its sign, not with the text sentence', function () {
+    assert.strictEqual(negative.status, 400, negative.status + ': ' + negative.text.slice(0, 200));
+    assert.ok(negative.body.error.indexOf('and got -5') !== -1, negative.body.error);
+    assert.ok(negative.body.error.indexOf('as text') !== -1, 'the sign fault still names the reading it replaced');
+  });
+
+  const notASpan = await request('POST', '/api/design/budget',
+    { olt: { model: 'gpon-c-plus-8' }, ont: { model: 'gpon-ont-4ge' }, spans: [null] });
+  test('a list entry that is not a span is named as the entry, not as a cable it never had', function () {
+    assert.strictEqual(notASpan.status, 400, notASpan.status + ': ' + notASpan.text.slice(0, 200));
+    assert.ok(notASpan.body.error.indexOf('design.spans[0] must be a span object') !== -1, notASpan.body.error);
+    assert.ok(notASpan.body.error.indexOf('and got null') !== -1, notASpan.body.error);
   });
 
   await new Promise(function (resolve) { server.close(resolve); });
