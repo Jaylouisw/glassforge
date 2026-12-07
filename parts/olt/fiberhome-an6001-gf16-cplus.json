@@ -1,0 +1,26 @@
+{
+  "kind": "olt",
+  "model": "fiberhome-an6001-gf16-cplus",
+  "vendor": "Fiberhome",
+  "label": "Fiberhome AN6001-GF16, 1U box OLT, 16 Agile-PON ports, class C+ GPON optics, 2048 ONUs",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 16,
+  "maxSplitRatio": 128,
+  "sourceUrl": "https://en.fiberhome.com/u/cms/fhgj/202602/27165400rcdf.pdf",
+  "notes": "Three kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS, not a measurement of this box: ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, receiver minimum sensitivity -32 dBm, minimum overload -12 dBm, class C+ ODN range 17..32 dB (Table V.2) - the figures gpon-c-plus-8/16/32 and the class C+ card in huawei-ma5800-x7-gphf-cplus already carry. Fiberhome's own datasheet says which modules the port takes (\"GPON optical module (CLASS B+)\" through \"(CLASS D)\") and prints no per-class receiver figure at all, so the class limits are the whole optical source here and no vendor measurement is quoted as one. THE PORT COUNT, THE ONU CEILING AND THE DISTANCE ARE THE VENDOR'S: the AN6001-GF16 datasheet lists a 1U mini box OLT with 16 Agile-PON ports, \"Connection to 2048 ONUs\", a 60 km maximum PON-port transmission distance, -40..+55 C operating temperature and an outdoor-cabinet deployment, with pluggable SFP/SFP+/SFP28 modules whose interface types it gives as SC/PC/UPC, LC and RJ-45. maxSplitRatio 128 is that ceiling divided by those ports: 2048 ONUs over 16 ports is 128 each. The box sheet prints the ONU count rather than a ratio, so the ratio is derived from two vendor numbers rather than quoted as a third - the AN6000 family's own material quotes GPON split ratios of 1:32/64/128 for these ports, which agrees with the division but is not what this figure rests on; measured on this engine with network.capacity on a plant rooted here, ports 16 and theoreticalMaxOnts 2048 - the sheet's own 2048, not a decibel or an ONU more. WHY THE ROW EXISTS. The catalogue's only Fiberhome row was an ONT (fiberhome-an5506-04-fa), so a Fiberhome order had to be rooted on a Huawei, Nokia, ZTE or generic shelf; and the design's default PON root is gpon-c-plus-8, an eight-port row, so the rung where a box OLT belongs was empty in practice. Measured with design.synthesise on a 96-house grid (12 x 8 at 0.0009 deg latitude and 0.0013 deg longitude steps, head end at 51.4985,-0.1004, pon ratios [8], maxDropM 400): 12 splitter sites, and the same call on gpon-c-plus-8 answers \"needs 12 PON port(s) but gpon-c-plus-8 has 8\" while this row designs it, feasible. A 200-house estate (20 x 10, same steps) needs 27 splitter sites and is refused here by name - \"needs 27 PON port(s) but fiberhome-an6001-gf16-cplus has 16\" - which is the honest shape of a village box: 16 ports is not an estate root, and a second OLT site is its own plant with its own root. THE SAME PLANT, THE SAME DECIBELS: budget.opticalBudget at 1490 nm over 20 km of g652d-loose-12 (4.40 dB), one 1:64 spliced PLC (20.50), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) with zte-f6201b at the far end gives ODN 25.90 dB, receive power -22.90 dBm, headroom 4.10 dB, class headroom 6.10 dB and verdict \"marginal\" - identical to gpon-c-plus-16 and huawei-ma5800-x7-gphf-cplus to the second decimal, because only the port count moved. CONNECTOR: Fiberhome lists SC/PC/UPC and LC for the pluggable modules while every GPON ONT in this catalogue is SC/APC, so an APC plant on this shelf needs SC/UPC-to-SC/APC hybrid patch cords; the engine charges whatever connector model the design names (sc-apc, 0.3 dB per mating), not a polish mismatch, so check the patch cords on the order. The 60 km is the PON logical distance, not a reach this row promises: reach is fibre length and the budget is loss, and on a C+ port the loss binds first. AGILE-PON is one port and one technology at a time: the same physical port takes a GPON, XG-PON COMBO or XGS-PON COMBO module, and this row is the GPON C+ configuration. An XGS-PON COMBO module in it is a different row (xgs-pon-*), because a plant has one root and the root's type picks the budget - a PON cannot be half XGS. A Class D or C++ GPON module in the same port is a different row too (gpon-c-plus-plus-16, huawei-ma5800-x7-gpsf-cpp): 3 dB more class budget is optics, not a setting. These are the recommendation's class limits plus Fiberhome's datasheet for the shelf, not one measured card: replace every figure with the shelf and the SFPs actually purchased, and their test reports, before pricing a build, because the budget moves with the module fitted.",
+  "tags": [
+    "gpon",
+    "c+",
+    "16-port",
+    "fiberhome",
+    "an6001",
+    "box-olt",
+    "outdoor-cabinet"
+  ]
+}
