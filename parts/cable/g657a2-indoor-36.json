@@ -1,0 +1,28 @@
+{
+  "kind": "cable",
+  "model": "g657a2-indoor-36",
+  "vendor": "belden",
+  "label": "Belden GIMTF36 indoor tight-buffer 36F G.657.A2 LSZH",
+  "fiberCount": 36,
+  "fibersPerTube": 12,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "indoor"
+  ],
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://catalog.belden.com/techdata/EN/GIMTF36_techdata.pdf",
+  "notes": "Belden GIMTF36 technical data sheet, revision 0.96 dated 2026-11-12: indoor tight-buffered distribution cable, 36 fibres OS2 to ITU-T G.657.A2 in THREE active subunits of 12 (subunit diameter 6.1 mm), 0.9 mm tight buffers, LSZH jacket, GRP central strength member, waterblocking aramid yarns in the core and in every subunit, TIA colour coding (blue, orange, green, brown, grey, white, red, black, yellow, violet, pink, aqua - the sequence engine/fiber.js serves at /fiber.js), CPR Euroclass Dca-s1,d1,a1, built to the IEC 60794-2-20 indoor multi-fibre family specification, 2700 N short-term and 900 N long-term tensile, 5 kN/m short-term and 3 kN/m long-term crush, -5 to +40 degrees C. fibersPerTube is 12 because the sheet counts three active subunits of twelve, so a 36F riser addresses T01 to T03 and the splice diagram numbers the strands the way the cable is built. Attenuation: the sheet publishes MAXIMUM 0.40 dB/km at 1310 nm and 0.30 dB/km at 1550 and 1625 nm, and this row carries the same 0.35 / 0.22 / 0.21 typical installed figures as every other cable here - 1490 nm interpolated and not a citation - for the reason the 12F, 24F and 48F rows give: the maxima price every building as the worst cable ever shipped. One sheet figure this row deliberately does not tidy: GIMTF36 prints the same 17.3 mm nominal jacket and 249 kg/km as GIMTF48's sheet, although it lists three subunits where the 48F sheet lists four and the 72F sheet (six subunits) prints 20.9 mm and 384 kg/km. Those are the numbers printed on the 36F sheet, so the row quotes what the sheet says rather than an interpolated diameter; take the jacket size and weight from the ordered reel. The sheet publishes NO putup, so the row carries no drumM and the BOM falls back to engine/length.js's 2,000 m default and prints it. Why this row exists: the family stocked 12, 24, 48 and 72, and cableFor answers the smallest rung of the ladder that fits, so a 25-36 strand riser was answered by g657a2-indoor-48 - twelve fibres bought, terminated and never used on every span that carried it. g657a2-indoor-72 fixed the 49-72 case; this row is the hole underneath it. The ladder trap is the shared one: with both this row and g652d-loose-36 named, the fibre count ties and model id breaks it, g652d- sorts before g657a2-, so a shaft is designed in outdoor gel-filled loose tube. Name the indoor row alone. And Dca is a reaction-to-fire class, not a water or UV rating: the engine will name this model on an outdoor span if asked. Replace with the cable actually purchased and its as-built attenuation before construction.",
+  "tags": [
+    "belden",
+    "indoor",
+    "riser",
+    "g.657.a2",
+    "36f",
+    "lszh"
+  ]
+}
