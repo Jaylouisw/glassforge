@@ -1,0 +1,24 @@
+{
+  "kind": "ont",
+  "model": "nokia-g-010s-a",
+  "vendor": "Nokia",
+  "label": "Nokia ONT G-010S-A, GPON SFP ONT, NNI mode (switch cage CPE)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 4,
+  "rxSensitivityDbm": -27.5,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "notes": "What kind of figure: Nokia's own data sheet for this unit, document code CID201221 (June 2023, hosted by Nokia at onestore.nokia.com/asset/f/201221), under Optical - transmitter 0.5-4 dBm average output power, receiver -27.5 to -8 dBm received optical power, -28 dBm signal-detect assertion, 0.5-6 dB hysteresis, -3 to +3 dB RSSI accuracy, and the same G.984.5 1550-1490 nm blocking filter as the Q (7 dB at 1530 nm, 22 dB at 1539 nm, 30 dB at 1560-1625 nm). GPON uplink 1490 nm down / 1310 nm up at 2.488 / 1.244 Gbit/s, SFF laser, SC/APC, G.984.x (1/2/3/4/5), G.988 OMCI, 2.5G or 1G Ethernet UNI, and NNI mode support - the line the Q sheet does not carry. The optical window is identical to nokia-g-010s-q, field for field, and the test test/parts-gpon-sfp-ont.test.js asserts the equality: the two rows exist because the part numbers differ and a BOM has to name the one that is bought, not because the budget differs by a decibel. The Q sheet is the newer document (September 2025 against June 2023), lists a WebGUI and SLID configuration and a power draw under 1.6 W against this sheet under 2 W, and prints an 11.8 mm body against 12.5 mm here; the A lists NNI mode, which the Q does not. Neither difference enters a loss budget - they enter a purchase order and a rack. Against G.984.2 class B+ (+0.5..+5 dBm launch, -27 dBm sensitivity, -8 dBm overload) this module is 0.5 dB better at the receiver and 1 dB lower at the launch ceiling, so downstream the pair with a B+ OLT row affords 1.5 - (-27.5) = 29.0 dB and upstream 0.5 - (-28) = 28.5 dB, against a class that stops at 28 dB in both directions. Measured: 1 km of G.652.D plus a spliced 1:8 is 10.72 dB at 1490 nm and 10.85 dB at 1310 nm; downstream the receiver sees -9.22 dBm (18.28 dB of headroom, 17.28 dB inside the class) and the engine warns that the 5 dBm top of the OLT window overdrives it by 2.28 dB and names a 3 dB pad; upstream the +4 dBm ceiling asks for a 2 dB pad at the OLT -8 dBm overload. Replace this row with the module actually purchased and its own sheet before construction, and check which sheet the unit ships to, because the A and the Q are the same optic on two documents.",
+  "sourceUrl": "https://onestore.nokia.com/asset/f/201221/",
+  "tags": [
+    "gpon",
+    "sfp",
+    "nokia",
+    "ont",
+    "cage",
+    "nni"
+  ]
+}
