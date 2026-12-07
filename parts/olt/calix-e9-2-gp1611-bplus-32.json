@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "calix-e9-2-gp1611-bplus-32",
+  "vendor": "Calix",
+  "label": "Calix E9-2, 2x GP1611 16-port GPON cards, class B+ optics, 32 PON ports",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 32,
+  "maxSplitRatio": 128,
+  "sourceUrl": "https://infiniumnet.com/PublicDocs/clxds/e9-gp1611-ds.pdf",
+  "notes": "Three kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS, not one card's measurement: ITU-T G.984.2 Amendment 1 (02/2006) Appendix III, reprinted as Table A.1 in the 2019 edition - OLT mean launched power +1.5..+5 dBm, receiver minimum sensitivity -28 dBm, minimum overload -8 dBm, 28 dB ODN - field for field the figures gpon-b-plus-8/16/32 already carry, and Calix's own E9-2 data sheet prints \"GPON OIM: 2.5Gbps GPON (Class B+ ODN with minimum 28dB link budget)\" for the SFP OIM this row's optics are (100-05121 / 100-05701, printed 20 km). THE PORTS ARE CALIX'S: the E9-2 shelf has 2 universal line card slots (E9-2 data sheet, SLOTS PER SHELF) and the GP1611 line card carries 16 SFP GPON ports at 2.5G/1.25G (GP1611 data sheet, PORTS; order code 100-05076), so a full shelf is 2 x 16 = 32 PON ports - a shelf capacity, not a 32-port card, the same way nokia-fx4-fglt-bplus reads 4 x 16 = 64. The current calix.com line-card table lists GP1612 with the same 16 SFP GPON ports and 2 x QSFP28 uplinks, so the 16-per-card figure this row rests on has not moved. THE SPLIT RATIO IS CALIX'S: 1:128 per port, up to 128 ONTs per channel and a 2048-ONT capacity per card (GP1611 data sheet, SPLIT RATIO AND OPTICS), so the row declares maxSplitRatio 128 and capacity() checks 32 x 128 = 4096 ONTs - two cards' worth, which is what a two-card shelf is. Additional shelves aggregate into one system behind the CLX3001 control card (E9-2 data sheet: \"additional shelves can be aggregated to increase subscriber density\"), so 32 is one shelf, not the platform ceiling.\n\nWhy the row exists: the catalogue stocks three Calix CPE rows (calix-803g, calix-812g, calix-813g, all class B+ / -27 dBm) and carried no Calix OLT at all, so a Calix-only plant had to name a Huawei, Nokia, ZTE or Ubiquiti chassis at the head end - a vendor mix no operator buys. The optics are identical to gpon-b-plus-32 and only the port table differs, which is the point: measured on 12 km of g652d-loose-12 (12 x 0.22 = 2.64 dB), one plc-1x32-sca spliced (15.05 + 2.05 = 17.10), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) with calix-813g, ODN = 2.64 + 17.10 + 0.40 + 0.60 = 20.74 dB, receive 1.5 - 20.74 = -19.24 dBm, headroom 7.76 dB against the CPE's -27 dBm and class headroom 28 - 20.74 = 7.26 dB, verdict 'ok' - and gpon-b-plus-32 answers those same four figures to the hundredth.\n\nWHAT THE ROW DELIBERATELY DOES NOT CARRY. The same GP1611 sheet also quotes a C+ option, \"Class c+ 31 dB link budget\" - 1 dB inside the G.984.2 class C+ 32 dB, which is exactly the module-versus-class problem gh#230 is open on, and the reason this row is the B+ one rather than a C+ row with a borrowed 32. The cost of that choice is measurable: the 20 km plant through a plc-1x64-sca (18.06 + 2.44 = 20.50) is ODN 25.90 dB, headroom 2.60 dB against a -27 dBm CPE and verdict 'fail', where gpon-c-plus-32 answers headroom 4.10 and class headroom 6.10 on the identical glass - the estate that needs Calix's C+ OIM is the estate this row refuses by arithmetic. Nor does any OLT row model reach: the B+ OIM is printed 20 km and an ER-GPON OIM is offered for 40 km at 1:8, and the engine's verdict is ODN loss alone, so a thin 40 km plant is a reach question this model does not answer.\n\n1:128 IS A BUDGET STATEMENT, NOT A RECOMMENDATION. plc-1x128-sca costs 21.07 dB of split plus 2.73 of excess = 23.80 dB, so 4.20 dB of a 28 dB class is left for every metre of fibre, every splice and every mating. Measured over 2 km (0.44 dB) with 4 splices and 2 matings: ODN = 0.44 + 23.80 + 0.40 + 0.60 = 25.24 dB, class headroom 2.76 dB, verdict 'marginal' - a 1:128 B+ ODN is class-exhausted long before the fibre is a fifth of the way to the OIM's 20 km. Pair 1:128 with a C+ OIM, or design 1:64.\n\nPHYSICAL: 2 RU shelf, 2 universal line-card slots, 4 fan modules, redundant -48 VDC A/B feeds (input -42.5..-56 VDC), maximum 600 W per shelf, NEBS Level 3 (GR-63-CORE, GR-1089-CORE, GR-3028), -5 to +55 C. Every optical port is a pluggable SFP OIM on an LC or SC module (E9-2 data sheet, FIBER INTERFACES), and the engine charges whichever connector model the design names - match the patch cord to the CPE, which across this catalogue is SC/APC. These are the recommendation's class limits and Calix's chassis and card tables, not one measured card: replace this row with the shelf, the cards, the OIMs actually purchased and their test reports before construction.",
+  "tags": [
+    "gpon",
+    "b+",
+    "32-port",
+    "calix",
+    "e9-2",
+    "gp1611",
+    "chassis",
+    "axos"
+  ]
+}
