@@ -873,6 +873,26 @@ async function main() {
     assert.ok(noRoutePoints.body.error.indexOf('at least two') !== -1, noRoutePoints.body.error);
   });
 
+  // The route form's own field, arriving as the wrong shape. `points` is read only when it is an
+  // array, so text - a client that stringified its route, or a caller who pasted a coordinate
+  // string - fell through to the `routeM` form and was answered "routeM is required": a sentence
+  // about a field the caller never meant to send, hiding that `points` was the mistake. The engine
+  // already has this sentence (`cableToBuyForRoute`); the handler's `Array.isArray` test was what
+  // made it unreachable from HTTP.
+  const textPoints = await request('POST', '/api/design/length', { points: '51.5,-0.1;51.6,-0.1' });
+  const objectPoints = await request('POST', '/api/design/length', { points: { lat: 51.5, lon: -0.1 } });
+  test('a points field that is not a list is refused by points, not by a missing routeM', function () {
+    [textPoints, objectPoints].forEach(function (answer) {
+      assert.strictEqual(answer.status, 400, 'status ' + answer.status + ': ' + JSON.stringify(answer.body));
+      assert.ok(answer.body.error.indexOf('points') !== -1, answer.body.error);
+      assert.ok(answer.body.error.indexOf('array') !== -1, answer.body.error);
+      assert.ok(answer.body.error.indexOf('routeM is required') === -1,
+        'the refusal names the field that arrived: ' + answer.body.error);
+    });
+    // The value is quoted, because the same string is the route a caller thought they sent.
+    assert.ok(textPoints.body.error.indexOf('"51.5,-0.1;51.6,-0.1"') !== -1, textPoints.body.error);
+  });
+
   // gh#164: a route that *has* length but rounds away is the same purchase order for nothing, one
   // door in from the empty route above - and `routeM: 0` stays the pure calculation gh#151 kept.
   const roundsAway = await request('POST', '/api/design/length', { routeM: 0.004 });

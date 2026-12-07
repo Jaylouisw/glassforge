@@ -388,7 +388,18 @@ function cableToBuy(opts) {
  * raw value, and at lat 0, lon 0 it would measure a route across the Gulf of Guinea.
  */
 function cableToBuyForRoute(points, opts) {
-  if (!Array.isArray(points)) throw new TypeError('points must be an array of { lat, lon }');
+  if (!Array.isArray(points)) {
+    // The value that arrived, because the route it was meant to be is the thing to fix: a client
+    // that stringified its array, or a caller who pasted "51.5,-0.1;51.6,-0.1", was answered
+    // `points must be an array` with no sight of the string they sent, and at the endpoint this
+    // case used to be refused by the other form ("routeM is required") - a field they never meant
+    // to send. `null` is "no points", which the caller reads as the `routeM` form, so it is not
+    // this refusal.
+    const shown = JSON.stringify(points);
+    throw new TypeError('points must be an array of { lat, lon } points, and this request carries ' +
+      (shown === undefined ? 'undefined' : shown) +
+      ' - the route form measures a list of points; send routeM directly for a length you already have');
+  }
   if (points.length < 2) {
     throw new TypeError('a route needs at least two { lat, lon } points to measure - got ' + points.length +
       '. A route with no measurable length is not a purchase of 0 m: draw the route, or send `routeM` directly');
