@@ -539,6 +539,16 @@ async function handle(req, res, ctx) {
 
     if (action === '/budget' && method === 'POST') {
       const body = await readJsonBody(req);
+      // A project on disk can predate the save-time check, or be edited by hand, so its `nodes` or
+      // `spans` may not be a list. `listOf` reads that as empty, and an empty answer is not a
+      // refusal: the whole-plant form answered `200 {"budgets": []}` - which a scripted gate reads
+      // as every ONT passing, because there is no row to fail - and `ontId` answered `no node with
+      // id "n2" - this project has no ONTs` for an ONT the file holds. The validator's own
+      // sentence, once, before any row; the same read `/bom` makes for `spans` (gh#444, gh#451).
+      // The body is read first, not after this guard: a refusal written while an upload is still
+      // arriving closes the socket into an RST and the caller loses the sentence (the 413 path).
+      const shape = engine.network.listShapeProblems(project);
+      if (shape.length) return fail(req, res, 400, shape.join('; '));
       // A budget knob that is present and unusable is the request's mistake, not the plant's: it
       // fails every ONT the same way, so the answer is one 400 naming the field - not a 200 whose
       // rows each repeat the same sentence, which reads as a plant full of broken ONTs and buries

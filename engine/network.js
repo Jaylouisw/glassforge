@@ -898,6 +898,23 @@ function jsonTypeName(value) {
   return 'a ' + typeof value;
 }
 
+/**
+ * The list fields a plant is read through, named when they are not lists.
+ *
+ * One definition, because the validator and the readers must not describe one file two ways: the
+ * write gate names the field, and a derived surface that cannot be computed from the file (a purchase
+ * order, an optical verdict) refuses with the same sentence rather than reading the list as empty.
+ * `nodes: {}` and `spans: "oops"` are hand edits, an interrupted merge and a tool that wrote a
+ * string - states only a file on disk can be in, because every write door refuses them.
+ */
+function listShapeProblems(plant) {
+  const problems = [];
+  if (!plant || typeof plant !== 'object') return problems;
+  if (!Array.isArray(plant.nodes)) problems.push('nodes must be an array');
+  if (!Array.isArray(plant.spans)) problems.push('spans must be an array');
+  return problems;
+}
+
 /** Structural validation. Errors refuse a save; warnings are the things a planner should look at. */
 function validate(plant, registry) {
   const errors = [];
@@ -906,11 +923,12 @@ function validate(plant, registry) {
   if (!plant || typeof plant !== 'object') return { ok: false, errors: ['plant is not an object'], warnings: warnings };
   const nameFault = nameProblem(plant.name);
   if (nameFault) errors.push(nameFault);
-  const nodes = Array.isArray(plant.nodes) ? plant.nodes : null;
-  const spans = Array.isArray(plant.spans) ? plant.spans : null;
-  if (!nodes) errors.push('nodes must be an array');
-  if (!spans) errors.push('spans must be an array');
+  // The lists, by the same helper the derived surfaces answer with: a validator sentence and a
+  // /budget sentence for one file must be the same words (see `listShapeProblems`).
+  for (const problem of listShapeProblems(plant)) errors.push(problem);
   if (errors.length) return { ok: false, errors: errors, warnings: warnings };
+  const nodes = plant.nodes;
+  const spans = plant.spans;
 
   const ids = new Set();
   for (let index = 0; index < nodes.length; index++) {
@@ -1483,6 +1501,7 @@ module.exports = {
   capacity: capacity,
   validate: validate,
   nameProblem: nameProblem,
+  listShapeProblems: listShapeProblems,
   isSpanCount: isSpanCount,
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
