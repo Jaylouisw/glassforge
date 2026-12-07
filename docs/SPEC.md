@@ -279,7 +279,24 @@ fifty-first edit is the one that becomes permanent. The server persists projects
   appears at all). An empty catalogue for that kind says so instead:
   `unknown cable model "nope" - the cable catalogue is empty`.
 - A split ratio beyond the OLT's `maxSplitRatio` → **error**.
-- A span with no measured length → **error** at BOM time.
+- **A span's `lengthM` is refused by the value that arrived**, and missing is only one of the states.
+  A key absent, `null` or `0` is `span "s1" has no measured length - measure the route in metres`;
+  `"300"` is `span "s1" has measured length "300", which is not a number of metres - the quotes are
+  the fault, not a missing route`; `-5` is `span "s1" has measured length -5 - a route runs forward
+  from where it starts, so a negative is not a distance in metres`; a boolean, object or list is
+  `... which is not a number of metres - a length is a number, and this is not one`; and `NaN` or
+  `Infinity` is `... which is not a finite number of metres - a length is a finite distance`.
+  One helper writes the sentence for the three readers that run on a stored file —
+  `network.measuredLengthProblem`, used by `network.validate` (the project page and a `PUT`),
+  `length.billOfMaterials` and the `/bom` pre-scan in `server/index.js` — so the `PUT`'s `400 the
+  design does not validate`, the `/bom` `400` and the printed plan cannot describe one span
+  differently. Zero counts as missing because a span that covers no ground cannot be priced, and
+  `"300"` is a route in metres sent as text rather than a route nobody measured: answering it with
+  "no measured length" told the caller to measure a route they had already drawn (gh#517). The edit
+  that writes the span refuses the same values before anything is stored, in its own words
+  (`engine/project.js`, `add-span`): `span.lengthM is required - the measured route in metres, which
+  the bill of materials prices` when the key is absent, and `span.lengthM must be a positive number
+  of metres, got -5` for every value that is present and unreadable.
 
 The rule behind all of those: a planner that invents a plausible number produces a design that fails on
 site, weeks later, where the cost is a crew and a drum of cable rather than a stack trace.
