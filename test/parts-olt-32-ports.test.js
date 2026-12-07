@@ -8,9 +8,11 @@
 // Measured on this engine with 256 houses on a 16 x 16 grid at 0.001 deg lat and lon steps (about
 // 111 m x 71 m), technology pon, 1:32, maxDropM 500: the clustering finds 28 splitter sites and every
 // candidate is refused against gpon-c-plus-16 (28 > 16) and xgs-pon-n2-16; a 20 x 10 grid at 0.0012 deg
-// steps - 200 houses, 31 sites - is refused by gpon-b-plus-16. A 300-home estate needs 37 sites and is
-// still a second OLT site: 32 is the rung that takes the ordinary 200-260 house estate, not a licence
-// for an unbounded chassis.
+// steps - 200 houses, 31 sites - is refused by gpon-b-plus-16. XG-PON1 had the same ceiling: its N1
+// and N2 rows stopped at sixteen ports, so the same 256-house estate was refused by xg-pon-n1-16 and
+// xg-pon-n2-16, and only class E1/E2 (33/35 dB) had the ports - 4 and 6 dB of ODN a 29/31 dB plan never
+// buys. A 300-home estate needs 37 sites and is still a second OLT site: 32 is the rung that takes the
+// ordinary 200-260 house estate, not a licence for an unbounded chassis.
 //
 // `ports` is the CHASSIS's PON-port capacity - two 16-port line cards, because no PON line card carries
 // thirty-two ports - which is how uf-olt (8) and uf-olt-4 (4) already read. That is the one claim in
@@ -26,7 +28,9 @@ const design = engine.design;
 const ROWS = [
   { model: 'gpon-c-plus-32', sibling: 'gpon-c-plus-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'gpon-ont-4ge', sites: 28 },
   { model: 'gpon-b-plus-32', sibling: 'gpon-b-plus-16', cols: 20, rows: 10, dLat: 0.0012, dLon: 0.0012, ont: 'gpon-ont-4ge', sites: 31 },
-  { model: 'xgs-pon-n2-32', sibling: 'xgs-pon-n2-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xgs-pon-ont-1xge', sites: 28 }
+  { model: 'xgs-pon-n2-32', sibling: 'xgs-pon-n2-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xgs-pon-ont-1xge', sites: 28 },
+  { model: 'xg-pon-n2-32', sibling: 'xg-pon-n2-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 28 },
+  { model: 'xg-pon-n1-32', sibling: 'xg-pon-n1-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 28 }
 ];
 
 /** A rectangular estate: cols x rows houses on a lat/lon grid, the shape that makes sites add up. */

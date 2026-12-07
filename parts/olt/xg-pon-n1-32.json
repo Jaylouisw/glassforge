@@ -1,0 +1,22 @@
+{
+  "kind": "olt",
+  "model": "xg-pon-n1-32",
+  "vendor": "generic",
+  "label": "XG-PON1 OLT class N1, 32 ports",
+  "pon": "xg-pon",
+  "class": "N1",
+  "txPowerDbmMin": 2,
+  "txPowerDbmMax": 6,
+  "rxSensitivityDbm": -27.5,
+  "rxOverloadDbm": -7,
+  "budgetDb": 29,
+  "ports": 32,
+  "maxSplitRatio": 64,
+  "notes": "The class N1 figures are xg-pon-n1-16's own row, field for field: ITU-T G.987.2 (02/2023) Table 9-3 OLT mean launched power +2.0..+6.0 dBm down, Table 9-4 OLT receiver -27.5 dBm sensitivity and -7.0 dBm overload up, ONU receiver -28.0 dBm / -8.0 dBm, class N1 = 29 dB of ODN loss (Table 6-1) over the 14..29 dB attenuation range. Nothing about the optics changes with the port count, so this row and xg-pon-n1-16 differ in `ports` alone. What `ports` means here: 32 PON ports in one chassis, the capacity of a chassis holding two 16-port XG-PON line cards - NOT a 32-port card, because no XG-PON line card carries thirty-two ports and this row does not claim one. It is the same \\\"the root is the chassis\\\" reading gpon-c-plus-32 and xgs-pon-n2-32 use, and the engine needs it because a plant is a tree with exactly one root: network.validate refuses a second OLT, so two 16-port chassis cannot be drawn as one plant. Why the rung exists: xg-pon-n1-16 was the largest N1 row, and an XG-PON estate meets the same ceiling as a GPON one. Measured on this engine with 256 houses on a 16 x 16 grid at 0.001 deg lat and lon steps, technology pon, 1:32, maxDropM 500: 28 splitter sites, refused by xg-pon-n1-16 as \\\"needs 28 PON port(s) but xg-pon-n1-16 has 16\\\", and designed on this row at the same 28. The only larger XG-PON rows are class E1 (33 dB) and E2 (35 dB), which hand a 29 dB plan 4 and 6 dB of ODN the bought N1 card never buys. Split ratio 64 is G.987.1 clause 8.5's minimum for XG-PON, carried from the sibling, not a property of the chassis. Class N1 assumes at least 14 dB of ODN loss, so a short span can overload the ONU: budget an attenuator, not extra reach. These are the recommendation's class limits, not one measured card: replace the row with the line card actually purchased before construction - the budget moves with its optics.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.987.2/en",
+  "tags": [
+    "xg-pon",
+    "n1",
+    "32-port"
+  ]
+}
