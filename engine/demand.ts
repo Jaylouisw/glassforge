@@ -27,6 +27,14 @@ export interface DemandPoint {
   address: string | null;
   lat: number;
   lon: number;
+  /**
+   * The input row this point came from: the 1-based line of the CSV (header included) or the 1-based
+   * position in the array. `RejectedRow.row` already speaks this language, and a duplicate that is
+   * dropped has to be findable in the file the planner sent - a label alone cannot be searched for in
+   * a four-hundred-line export. Optional because `dedupe` is exported and a caller may hand it bare
+   * points; the parsers in this module always set it.
+   */
+  row?: number;
 }
 
 /** One point as `prepare` labels it, with the id the design's node ids are built from. */
@@ -47,6 +55,30 @@ export interface RejectedRow {
   row: number;
   reason: string;
   text?: string;
+}
+
+/**
+ * A point the importer dropped because another point sits at the same coordinate - named, not counted.
+ *
+ * `duplicates` has been a bare count since the first import, and a count is not a name: a geocoder
+ * that returns one building centroid for every flat in a block answers "1 duplicate(s) dropped" and
+ * the customer it dropped - "2 High St" - is on no page, in no answer and in no design. The KML
+ * importer learned this for its unsupported placemarks (`UnsupportedPlacemark`: "a count is not a
+ * name"); this is the same list for the demand list, and it is the evidence a planner needs to fix
+ * the geocode or delete the row.
+ *
+ * `row`/`keptRow` are the input rows of the dropped and the kept point (CSV line, header included;
+ * array position), and `label`/`keptLabel` are what each is called in the design - the address when
+ * the row carries no label, because that is the name the ONT would have had.
+ */
+export interface DroppedDuplicate {
+  row: number;
+  label: string;
+  address: string | null;
+  lat: number;
+  lon: number;
+  keptRow: number;
+  keptLabel: string;
 }
 
 /** What the parser read about the file itself, rather than about a row of it. */
@@ -73,6 +105,8 @@ export interface PreparedDemand {
   points: PreparedPoint[];
   rejected: RejectedRow[];
   duplicates: number;
+  /** One entry per dropped point, so the count has names beside it. Empty when none was dropped. */
+  droppedDuplicates: DroppedDuplicate[];
   meta: DemandMeta;
   geocodingNeeded: number;
   bbox: BBox | null;
@@ -413,7 +447,7 @@ export function parseCsv(text: string, opts?: { delimiter?: string }): ParsedDem
     }
     const label = labelIdx !== -1 && row[labelIdx] ? row[labelIdx] : null;
     const address = addressIdx !== -1 && row[addressIdx] ? row[addressIdx] : null;
-    points.push({ label: label, address: address, lat: lat, lon: lon });
+    points.push({ label: label, address: address, lat: lat, lon: lon, row: rowNumber });
   }
 
   return {
@@ -525,22 +559,49 @@ export function parseArray(rows: readonly unknown[]): ParsedRows {
       });
       return;
     }
-    points.push({ label: label, address: address, lat: lat, lon: lon });
+    points.push({ label: label, address: address, lat: lat, lon: lon, row: i + 1 });
   });
   return { points: points, rejected: rejected };
 }
 
-export function dedupe(points: readonly DemandPoint[], precision?: number): { points: DemandPoint[]; duplicates: number } {
+export function dedupe(points: readonly DemandPoint[], precision?: number): { points: DemandPoint[]; duplicates: number; dropped: DroppedDuplicate[] } {
   const p = precision === undefined ? 6 : precision;
-  const seen = new Set<string>();
+  const seen = new Map<string, DemandPoint>();
   const out: DemandPoint[] = [];
-  for (const point of points) {
+  const dropped: DroppedDuplicate[] = [];
+  points.forEach(function (point, index) {
     const key = point.lat.toFixed(p) + ',' + point.lon.toFixed(p);
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const kept = seen.get(key);
+    if (kept) {
+      // The row the parser recorded, or the position in a caller's own list - a name a planner can
+      // find, never `undefined`. A bare kept point falls back to "point n" like any other, because a
+      // report that says `point ?` is a figure that refused to name itself.
+      const keptIndex = points.indexOf(kept) + 1;
+      dropped.push({
+        row: point.row === undefined ? index + 1 : point.row,
+        label: nameOf(point, index + 1),
+        address: point.address || null,
+        lat: point.lat,
+        lon: point.lon,
+        keptRow: kept.row === undefined ? keptIndex : kept.row,
+        keptLabel: nameOf(kept, keptIndex)
+      });
+      return;
+    }
+    seen.set(key, point);
     out.push(point);
-  }
-  return { points: out, duplicates: points.length - out.length };
+  });
+  return { points: out, duplicates: points.length - out.length, dropped: dropped };
+}
+
+/**
+ * What a demand point is called in a report: its label, then its address, then "point n" - the same
+ * fallback `prepare` gives a node name, so the dropped row is quoted the way it would have been drawn.
+ */
+function nameOf(point: DemandPoint, index: number): string {
+  if (point.label) return point.label;
+  if (point.address) return point.address;
+  return 'point ' + (index > 0 ? index : '?');
 }
 
 /**
@@ -590,6 +651,7 @@ export function prepare(input: unknown, opts?: PrepareOptions): PreparedDemand {
     points: points,
     rejected: parsed.rejected,
     duplicates: deduped.duplicates,
+    droppedDuplicates: deduped.dropped,
     meta: parsed.meta,
     geocodingNeeded: 0,
     bbox: bbox(points),
@@ -598,8 +660,18 @@ export function prepare(input: unknown, opts?: PrepareOptions): PreparedDemand {
 }
 
 /** A one-line description for a report or an error message. */
-export function summarise(demand: Pick<PreparedDemand, 'points' | 'duplicates' | 'rejected'>): string {
+export function summarise(demand: Pick<PreparedDemand, 'points' | 'duplicates' | 'rejected'> &
+  Partial<Pick<PreparedDemand, 'droppedDuplicates'>>): string {
+  const dropped = demand.droppedDuplicates || [];
+  // A count is not a name (the KML importer's `UnsupportedPlacemark` learned the same lesson): the
+  // first dropped row is quoted so the planner has somewhere to look, and the rest stay counted.
+  const first = dropped[0];
+  const named = first
+    ? ' (' + JSON.stringify(first.label) + ' at ' + first.lat + ',' + first.lon + ' is ' +
+      JSON.stringify(first.keptLabel) + ' at the same coordinate' +
+      (dropped.length > 1 ? '; ' + (dropped.length - 1) + ' more named in droppedDuplicates' : '') + ')'
+    : '';
   return demand.points.length + ' point(s)' +
-    (demand.duplicates ? ', ' + demand.duplicates + ' duplicate(s) dropped' : '') +
+    (demand.duplicates ? ', ' + demand.duplicates + ' duplicate(s) dropped' + named : '') +
     (demand.rejected.length ? ', ' + demand.rejected.length + ' row(s) rejected' : '');
 }

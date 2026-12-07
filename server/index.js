@@ -756,6 +756,10 @@ async function handle(req, res, ctx) {
       points: parsed.points,
       rejected: parsed.rejected,
       duplicates: parsed.duplicates,
+      // The duplicate count's other half: one entry per dropped point, named by its row and its
+      // address, so a customer a geocoder collapsed into a neighbour is findable instead of just
+      // counted (the same rule the KML importer's `unsupported` list follows).
+      droppedDuplicates: parsed.droppedDuplicates,
       meta: parsed.meta,
       bbox: parsed.bbox
     });

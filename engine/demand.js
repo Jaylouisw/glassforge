@@ -375,7 +375,7 @@ function parseCsv(text, opts) {
         }
         const label = labelIdx !== -1 && row[labelIdx] ? row[labelIdx] : null;
         const address = addressIdx !== -1 && row[addressIdx] ? row[addressIdx] : null;
-        points.push({ label: label, address: address, lat: lat, lon: lon });
+        points.push({ label: label, address: address, lat: lat, lon: lon, row: rowNumber });
     }
     return {
         points: points,
@@ -486,22 +486,49 @@ function parseArray(rows) {
             });
             return;
         }
-        points.push({ label: label, address: address, lat: lat, lon: lon });
+        points.push({ label: label, address: address, lat: lat, lon: lon, row: i + 1 });
     });
     return { points: points, rejected: rejected };
 }
 function dedupe(points, precision) {
     const p = precision === undefined ? 6 : precision;
-    const seen = new Set();
+    const seen = new Map();
     const out = [];
-    for (const point of points) {
+    const dropped = [];
+    points.forEach(function (point, index) {
         const key = point.lat.toFixed(p) + ',' + point.lon.toFixed(p);
-        if (seen.has(key))
-            continue;
-        seen.add(key);
+        const kept = seen.get(key);
+        if (kept) {
+            // The row the parser recorded, or the position in a caller's own list - a name a planner can
+            // find, never `undefined`. A bare kept point falls back to "point n" like any other, because a
+            // report that says `point ?` is a figure that refused to name itself.
+            const keptIndex = points.indexOf(kept) + 1;
+            dropped.push({
+                row: point.row === undefined ? index + 1 : point.row,
+                label: nameOf(point, index + 1),
+                address: point.address || null,
+                lat: point.lat,
+                lon: point.lon,
+                keptRow: kept.row === undefined ? keptIndex : kept.row,
+                keptLabel: nameOf(kept, keptIndex)
+            });
+            return;
+        }
+        seen.set(key, point);
         out.push(point);
-    }
-    return { points: out, duplicates: points.length - out.length };
+    });
+    return { points: out, duplicates: points.length - out.length, dropped: dropped };
+}
+/**
+ * What a demand point is called in a report: its label, then its address, then "point n" - the same
+ * fallback `prepare` gives a node name, so the dropped row is quoted the way it would have been drawn.
+ */
+function nameOf(point, index) {
+    if (point.label)
+        return point.label;
+    if (point.address)
+        return point.address;
+    return 'point ' + (index > 0 ? index : '?');
 }
 /**
  * Parse and prepare demand for design.
@@ -549,6 +576,7 @@ function prepare(input, opts) {
         points: points,
         rejected: parsed.rejected,
         duplicates: deduped.duplicates,
+        droppedDuplicates: deduped.dropped,
         meta: parsed.meta,
         geocodingNeeded: 0,
         bbox: (0, geo_1.bbox)(points),
@@ -557,7 +585,16 @@ function prepare(input, opts) {
 }
 /** A one-line description for a report or an error message. */
 function summarise(demand) {
+    const dropped = demand.droppedDuplicates || [];
+    // A count is not a name (the KML importer's `UnsupportedPlacemark` learned the same lesson): the
+    // first dropped row is quoted so the planner has somewhere to look, and the rest stay counted.
+    const first = dropped[0];
+    const named = first
+        ? ' (' + JSON.stringify(first.label) + ' at ' + first.lat + ',' + first.lon + ' is ' +
+            JSON.stringify(first.keptLabel) + ' at the same coordinate' +
+            (dropped.length > 1 ? '; ' + (dropped.length - 1) + ' more named in droppedDuplicates' : '') + ')'
+        : '';
     return demand.points.length + ' point(s)' +
-        (demand.duplicates ? ', ' + demand.duplicates + ' duplicate(s) dropped' : '') +
+        (demand.duplicates ? ', ' + demand.duplicates + ' duplicate(s) dropped' + named : '') +
         (demand.rejected.length ? ', ' + demand.rejected.length + ' row(s) rejected' : '');
 }

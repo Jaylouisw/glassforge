@@ -2105,6 +2105,10 @@ function synthesise(demandInput, userOptions, registry) {
       points: demand.points.length,
       rejected: demand.rejected,
       duplicates: demand.duplicates,
+      // Named, not only counted: a row dropped because another address sits on the same coordinate is
+      // one fewer ONT in every candidate, and "1 duplicate(s) dropped" does not say which customer
+      // left the plan. `demand.prepare` carries the list (see `DroppedDuplicate`).
+      droppedDuplicates: demand.droppedDuplicates,
       meta: demand.meta,
       bbox: demand.bbox
     },
