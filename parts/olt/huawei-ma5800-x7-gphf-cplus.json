@@ -1,0 +1,26 @@
+{
+  "kind": "olt",
+  "model": "huawei-ma5800-x7-gphf-cplus",
+  "vendor": "Huawei",
+  "label": "Huawei SmartAX MA5800-X7, H901GPHF 16-port GPON boards, class C+ optics, 112 PON ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 112,
+  "maxSplitRatio": 128,
+  "notes": "Three kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS, not one card's measurement: ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, receiver minimum sensitivity -32 dBm, minimum overload -12 dBm, with the class C+ ODN range 17..32 dB (Table V.2) - the same figures gpon-c-plus-8/16/32 already carry; and Huawei's H901GPHF board datasheet prints the class C+ SFP it is sold with field for field the same: one-fibre bidirectional, Tx 1490 nm / Rx 1310 nm, 2.488 / 1.244 Gbit/s, minimum output 3 dBm, maximum output 7 dBm, maximum receiver sensitivity -32 dBm, overload -12 dBm, extinction ratio 8.2 dB, SC/UPC, and a 32 dB power budget per GPON port. So no decibel is bought here that the class does not publish; what the vendor adds is port count, chassis facts and one connector. THE PORT COUNT IS THE VENDOR'S: Huawei's MA5800 Product Description (V100R017C10) gives the X7 as a subrack with 7 service slots and a maximum of 112 GPON ports in a subrack, and the card as H901GPHF, '16 GPON ports for access services'. So 7 x 16 = 112 is a chassis capacity, not a 112-port card - no PON card has 112 ports - the same reading nokia-fx4-fglt-cplus (64 in an FX-4) and gpon-c-plus-32 (32) already use, and the engine needs it because a plant is a tree with exactly one root: network.validate refuses a second OLT, so two chassis cannot be drawn as one plant. Measured with network.capacity on this row: 112 ports x 1:128 gives theoreticalMaxOnts 14336. WHY THE RUNG EXISTS: the C+ ladder stopped at 64 ports (nokia-fx4-fglt-cplus) and the generic C+ rows at 32, so a plant between 65 and 112 splitter sites had no C+ root at all and could only be drawn on C++ (35 dB) - 3 dB of optics bought for a port count. Measured on this engine: a 600-house grid (20 x 30 at 0.0009 deg latitude and 0.0013 deg longitude steps) at 1:8 and maxDropM 400 needs 98 splitter sites; design.synthesise with this row designs it, and the identical call with nokia-fx4-fglt-cplus or gpon-c-plus-32 answers 'needs 98 PON port(s) but nokia-fx4-fglt-cplus has 64' and 'needs 98 PON port(s) but gpon-c-plus-32 has 32' - the estate is refused by name, not designed. A plant past 112 splitter sites is a second OLT site with its own root and its own plan, not a bigger row. Huawei is also the family the catalogue carried ONTs for (huawei-eg8145v5, huawei-hg8010h) with no OLT row at all, so a Huawei plant could only be rooted on another vendor's shelf. THE SAME PLANT, THE SAME DECIBELS: budget.opticalBudget at 1490 nm over 20 km of g652d-loose-12 at 0.22 dB/km, one 1:64 spliced PLC, 4 fusion splices and 2 SC/APC matings with zte-f6201b at the far end gives ODN 25.90 dB, headroom 4.10 dB, class headroom 6.10 dB and verdict 'marginal'; this row, nokia-fx4-fglt-cplus and gpon-c-plus-32 answer identically because only `ports` moved. Overload: the same plant cut to 300 m with a 1:2 gives ODN 4.27 dB and the engine answers 'fail' with '-1.27 dBm at the ONT zte-f6201b is above its overload point -8 dBm - fit an 11 dB inline pad'. That is the class's own floor at work: a C+ ONU launches up to +5 dBm into this OLT's -12 dBm overload, 17 dB, exactly G.984.2's C+ ODN minimum, while downstream +7 dBm into the ONT's -8 dBm is 15 dB - so the 17 dB floor is set by the upstream pair and anything shorter needs a pad, never more reach. CONNECTOR: Huawei's C+ SFP table prints SC/UPC, while every GPON ONT in this catalogue is SC/APC, so the OLT frame needs an SC/UPC-to-SC/APC hybrid patch (or an all-UPC feeder) - a UPC ferrule mated to an APC one is not a valid pair at any loss figure, and the engine charges whatever connector model the design names (sc-apc, 0.3 dB per mating), not a polish mismatch. Check the SFP's connector and the patch cords on the order. A B+ SFP in the same board is a different row (gpon-b-plus-*): the GPHF takes either, and a B+ optic behind a 112-port chassis is 4 dB less class budget, not a discount. These are the recommendation's class limits plus the vendor's port table, not one measured card: replace this row with the shelf, line cards and SFPs actually purchased before construction, because the budget moves with the optics fitted.",
+  "sourceUrl": "https://support.huawei.com/enterprise/en/optical-access/smartax-ma5800-pid-21484577",
+  "tags": [
+    "gpon",
+    "c+",
+    "112-port",
+    "huawei",
+    "ma5800",
+    "gphf",
+    "chassis"
+  ]
+}
