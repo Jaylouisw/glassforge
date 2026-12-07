@@ -77,6 +77,47 @@ function round(n, places) {
 function cmpIds(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 
 /**
+ * The order the demand is clustered in: outwards from the head end, then clockwise from due west.
+ *
+ * `kmeans` breaks each of its ties by *array position*, not by anything about the estate: the seed is
+ * the point nearest the head end with a strict `<` (the first of two equidistant houses wins), a
+ * cluster's medoid is the first candidate whose total distance does not beat the incumbent by more
+ * than 1e-6, and an assignment tie goes to the lowest centre index. The array is the caller's row
+ * order - `demand.prepare` numbers rows d1, d2, ... - so a list sorted by postcode, or the same export
+ * reversed, was a different design: on eight houses in four quadrants around the head end the list one
+ * way quoted 35,061.6 fibre-metres and the reverse 52,588.8, and on two houses 111 m and 445 m from the
+ * head end the reverse put the splitter on the far house and quoted 11,211 instead of 6,407.4.
+ *
+ * The canonical order is the one a planner writes a PON in: nearest house first, then a clockwise
+ * sweep from due west. A row order is not a design input; the head-end position is, and this order
+ * depends on nothing else. An estate whose rows already run that way - the common case, a list built
+ * by walking the streets out from the exchange - sorts to itself and designs exactly as before: all
+ * 1,468 assertions that were green on `main` are still green, the symmetric estate still quotes its
+ * 35,061.6 (gh#478).
+ *
+ * This does not make the whole design order-invariant. The farthest-first second seed and the
+ * capacity overflow inside `kmeans`, and the Kruskal edge sort in `minimumSpanningTree`, still break
+ * an exact tie on node id, and an id is a row number too - a 5x5 grid still quotes 8,692.9 one way
+ * and 8,128.5 the other (gh#479). Those move 23 pinned part-design numbers, so they are their own
+ * increment; this one is the clustering.
+ */
+function radialOrder(points, headEnd, factor) {
+  const keyed = points.map(function (p) {
+    const dLat = p.lat - headEnd.lat;
+    const dLon = (p.lon - headEnd.lon) * Math.cos(headEnd.lat * Math.PI / 180);
+    return { point: p, from: distanceM(headEnd, p, factor), angle: Math.atan2(dLat, dLon) };
+  });
+  keyed.sort(function (a, b) {
+    if (a.from !== b.from) return a.from < b.from ? -1 : 1;
+    if (a.angle !== b.angle) return a.angle < b.angle ? -1 : 1;
+    if (a.point.lat !== b.point.lat) return a.point.lat < b.point.lat ? -1 : 1;
+    if (a.point.lon !== b.point.lon) return a.point.lon < b.point.lon ? -1 : 1;
+    return 0;
+  });
+  return keyed.map(function (k) { return k.point; });
+}
+
+/**
  * Validate the caller's cost model, because a money objective is only as good as its price list.
  *
  * The engine used to read `costs.cablePerM[line.model]` and charge 0 for a cable the caller had not
@@ -681,19 +722,22 @@ function clusterPoints(points, headEnd, ratio, maxDropM, factor, maxIterations) 
   if (!points.length) {
     throw new TypeError('clusterPoints needs at least one point - an empty demand list has nothing to cluster');
   }
-  let k = Math.max(1, Math.ceil(points.length / ratio));
+  // One canonical order for the whole escalation, so no tie below is broken by the caller's row order
+  // (`radialOrder` explains which ties those are and what reversing a list used to cost).
+  const ordered = radialOrder(points, headEnd, factor);
+  let k = Math.max(1, Math.ceil(ordered.length / ratio));
   // One distance table for the whole escalation. Every pass below measures the same points against
   // points, so k + 1 attempts reuse the same numbers instead of re-deriving them (`pointDistances`).
-  const between = pointDistances(points, factor);
-  for (let attempt = 0; attempt <= points.length; attempt++) {
-    const clusters = kmeans(points, headEnd, k, factor, maxIterations, between);
+  const between = pointDistances(ordered, factor);
+  for (let attempt = 0; attempt <= ordered.length; attempt++) {
+    const clusters = kmeans(ordered, headEnd, k, factor, maxIterations, between);
     const bad = clusters.filter(function (c) {
       return c.members.length > ratio || c.maxDistM > maxDropM;
     });
-    if (!bad.length || k >= points.length) return { clusters: clusters, k: k };
-    k = Math.min(points.length, k + 1);
+    if (!bad.length || k >= ordered.length) return { clusters: clusters, k: k };
+    k = Math.min(ordered.length, k + 1);
   }
-  return { clusters: kmeans(points, headEnd, points.length, factor, maxIterations, between), k: points.length };
+  return { clusters: kmeans(ordered, headEnd, ordered.length, factor, maxIterations, between), k: ordered.length };
 }
 
 /**
