@@ -25,17 +25,18 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 191, byKind: { cable: 64, splitter: 18, olt: 27, ont: 16, transceiver: 32,
+    parts: { total: 192, byKind: { cable: 64, splitter: 18, olt: 27, ont: 17, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `316e79c` on 2026-12-07, at 191 parts and 64 cables. Working back from there, the last five
-moves were the universal 96 and 144 F rungs (gh#423, 189 → 191, the cables 62 → 64), the universal 72 F
-rung (gh#417, 188 → 189, 61 → 62), the universal 36 and 48 F rungs (gh#413, 186 → 188, 59 → 61), the
-universal indoor/outdoor cable (gh#396, 184 → 186, 57 → 59) and the 36 F indoor rung (gh#401, 183 → 184).
+`main` at `b255d13` on 2026-12-07, at 192 parts and 64 cables. Working back from there, the last six
+moves were the ZTE ZXHN GPON gateway (gh#436, 191 → 192, the ONTs 16 → 17), the universal 96 and 144 F
+rungs (gh#423, 189 → 191, the cables 62 → 64), the universal 72 F rung (gh#417, 188 → 189, 61 → 62),
+the universal 36 and 48 F rungs (gh#413, 186 → 188, 59 → 61), the universal indoor/outdoor cable
+(gh#396, 184 → 186, 57 → 59) and the 36 F indoor rung (gh#401, 183 → 184).
 Before those, the 36 F ribbon rung (gh#369, 182 → 183), the 216 F and 288 F armoured rungs (gh#387,
 180 → 182) and the 96 F and 144 F armoured rungs (gh#383, 178 → 180). Before those, the two
 one-port XG-PON SFP+ roots (gh#333, 175 → 177, the OLTs 25 → 27), the 12 F ribbon rung (gh#358) and
