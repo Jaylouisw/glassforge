@@ -76,11 +76,11 @@ function estate() {
   // 240 houses on a 20-wide grid at 0.0025/0.0035 deg steps: 42 splitter sites at 1:32, past the 32-port
   // ceiling, inside this chassis. The exact count belongs to the design, so the assertions are bands.
   const demand = [];
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 480; i++) {
     demand.push({
       label: 'House ' + (i + 1),
-      lat: 51.5 + (i % 20) * 0.0025,
-      lon: -0.1 + Math.floor(i / 20) * 0.0035
+      lat: 51.5 + (i % 24) * 0.0025,
+      lon: -0.1 + Math.floor(i / 24) * 0.0035
     });
   }
   return demand;
@@ -105,7 +105,7 @@ test('an estate that needs more than 32 PON ports designs on the 112-port row', 
   assert.ok(wide.feasible, 'and designs the estate the 32-port row refuses: ' + (wide.reasons || []).join('; '));
   assert.ok(wide.metrics.splitters > 32, 'more splitter sites than the previous N2 ceiling of 32, got ' + wide.metrics.splitters);
   assert.ok(wide.metrics.splitters <= 112, 'and inside this chassis: ' + wide.metrics.splitters);
-  assert.strictEqual(wide.metrics.onts, 240, 'every house is served');
+  assert.strictEqual(wide.metrics.onts, 480, 'every house is served');
 });
 
 test('a one-eighth split on the same estate is refused for overload, not for ports', function () {
