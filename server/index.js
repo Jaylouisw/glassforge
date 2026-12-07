@@ -393,6 +393,23 @@ async function handle(req, res, ctx) {
           ' in this body would be dropped: create the project, then send the plant to ' +
           'PUT /api/projects/<id> (validated, whole project) or a single edit to POST /api/projects/<id>/ops');
       }
+      // `olt` on a create is the model string itself. Everywhere else a part is named with an object
+      // (`olt: { model }`, `{ type, model }`, `headEnd: { model }`), so this is the one field written
+      // the other way - and `registry.has` read the object as a key: `no olt part with model
+      // "[object Object]" - known: ...`, a value nobody typed beside the list of models that exist,
+      // which says nothing about the shape. A list was stringified into a real model name instead, so
+      // a model that does exist was reported missing. Refused by name before the lookup, quoting the
+      // model inside the object when there is one, because that is the id the caller meant.
+      if (body.olt !== undefined && body.olt !== null && typeof body.olt !== 'string') {
+        const carried = body.olt && typeof body.olt === 'object' && !Array.isArray(body.olt) &&
+          typeof body.olt.model === 'string' && body.olt.model !== '' ? body.olt.model : null;
+        return fail(req, res, 400, 'the create field "olt" is the model string itself - the id of the ' +
+          'part to plant as the root - and this body carries ' + describeJsonBody(body.olt) +
+          (carried ? ' with model "' + carried + '"' : '') +
+          '. Send "olt": ' + (carried ? JSON.stringify(carried) : '"<model>"') +
+          ' beside "name"; the { "model": ... } shape is how a design and an /ops node name a part, ' +
+          'not how a create reads it.');
+      }
       const project = engine.project.createProject(body.name || 'Untitled project', { id: store.newId() });
       // The OLT model is another field a create can get wrong that the caller then cannot see. An
       // unknown model used to be saved with a 201 (apply() refuses op-level faults only), and every
