@@ -811,8 +811,21 @@ function heapPop(heap) {
   return top;
 }
 
-/** Dijkstra with a deterministic tie-break: equal distance resolves by node id. */
-function dijkstra(graph, rootId) {
+/**
+ * Dijkstra with a deterministic tie-break: equal distance resolves by node id.
+ *
+ * `opts.targets` is the set of node ids the caller needs an answer for, and the search stops the
+ * moment the last of them is settled. Dijkstra settles nodes in non-decreasing distance, so a node
+ * popped after every target is settled can no longer improve a target's distance or its parent
+ * chain: every target is left with the map entry a search of the whole graph would have given it.
+ * Reachability is not guessed either - a target the root cannot reach is never settled, so the
+ * frontier drains exactly as before and that target stays at Infinity. Nodes settled after the
+ * last target were never estimated, so a caller who needs every distance must omit the option.
+ */
+function dijkstra(graph, rootId, opts) {
+  const targets = opts && opts.targets ? opts.targets : null;
+  let remaining = 0;
+  if (targets) for (const id of targets) if (graph.nodes.has(id)) remaining++;
   const dist = new Map();
   const parent = new Map();
   const visited = new Set();
@@ -826,6 +839,9 @@ function dijkstra(graph, rootId) {
     const step = heapPop(frontier);
     if (visited.has(step.id)) continue;
     visited.add(step.id);
+    // The last target is settled, so its distance and parent chain are final and nothing left in
+    // the frontier can change them: stop here rather than relax the rest of the town.
+    if (targets && targets.has(step.id) && --remaining === 0) break;
     const from = dist.get(step.id);
     const neighbours = (graph.adjacency.get(step.id) || []).slice()
       .sort(function (x, y) { return cmp(x.to, y.to); });
@@ -888,7 +904,15 @@ function pathFromParents(graph, rootId, nodeId, parent) {
  */
 function routedTree(graph, rootId, terminals, opts) {
   const o = opts || {};
-  const spt = dijkstra(graph, rootId);
+  // The only distances this tree reads are the terminals' own - every kept node is on the path to
+  // one of them - so the search is asked for those ids and stops at the last of them settled
+  // instead of at the far edge of the town. A PON design pays this once per splitter site, and
+  // each site's houses are a few hundred metres across (gh#363).
+  const targets = new Set();
+  for (const terminal of terminals) {
+    if (terminal.nodeId && graph.nodes.has(terminal.nodeId)) targets.add(terminal.nodeId);
+  }
+  const spt = dijkstra(graph, rootId, { targets: targets });
   const attach = new Map();       // nodeId -> [terminal]
   const unresolved = [];
   for (const terminal of terminals) {
