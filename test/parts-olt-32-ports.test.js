@@ -28,11 +28,11 @@ const registry = engine.createRegistry();
 const design = engine.design;
 
 const ROWS = [
-  { model: 'gpon-c-plus-32', sibling: 'gpon-c-plus-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'gpon-ont-4ge', sites: 32 },
-  { model: 'gpon-b-plus-32', sibling: 'gpon-b-plus-16', cols: 20, rows: 10, dLat: 0.0012, dLon: 0.0012, ont: 'gpon-ont-4ge', sites: 27 },
-  { model: 'xgs-pon-n2-32', sibling: 'xgs-pon-n2-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xgs-pon-ont-1xge', sites: 32 },
-  { model: 'xg-pon-n2-32', sibling: 'xg-pon-n2-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 32 },
-  { model: 'xg-pon-n1-32', sibling: 'xg-pon-n1-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 32 }
+  { model: 'gpon-c-plus-32', sibling: 'gpon-c-plus-16', cols: 15, rows: 16, dLat: 0.0015, dLon: 0.0015, ont: 'gpon-ont-4ge', sites: 19 },
+  { model: 'gpon-b-plus-32', sibling: 'gpon-b-plus-16', cols: 20, rows: 10, dLat: 0.0018, dLon: 0.0018, ont: 'gpon-ont-4ge', sites: 22 },
+  { model: 'xgs-pon-n2-32', sibling: 'xgs-pon-n2-16', cols: 15, rows: 16, dLat: 0.0015, dLon: 0.0015, ont: 'xgs-pon-ont-1xge', sites: 19 },
+  { model: 'xg-pon-n2-32', sibling: 'xg-pon-n2-16', cols: 15, rows: 16, dLat: 0.0015, dLon: 0.0015, ont: 'xg-pon-ont-1xge', sites: 19 },
+  { model: 'xg-pon-n1-32', sibling: 'xg-pon-n1-16', cols: 15, rows: 16, dLat: 0.0015, dLon: 0.0015, ont: 'xg-pon-ont-1xge', sites: 19 }
 ];
 
 /** A rectangular estate: cols x rows houses on a lat/lon grid, the shape that makes sites add up. */

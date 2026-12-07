@@ -124,10 +124,11 @@ test('a symmetric grid designs one plant whatever order its rows arrive in', fun
   const backward = design(estate.slice().reverse());
   const mixed = design(shuffled);
 
-  // 8,044.8 fibre-metres: four 1:8 splitter sites on a five-colour grid, 1,557.1 m of cable. An id
+  // 8,013.8 fibre-metres: four 1:8 splitter sites on a five-colour grid, 1,463.4 m of cable (the
+  // 8,044.8 of gh#479's increment is pre-gh#486, when a cluster was capped at a perfect share). An id
   // tie-break drew a different MST and a different second seed when the rows were reversed and quoted
   // 7,523.0 - the estate would have bought 7% less cable for the same houses (gh#479).
-  assert.strictEqual(forward.best.metrics.fibreMetres, 8044.8);
+  assert.strictEqual(forward.best.metrics.fibreMetres, 8013.8);
   assert.strictEqual(backward.best.metrics.fibreMetres, forward.best.metrics.fibreMetres,
     'reversing the demand list changed the cable the grid buys');
   assert.strictEqual(mixed.best.metrics.fibreMetres, forward.best.metrics.fibreMetres,

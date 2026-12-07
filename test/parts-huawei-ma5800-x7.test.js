@@ -70,13 +70,13 @@ test('the 112-port row buys ports, not decibels: the same plant budgets identica
 });
 
 test('an estate that needs more than 64 PON ports designs on the 112-port row', function () {
-  // 300 houses on a 20 x 15 grid, 1:8: 94 splitter sites - more than nokia-fx4-fglt-cplus (64) and
-  // gpon-c-plus-32 (32) can hold, which is the refusal this row removes. The estate was 520 houses on
-  // 20 x 26 (101 sites) before the coordinate tie-break behind gh#479 moved the clustering: the same
-  // estate now splits into 164, past this chassis, on a count the seeding makes unstable (gh#486).
-  // The exact count is the design's, so the assertion is the band, not a pin.
+  // 480 houses on a 20-wide grid at 0.0013/0.0019 deg steps, 1:8: 85 splitter sites - more than
+  // nokia-fx4-fglt-cplus (64) and gpon-c-plus-32 (32) can hold, which is the refusal this row removes.
+  // The estate has moved with each clustering fix (300 houses at 94 sites, then 46 as the capacity
+  // stopped over-splitting, gh#486); 480 houses is the smallest of this shape that still needs more
+  // than 64 sites. The exact count is the design's, so the assertion is the band, not a pin.
   const demand = [];
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 480; i++) {
     demand.push({
       label: 'House ' + (i + 1),
       lat: 51.5 + (i % 20) * 0.0013,
