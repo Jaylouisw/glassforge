@@ -371,7 +371,9 @@ function designForOnt(plant, ontId, registry, opts) {
         // through a 12-splice box. Warnings that are wrong in both directions stop being read.
         const inThisClosure = splicesAtClosure(node.id, path.spans, registry);
         if (closure && closure.spliceCapacity && inThisClosure > closure.spliceCapacity) {
-          notes.push('closure "' + node.name + '" would carry ' + inThisClosure + ' splices, capacity ' + closure.spliceCapacity);
+          // A box with no name of its own is still a box somebody opens; the id is what validate
+          // and the splice sheet call it, so it is what this note says (gh#347).
+          notes.push('closure "' + (node.name || node.id) + '" would carry ' + inThisClosure + ' splices, capacity ' + closure.spliceCapacity);
         }
       }
     } else if (node.type === 'splitter') {
