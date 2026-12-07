@@ -29,6 +29,18 @@ const NODE_TYPES = ['olt', 'headend', 'closure', 'splitter', 'ont'];
 const ROOT_TYPES = ['olt', 'headend'];
 
 /**
+ * The purposes a span may carry - the vocabulary `GLOSSARY.md` defines, not a free-text label.
+ *
+ * Two readers match it by exact string: `orderSplitterCables` below reads `splitter-tail` to know a
+ * 1 m tail into a splitter site is that splitter's **input** (gh#303), and `design.runsOf` reports a
+ * `drop` span as the one that feeds a single ONT. A word one letter out (`spliter-tail`,
+ * `home_run`, `Distribution`) is not a purpose either reader can use, and `add-span` refuses only a
+ * value that is not a word at all - so until this list existed, a plant could carry a label nothing
+ * read and nothing questioned.
+ */
+const SPAN_PURPOSES = ['feeder', 'distribution', 'drop', 'splitter-tail', 'tree', 'home-run', 'link'];
+
+/**
  * The plant-level root rule, stated once.
  *
  * Two OLTs is not a design with a spare - it is two designs in one file. Everything the engine
@@ -187,6 +199,36 @@ function reserveProblem(span) {
   return 'span "' + span.id + '" has an invalid additional reserve ' + showValue(span.dropReserveM) +
     ' - dropReserveM is a non-negative number of metres the bill of materials adds to the span, ' +
     'so a value that is not metres is refused rather than priced as zero';
+}
+
+/**
+ * A span's `purpose` outside the vocabulary, as the warning that reports it - or `null`.
+ *
+ * `purpose` is not decoration. The splice sheet reads `splitter-tail` to order a splitter's cables
+ * (input first, outputs numbered) and `design.runsOf` reads `drop` to say which span feeds one ONT;
+ * both compare the whole string, so `Splitter-Tail` or `splitter tail` is not a near miss to them -
+ * it is a span with no purpose, and the label on the drawing is the only place the word would
+ * appear. The two derived answers then describe a plant the label does not, which is the shape
+ * gh#303 and gh#157 are both about.
+ *
+ * A warning and not an error: a word nobody defined is a question about the drawing, not a
+ * contradiction in the plant, and a project a tool wrote with its own label must still open. The
+ * warning rides the 200 (`/ops` and `PUT` return `warnings`), so the typo is visible where it is
+ * made instead of only in the printed plan.
+ *
+ * `null` and an absent field are "not said yet" - a span added from the palette carries neither -
+ * and are not a fault. The value is quoted through `showValue`, so a padded `" drop "` shows the
+ * spaces that stop it matching, and `42` shows as a number rather than as the text `"42"`.
+ */
+function purposeProblem(span) {
+  const value = span.purpose;
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string' && SPAN_PURPOSES.indexOf(value) !== -1) return null;
+  return 'span "' + span.id + '" has purpose ' + showValue(value) + ', which is not a purpose the ' +
+    'engine reads - the splice sheet matches "splitter-tail" exactly to order the cables at a ' +
+    'splitter, and the run table matches "drop" to say which span feeds one ONT, so this span ' +
+    'is read as an ordinary tree span and the word appears nowhere but the drawing: use one of ' +
+    SPAN_PURPOSES.join(', ') + ', or drop the field';
 }
 
 /**
@@ -1132,6 +1174,11 @@ function validate(plant, registry) {
     if (!isBundleCount(span.bundles)) {
       errors.push('span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles));
     }
+    // A purpose outside the vocabulary is reported, not refused: it is read by the splice sheet and
+    // the run table by exact string, so a typo is not a label nobody reads - it is a span both
+    // surfaces silently treat as an unlabelled one.
+    const purposeFault = purposeProblem(span);
+    if (purposeFault) warnings.push(purposeFault);
     // Drop cable is the last leg: one cable, at most `DROP_CABLE_MAX_M` (SPEC 5). The design path
     // has held a span to that since gh#127 - `cableForSpan` sends a long span to the ladder's
     // 12-fibre floor and `dropClassRefusals` refuses a candidate built otherwise - but a cable
@@ -1571,6 +1618,8 @@ module.exports = {
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,
+  SPAN_PURPOSES: SPAN_PURPOSES,
+  purposeProblem: purposeProblem,
   showValue: showValue,
   routeLengthM: routeLengthM,
   stats: stats
