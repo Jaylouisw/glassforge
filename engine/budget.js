@@ -180,6 +180,32 @@ const SPLICE_ENTRY_FIELDS = ['model', 'lossDb'];
  */
 const CONNECTOR_BLOCK_FIELDS = ['count', 'model'];
 
+/**
+ * The one key a splitter entry is read through - and the two settings it must not carry.
+ *
+ * The block guards stop at the top level of a design and read a splice entry's `model`/`lossDb` one
+ * object down; a splitter entry had no such guard. Its loss and ratio are the part's datasheet
+ * figures (`splitLossDb`, `excessLossDb`, `ratio`), which is why the entry reads only `model`, but a
+ * caller who has just written `lossDb` on a splice entry - where it *is* honoured - reasonably
+ * writes it here too, and the key was dropped without a word. Measured on this engine, GPON C+ over
+ * 1 km of G.652.D 12F at 1490 nm (fibre 0.22 dB + plc-1x8-sca 10.50 dB = ODN 10.72 dB):
+ *
+ *   [{ model: 'plc-1x8-sca', lossDb: 1 }]   answered ODN 10.72, the part's 10.50 dB, no warning -
+ *                                           the caller's 1 dB was in neither the loss nor the plan
+ *   [{ model: 'plc-1x8-sca', ratio: 64 }]   answered cascade 8, the 1:8 part's loss and price -
+ *                                           a caller who meant a 1:64 chip bought a 1:8
+ *   [{ modle: 'plc-1x8-sca' }]              answered `model is required`, where the same typo in a
+ *                                           `splices[]` entry is refused with `did you mean "model"?`
+ *
+ * So the entry is held to both halves of the rule its neighbours keep: a near miss of the one key it
+ * reads is refused, and a key that would have been a setting is refused by name. A caller's own
+ * bookkeeping (`note`, `vendor`) still passes, because it is not a figure the budget could honour.
+ */
+const SPLITTER_ENTRY_FIELDS = ['model'];
+
+/** The settings a splitter entry must not carry, case-folded: the part owns both figures. */
+const SPLITTER_ENTRY_SETTINGS = { lossdb: 'loss', loss: 'loss', ratio: 'ratio', ratios: 'ratio' };
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 /**
  * A figure rounded to the places it is reported at - or, when scaling it for that rounding would
@@ -460,9 +486,42 @@ function computeOdn(design, wavelength, registry) {
   let cascadeRatio = 1;
   const splitters = listField(design, 'splitters', 'splitter');
   splitters.forEach(function (s, i) {
-    if (!s || !s.model) throw new TypeError('design.splitters[' + i + '].model is required');
+    const where = 'design.splitters[' + i + ']';
+    if (!s || typeof s !== 'object' || Array.isArray(s)) {
+      throw new TypeError(where + ' must be an object naming a splitter model, and got ' + showValue(s));
+    }
+    // One object below the design guard, the same rule `splices[]` and `connectors` keep: a near miss
+    // of `model` is a key the budget never reads, and the default part would be priced instead.
+    designFields.assertKnownFields(s, SPLITTER_ENTRY_FIELDS, where, {
+      noun: 'field',
+      consequence: 'A splitter entry names the part it is, and the part supplies the split loss and ' +
+        'the ratio, so a near miss is refused rather than left to price a chip the entry did not name.'
+    });
+    if (!s.model) throw new TypeError(where + '.model is required');
     const part = registry.get('splitter', s.model);
     const db = splitterLoss(part);
+    // A figure echoed on the entry is the part's own or it is a different part. An agreeing value is
+    // accepted the way `cableToBuy` accepts a re-sent answer (it changes nothing, and a caller who
+    // lifts a splitter out of a report carries its ratio); a disagreeing one is refused by both
+    // figures, because the budget would price the model and say nothing - a 1:64 site billed as 1:8.
+    for (const key of Object.keys(s)) {
+      const setting = SPLITTER_ENTRY_SETTINGS[key.toLowerCase()];
+      if (!setting) continue;
+      const value = s[key];
+      if (setting === 'ratio') {
+        if (value === part.ratio) continue;
+        throw new TypeError(where + ' carries "' + key + '" ' + showValue(value) + ', but ' + part.model +
+          ' is 1:' + part.ratio + ' - a splitter entry names the part, and the ratio the part publishes is what ' +
+          'the budget cascades and the splice sheet numbers. A disagreeing ratio would be ignored and ' +
+          'the model priced instead, so it is refused rather than dropped: a splitter with a different ' +
+          'ratio is a different model');
+      }
+      if (value === db) continue;
+      throw new TypeError(where + ' carries "' + key + '" ' + showValue(value) + ' dB, but ' + part.model +
+        ' charges ' + db + ' dB - a splitter entry names the part, and the split and excess loss the part publishes ' +
+        'loss are what the budget charges. A disagreeing loss would be ignored and the part priced ' +
+        'instead, so it is refused rather than dropped: a splitter with a different loss is a different model');
+    }
     splitterLossDb += db;
     cascadeRatio *= part.ratio;
     breakdown.push({ kind: 'splitter', label: 'splitter ' + (i + 1) + ' 1:' + part.ratio + ' ' + part.model, db: round(db, 3) });
