@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "model": "hardened-sc-apc-optitap",
+  "vendor": "commscope",
+  "label": "Hardened full-size SC/APC (OptiTap-compatible) connector pair",
+  "polish": "apc",
+  "lossDb": 0.16,
+  "maxLossDb": 0.4,
+  "sourceUrl": "https://www.alldataresource.com/assets/images_commscope/150155-p360-mst-12mh00-a0050a-comprehensiveexternal.pdf",
+  "notes": "The connector a CommScope hardened MST terminal actually presents, and the row the catalogue's hardened terminal (mst-8-splitter-hardened) is meant to be budgeted with. Figures are the Optical Specifications table CommScope's MST product sheets print for a sealed port: 'Insertion Loss, Terminal Connector, typical 0.16 dB', maximum 0.4 dB, return loss minimum 65 dB, 1260-1635 nm, directivity minimum 60 dB - one hardened adapter and one hardened plug, i.e. one mating. The pair is the family's, not one sheet's: MST-12MH00-A0050A and MST-0JRH00-A0500U print the same 0.16 / 0.4, so a terminal and a drop assembly can be priced off either. The row charges the TYPICAL 0.16 dB and records the published 0.4 dB as its ceiling, the convention sc-apc already uses (0.3 typical / 0.5 maximum). The sibling hardened-sc-apc row (gh#542) could not do that: Clearfield's SeeChange sheet prints only a maximum (0.2 dB) and no typical, so that row charges its ceiling and says so. The difference is real in a bill of materials: a path with four matings (500 m feeder + 40 m drop, connectorised 1:8, measured through network.designForOnt) is 4 x 0.16 = 0.64 dB here, 0.80 dB on hardened-sc-apc and 1.20 dB on the indoor sc-apc pair - ODN 11.2588 / 11.4188 / 11.8188 dB over the same 540 m of G.652.D at 1490 nm (fibre 540 x 0.22 = 0.1188, chip 10.5, matings), so naming this row instead of the indoor one is 0.56 dB of that path. Against this row's own ceiling the same path is 4 x 0.4 = 1.6 dB, and that is the number a contract holds a sealed terminal to - read `maxLossDb`, not `lossDb`, when the question is a warranty rather than a design. Mates only with a factory-terminated hardened (OptiTap-compatible) drop assembly in a sealed port; it is not the row for a field-installed SC/APC plug, and it is not interchangeable with the indoor sc-apc pair even though both are APC. Hand-select: no default moves, the engine's DEFAULT_CONNECTOR_MODEL is still sc-apc, and it is named the same way as every other row - `connectorModel` on a project budget, an engine/link.js circuit, budget.pointToPoint, or `connectors: { model: 'hardened-sc-apc-optitap', count: n }`. Limits: one mating is one sealed pair; polarity, gender and the loss a dirty end puts on the path are outside what this row or the engine models. Single-vendor product figures, not a measured install: replace with the loss measured on the terminals and assemblies actually purchased before pricing a build.",
+  "tags": [
+    "commscope",
+    "mst",
+    "hardened",
+    "optitap",
+    "sc-apc",
+    "drop-port",
+    "ftth"
+  ]
+}
