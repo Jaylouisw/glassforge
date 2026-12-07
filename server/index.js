@@ -549,6 +549,14 @@ async function handle(req, res, ctx) {
       // arriving closes the socket into an RST and the caller loses the sentence (the 413 path).
       const shape = engine.network.listShapeProblems(project);
       if (shape.length) return fail(req, res, 400, shape.join('; '));
+      // The list being a list is only half the shape: an entry inside it can be a `null` or an
+      // array (an interrupted save, a bad merge). `listOf` filters such an entry so the file stays
+      // openable, and this reader then walked a plant with a missing span - a file whose `spans` was
+      // `[null]` answered `ont "n2" is not connected to the OLT`, which is false (the span is in the
+      // file, unreadable) and sends the caller to rewire a house that is wired. The same rule as the
+      // field guard: the validator's own sentence, by index, once, before any row.
+      const entries = engine.network.entryShapeProblems(project);
+      if (entries.length) return fail(req, res, 400, entries.join('; '));
       // A budget knob that is present and unusable is the request's mistake, not the plant's: it
       // fails every ONT the same way, so the answer is one 400 naming the field - not a 200 whose
       // rows each repeat the same sentence, which reads as a plant full of broken ONTs and buries
