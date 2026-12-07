@@ -27,7 +27,7 @@ the emitted `.js` committed, so a clone still starts with no build — see
 [ADR 0004](docs/adr/0004-typescript-hybrid-and-no-any.md) and [Development](#development).
 
 <!-- parts:start -->
-**219 parts across 8 kinds** — 66 cables, 18 splitters, 40 OLTs, 25 ONTs, 36 transceiver, 17 closures, 15 connectors, 2 splices.
+**221 parts across 8 kinds** — 66 cables, 18 splitters, 40 OLTs, 25 ONTs, 36 transceiver, 17 closures, 17 connectors, 2 splices.
 <!-- parts:end -->
 
 ## What it does today
