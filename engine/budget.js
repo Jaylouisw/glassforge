@@ -78,6 +78,31 @@ function assertPonWavelength(design) {
 }
 
 /**
+ * The wavelength an active link is budgeted at: the optic's own, unless the caller named one.
+ *
+ * Absent (`undefined`/`null`) is the documented default and echoes as the optic's window. A value
+ * that is *present* is read or refused. It used to be `String(design.wavelength || headEnd.wavelengthNm)`,
+ * and `""`, `0` and `false` are all falsy - so each was answered `200` at the optic's own 1310 nm
+ * with the caller's field never read, the one silence this project refuses. Measured on this engine
+ * (10G-LR pair, 1 km): `{"wavelength":""}` and `{"wavelength":0}` both answered
+ * `wavelength: "1310", verdict: "ok"`. The PON path has refused exactly these values since #161
+ * ("a wavelength the budget cannot read ... is refused by the same check instead of falling through
+ * to the default"); docs/API.md says an active plant enforces its own window separately, and this
+ * is that enforcement. A value outside the three windows is refused by name; a legal window that is
+ * not this optic's stays `pointToPoint`'s mismatch sentence, which names both figures.
+ */
+function activeWavelength(design, opticNm) {
+  const raw = design.wavelength;
+  if (raw === undefined || raw === null) return String(opticNm);
+  const wavelength = String(raw);
+  if (partsModule.WAVELENGTHS.indexOf(wavelength) === -1) {
+    throw new Error('unknown wavelength "' + wavelength + '" - expected one of ' +
+      partsModule.WAVELENGTHS.join(', '));
+  }
+  return wavelength;
+}
+
+/**
  * The fields each budget entry point reads, for `design-fields.assertKnownFields`.
  *
  * A field this engine does not read is a near miss the caller meant to type - a singular `splitter`
@@ -1259,7 +1284,7 @@ function pointToPoint(design, registry) {
     throw new Error('the optics are on different wavelengths (' + headEnd.wavelengthNm + ' and ' +
       cpe.wavelengthNm + ' nm) - they cannot hear each other');
   }
-  const wavelength = String(design.wavelength || headEnd.wavelengthNm);
+  const wavelength = activeWavelength(design, headEnd.wavelengthNm);
   if (String(headEnd.wavelengthNm) !== wavelength) {
     throw new Error('a ' + headEnd.wavelengthNm + ' nm optic cannot be budgeted at ' + wavelength +
       ' nm - a link is budgeted at the wavelength it transmits on');

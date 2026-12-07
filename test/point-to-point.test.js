@@ -104,6 +104,26 @@ test('optics that cannot hear each other are refused, not averaged', function ()
   }, 'cannot be budgeted at');
 });
 
+test('a wavelength the active budget cannot read is refused, not replaced', function () {
+  // `pointToPoint` reads the wavelength off the optic, and that was implemented as
+  // `String(design.wavelength || headEnd.wavelengthNm)`: an empty cell, a `0` and a `false` are all
+  // falsy, so each was answered `200` at the optic's own 1310 nm - the caller's field was present and
+  // not read, which is the one silence this project refuses. The PON path has refused exactly these
+  // values since #161 ("a wavelength the budget cannot read is refused by the same check instead of
+  // falling through to the default"), and docs/API.md says an active plant is "not bound by it ...
+  // which pointToPoint enforces separately" - so this is that enforcement.
+  ['', 0, false].forEach(function (bad) {
+    throws(function () { budget.pointToPoint(link({ wavelength: bad }), registry); },
+      'unknown wavelength', 'wavelength ' + JSON.stringify(bad));
+  });
+  // Absent is absent: `null` means "not set" everywhere in this model, and the optic's own window is
+  // the documented default. Both spellings of "the optic's wavelength" still budget.
+  assert.strictEqual(budget.pointToPoint(link({ wavelength: null }), registry).wavelength, '1310');
+  assert.strictEqual(budget.pointToPoint(link({ wavelength: '1310' }), registry).wavelength, '1310');
+  // A readable wavelength that is not this optic's stays the existing refusal, which names both figures.
+  throws(function () { budget.pointToPoint(link({ wavelength: '1550' }), registry); }, 'cannot be budgeted at');
+});
+
 test('too much power is a failure on an active link too', function () {
   const r = budget.pointToPoint({
     headEnd: { model: 'sfp-1g-zx-80km' },
