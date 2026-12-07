@@ -150,10 +150,18 @@ function showValue(value: unknown): string {
   return typeof value;
 }
 
-/** `a string`, `a number`, `an object` - so the refusal names the cause and not only the field. */
+/**
+ * `a string`, `a number`, `an object` - so the refusal names the cause and not only the field.
+ *
+ * The article is the shape's, not a fixed `'a ' + typeof`: an object was named `a object` beside the
+ * `an object` `showValue` renders in the same sentence (`got an object (a object)`), and a reader who
+ * is told their value is two different things stops trusting the paragraph. `undefined` never reaches
+ * here (every caller tests for it first), so the fallback still covers the shapes that do.
+ */
 function kindOf(value: unknown): string {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'an array';
+  if (typeof value === 'object') return 'an object';
   return 'a ' + typeof value;
 }
 
