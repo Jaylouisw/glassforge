@@ -163,9 +163,16 @@ function isBundleCount(value) {
  * `-5` was stored with a 200 and every `/bom` for it answered `500 dropReserveM must be a
  * non-negative number, got -5` - the server blamed for the caller's own span. One rule, one
  * sentence, for the write gate and for the BOM's hand-edited-file scan.
+ *
+ * `null` is none, exactly as `cableToBuy`'s `nonNegative` reads it (it falls back on `undefined` and
+ * `null` alike). A file written by a tool that stores `null` for an unset reserve was priced by the BOM
+ * - 1030 m for a 1000 m route, the overlength only - and refused by this gate as "an invalid
+ * additional reserve null": two readers of one field disagreeing about whether the file is readable.
+ * The gate accepts exactly what the purchase reads, so a value the purchase prices as zero reserve is
+ * not a fault.
  */
 function isReserveM(value) {
-  if (value === undefined) return true;
+  if (value === undefined || value === null) return true;
   return typeof value === 'number' && isFinite(value) && value >= 0;
 }
 
