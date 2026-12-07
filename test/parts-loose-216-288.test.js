@@ -9,7 +9,7 @@
 // Measured on main at 7de0123 with the duct ladder below: a 108-house active tree's widest span is
 // 216 strands at 1334.3 m and it bills TWO g652d-loose-144 in parallel (4 x 2 km drums, 8000 m
 // bought). With g652d-loose-216 ahead of 144 the same span is ONE cable, 2 drums, 4000 m, and the
-// total purchased fibre-metres do not move: 1,586,000 either way.
+// total purchased fibre-metres do not move: 1,587,200 either way (the drop line below moves both).
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
@@ -99,8 +99,11 @@ test('with the row the same span is one 216F cable and the bought fibre-metres d
   assert.strictEqual(served.purchaseM, 4000, '4,000 m bought');
   // One 216F cable replaces two 144F cables for the same live strands, so the whole-BOM total is
   // unchanged - this is a product and drum-count fix, not a cost or ranking change.
-  assert.strictEqual(before.fibreMetres, 1586000, 'before: 1,586,000 purchased fibre-metres');
-  assert.strictEqual(after.fibreMetres, 1586000, 'after: 1,586,000 purchased fibre-metres');
+  // The total carries a drop line too: 881.55 m of g657a2-drop-2 needs two 800 m reels (1,600 m,
+  // 3,200 fibre-metres), where the row's old 1,000 m drum bought one reel (2,000 fibre-metres).
+  // Both totals sit 1,200 higher and the 144 -> 216 comparison below is untouched.
+  assert.strictEqual(before.fibreMetres, 1587200, 'before: 1,587,200 purchased fibre-metres');
+  assert.strictEqual(after.fibreMetres, 1587200, 'after: 1,587,200 purchased fibre-metres');
 });
 
 test('a 288-strand span is one 288F cable instead of two 144F cables', function () {

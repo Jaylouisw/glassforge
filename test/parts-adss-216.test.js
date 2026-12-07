@@ -10,7 +10,7 @@
 // root trunk and the eleven 146-190 strand links behind it) answer g652d-adss-288 for 3,024.85 m of
 // design length, 2 x 2,000 m drums, 4,000 m bought - and with the 216 row in the same ladder they
 // answer g652d-adss-216 for the same 3,024.85 m and the same 4,000 m of reels, 72 fibres lighter on
-// every metre of them: 4,000 x 72 = 288,000 fewer bought fibre-metres, 1,874,000 -> 1,586,000, with
+// every metre of them: 4,000 x 72 = 288,000 fewer bought fibre-metres, 1,873,600 -> 1,585,600, with
 // cableMetres unchanged at 9,490 because the reel count follows the route, not the count.
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
@@ -122,8 +122,12 @@ test('with the row the same 20 spans buy 216F reels: same metres, 288,000 fewer 
   assert.strictEqual(served.purchaseM * served.fiberCount, 864000, '4,000 x 216');
   // 1,152,000 - 864,000 = 288,000 = 4,000 m x (288 - 216) on the trunk model alone.
   assert.strictEqual(before.fibreMetres - after.fibreMetres, 288000, 'bought fibre-metres the estate stops buying');
-  assert.strictEqual(before.fibreMetres, 1874000, 'before: 1,874,000 purchased fibre-metres');
-  assert.strictEqual(after.fibreMetres, 1586000, 'after: 1,586,000 purchased fibre-metres');
+  // Both totals include the estate's drop line: one g657a2-drop-2 reel over 783.6 m of design length.
+  // That row declared a 1,000 m drum until 2026-12-07 and now carries the flat-drop sheet's 800 m
+  // 18 in reel, so the same drop line buys 1 x 800 m (1,600 fibre-metres) instead of 1,000 m (2,000)
+  // and every total sits 400 lower. The trunk figures and the 288,000 difference do not move.
+  assert.strictEqual(before.fibreMetres, 1873600, 'before: 1,873,600 purchased fibre-metres');
+  assert.strictEqual(after.fibreMetres, 1585600, 'after: 1,585,600 purchased fibre-metres');
   // The reels follow the route, so the metres bought do not move - only what they carry.
   assert.strictEqual(after.tree.metrics.cableM, before.tree.metrics.cableM, 'cable metres unchanged');
   assert.strictEqual(after.tree.metrics.cableM, 9490, '9,490 m of cable either way');
