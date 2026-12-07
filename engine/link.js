@@ -34,6 +34,9 @@ const budget = require('./budget');
 const lengthModule = require('./length');
 const designModule = require('./design');
 const designFields = require('./design-fields');
+// The drop class's one definition (engine/cable-class.ts): `design` reads it to choose and to refuse a
+// candidate, `network` to warn about a saved plant, and this module to price a leg.
+const cableClass = require('./cable-class');
 
 const DEFAULTS = {
   fibres: 2,
@@ -569,18 +572,45 @@ function jointNodes(graph, nodes) {
  * designed on 2-fibre drop cable and come back `ok` with a BOM nobody can splice - the overbooking
  * `network.strandLedger` refuses in a plant. The refusal names the cables that would carry the count,
  * because "that one is too small" is only half an answer.
+ *
+ * The length is the other half, and it is read here because this is the one place the ladder's choice
+ * and a named `cable` converge. `design.cableForSpan` falls back to the ladder's largest rung when the
+ * ladder names no distribution cable at the span's fibre count, so a ladder of drop rungs alone priced
+ * a 415.32 m DC-to-DC leg on `g657a2-drop-12` - an 800 m drum of flat drop (gh#589) - while the same
+ * ladder refuses the same span through `design.synthesise`, whose `dropClassRefusals` reads the plant
+ * back. A saved plant that breaks the rule is a `network.validate` warning, because a long rural drop
+ * is real; a circuit is a purchase order for a duct run, and there is no drop leg in it. The figure is
+ * `engine/cable-class.ts`'s, so the three readers cannot drift apart on it.
  */
-function cableForFibres(cable, fibres, registry) {
-  if (cable.fiberCount >= fibres) return cable;
-  const fits = registry.all('cable')
-    .filter(function (c) { return c.fiberCount >= fibres; })
-    .map(function (c) { return c.model; })
-    .sort();
-  throw new Error('cable "' + cable.model + '" carries ' + cable.fiberCount +
-    ' fibres but this link asks for ' + fibres + ' per leg - a span cannot use more strands than its cable has' +
-    (fits.length
-      ? '; cables that carry ' + fibres + ' fibres: ' + fits.join(', ')
-      : '; no cable in the catalogue carries ' + fibres + ' fibres'));
+function cableForFibres(cable, fibres, registry, lengthM) {
+  if (cable.fiberCount < fibres) {
+    const fits = registry.all('cable')
+      .filter(function (c) { return c.fiberCount >= fibres; })
+      .map(function (c) { return c.model; })
+      .sort();
+    throw new Error('cable "' + cable.model + '" carries ' + cable.fiberCount +
+      ' fibres but this link asks for ' + fibres + ' per leg - a span cannot use more strands than its cable has' +
+      (fits.length
+        ? '; cables that carry ' + fibres + ' fibres: ' + fits.join(', ')
+        : '; no cable in the catalogue carries ' + fibres + ' fibres'));
+  }
+  if (!isNum(lengthM) || lengthM <= cableClass.DROP_CABLE_MAX_M || !cableClass.isDropCable(cable)) return cable;
+  // The model cited is the default ladder's answer for this span, not a catalogue sort: the ladder is
+  // richest-first and `cableFor` takes the smallest rung that fits, so `g652d-loose-12` is what the
+  // engine itself buys for a 12-fibre leg over the limit. Naming the first eligible model by id would
+  // have advised a blown microduct cable to a caller buying a duct run - the same "order in the
+  // catalogue is a preference, never a match" trap `cableFor` documents.
+  const onDefault = designModule.DEFAULT_LADDER
+    .filter(function (model) { return registry.has('cable', model); })
+    .map(function (model) { return registry.get('cable', model); })
+    .filter(function (c) { return c.fiberCount >= fibres && !cableClass.isDropCable(c); })
+    .sort(function (a, b) { return a.fiberCount - b.fiberCount || (a.model < b.model ? -1 : a.model > b.model ? 1 : 0); });
+  throw new TypeError('cable "' + cable.model + '" is drop cable, and this leg measures ' + round(lengthM, 2) +
+    ' m - drop cable is the last leg, one cable at most ' + cableClass.DROP_CABLE_MAX_M + ' m (SPEC section 5), ' +
+    'so a leg that long is a distribution run: it needs a distribution cable at ' + fibres + ' fibres or more' +
+    (onDefault.length
+      ? ', and the default ladder buys "' + onDefault[0].model + '" for it - name one as "cable", or put one in the "ladder"'
+      : ' - name one as "cable", or put one in the "ladder"'));
 }
 
 /**
@@ -1005,7 +1035,7 @@ function design(input, registry) {
       opts.cable
         ? registry.get('cable', opts.cable)
         : designModule.cableForSpan(opts.fibres, ownM, opts.ladder, registry),
-      opts.fibres, registry)
+      opts.fibres, registry, ownM)
 
     // One path of glass, so both directions are the same ODN: the inputs are built once and only the
     // launch and the receiver change with `direction`. A fresh object per call because the budget
