@@ -1,0 +1,33 @@
+{
+  "kind": "cable",
+  "model": "g657a2-universal-144",
+  "vendor": "belden",
+  "label": "Belden GCRUF44 universal indoor/outdoor MLT 144F G.657.A2 LSZH Eca",
+  "fiberCount": 144,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "distribution",
+    "indoor"
+  ],
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "Belden GCRUF44 technical data sheet (catalog.belden.com/techdata/EN/GCRUF44_techdata.pdf): Universal (Indoor/Outdoor) dry-core Multi Loose Tube cable, 144 fibres OS2 to ITU-T G.657.A2 in TWELVE gel-free 1.9 mm tubes of twelve, glass yarns as the strength member with GRP central member, waterblocking glass yarns plus tape in the core, LSZH single jacket 15.6 mm, 252 kg/km, non-armoured, ripcord, standard colour orange; CPR Euroclass Eca; 6000 N short-term and 2000 N long-term tensile, 15 kN/m and 7.5 kN/m crush, 312 mm and 234 mm bend radius (IEC 60794-1-21-E6/E11), 180-degree/2 m torsion, waterblocking to IEC 60794-1-22-F5, -5 to +50 C installation and -30 to +70 C operating. The part number is Belden's, not a typo: this family truncates 144-fibre counts to ...44 (GCRUF44, GCRUC844, GCRUCD44 all end the same way), so a buyer searching GCRUF144 finds nothing. Why this rung exists: the universal family stocked 12, 24, 36, 48 and 72, so a 97-144 strand entry that is both inside and outside the wall was bought as two g657a2-universal-72 - 144 fibres in two sheaths where one 144 fits exactly - and a wider trunk as three 72s. Measured, not assumed (design.cableForSpan, 200 m span): 144 strands are exactly this rung with 1 bundle, 145 strands resolve here and are bundled two up, and without the row 97-144 strands take two 72s. The design measurement, with the honest caveat: sixty flats on an 8-column grid, active over a shared tree, straight-line routing x 1.2, 3% overlength - the 12/24/36/48/72 ladder bills 31,386.0 fibre-metres and 1,230.7 m of cable with 5 bundled spans; naming g657a2-universal-96 and this row is 29,653.2 fibre-metres and 1,127.1 m with NO bundled span, because the 120, 104 and 102 strand trunks that took two 72s take one 144. Eighty flats: 45,452.4 -> 45,918.0 fibre-metres (465.6 more, an over-buy on the 160-strand trunk) but 1,688.8 -> 1,529.1 m of cable and 8 -> 1 bundled span. One hundred flats: 62,487.6 -> 70,395.6 fibre-metres, a 7,908.0 regression, because 200 strands are bought as two 144s (288 fibres) where three 72s carry 216. So a ladder is a preference list, not a monotone improvement: this rung pays up to 192 strands per span, and above that the 72s buy fewer fibres than the 144 does - the 100-flat plant is cheaper in fibre-metres on the 72-only ladder, and cheaper again on 96s at 2 x 96 = 192 rather than 2 x 144. Attenuation: the sheet publishes MAXIMA of 0.40 dB/km at 1310 nm and 0.30 dB/km at 1550 and 1625 nm; this row carries the catalogue's typical installed 0.35 / 0.22 / 0.21, the same figures as every other g657a2-universal row because the glass is the same OS2 G.657.A2. 1490 nm is interpolated between the two published windows and is not a citation, and 1625 nm is a published window this engine refuses by name rather than mapping to 0.21. Two caveats a specification has to carry. FIRE CLASS: this sheet declares Eca, the minimum CPR class, where g657a2-universal-48 and -72 declare Dca-s1,d1,a1 - the universal family above 72 has no Dca row in this catalogue, so a riser or a specification that requires Dca on paper cannot go above 72 fibres on universal cable and must ask Belden for a Dca variant or use a riser-rated indoor product. SIZE: 15.6 mm and 252 kg/km is LARGER than the 96F row (12.9 mm, 163 kg/km) and smaller than the 72F tight-buffer row (20.9 mm, 384 kg/km) - size a duct on the cable actually specified, not on the fibre count. drumM is deliberately absent: the sheet prints no putup, so the BOM falls back to the engine's drumM option (default 2000 m) and the row cannot pretend a reel Belden never quoted - a 2,000 m reel of this cable is 504 kg. The ladder tie-break: cableFor breaks ties on model id and g652d- sorts before g657a2-, so a ladder naming this row beside g652d-loose-144 buys the outdoor loose tube with no reaction-to-fire class for every 97-144 strand entry - name this row alone at that size. It is not a drop cable (no \"drop\" in use, so isDropCable stays false): aerial stays g652d-adss-*, burial stays g652d-armoured-*, and a span over 300 m still goes to the ladder's 12-fibre floor. One data sheet's figures, not a measured build: replace the attenuation with the as-built OTDR trace and the reel with the packaging actually purchased before pricing a build. This row is the 144F member of the family and claims no other size.",
+  "sourceUrl": "https://catalog.belden.com/techdata/EN/GCRUF44_techdata.pdf",
+  "tags": [
+    "belden",
+    "universal",
+    "indoor",
+    "outdoor",
+    "building-entry",
+    "riser",
+    "g.657.a2",
+    "144f",
+    "lszh",
+    "multi-loose-tube"
+  ]
+}
