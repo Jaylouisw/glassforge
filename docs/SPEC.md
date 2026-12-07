@@ -298,9 +298,11 @@ cycle, and §1 says a plant is a tree with one head-end. `link.design` returns a
   API, not a verdict on this link). The design is `legs: [{ "id": "a" }]` with `routedM: 0`,
   `diversity.method: "coincident"` and `achieved: false`; the chamber is the joint, so the two drops
   splice there (`splices: 2`, one closure) and `ownM` is the two drops;
-- **the pair is the minimum-cost edge-disjoint pair** the graph allows (Suurballe), and when the graph
-  allows none, the second leg is the path that shares the fewest metres — with every shared segment
-  reported and its metres, because "diverse except 180 m at the building entry" is the true answer;
+- **the pair is the minimum-cost edge-disjoint pair** the graph allows (Suurballe); when it allows
+  none but a second distinct route exists, the second leg is the path that shares the fewest metres —
+  with every shared segment reported and its metres, because "diverse except 180 m at the building
+  entry" is the true answer — and when the graph offers only one route the circuit is **one** leg
+  (`diversity.method: "single-route"`, `sharedM: null`), not that route bought twice;
 - **a shared joint is reported beside the shared metres.** Edge-disjoint legs can still meet in one
   chamber — two ducts on either side of one manhole, or a side street drawn from the middle of the
   main road, which `planarize` correctly turns into a junction — and one excavation there takes out

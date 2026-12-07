@@ -401,18 +401,29 @@ sentence says so: `no duct is shared, but both legs pass through 1 shared joint 
 (51.500000,-0.099000): one failure in that chamber takes out both legs`. It is reported, never routed
 around: the pair stays the minimum-cost edge-disjoint pair, which is the documented method.
 
-Where the graph offers no second route — one corridor into the building, the normal case — the second
-leg is the path that **shares the fewest metres**, and the sharing is reported rather than hidden:
+Where there is no edge-disjoint pair but the graph still offers a second, distinct route — a corridor
+that splits and rejoins, so both legs have to use the same trunk — the second leg is the route that
+**shares the fewest metres**, and the sharing is reported rather than hidden. Two sites at the ends of a
+69.22 m trunk, one branch below it and one round the block above it:
 
 ```jsonc
 "diversity": {
+  "method": "fewest-shared-metres",
   "achieved": false,
-  "sharedM": 415.32,
-  "shared": [ { "kind": "duct", "edgeId": "e1", "lengthM": 415.32, "from": {...}, "to": {...} } ],
+  "sharedM": 69.22,
+  "shared": [ { "kind": "duct", "edgeId": "e1", "lengthM": 69.22,
+                "from": { "lat": 51.5, "lon": -0.1 }, "to": { "lat": 51.5, "lon": -0.099 } } ],
   "leasedSharedM": 0,
-  "sentence": "diverse except 415.32 m across 1 shared segment(s): 415.32 m of duct 51.500000,-0.102000 -> 51.500000,-0.096000 (e1)"
+  "sentence": "diverse except 69.22 m across 1 shared segment(s): 69.22 m of duct 51.500000,-0.100000 -> 51.500000,-0.099000 (e1), and both legs pass through 1 shared joint node (51.500000,-0.099000): one failure in that chamber takes out both legs"
 }
 ```
+
+When the graph has only **one** route between the sites — one corridor into the building, the normal
+case — there is no second leg to draw: the fewest-shared-metres search would answer with the first
+route again, and two copies of one trench are not a pair. `street.diversePaths` returns that route
+alone (`method: "single-route"`, `legs` 1, `sharedM` 0, `shared: []`), the circuit reads `one leg
+only: the graph offers a single route between the sites, so the circuit is unprotected`, and the cable
+is bought once rather than twice (gh#497).
 
 A protected request whose legs share anything carries a warning quoting the same metres. Site drops
 (the snap distance from each building to the duct) are counted as shared, because both legs enter the

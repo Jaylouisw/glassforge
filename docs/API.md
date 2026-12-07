@@ -348,11 +348,13 @@ measured on the streets - and that graph-less circuit builds **one** leg,
 
 Two named sites and an optic at each end, with **both legs routed along the supplied duct/street
 graph** — there is no straight-line fallback while a graph is present. With `protection: "diverse"` the
-legs are the minimum-cost edge-disjoint pair (Suurballe) where the graph allows one; where it does not,
-the second leg is the path that shares the fewest metres and `diversity.shared` names every shared
-segment with its metres (`diversity.sharedM` is `null` when there is only one leg: there is nothing to
-compare). **0 m shared is not the same claim as diverse**: two legs can share no duct at all and still
-pass through one chamber, so `diversity.sharedNodes` lists every interior vertex on both legs as
+legs are the minimum-cost edge-disjoint pair (Suurballe) where the graph allows one; where it allows
+none but a second distinct route exists, the second leg is the path that shares the fewest metres and
+`diversity.shared` names every shared segment with its metres. A graph with only one route between the
+sites is **one** leg — `diversity.method: "single-route"` — and `diversity.sharedM` is `null` there,
+because there is nothing to compare: one corridor is not bought twice. **0 m shared is not the
+same claim as diverse**: two legs can share no duct at all and still pass through one chamber, so
+`diversity.sharedNodes` lists every interior vertex on both legs as
 `{ nodeId, lat, lon }` (`sharedNodeCount` repeats the length; the two sites are excluded, since every
 leg starts and ends at them) and `protection.achieved` requires the list to be empty. The sentence
 carries it in words - `no duct is shared, but both legs pass through 1 shared joint node
