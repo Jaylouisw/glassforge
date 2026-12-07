@@ -630,39 +630,95 @@ function strandList(count, capacityFibres) {
  * coverage question, and the lengths that end up in the budget are measured by the router.
  */
 function clusterPoints(points, headEnd, ratio, maxDropM, factor, maxIterations) {
+  // An empty list used to die on `points[0].lat` when the centre was copied. The pass now walks
+  // indices, so without this guard it would answer `{ clusters: [], k: 1 }` - the exact shape the
+  // `kmeansIterations: 0` refusal exists to stop, because a candidate with no clusters serves nobody
+  // and still counts as feasible. Name the input instead.
+  if (!points.length) {
+    throw new TypeError('clusterPoints needs at least one point - an empty demand list has nothing to cluster');
+  }
   let k = Math.max(1, Math.ceil(points.length / ratio));
+  // One distance table for the whole escalation. Every pass below measures the same points against
+  // points, so k + 1 attempts reuse the same numbers instead of re-deriving them (`pointDistances`).
+  const between = pointDistances(points, factor);
   for (let attempt = 0; attempt <= points.length; attempt++) {
-    const clusters = kmeans(points, headEnd, k, factor, maxIterations);
+    const clusters = kmeans(points, headEnd, k, factor, maxIterations, between);
     const bad = clusters.filter(function (c) {
       return c.members.length > ratio || c.maxDistM > maxDropM;
     });
     if (!bad.length || k >= points.length) return { clusters: clusters, k: k };
     k = Math.min(points.length, k + 1);
   }
-  return { clusters: kmeans(points, headEnd, points.length, factor, maxIterations), k: points.length };
+  return { clusters: kmeans(points, headEnd, points.length, factor, maxIterations, between), k: points.length };
 }
 
-function kmeans(points, headEnd, k, factor, maxIterations) {
-  const centres = [];
-  let first = points[0];
-  for (const point of points) {
-    if (distanceM(headEnd, point, factor) < distanceM(headEnd, first, factor)) first = point;
+/**
+ * Point-to-point distances for one clustering run, computed once.
+ *
+ * A k-means pass here compares members against medoids - both are entries of `points`, because a
+ * centre is always `members[best]` and never a mean - so every comparison is the same haversine over
+ * the same two coordinates, re-run from scratch in every restart of the escalation loop above. On a
+ * 250-property estate that was 64 million `distanceM` calls for one split ratio (6.3 s of a
+ * 3-candidate design), because the splitter count climbs k + 1 until the radius constraint holds and
+ * each attempt redoes the whole pass (gh#363). The table turns each comparison into one array read.
+ *
+ * Each cell is computed with the arguments in the order the caller asks for them, so a mirrored
+ * lookup is never assumed: the great-circle formula is symmetric in real arithmetic, but `Math.sin(-x)`
+ * is not required to be bit-identical to `-Math.sin(x)`, and a last-bit difference is exactly what the
+ * medoid tie-break and the `1e-6` thresholds read. The table changes the time, never a number. The
+ * diagonal is filled the same way rather than special-cased.
+ *
+ * Above POINT_TABLE_MAX points the table would cost more memory than the scan it saves (5,000 houses
+ * is 200 MB of doubles), so the run measures each pair as it goes - the behaviour before this table
+ * existed, and still exact.
+ */
+const POINT_TABLE_MAX = 2048;
+
+function pointDistances(points, factor) {
+  const n = points.length;
+  if (n > POINT_TABLE_MAX) {
+    return function (i, j) { return distanceM(points[i], points[j], factor); };
   }
-  centres.push({ lat: first.lat, lon: first.lon });
+  const table = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      table[i * n + j] = distanceM(points[i], points[j], factor);
+    }
+  }
+  return function (i, j) { return table[i * n + j]; };
+}
+
+/**
+ * The indices of the points assigned to cluster `c`, ascending - the order `points.filter` gave, which
+ * the medoid tie-break (the first candidate wins an exact tie) depends on.
+ */
+function membersOf(assignment, c) {
+  const out = [];
+  for (let i = 0; i < assignment.length; i++) if (assignment[i] === c) out.push(i);
+  return out;
+}
+
+function kmeans(points, headEnd, k, factor, maxIterations, between) {
+  const centres = [];
+  let first = 0;
+  for (let i = 1; i < points.length; i++) {
+    if (distanceM(headEnd, points[i], factor) < distanceM(headEnd, points[first], factor)) first = i;
+  }
+  centres.push(first);
 
   while (centres.length < Math.min(k, points.length)) {
-    let best = null;
+    let best = -1;
     let bestDistance = -1;
-    for (const point of points) {
+    for (let i = 0; i < points.length; i++) {
       let nearest = Infinity;
-      for (const centre of centres) nearest = Math.min(nearest, distanceM(point, centre, factor));
+      for (const centre of centres) nearest = Math.min(nearest, between(i, centre));
       if (nearest > bestDistance + 1e-6 ||
-          (Math.abs(nearest - bestDistance) <= 1e-6 && best && cmpIds(point.id, best.id) < 0)) {
-        best = point;
+          (Math.abs(nearest - bestDistance) <= 1e-6 && best >= 0 && cmpIds(points[i].id, points[best].id) < 0)) {
+        best = i;
         bestDistance = nearest;
       }
     }
-    centres.push({ lat: best.lat, lon: best.lon });
+    centres.push(best);
   }
 
   let assignment = new Array(points.length).fill(-1);
@@ -673,7 +729,7 @@ function kmeans(points, headEnd, k, factor, maxIterations) {
       let chosen = -1;
       let bestDistance = Infinity;
       for (let c = 0; c < centres.length; c++) {
-        const d = distanceM(points[i], centres[c], factor);
+        const d = between(i, centres[c]);
         if (d < bestDistance - 1e-6) { bestDistance = d; chosen = c; }
       }
       next[i] = chosen;
@@ -686,8 +742,8 @@ function kmeans(points, headEnd, k, factor, maxIterations) {
       overflow.push(i);
     }
     overflow.sort(function (x, y) {
-      const dx = distanceM(points[x], centres[next[x]], factor);
-      const dy = distanceM(points[y], centres[next[y]], factor);
+      const dx = between(x, centres[next[x]]);
+      const dy = between(y, centres[next[y]]);
       if (Math.abs(dx - dy) > 1e-6) return dy - dx;
       return cmpIds(points[x].id, points[y].id);
     });
@@ -696,7 +752,7 @@ function kmeans(points, headEnd, k, factor, maxIterations) {
       let bestDistance = Infinity;
       for (let c = 0; c < centres.length; c++) {
         if (c === chosen || counts[c] >= cap) continue;
-        const d = distanceM(points[i], centres[c], factor);
+        const d = between(i, centres[c]);
         if (d < bestDistance - 1e-6) { bestDistance = d; chosen = c; }
       }
       if (chosen !== next[i]) {
@@ -711,24 +767,28 @@ function kmeans(points, headEnd, k, factor, maxIterations) {
     if (stable && iteration > 0) break;
 
     for (let c = 0; c < centres.length; c++) {
-      const members = points.filter(function (_, i) { return assignment[i] === c; });
+      const members = membersOf(assignment, c);
       if (!members.length) continue;
       let best = members[0];
       let bestCost = Infinity;
       for (const candidate of members) {
         let cost = 0;
-        for (const member of members) cost += distanceM(candidate, member, factor);
+        for (const member of members) cost += between(candidate, member);
         if (cost < bestCost - 1e-6) { bestCost = cost; best = candidate; }
       }
-      centres[c] = { lat: best.lat, lon: best.lon };
+      centres[c] = best;
     }
   }
 
-  return centres.map(function (centre, c) {
-    const members = points.filter(function (_, i) { return assignment[i] === c; });
+  return centres.map(function (centreIndex, c) {
+    const memberIndices = membersOf(assignment, c);
     let maxDistM = 0;
-    for (const member of members) maxDistM = Math.max(maxDistM, distanceM(centre, member, factor));
-    return { centre: centre, members: members, maxDistM: maxDistM };
+    for (const i of memberIndices) maxDistM = Math.max(maxDistM, between(centreIndex, i));
+    return {
+      centre: { lat: points[centreIndex].lat, lon: points[centreIndex].lon },
+      members: memberIndices.map(function (i) { return points[i]; }),
+      maxDistM: maxDistM
+    };
   }).filter(function (c) { return c.members.length > 0; });
 }
 
@@ -2089,6 +2149,8 @@ module.exports = {
   synthesise: synthesise,
   minimumSpanningTree: minimumSpanningTree,
   clusterPoints: clusterPoints,
+  pointDistances: pointDistances,
+  POINT_TABLE_MAX: POINT_TABLE_MAX,
   cableFor: cableFor,
   cableForSpan: cableForSpan,
   DROP_CABLE_MAX_M: DROP_CABLE_MAX_M,
