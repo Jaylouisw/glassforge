@@ -204,6 +204,22 @@ function assertPonOptions(block) {
 const OPTIC_ENDS = ['headEndOptic', 'cpeOptic'];
 
 /**
+ * An optic the block names once for the whole `active` block, or null when it names none. A present
+ * value that is not a model slug is refused here rather than read as absent: `''` is what an empty
+ * form field sends, and a present-but-unreadable part is refused rather than replaced by a default
+ * optic whose reach and loss budget the design would then use (the rule gh#425 set for a link).
+ */
+function blockOptic(block, end) {
+  const value = block[end];
+  if (value === undefined) return null;
+  if (typeof value === 'string' && value !== '') return value;
+  throw new TypeError('the design reads "active.' + end + '" as a transceiver model name and got ' +
+    showOption(value) + '. A present optic this design cannot read is refused rather than replaced by ' +
+    'the default "' + DEFAULTS.active[end] + '": the plan would be built from a part the caller did not ' +
+    'name, with its own reach and loss budget.');
+}
+
+/**
  * The active search's optics, refused when a pair is not a pair.
  *
  * `optics` decides which parts the whole active design is built from, and it was read the same way:
@@ -225,7 +241,24 @@ function assertActiveOptions(block) {
   assertOptionBlock(block, 'active', Object.keys(DEFAULTS.active));
   if (block === undefined) return;
   const optics = block.optics;
-  if (optics === undefined) return;
+  if (optics === undefined) {
+    // No list: a pair named once for the block is the whole search. Both ends named is one pair;
+    // neither is the three-pair default; one end alone is half a pair. `Object.assign` used to keep
+    // the default list in place and read the block's ends nowhere, so a caller who named ER-40KM was
+    // answered a 1G LX-10KM plant - not replaced by a default, never looked at.
+    const headEnd = blockOptic(block, 'headEndOptic');
+    const cpe = blockOptic(block, 'cpeOptic');
+    if (headEnd === null && cpe === null) return;
+    if (headEnd !== null && cpe !== null) return;
+    const missing = headEnd === null ? 'headEndOptic' : 'cpeOptic';
+    const named = headEnd === null ? 'cpeOptic' : 'headEndOptic';
+    throw new TypeError('the design reads "active" as one optic pair named once for the block and got only ' +
+      '"active.' + named + '". A pair is two optics at two ends, and the other end is not filled from the ' +
+      'default ("' + DEFAULTS.active[missing] + '"): the plan would be built from a part nobody chose, with ' +
+      'its own reach and loss budget. Name both ends, e.g. ' +
+      showOption({ headEndOptic: DEFAULTS.active.headEndOptic, cpeOptic: DEFAULTS.active.cpeOptic }) +
+      ', or list the pairs in "active.optics".');
+  }
   const defaultPairs = DEFAULTS.active.optics.map(function (pair) {
     return pair.headEndOptic + '/' + pair.cpeOptic;
   }).join(', ');
@@ -283,6 +316,25 @@ function assertActiveOptions(block) {
 const DESIGN_OPTION_FIELDS = ['headEnd', 'technology', 'routeFactor', 'marginDb', 'network',
   'maxSnapM', 'joinToleranceM', 'pon', 'active', 'ladder', 'overlengthPct', 'costs',
   'kmeansIterations', 'includeAllPlants'];
+
+/**
+ * The `active` block as the search reads it. `Object.assign` merges a block into the defaults, which is
+ * right for the ends and wrong for `optics`: the default list of three pairs stayed in place, so a pair
+ * the caller named once for the block was built only if it happened to be in that list. Both ends named
+ * and no list is one pair, and the shapes are built for it exactly as if it had been listed.
+ *
+ * `read` is false when the chosen technology never opens this block: an `active` block beside
+ * `technology: "pon"` is not a setting, so it is neither narrowed nor refused here.
+ */
+function activeOptions(input, read) {
+  const block = Object.assign({}, DEFAULTS.active, input || {});
+  if (!read || !input || input.optics !== undefined) return block;
+  if (typeof input.headEndOptic === 'string' && input.headEndOptic !== '' &&
+      typeof input.cpeOptic === 'string' && input.cpeOptic !== '') {
+    block.optics = [{ headEndOptic: block.headEndOptic, cpeOptic: block.cpeOptic }];
+  }
+  return block;
+}
 
 function options(input, registry) {
   const o = input || {};
@@ -386,7 +438,7 @@ function options(input, registry) {
     maxSnapM: isNum(o.maxSnapM) ? o.maxSnapM : DEFAULTS.maxSnapM,
     joinToleranceM: isNum(o.joinToleranceM) ? o.joinToleranceM : DEFAULTS.joinToleranceM,
     pon: Object.assign({}, DEFAULTS.pon, o.pon || {}),
-    active: Object.assign({}, DEFAULTS.active, o.active || {}),
+    active: activeOptions(o.active, wanted === 'auto' || wanted === 'active'),
     ladder: Array.isArray(o.ladder) && o.ladder.length ? o.ladder : DEFAULTS.ladder,
     ladderSupplied: Array.isArray(o.ladder) && o.ladder.length > 0,
     overlengthPct: isNum(o.overlengthPct) ? o.overlengthPct : DEFAULTS.overlengthPct,
