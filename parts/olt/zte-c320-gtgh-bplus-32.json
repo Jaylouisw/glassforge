@@ -1,0 +1,26 @@
+{
+  "kind": "olt",
+  "model": "zte-c320-gtgh-bplus-32",
+  "vendor": "ZTE",
+  "label": "ZTE ZXA10 C320, 2x GTGH 16-port GPON boards, class B+ optics, 32 PON ports",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 32,
+  "maxSplitRatio": 64,
+  "notes": "The same chassis as zte-c320-gtgh-cplus-32 with the class B+ SFP, and the note there carries the chassis, the split-ratio and the connector reasoning in full; this row changes one thing, the class. THE OPTICS ARE THE CLASS: ITU-T G.984.2 Amendment 1 (02/2006) Appendix III, reprinted as Table A.1 in the 2019 edition - OLT mean launched power +1.5..+5 dBm, receiver sensitivity -28 dBm, minimum overload -8 dBm, 28 dB ODN - the figures gpon-b-plus-8/16/32 carry. ZTE's datasheet states \"GPON Transceiver power: Class B+ or class C+\" and does not print the B+ numbers, so the class limits are the whole source here and no vendor figure is quoted as a measurement. THE PORTS ARE ZTE'S: 2 x GTGH 16-port cards = 32 GPON ports in a 2U shelf with two line-card slots; maxSplitRatio 64 keeps capacity at 32 x 64 = 2048, the GPON ONU ceiling the V1.2.0 product description prints for a shelf, so a 1:128 cascade is refused by name (\"splitter cascade is 1:128, beyond the OLT limit of 1:64\") rather than promised.\n\nWHAT THE 4 dB COSTS, measured with budget.opticalBudget at 1490 nm over 20 km of g652d-loose-12 (4.40), one 1:64 spliced PLC (20.50), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) with zte-f6201b: ODN 25.90 dB - the plant, identical on both rows - headroom 2.60 dB against the ONT's -27 dBm and class headroom 2.10 dB against 28 dB, verdict 'fail', where the C+ row answers headroom 4.10, class headroom 6.10, 'marginal'. So the B+ row designs an estate the C+ row cannot pay for in optics only when the estate is short: at 1:64 the class verdict is the tighter one and it is meant to be (1.5 - (-27) = 28.5 dB downstream and 0.5 - (-28) = 28.5 dB upstream against a 28 dB class - no slack either direction). CONNECTOR: ZTE's GPON table prints SC/PC, reseller B+ and C+ sheets SC/UPC, and no GPON ONT in this catalogue is anything but SC/APC, so hybrid patches are on the order; the engine charges the connector model the design names. These are the recommendation's class limits and ZTE's chassis table, not one measured card: replace this row with the shelf, cards and SFPs actually purchased before construction.",
+  "sourceUrl": "https://cdr.pl/download/ZTE/ZXA10_C320_(v1.2.0)_product_description.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "32-port",
+    "zte",
+    "c320",
+    "gtgh",
+    "chassis"
+  ]
+}
