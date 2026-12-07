@@ -920,6 +920,46 @@ function listShapeProblems(plant) {
   return problems;
 }
 
+/** The noun and shape an entry fault is described with, one per plant list. */
+const ENTRY_SHAPES = {
+  nodes: { noun: 'node', shape: 'an object with an id, a type and a model' },
+  spans: { noun: 'span', shape: 'an object with an id, a cable and a length in metres' }
+};
+
+/**
+ * One entry of a plant list that is not an object, in the validator's words.
+ *
+ * `listOf` filters such an entry out so a hand-edited file stays openable, and a reader that walks
+ * the plant then sees a missing node or span instead of the corrupt one: `/budget` answered
+ * `ont "n2" is not connected to the OLT` for a file whose only fault was `spans: [null]`, sending
+ * the caller to rewire a house that is wired. Indexed, so the fault can be found in the file, and one
+ * definition, so the budget, the project page and the printed plan use the same sentence.
+ */
+function entryProblem(kind, index) {
+  const spec = ENTRY_SHAPES[kind];
+  return kind + '[' + index + '] is not a ' + spec.noun + ' object - a ' + spec.noun + ' is ' + spec.shape;
+}
+
+/**
+ * The entry faults in a plant's two lists, for a reader that is about to walk them.
+ *
+ * The companion to `listShapeProblems`: that one names a field that is not a list, this one names an
+ * entry inside a list that is not an object - the shape an interrupted save leaves, or an array where
+ * an object belongs. Same rule: the validator's sentence, once, before any row, because a plant the
+ * file cannot describe is not one an optical verdict can be read from.
+ */
+function entryShapeProblems(plant) {
+  const problems = [];
+  if (!plant || typeof plant !== 'object') return problems;
+  for (const kind of ['nodes', 'spans']) {
+    if (!Array.isArray(plant[kind])) continue;
+    plant[kind].forEach(function (entry, index) {
+      if (!isEntry(entry)) problems.push(entryProblem(kind, index));
+    });
+  }
+  return problems;
+}
+
 /** Structural validation. Errors refuse a save; warnings are the things a planner should look at. */
 function validate(plant, registry) {
   const errors = [];
@@ -939,7 +979,7 @@ function validate(plant, registry) {
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index];
     if (!isEntry(node)) {
-      errors.push('nodes[' + index + '] is not a node object - a node is an object with an id, a type and a model');
+      errors.push(entryProblem('nodes', index));
       continue;
     }
     if (!node.id) { errors.push('node #' + index + ' has no id'); continue; }
@@ -1037,7 +1077,7 @@ function validate(plant, registry) {
   for (let index = 0; index < spans.length; index++) {
     const span = spans[index];
     if (!isEntry(span)) {
-      errors.push('spans[' + index + '] is not a span object - a span is an object with an id, a cable and a length in metres');
+      errors.push(entryProblem('spans', index));
       continue;
     }
     if (!span.id) { errors.push('span #' + index + ' has no id'); continue; }
@@ -1526,6 +1566,7 @@ module.exports = {
   validate: validate,
   nameProblem: nameProblem,
   listShapeProblems: listShapeProblems,
+  entryShapeProblems: entryShapeProblems,
   isSpanCount: isSpanCount,
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
