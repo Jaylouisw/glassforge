@@ -25,20 +25,21 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 158, byKind: { cable: 44, splitter: 18, olt: 17, ont: 13, transceiver: 32,
+    parts: { total: 163, byKind: { cable: 46, splitter: 18, olt: 17, ont: 16, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `c1dae42` (after the four Ubiquiti UFiber PLC splitters, gh#311, which took the catalogue
-from 154 to 158 parts and 14 to 18 splitters) on 2026-12-06, it is illustrative and will drift as
-the catalogue grows. The authorities are the endpoint itself and `node scripts/count-parts.js`,
-whose `--check` mode keeps README's copy of that line honest — it does not read this block, so a
-stale snapshot here is invisible to CI. A part PR that moves the total therefore re-records this
-block in the same PR (CONTRIBUTING.md, *Adding a part*, step 4). Re-record it with the command
-below, never by editing the numbers by hand.
+`main` at `8b55d6b` on 2026-12-06, after three part PRs took it from 158 to 163 parts — the rest of
+the Ubiquiti UFiber ONU family (gh#317, ONTs 13 → 16) and the G.654.E and armoured 12-fibre rungs
+(gh#323 and gh#307, cables 44 → 46) — so it is illustrative and will drift as the catalogue grows.
+The authorities are the endpoint itself and `node scripts/count-parts.js`, whose `--check` mode
+keeps README's copy of that line honest — it does not read this block, so a stale snapshot here is
+invisible to CI. A part PR that moves the total therefore re-records this block in the same PR
+(CONTRIBUTING.md, *Adding a part*, step 4). Re-record it with the command below, never by editing
+the numbers by hand.
 
 ```
 GF_DATA=/tmp/gf-port node server/index.js &
