@@ -708,6 +708,17 @@ async function handle(req, res, ctx) {
     }
 
     if (action === '/strands' && isRead) {
+      // A project is a JSON file a person can edit, and `"spans": "oops"` is a state `validate`
+      // names by field. `listOf` reads a non-list as the empty list so the file stays openable, and
+      // the ledger inherits that reading: measured on the real server, a project holding an OLT, one
+      // ONT and a string for `spans` answered `200 {"rows":[],"totalStrands":0,"totalUsed":0,
+      // "utilisation":0,"overbooked":0}` - the empty-plant shape a scripted gate reads as every
+      // cable having room, for a file it could not see. `/bom` has refused the same file since
+      // gh#444 and `/budget` since gh#451 with the validator's own sentence; this reader answers
+      // the same words from the same helper (`listShapeProblems`), so one file is never described
+      // two ways, and the strand tab can no longer show a clean ledger for a plant it cannot read.
+      const shape = engine.network.listShapeProblems(project);
+      if (shape.length) return fail(req, res, 400, shape.join('; '));
       return sendJson(req, res, 200, engine.network.strandLedger(project, registry));
     }
 
