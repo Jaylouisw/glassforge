@@ -1,0 +1,23 @@
+{
+  "kind": "ont",
+  "model": "nokia-g-010s-q",
+  "vendor": "Nokia",
+  "label": "Nokia ONT G-010S-Q, GPON SFP ONT (switch cage CPE)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 4,
+  "rxSensitivityDbm": -27.5,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "notes": "What kind of figure: Nokia's own data sheet for this unit, document code CID210283 (September 2025, hosted by Nokia at onestore.nokia.com/asset/f/210283), under Optical - transmitter 0.5-4 dBm average output power, receiver -27.5 to -8 dBm received optical power, -28 dBm signal-detect assertion, 0.5-6 dB hysteresis, -3 to +3 dB RSSI accuracy, and a G.984.5 wavelength-blocking filter that isolates 1550-1490 nm by 30 dB at 1560-1625 nm and 22 dB at 1539 nm for an RF video overlay. The uplink is 1490 nm downstream / 1310 nm upstream at 2.488 / 1.244 Gbit/s, SFF laser, SC/APC connector, G.984.x (1/2/3/4/5) compliant and G.988 OMCI - a plug-in module that turns any switch, router or EAD with an SFP cage into a GPON CPE. Those are datasheet prints, not class limits: G.984.2 prints a class B+ ONU launch of +0.5..+5 dBm, -27 dBm sensitivity and -8 dBm overload, so this module is 0.5 dB better at the receiver and 1 dB lower at the launch ceiling. Against a B+ OLT row (gpon-b-plus-16, 1.5..5 dBm) the pair affords 1.5 - (-27.5) = 29.0 dB downstream against the class 28 dB, and 0.5 - (-28) = 28.5 dB upstream against 28 dB - so the receiver is the looser of the two verdicts: the class stops a long ODN at 28 dB whatever the receiver can hear. It is NOT an upgrade over Nokia's own desk ONT: nokia-g-010g-q prints +1..+5 dBm and -28 dBm, so on the same OLT that box affords 29.5 dB down and 29.0 dB up and this cage costs 0.5 dB in each direction. The reason to buy this part is the form factor, not a decibel: it is powered from the host 3.3 V MSA interface (under 1.6 W), so no enclosure, power supply or wall space. Overload is the sharp end, measured on this engine: 1 km of G.652.D through a spliced 1:8 is 10.72 dB downstream, so the receiver sits at -9.22 dBm on the 1.5 dBm floor - 1.22 dB inside the -8 dBm point - but at the 5 dBm top of the OLT window the same ODN delivers -5.72 dBm, 2.28 dB too loud, and the budget answers with a 3 dB pad (launchWindowPad). Upstream the +4 dBm ceiling arrives at 1 km x 0.35 + 10.5 = 10.85 dB of ODN, i.e. -6.85 dBm at the OLT against a -8 dBm overload: a 2 dB pad, one decibel less than a desk ONT that launches at +5 dBm would ask for. ports.ge is the host interface the sheet calls 2.5G and 1G Ethernet UNI modes - one Ethernet service into the hosting switch, reported by the engine and not budgeted. Replace this row with the module actually purchased and its own sheet before construction: the receiver is the figure the headroom moves with, and a sheet revision can move a sibling module print without a part number changing.",
+  "sourceUrl": "https://onestore.nokia.com/asset/f/210283/",
+  "tags": [
+    "gpon",
+    "sfp",
+    "nokia",
+    "ont",
+    "cage"
+  ]
+}
