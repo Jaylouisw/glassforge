@@ -1,0 +1,25 @@
+{
+  "kind": "ont",
+  "model": "zte-f6201b",
+  "vendor": "ZTE",
+  "label": "ZTE ZXHN F6201B, GPON 4x GE Wi-Fi 6 gateway (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "wifi": 1
+  },
+  "sourceUrl": "https://www.zte.com.cn/content/dam/zte-site/res-www-zte-com-cn/index-resource/global/enterprise/d1/zxhn-f6201b/ZXHN%20F6201B%20Product%20Description.pdf",
+  "notes": "Every optical figure here is one row of ZTE's own document, 'ZXHN F6201B Product Description' (© 2025 ZTE, hosted by ZTE at the URL this row cites), section 5.2 'GPON Interface Indices and Parameters', Table 5-2: connector SC/APC, one PON port, single-mode fibre, transmit 1310 nm nominal (1290-1330 nm range) and receive 1490 nm nominal (1480-1500 nm), 2.488 Gbit/s down / 1.244 Gbit/s up on an ITU-T G.984.x interface, output optical power 0.5-5 dBm, receive sensitivity -27 dBm, saturation optical power of the receiver -8 dBm, optical link length 20 km. Section 3.1 and Table 3-1 give the user side: four 10/100/1000Base-T ports, dual-band 2x2 802.11b/g/n/ax at 2.4 GHz plus 2x2 802.11a/n/ac/ax at 5 GHz, and no RJ-11 port - this model is a data gateway, so a plant selling voice names the F670L sibling, whose ZTE sheet prints interfaces but no optical figures and is therefore not a row here. What kind of figures they are: a vendor datasheet print for one model, not a class limit, and they happen to coincide exactly with G.984.2's class B+ ONU windows (+0.5..+5 dBm launch, -27 dBm sensitivity, -8 dBm overload), so this row banks no decibel over the class. That is the point of carrying it. The catalogue's two neighbouring vendor ONT rows both read better than the class - nokia-g-010g-q prints -28 dBm sensitivity and the generic gpon-ont-4ge -30 dBm, a C+ receiver - and a design that names one of those for a B+ gateway has 1 to 3 dB of downstream headroom this unit does not have. Measured on this engine (budget.opticalBudget, gpon-b-plus-8 head end, 1490 nm, 20 km of g652d-loose-12 at 0.22 dB/km, a 1:64 splitter, 4 fusion splices, 2 SC/APC matings): ODN 25.90 dB, headroom 2.60 dB against this row's -27 dBm and 5.60 dB against gpon-ont-4ge's -30 dBm - the same plant, 3 dB apart, and the headroom verdicts differ (fail at the 3 dB margin against this row, ok against the generic one) while the class verdict does not move: class headroom is 2.10 dB on both rows, because the class is set by the OLT end and only the CPE receiver changed. Overload: a 0.5-5 dBm launch into a -8 dBm saturation point is 13 dB of loss in front of the receiver, which is exactly the class B+ ODN floor (G.984.2 publishes 13..28 dB), so a bare patch or a very short spur overdrives this ONT and the budget's attenuator verdict names the pad - a pad is ODN loss and serves both directions, and more reach is never the answer to an overload. Two figures are recorded rather than enforced. The 20 km optical link length is ZTE's stated distance, not a class limit, and the engine models no reach on an `ont` row at all (only a `transceiver` carries reachM), so a plant longer than 20 km is caught by the loss budget on this row and by nothing else. And sensitivity is the vendor's nominal print: a different hardware version of the same model number may publish -28 dBm or -29 dBm, so replace this row with the unit actually purchased and its test report before pricing a build - the receiver decibel is the one number a design banks.",
+  "tags": [
+    "gpon",
+    "b+",
+    "zte",
+    "4ge",
+    "gateway",
+    "wifi6"
+  ]
+}
