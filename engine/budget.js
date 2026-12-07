@@ -1234,6 +1234,66 @@ function assertProjectBudgetFields(body) {
 }
 
 /**
+ * A figure an optic part publishes, as a number this budget can charge.
+ *
+ * `opticalBudget` and `pointToPoint` read an OLT's, an ONT's or a transceiver's launch power,
+ * sensitivity, overload point, class budget and reach straight out of the part, and every one of them
+ * decides part of a verdict. A part file is user work - adding one is dropping
+ * `parts/<kind>/<model>.json` - and `createRegistry` loads a spec that failed `validateSpec` (the
+ * server prints the catalogue problems and keeps serving), so the budget is the last place a bad
+ * figure can be refused. A figure that is not a number is not a smaller figure, it is an absent one,
+ * and each shape removed a verdict instead of refusing:
+ *
+ *   rxOverloadDbm missing         `rxPowerDbm > undefined` is false, so the overload question is
+ *                                 never asked. A 1 km GPON plant (G.652.D 12F at 1490 nm, two
+ *                                 connectors) answered `verdict: "ok"`, `ok: true` on a receiver
+ *                                 sitting 8.68 dB past the overload point the part never published.
+ *   rxSensitivityDbm missing      headroom is NaN, `headroomDb < marginDb` is false, and the answer
+ *                                 printed `headroomDb: null`: the receiver verdict was gone.
+ *   olt.budgetDb missing          `classHeadroomDb: null` and the PON class verdict with it.
+ *   transceiver.reachM missing    `Math.min(undefined, ...)` is NaN, so `pathLengthM > NaN` is false
+ *                                 and the reach check is never asked: a 12 km route on an optic with
+ *                                 a published 10 km reach is `fail` ("the route is 12000 m but the
+ *                                 shorter optic reaches 10000 m"); delete `reachM` and it is `ok`.
+ *   txPowerDbmMin missing         NaN reaches `priceable`, which answers "receive power (launch
+ *                                 undefined dBm minus total loss 0.82 dB) is beyond what this budget
+ *                                 can price" - an overflow sentence for a datasheet figure nobody
+ *                                 wrote, naming neither the model nor the file.
+ *   "3" / "-27"                   multiplied and compared as a string, so text was read as the
+ *                                 number it looks like and published back on the answer as a string.
+ *
+ * The bounds are deliberately not repeated here: a launch or a sensitivity outside what a datasheet
+ * allows is still a figure that loses light, and a second copy of the catalogue's bounds is the drift
+ * gh#157 warns about. A reach is the one figure where the sign is arithmetic rather than opinion - a
+ * route is never shorter than a negative or zero reach - so it is required to be positive.
+ */
+const OPTIC_ROW_FIGURES = [
+  ['txPowerDbmMin', 'transmit power floor', false],
+  ['txPowerDbmMax', 'transmit power ceiling', false],
+  ['rxSensitivityDbm', 'receive sensitivity', false],
+  ['rxOverloadDbm', 'receive overload point', false]
+];
+
+function publishedOpticFigure(part, kind, field, what, positive) {
+  const model = String(part.model);
+  const value = part[field];
+  if (!isNum(value) || (positive && value <= 0)) {
+    throw new Error(kind + ' "' + model + '" publishes no ' + what + ' this budget can price (' +
+      field + ' is ' + showValue(value) + ') - these are datasheet figures, and the budget refuses ' +
+      'to assume one, because a missing figure here deletes the verdict it decides rather than ' +
+      'lowering it: give it a ' + (positive ? 'positive' : 'finite') + ' "' +
+      field + '" in parts/' + kind + '/' + model + '.json (node scripts/audit-parts.js names the ' +
+      'parts that do not validate)');
+  }
+  return value;
+}
+
+function assertOpticFigures(part, kind, extras) {
+  const figures = extras ? OPTIC_ROW_FIGURES.concat(extras) : OPTIC_ROW_FIGURES;
+  figures.forEach(function (f) { publishedOpticFigure(part, kind, f[0], f[1], f[2]); });
+}
+
+/**
  * Run a PON budget.
  *
  * `design` (all lengths in metres):
@@ -1267,6 +1327,8 @@ function opticalBudget(design, registry) {
   if (!design.ont || !design.ont.model) throw new TypeError('design.ont.model is required');
   const olt = registry.get('olt', design.olt.model);
   const ont = registry.get('ont', design.ont.model);
+  assertOpticFigures(olt, 'olt', [['budgetDb', 'class budget', false]]);
+  assertOpticFigures(ont, 'ont');
   refuseEndpointLaunch(design.olt, 'design.olt');
   refuseEndpointLaunch(design.ont, 'design.ont');
 
@@ -1457,6 +1519,8 @@ function pointToPoint(design, registry) {
 
   const headEnd = registry.get('transceiver', design.headEnd.model);
   const cpe = registry.get('transceiver', design.cpe.model);
+  assertOpticFigures(headEnd, 'transceiver', [['reachM', 'reach', true]]);
+  assertOpticFigures(cpe, 'transceiver', [['reachM', 'reach', true]]);
   refuseEndpointLaunch(design.headEnd, 'design.headEnd');
   refuseEndpointLaunch(design.cpe, 'design.cpe');
   // Before the rate and wavelength checks, because the topology is the larger contradiction: two LR
