@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "nokia-fx4-fglt-cplus",
+  "vendor": "Nokia",
+  "label": "Nokia Lightspan FX-4, FGLT-D 16-port GPON cards, class C+ optics, 64 PON ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 64,
+  "maxSplitRatio": 128,
+  "notes": "The C+ sibling of nokia-fx4-fglt-bplus: same shelf, same 16-port FGLT-D card, same 4 x 16 = 64 ports in an FX-4, and only the optics differ. Optics are the class figures of ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, receiver minimum sensitivity -32 dBm, minimum overload -12 dBm, class C+ ODN 17..32 dB (Table V.2) - which sit field for field on gpon-c-plus-32, and Nokia's FGLT-D data sheet (CID 210119) prints 32 dB link loss budget for its C+ pluggable. Port count from Nokia's own sheets: Lightspan FX (CID 206446) gives the FX-4 as a 4-slot shelf, FGLT-D is a 16-port card available in the FX-16/FX-8/FX-4. Sixty-four is a chassis capacity, not a 64-port card - no PON card has sixty-four ports - and the engine reads `ports` as a total, so it checks 64 x 1:128 = 8192 ONTs and cannot know how they are spread across the four cards. Why the row exists: the C+ ladder stopped at 32 ports (gpon-c-plus-32), so a site needing 33 to 64 splitter sites had no C+ root and had to buy class C++ (35 dB) for a port count - the mirror of the bug gpon-c-plus-16 records, where a port rung was only available at the wrong class. The C++ rung is deliberately NOT added from this vendor: Nokia's FGLT-D sheet prints its C++ optic at a 34 dB link loss budget where G.984.2 Amendment 2 Table V.2 publishes 35 dB, and a row carrying 34 dB under the class name C++ is the same trap gh#230 describes for a C+ SFP sold 2 dB short of the class - the engine's class verdict would refuse designs the standard's C++ allows, or (worse) a reader would take the row as a C++ budget. Budget C++ from a module whose class is confirmed, not from this card's marketing line. The 1:128 maximum split is the FGLT-D's stated support and the ratio a 32 dB ODN carries; the class figures do not change with it. Replace with the shelf, cards and optics actually purchased before construction.",
+  "sourceUrl": "https://onestore.nokia.com/asset/f/210119/",
+  "tags": [
+    "gpon",
+    "c+",
+    "64-port",
+    "nokia",
+    "lightspan",
+    "isam",
+    "chassis",
+    "fglt-d"
+  ]
+}

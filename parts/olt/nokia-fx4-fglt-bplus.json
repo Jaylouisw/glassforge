@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "nokia-fx4-fglt-bplus",
+  "vendor": "Nokia",
+  "label": "Nokia Lightspan FX-4, FGLT-D 16-port GPON cards, class B+ optics, 64 PON ports",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 64,
+  "maxSplitRatio": 64,
+  "notes": "Two kinds of figure, and the note has to keep them apart. The OPTICS are the class, not a card measurement: ITU-T G.984.2 (03/2003) Table III.1, added by Amendment 1 (02/2006) and reprinted as Table A.1 in the 2019 edition - OLT mean launched power +1.5..+5 dBm, OLT receiver minimum sensitivity -28 dBm, minimum overload -8 dBm, 28 dB ODN - which is field for field the row gpon-b-plus-32 already carries, and Nokia's own FGLT-D data sheet (CID 210119) prints the same 28 dB link loss budget for the B+ pluggable. The PORT COUNT is the vendor's: the Lightspan FX data sheet (CID 206446) lists the FX-4 as a 4-slot shelf, and the FGLT-D data sheet lists a 16-port GPON line card available in the FX-16/FX-8/FX-4, so a fully populated FX-4 is 4 x 16 = 64 PON ports in one chassis. Sixty-four is a chassis capacity, not a 64-port card - none exists - which is how uf-olt (8), uf-olt-4 (4) and the generic 32-port rows already read, and the engine's capacity() takes `ports` as a total, so it checks 64 x 1:64 = 4096 ONTs and cannot know how they are spread across the cards. Why the row exists: this catalogue stocked five Nokia ONTs (g-010g-q, g-440g-a, xs-010s-q, xs-010x-q, xs-2426g-b) and no Nokia OLT at all, so a Nokia customer end could only be planned under another vendor's root; and the B+ ladder stopped at 32 ports, so an estate needing 33 to 64 splitter sites was refused by gpon-b-plus-32 by name and could only be drawn on a C+ or C++ root - 4 or 7 dB of ODN the purchased B+ optic does not have. One thing the row cannot say: the FX-4 takes 2 network-card slots as well, and the FX shelf exists in ISAM and Lightspan builds with different management stacks (SNMP/MIB vs NETCONF/YANG); none of that moves a decibel. Connectors: Nokia's GPON ONTs in this catalogue are SC/APC, so this root does not carry the Ubiquiti UPC-to-APC patch trap. Class figures from the recommendation and the vendor's printed link budget, not one measured card: replace with the shelf and the line cards actually purchased before construction, because the budget moves with the optics fitted and a C+ card in the same slot is a different row (nokia-fx4-fglt-cplus).",
+  "sourceUrl": "https://onestore.nokia.com/asset/f/210119/",
+  "tags": [
+    "gpon",
+    "b+",
+    "64-port",
+    "nokia",
+    "lightspan",
+    "isam",
+    "chassis",
+    "fglt-d"
+  ]
+}
