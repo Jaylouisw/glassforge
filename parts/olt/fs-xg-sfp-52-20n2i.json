@@ -1,0 +1,25 @@
+{
+  "kind": "olt",
+  "model": "fs-xg-sfp-52-20n2i",
+  "vendor": "FS",
+  "label": "FS XG-SFP-52-20N2I XG-PON OLT SFP+, class N2, 1 port",
+  "pon": "xg-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 8,
+  "rxSensitivityDbm": -29.5,
+  "rxOverloadDbm": -9,
+  "budgetDb": 31,
+  "ports": 1,
+  "maxSplitRatio": 64,
+  "sourceUrl": "https://resource.fs.com/mall/doc/20230831100218gwswwi.pdf",
+  "tags": [
+    "xg-pon",
+    "n2",
+    "1-port",
+    "sfp",
+    "fs",
+    "routed-pon"
+  ],
+  "notes": "Datasheet figures: FS XG-SFP-52-20N2I datasheet, 1577 nm transmit / 1270 nm receive, 9.953 Gbit/s down / 2.488 Gbit/s up, 20 km over SMF, SC/UPC. Optical characteristics table: average launch power +4..+8 dBm (note 1, launched into 9/125 um SMF), receiver sensitivity -29.5 dBm at 2.488 Gbit/s (note 2, PRBS 2^23-1), saturation -9 dBm. The sheet states compliance with ITU-T G.987.2 (02/2016) XG-PON OLT N2a, and those figures are class N2a exactly - G.987.2 Table 9-3 gives the N2a mean launch as +4.0..+8.0 dBm and Table 9-4 gives the OLT receiver -29.5 dBm sensitivity and -9.0 dBm minimum overload - so the row is the class in a pluggable rather than an independently measured module. Two defects on the sheet worth knowing before quoting it: its description paragraph swaps the directions (it says 9.953 Gbit/s upstream and 2.488 Gbit/s downstream, while the title and the tables say 9.953 G transmit / 2.488 G receive), and it prints no bit-error-ratio target on the sensitivity note, so only the pattern length is citable from it. Why a one-port row exists: a plant is a tree with exactly one root, and a routed PON starting on a single switch port needs a single-port root or the 16-port cards inflate the port count the capacity check reads; this is the xg-pon N2 sibling of xg-pon-n2-16, uf-gp-b-plus-1 and sfp-10g-olt20-x. This row is the N2a variant, the one a 31 dB ODN uses: N2b is a different module bought with a cheaper -21.5 dBm / -3.5 dBm ONT receiver and only makes sense as a pair, which is why xg-pon-n2b-16 exists separately. maxSplitRatio 64 is the family's card option, not a datasheet figure - confirm the line card's limit. The engine budgets 1490 nm down / 1310 nm up by default; their cable attenuation (0.22 / 0.35 dB/km) is within 0.01-0.02 dB/km of the real 1577 / 1270 nm windows. 20 km is the module's stated maximum distance, not a class limit. Replace the row with the module actually purchased Measured on this engine, not assumed: xg-pon-ont-1xge behind one plc-1x64-sca cassette over 20 km of g652d-loose-12 with 4 splices and 4 connectors is 26.50 dB down and 29.10 dB up; this row reads 5.50 dB of headroom downstream and 2.40 dB upstream with 1.90 dB of class headroom, so it fails the 3 dB design margin before it fails the 31 dB class - at 20 km the margin is the binding verdict, not the class. The same plant at 10 km passes with 5.90 dB up. At 2 km with a 1:2 the +8 dBm launch overdrives the ONT (-1.64 dBm against -8 dBm overload) and the budget asks for an 11 dB pad. Replace the row with the module actually purchased before construction."
+}

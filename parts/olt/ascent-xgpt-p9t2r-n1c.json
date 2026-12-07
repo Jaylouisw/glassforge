@@ -1,0 +1,25 @@
+{
+  "kind": "olt",
+  "model": "ascent-xgpt-p9t2r-n1c",
+  "vendor": "AscentOptics",
+  "label": "AscentOptics XGPT-P9T2R-N1C XG-PON OLT SFP+, class N1, 1 port",
+  "pon": "xg-pon",
+  "class": "N1",
+  "txPowerDbmMin": 2,
+  "txPowerDbmMax": 6,
+  "rxSensitivityDbm": -27.5,
+  "rxOverloadDbm": -7,
+  "budgetDb": 29,
+  "ports": 1,
+  "maxSplitRatio": 64,
+  "sourceUrl": "https://ascentoptics.com/product/datasheet-352.pdf",
+  "tags": [
+    "xg-pon",
+    "n1",
+    "1-port",
+    "sfp",
+    "ascentoptics",
+    "routed-pon"
+  ],
+  "notes": "Datasheet figures: AscentOptics XGPT-P9T2R-N1C datasheet Rev1.1 (April 2019). Transmitter table 3 gives average launch power +2..+6 dBm at end of life over 0..70 C (+2.5..+6 dBm beginning of life at room temperature), 1575-1580 nm. Receiver table 5 gives sensitivity -27.5 dBm at end of life (-28.5 dBm beginning of life) and saturation -7 dBm at 2.488 Gbit/s burst mode, 1260-1280 nm; the ordering table calls it XG-PON1 OLT SFP+, SC, N1, 1577T/1270R, 20 km. Those are class N1 field for field - ITU-T G.987.2 Table 9-3 puts the OLT mean launch at +2.0..+6.0 dBm and Table 9-4 puts the OLT receiver at -27.5 dBm sensitivity and -7.0 dBm minimum overload - so this row is the class in a pluggable, not a vendor measurement dressed up as one. Why a one-port row exists: every other xg-pon row is a 16-port card, and a plant is a tree with exactly one root, so a routed PON that starts on one switch port cannot be modelled on a 16-port card without inflating the port count that the capacity check reads. It is the xg-pon sibling of uf-gp-b-plus-1 and sfp-10g-olt20-x (gh#328); the three now give each PON technology a single-port root. One caveat on reading it against GPON: the -27.5 dBm figure is quoted at BER <=1e-4 (PRBS 2^23-1 at 2.488 Gbit/s), which is the XG-PON upstream convention because the frame carries RS(248,232) FEC, whereas GPON's C+ -32 dBm is a 1e-10 figure - do not compare the two without saying which BER is meant. maxSplitRatio 64 is the family's card option and the rest of the xg-pon rows carry the same 64, not a figure this datasheet publishes: the module states 20 km, not a ratio, so confirm the line card's own limit. The engine budgets one wavelength per direction and its PON defaults are 1490 nm down / 1310 nm up, whose cable attenuation (0.22 / 0.35 dB/km) sits within 0.01-0.02 dB/km of the real 1577 / 1270 nm windows. ports 1 is the SFP's own port count. Figures are one vendor's datasheet, not the module that will be installed: replace the row with the part actually purchased. Measured on this engine, not assumed: xg-pon-ont-1xge behind one plc-1x64-sca cassette over 20 km of g652d-loose-12 with 4 splices and 4 connectors is 26.50 dB down and 29.10 dB up, and upstream this row reads 0.40 dB of headroom and -0.10 dB of class headroom - it fails both verdicts, so the datasheet's 20 km is a bare-fibre reach, not 20 km through a 1:64. The same plant at 10 km passes with 3.90 dB up, and at 2 km with a 1:2 it overdrives the ONT (-3.64 dBm against -8 dBm overload) and the budget asks for a 9 dB pad. Replace the row with the module actually purchased before construction."
+}
