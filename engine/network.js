@@ -298,6 +298,20 @@ function showValue(value) {
 }
 
 /**
+ * A node id a refusal could not find, rendered as the JSON that arrived.
+ *
+ * `unknown node "n9"` is built at five operations and in `validate`, and an id is not always the
+ * string the caller meant to send: `{ from: { id: 'n1' } }` (the node instead of its id) read
+ * `unknown node "[object Object]"`, `[]` read `unknown node ""` - the same sentence as the empty id
+ * that has a different fix - and `5` read `unknown node "5"`, which cannot be told from `"5"`.
+ * The rest of the engine renders a value as the JSON that arrived (`showValue`) and names the
+ * remedy; a node is named by its id, the string such as "n1" the plant gives it.
+ */
+function unknownNodeProblem(value) {
+  return 'unknown node ' + showValue(value) + ' - a node is named by its id, a string such as "n1"';
+}
+
+/**
  * How a span's `strands` or `route` value is quoted back when it is not the list it has to be.
  *
  * The value may be anything a JSON body can hold, so it is rendered as JSON where that reads
@@ -1288,8 +1302,8 @@ function validate(plant, registry) {
     if (!span.id) { errors.push('span #' + index + ' has no id'); continue; }
     if (spanIds.has(span.id)) errors.push('duplicate span id "' + span.id + '"');
     spanIds.add(span.id);
-    if (!ids.has(span.from)) errors.push('span "' + span.id + '" starts at unknown node "' + span.from + '"');
-    if (!ids.has(span.to)) errors.push('span "' + span.id + '" ends at unknown node "' + span.to + '"');
+    if (!ids.has(span.from)) errors.push('span "' + span.id + '" starts at ' + unknownNodeProblem(span.from));
+    if (!ids.has(span.to)) errors.push('span "' + span.id + '" ends at ' + unknownNodeProblem(span.to));
     if (span.from === span.to) errors.push('span "' + span.id + '" connects a node to itself');
     if (!span.cable) errors.push('span "' + span.id + '" has no cable model');
     else if (!registry.has('cable', span.cable)) {
@@ -1786,6 +1800,7 @@ module.exports = {
   SPAN_PURPOSES: SPAN_PURPOSES,
   purposeProblem: purposeProblem,
   showValue: showValue,
+  unknownNodeProblem: unknownNodeProblem,
   routeLengthM: routeLengthM,
   stats: stats
 };
