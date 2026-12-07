@@ -25,17 +25,19 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 186, byKind: { cable: 59, splitter: 18, olt: 27, ont: 16, transceiver: 32,
+    parts: { total: 191, byKind: { cable: 64, splitter: 18, olt: 27, ont: 16, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `4b44d29` on 2026-12-07, at 186 parts and 59 cables. Working back from there, the last five
-moves were the universal indoor/outdoor cable (gh#396, 184 → 186, the cables 57 → 59), the 36 F indoor
-rung (gh#401, 183 → 184), the 36 F ribbon rung (gh#369, 182 → 183), the 216 F and 288 F armoured rungs
-(gh#387, 180 → 182) and the 96 F and 144 F armoured rungs (gh#383, 178 → 180). Before those, the two
+`main` at `316e79c` on 2026-12-07, at 191 parts and 64 cables. Working back from there, the last five
+moves were the universal 96 and 144 F rungs (gh#423, 189 → 191, the cables 62 → 64), the universal 72 F
+rung (gh#417, 188 → 189, 61 → 62), the universal 36 and 48 F rungs (gh#413, 186 → 188, 59 → 61), the
+universal indoor/outdoor cable (gh#396, 184 → 186, 57 → 59) and the 36 F indoor rung (gh#401, 183 → 184).
+Before those, the 36 F ribbon rung (gh#369, 182 → 183), the 216 F and 288 F armoured rungs (gh#387,
+180 → 182) and the 96 F and 144 F armoured rungs (gh#383, 178 → 180). Before those, the two
 one-port XG-PON SFP+ roots (gh#333, 175 → 177, the OLTs 25 → 27), the 12 F ribbon rung (gh#358) and
 the armoured family's 36, 60 and 72 F rungs (gh#354) had taken it from 171 and 46 to 175 and 50.
 The snapshot records the catalogue that is on `main` when the PR lands, never the count a queued parts
@@ -157,7 +159,7 @@ POST /api/import/network
 
 POST /api/import/demand
   { demand: "label,lat,lon\n..." }            (or an array of rows)
-  → { points, rejected, duplicates, meta, bbox }
+  → { points, rejected, duplicates, droppedDuplicates, meta, bbox }
 ```
 
 `stats.duplicates` counts edge additions that were the same drawing as an edge already in the graph and
@@ -168,13 +170,18 @@ its two halves answers `edges: 2, duplicates: 2`.
 
 `demand` is CSV text or an array of `{ label?, address?, lat, lon }`. Rows without coordinates are
 refused by row number — geocoding is off by default — and the answer carries that parse's summary
-beside the design: `demand` is `{ points, rejected, duplicates, meta, bbox }`, where `points` is the
-**count** of usable points the design was built from (a number, not the point array
+beside the design: `demand` is `{ points, rejected, duplicates, droppedDuplicates, meta, bbox }`, where
+`points` is the **count** of usable points the design was built from (a number, not the point array
 `POST /api/import/demand` returns), with every refused row as `{ row, reason, text }` and `row` the
-1-based line of the input, header included. A file whose lines 3 and 4 are missing a cell still answers a
-design for the one point that parsed (`demand.points: 1`) with both refusals named; one
-where nothing parsed is a `400 no usable demand points: 2 row(s) rejected (latitude or longitude
-is empty)`, never an empty plant. `headEnd` is the site the request named, echoed unchanged.
+1-based line of the input, header included. `duplicates` is how many points were folded into an earlier
+one at the same coordinate, and `droppedDuplicates` names each of them rather than only counting them:
+`{ row, label, address, lat, lon, keptRow, keptLabel }`, where `row`/`keptRow` are input lines (header
+line 1) and `label`/`keptLabel` are the dropped point and the one it was folded into — a count is not a
+name. Both shapes come back from `POST /api/import/demand` too, with `points` as the array of point rows.
+A file whose lines 3 and 4 are missing a cell still answers a design for the one point that parsed
+(`demand.points: 1`) with both refusals named; one where nothing parsed is a `400 no usable demand
+points: 2 row(s) rejected (latitude or longitude is empty)`, never an empty plant. `headEnd` is the site
+the request named, echoed unchanged.
 
 `bbox` is the smallest box covering the points. Its longitude side crosses the antimeridian when the
 points straddle 180 deg: **`minLon > maxLon` means the box runs east from `minLon`, through 180, to
