@@ -230,6 +230,13 @@ reshapes the whole plan: the same eight-house estate quotes 707.3 m of design le
 `the design reads "overlengthPct" as a percentage of design length and got "ten" (a string)` and
 `{"ladder":["nope"]}` names the cable models the catalogue has.
 
+Supplying no `ladder` — or `[]` — is the documented way to ask for the default (`omit it (or pass []) for
+the default`, the ladder refusal's own sentence), and the answer names the ladder it bought from rather
+than leaving the substitution silent: `notes` carries `No cable ladder supplied: spans are bought from
+the default cable ladder g652d-loose-144, g652d-loose-96, g652d-loose-48, g652d-loose-24,
+g652d-loose-12, g657a2-drop-2, g657a2-drop-1.` A ladder the caller named gets no such note: the
+sentence exists so a BOM bought on the default can be told from one bought on the caller's list.
+
 A ladder that stops below a span's fibre count is a purchase shape, not a silent one: the span is
 built as `bundles` parallel cables, and the design says so once per plant, naming the widest such span
 and the rung to add — `21 spans carry more strands than the cable ladder's largest cable,
@@ -362,6 +369,12 @@ routed: a bare model name, or a model the cable catalogue does not have, is a `4
 and its position, never a silent fall back to the default ladder. The ladder is the BOM, and the
 circuit it quotes is a purchase order, so a shape the engine cannot read is refused even when every
 leg is short enough for drop cable.
+
+Supplying no `ladder` (or `[]`) buys every leg from that same default ladder and states it in
+`notes` — `No cable ladder supplied: each leg is bought from the default cable ladder
+g652d-loose-144, …` — where a circuit priced on the default used to answer exactly like one priced on
+a ladder the caller chose (gh#385). A named `ladder` carries no such note.
+
 A leased segment that rides a leg this circuit built is charged to that leg's budget and to the cost,
 and is never in `bom.cableM` (`bom.thirdParty.inCableBom === false`). A segment assigned to a leg that
 was not built — `leg: "b"` under `protection: "single"`, on a circuit the graph only gave one route, or
