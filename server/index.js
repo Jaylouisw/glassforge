@@ -410,6 +410,22 @@ async function handle(req, res, ctx) {
           ' beside "name"; the { "model": ... } shape is how a design and an /ops node name a part, ' +
           'not how a create reads it.');
       }
+      // A present-but-empty model is not "no olt". The two checks below it are truthiness tests
+      // (`body.olt && ...`), so `""` and a form's stray spaces read as absent and answered 201 with
+      // a project whose `nodes` is `[]` - measured on main at a9ee756. The caller held a create
+      // response that reads as success, and the next thing anything told them was the budget's
+      // `exactly one olt or headend node is required, found 0`: a sentence about the plant, for a
+      // field they did send. Every other identifier in this API refuses a present empty string by
+      // name (`ontId`, the budget's `wavelength`), so the create does the same. Omit the field, or
+      // send `null`, to create a project with no root yet.
+      if (typeof body.olt === 'string' && body.olt.trim() === '') {
+        return fail(req, res, 400, 'the create field "olt" is the model string itself, and this body ' +
+          'carries ' + (body.olt === '' ? 'an empty string' : 'a blank string') +
+          ' - no part has that model, so a 201 would create a project with nothing planted as the ' +
+          'root and its budget would answer "exactly one olt or headend node is required, found 0". ' +
+          'Send "olt": "<model>" beside "name", or omit it to create a project and add its nodes ' +
+          'from the canvas.');
+      }
       const project = engine.project.createProject(body.name || 'Untitled project', { id: store.newId() });
       // The OLT model is another field a create can get wrong that the caller then cannot see. An
       // unknown model used to be saved with a 201 (apply() refuses op-level faults only), and every

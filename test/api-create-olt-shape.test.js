@@ -58,6 +58,15 @@ async function main() {
   const afterRefusals = await request('GET', '/api/projects');
   // The shape the endpoint does read, unchanged.
   const rooted = await request('POST', '/api/projects', { name: 'rooted', olt: 'gpon-c-plus-8' });
+  // A present-but-empty model. `""` is the one non-string-guarded value that reached the truthiness
+  // tests below (`if (body.olt && ...)`), so it answered 201 with no root at all - measured on main
+  // at a9ee756. The blank-string spelling is the same mistake with a form's stray spaces.
+  const blank = await request('POST', '/api/projects', { name: 'blank', olt: '' });
+  const spaced = await request('POST', '/api/projects', { name: 'spaced', olt: '   ' });
+  const afterBlank = await request('GET', '/api/projects');
+  // Absent and `null` are the documented "no root yet" default and stay a 201.
+  const unrooted = await request('POST', '/api/projects', { name: 'unrooted' });
+  const nulled = await request('POST', '/api/projects', { name: 'nulled', olt: null });
 
   test('an object olt is refused by name, not as the model "[object Object]"', function () {
     assert.strictEqual(nested.status, 400,
@@ -91,6 +100,36 @@ async function main() {
   test('a refused olt shape writes no project', function () {
     assert.strictEqual(afterRefusals.body.projects.length, before.body.projects.length,
       'a create refused for its olt shape wrote a project anyway');
+  });
+
+  test('an empty olt is refused by name, not answered 201 with a rootless project', function () {
+    assert.strictEqual(blank.status, 400,
+      'POST with olt: "" answered ' + blank.status + ' - an empty model names no part, so a 201 ' +
+      'creates a project with nothing planted as the root');
+    const message = blank.body && blank.body.error;
+    assert.ok(message, 'the refusal must carry an error sentence');
+    assert.ok(message.indexOf('"olt"') !== -1, 'the refusal names "olt": ' + message);
+    assert.ok(message.indexOf('an empty string') !== -1,
+      'the refusal says the field arrived empty, so the typo is one edit: ' + message);
+    assert.ok(message.indexOf('exactly one olt or headend node is required') !== -1,
+      'the refusal names the answer a rootless project gets from its budget: ' + message);
+    assert.strictEqual(spaced.status, 400,
+      'POST with olt as whitespace answered ' + spaced.status + ' - a blank string is an empty ' +
+      'model padded by the form');
+  });
+
+  test('a refused blank olt writes no project', function () {
+    // Exactly one create since `before` has succeeded - `rooted` - because every other POST up to
+    // here carried a shape this endpoint refuses. A blank olt must not add a second.
+    assert.strictEqual(afterBlank.body.projects.length, before.body.projects.length + 1,
+      'a blank olt wrote a project anyway');
+  });
+
+  test('an absent or null olt is still a 201 with no root', function () {
+    assert.strictEqual(unrooted.status, 201, 'a create from { name } alone answered ' + unrooted.status);
+    assert.strictEqual(unrooted.body.nodes.length, 0,
+      'a create without olt plants no node - the canvas adds them');
+    assert.strictEqual(nulled.status, 201, 'a create with olt: null answered ' + nulled.status);
   });
 
   test('a model string is still a 201 with a planted root', function () {
