@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "model": "hardened-sc-apc",
+  "vendor": "clearfield",
+  "label": "Hardened SC/APC (SeeChange) connector pair",
+  "lossDb": 0.2,
+  "maxLossDb": 0.2,
+  "polish": "apc",
+  "sourceUrl": "https://www.seeclearfield.com/assets/documents/data-sheets/seechange-hardened-fiber-assemblies.pdf",
+  "notes": "Clearfield SeeChange hardened fibre assembly data sheet: a single-fibre SC/APC in a hardened body whose integrated rear shell engages and seals a SeeChange terminal FlexPort, keyed for push-on installation with no tools, moulded in UV-resistant thermoplastic and rated by the vendor for above-grade, below-grade and aerial mounting; connectors GR-3120 and GR-3150 compliant, assemblies GR-20. Insertion loss: the sheet publishes one figure, \"0.2dB max IL for single fiber\" (its FiberDeep level) and no typical, so this row charges the 0.2 dB the part is guaranteed to meet and declares the same figure as its ceiling - there is no tighter typical in the document to undercut it, and a made-up mean would be a number with no owner. The engine charges one connector per mating, the same reading every row here takes of a datasheet's figure. The spread a buyer will see: Corning's ROC and SST-Drop pre-terminated assembly spec sheets print a factory OptiTap SC/APC end at <= 0.15 dB typical with reflectance <= -65 dB, and Prysmian's SP0228 preconnectorised drop sheet prints 0.3 dB insertion / 60 dB return loss for its hardened SC/APC, so the sealed interface sits between 0.15 (factory harness) and 0.3 (that vendor's reference value); this row takes the hardened vendor's guaranteed maximum, the conservative end of the range, and is still 0.1 dB per mating inside the 0.3 dB the generic sc-apc pair charges. Why the row exists: a NAP drop port is a hardened port, and until this row the catalogue could only budget an indoor SC/APC pair against it - a part that cannot be bought for, or mated to, a sealed terminal, so every FTTH drop BOM named the wrong product. It is hand-select: nothing defaults to this row, so no stored project moves until it names one. Selectable wherever the engine reads a connector model - `connectorModel` on a project budget, `budget.pointToPoint`, an `engine/link.js` circuit, or `connectors: { model: \"hardened-sc-apc\", count: n }` - and the order keeps this name rather than printing sc-apc. Limits: APC only, so it does not mate with the UPC rows or an SC/UPC optic; one mating is one sealed pair; the return-loss figure is a property of the angled end and is not budgeted by this engine. Single-vendor product figures, not a measured install: replace with the loss measured on the assemblies actually purchased before signing a budget.",
+  "tags": [
+    "clearfield",
+    "seechange",
+    "hardened",
+    "optitap-compatible",
+    "ftth",
+    "drop-port",
+    "sc-apc"
+  ]
+}

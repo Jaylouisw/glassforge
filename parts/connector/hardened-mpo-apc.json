@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "model": "hardened-mpo-apc",
+  "vendor": "clearfield",
+  "label": "Hardened MPO/APC (SeeChange) connector pair",
+  "lossDb": 0.35,
+  "maxLossDb": 0.35,
+  "polish": "apc",
+  "sourceUrl": "https://www.seeclearfield.com/assets/documents/data-sheets/seechange-hardened-fiber-assemblies.pdf",
+  "notes": "The multi-fibre end of the same Clearfield SeeChange hardened fibre assembly sheet: \"0.35 max IL for MPO assemblies\", a hardened MPO that pushes into a SeeChange FlexPort and seals it. One published figure again, so the row charges 0.35 dB and declares 0.35 dB - the same convention as hardened-sc-apc. It is the low-loss end of the sealed MPO class rather than a commodity ferrule: SENKO's IP-9 hardened MPO sheet prints 0.20 typical / 0.70 max for its standard 12-fibre single-mode APC grade (0.10 / 0.25 low loss) and DYS's HM assembly sheet prints <= 0.35 elite and <= 0.65 standard, so 0.35 is what a hardened MPO is sold to be, and the 0.70 dB ceilings those sheets publish are the reason this row does not borrow the unsealed mpo-12-apc row's 0.20 dB typical: a sealed housing is not the same part at the same loss, and before this row the only MPO rows an outdoor BOM could name were indoor ones. Arithmetic the engine performs: over a two-mating circuit this row is 0.70 dB against mpo-12-apc's 0.40 dB, 0.30 dB that a hardened trunk was not being budgeted for. Fibre count: the sheet says \"multi-fiber MPO\" and prints no count, so this row claims none - a 12- or 24-fibre terminal is the same mated pair and the engine charges it once per mating. Polish: the single-mode hardened MPO is APC (`polish: apc`) - the SENKO and DYS hardened sheets both state >= 60 dB return loss for the APC end - so it mates with the APC MPO rows and not with a UPC one. Hand-select: no default moves, and it is named the same way as every other row - `connectorModel` on a project budget, an `engine/link.js` circuit, `budget.pointToPoint`, or `connectors: { model: \"hardened-mpo-apc\", count: n }`. Limits: one mating is one sealed pair; polarity, gender and the loss a dirty multi-fibre end puts on twelve paths at once are outside what this row or the engine models. Single-vendor product figures, not a measured install: replace with the loss measured on the assemblies and trunks actually purchased before pricing a build.",
+  "tags": [
+    "clearfield",
+    "seechange",
+    "hardened",
+    "mpo",
+    "ftth",
+    "multi-fibre",
+    "drop-port"
+  ]
+}
