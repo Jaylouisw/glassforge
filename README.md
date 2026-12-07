@@ -158,7 +158,7 @@ Adding a part is dropping a file in `parts/<kind>/` and running `node scripts/co
 ```bash
 npm install              # devDependencies only: the TypeScript compiler, nothing at runtime
 npm test                 # part counts, control bytes, Node 18 surface, every suite
-npm run build            # tsc in place: x.ts -> x.js (engine/, web/, scripts/); commit the emitted .js
+npm run build            # tsc in place: x.ts -> x.js (engine/, server/, web/, scripts/); commit the emitted .js
 node scripts/smoke-http.js
 node scripts/audit-parts.js
 node scripts/syntax-check.js
