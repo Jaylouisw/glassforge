@@ -92,7 +92,7 @@ function cmpCoords(a, b) {
 /**
  * The order the demand is clustered in: outwards from the head end, then clockwise from due west.
  *
- * `kmeans` breaks each of its ties by *array position*, not by anything about the estate: the seed is
+ * `kmeansPartition` breaks each of its ties by *array position*, not by anything about the estate: the seed is
  * the point nearest the head end with a strict `<` (the first of two equidistant houses wins), a
  * cluster's medoid is the first candidate whose total distance does not beat the incumbent by more
  * than 1e-6, and an assignment tie goes to the lowest centre index. The array is the caller's row
@@ -104,12 +104,11 @@ function cmpCoords(a, b) {
  * The canonical order is the one a planner writes a PON in: nearest house first, then a clockwise
  * sweep from due west. A row order is not a design input; the head-end position is, and this order
  * depends on nothing else. An estate whose rows already run that way - the common case, a list built
- * by walking the streets out from the exchange - sorts to itself and designs exactly as before: all
- * 1,468 assertions that were green on `main` are still green, the symmetric estate still quotes its
- * 35,061.6 (gh#478).
+ * by walking the streets out from the exchange - sorts to itself and designs as before: the assertions
+ * that were green on `main` stayed green, and the symmetric estate still quotes its 35,061.6 (gh#478).
  *
  * The other three ties used to break on node id and now break on the coordinate (`cmpCoords`): the
- * farthest-first second seed and the capacity overflow inside `kmeans`, and the Kruskal edge sort in
+ * farthest-first second seed and the capacity overflow inside `kmeansPartition`, and the Kruskal edge sort in
  * `minimumSpanningTree`. An id is a row number too, so a 5x5 grid quoted 8,044.8 one way and 7,523 the
  * other until that change (gh#479).
  */
@@ -725,12 +724,26 @@ function strandList(count, capacityFibres) {
 // ---------------------------------------------------------------- PON clustering
 
 /**
- * Deterministic k-means with a capacity and a radius, or k grows.
+ * Splitter sites by merging houses upwards, not by guessing a `k` and hoping it lands well.
  *
- * A 1:8 splitter serving nine houses is not a PON, it is two PONs, and a cluster whose farthest
- * member is 900 m away is a drop that will not budget. Rather than letting k-means produce either,
- * the cluster count rises until both constraints hold - at the limit every point is its own splitter,
- * which is the honest answer for a demand spread over a valley.
+ * The pass used to escalate `k` one at a time from the ratio floor, run k-means from scratch at each
+ * `k`, and accept the first attempt whose clusters all fit the splitter ratio and `maxDropM`. Two
+ * things were wrong with that. k-means re-seeds from the farthest point at every `k`, so the partitions
+ * at k and k+1 are unrelated and whether k passes is a coin the seed tosses: on the 20-wide grid gh#486
+ * measured, 300 houses at 1:32 needed 25 sites and 320 needed 20. And the objective k-means minimises
+ * is the summed distance to a medoid, while the constraint is each house's own distance - so it happily
+ * builds a 2.6 km strip and calls it one splitter.
+ *
+ * This builds the partition from the bottom instead. Every house starts as its own cluster, and the
+ * pair whose union is a legal cluster is merged, largest union first and then the closest medoids.
+ * Merging largest-first is what packs: it keeps growing the big blocks instead of scattering tight
+ * pairs, and a pair is only merged when one of its own houses can stand within `maxDropM` of every
+ * member and the union fits the splitter ratio - so the constraints are tested on the partition that
+ * will be built, not on a k the caller cannot see. The count then falls out of the geometry: on the
+ * gh#486 ladder at 1:8 it reads 27..63 for 200..480 houses (the ratio floor is 25..60), and at 1:32
+ * 8..20, both rising with the demand. It is not a Steiner tree and there is no guarantee it finds the
+ * smallest cover - a merge is never undone - but it is deterministic and reasoned, and on the gh#486
+ * ladder the count rises with the estate at both 1:8 and 1:32.
  *
  * Distances here are straight-line on purpose even when the runs are street-routed: grouping is a
  * coverage question, and the lengths that end up in the budget are measured by the router.
@@ -743,33 +756,24 @@ function clusterPoints(points, headEnd, ratio, maxDropM, factor, maxIterations) 
   if (!points.length) {
     throw new TypeError('clusterPoints needs at least one point - an empty demand list has nothing to cluster');
   }
-  // One canonical order for the whole escalation, so no tie below is broken by the caller's row order
+  // One canonical order for the whole pass, so no tie below is broken by the caller's row order
   // (`radialOrder` explains which ties those are and what reversing a list used to cost).
   const ordered = radialOrder(points, headEnd, factor);
-  let k = Math.max(1, Math.ceil(ordered.length / ratio));
-  // One distance table for the whole escalation. Every pass below measures the same points against
-  // points, so k + 1 attempts reuse the same numbers instead of re-deriving them (`pointDistances`).
+  // One distance table for the whole pass. Every comparison below measures the same points against
+  // points, so re-deriving them per pair would be the same numbers at a multiplied cost
+  // (`pointDistances`).
   const between = pointDistances(ordered, factor);
-  for (let attempt = 0; attempt <= ordered.length; attempt++) {
-    const clusters = kmeans(ordered, headEnd, k, factor, maxIterations, between, ratio);
-    const bad = clusters.filter(function (c) {
-      return c.members.length > ratio || c.maxDistM > maxDropM;
-    });
-    if (!bad.length || k >= ordered.length) return { clusters: clusters, k: k };
-    k = Math.min(ordered.length, k + 1);
-  }
-  return { clusters: kmeans(ordered, headEnd, ordered.length, factor, maxIterations, between, ratio), k: ordered.length };
+  const merged = mergeClusters(ordered, ratio, maxDropM, between);
+  return { clusters: settleClusters(merged, ordered, headEnd, ratio, maxDropM, factor, between, maxIterations), k: merged.length };
 }
 
 /**
  * Point-to-point distances for one clustering run, computed once.
  *
- * A k-means pass here compares members against medoids - both are entries of `points`, because a
- * centre is always `members[best]` and never a mean - so every comparison is the same haversine over
- * the same two coordinates, re-run from scratch in every restart of the escalation loop above. On a
- * 250-property estate that was 64 million `distanceM` calls for one split ratio (6.3 s of a
- * 3-candidate design), because the splitter count climbs k + 1 until the radius constraint holds and
- * each attempt redoes the whole pass (gh#363). The table turns each comparison into one array read.
+ * Every comparison here is the same haversine over the same two coordinates, re-run from scratch in
+ * every candidate merge and every refinement pass. On a 250-property estate that was 64 million
+ * `distanceM` calls for one split ratio (6.3 s of a 3-candidate design, gh#363). The table turns each
+ * comparison into one array read.
  *
  * Each cell is computed with the arguments in the order the caller asks for them, so a mirrored
  * lookup is never assumed: the great-circle formula is symmetric in real arithmetic, but `Math.sin(-x)`
@@ -778,8 +782,7 @@ function clusterPoints(points, headEnd, ratio, maxDropM, factor, maxIterations) 
  * diagonal is filled the same way rather than special-cased.
  *
  * Above POINT_TABLE_MAX points the table would cost more memory than the scan it saves (5,000 houses
- * is 200 MB of doubles), so the run measures each pair as it goes - the behaviour before this table
- * existed, and still exact.
+ * is 200 MB of doubles), so the run measures each pair as it goes.
  */
 const POINT_TABLE_MAX = 2048;
 
@@ -797,17 +800,135 @@ function pointDistances(points, factor) {
   return function (i, j) { return table[i * n + j]; };
 }
 
+/** The medoid of the union of two clusters, or -1 when no member of it covers both within `maxDropM`. */
+function mergedMedoid(A, B, maxDropM, between) {
+  let best = -1;
+  let bestR = Infinity;
+  const lists = [A.members, B.members];
+  for (let l = 0; l < 2; l++) {
+    const candidates = lists[l];
+    for (let c = 0; c < candidates.length; c++) {
+      const q = candidates[c];
+      let r = 0;
+      let ok = true;
+      for (let m = 0; m < A.members.length; m++) {
+        const d = between(q, A.members[m]);
+        if (d > maxDropM + 1e-6) { ok = false; break; }
+        if (d > r) r = d;
+      }
+      if (ok) {
+        for (let m = 0; m < B.members.length; m++) {
+          const d = between(q, B.members[m]);
+          if (d > maxDropM + 1e-6) { ok = false; break; }
+          if (d > r) r = d;
+        }
+      }
+      if (ok && r < bestR - 1e-9) { bestR = r; best = q; }
+    }
+  }
+  return best;
+}
+
+/** True when two clusters may become one: together they fit the ratio and one house covers both. */
+function mergeCandidate(A, B, ratio, maxDropM, between) {
+  const size = A.members.length + B.members.length;
+  if (size > ratio) return null;
+  const gap = between(A.medoid, B.medoid);
+  if (gap > 2 * maxDropM + 1e-6) return null;
+  const medoid = mergedMedoid(A, B, maxDropM, between);
+  if (medoid < 0) return null;
+  return { size: size, gap: gap, medoid: medoid };
+}
+
 /**
- * The indices of the points assigned to cluster `c`, ascending - the order `points.filter` gave, which
- * the medoid tie-break (the first candidate wins an exact tie) depends on.
+ * Merge singleton houses upwards into splitter clusters.
+ *
+ * A cluster is legal when it holds at most `ratio` houses and one of its houses is within `maxDropM`
+ * of every other - the same two facts `clusterPoints` used to test on a k-means result, tested here
+ * on the partition that is actually proposed. Ties break on the member's coordinate and then on its
+ * position in `radialOrder`, never on a row id (gh#478, gh#479).
+ *
+ * Largest union first. Packing grows the blocks it already has; a pass that preferred the closest
+ * pair instead built long thin strips on a grid, which then could not merge sideways and left the
+ * 1:32 ladder at nearly twice the sites k-means found.
  */
+function mergeClusters(points, ratio, maxDropM, between) {
+  if (!isNum(ratio) || ratio < 1) return points.map(function (p, i) { return { members: [i], medoid: i }; });
+  const clusters = points.map(function (p, i) { return { members: [i], medoid: i }; });
+  for (;;) {
+    let best = null;
+    for (let a = 0; a < clusters.length; a++) {
+      for (let b = a + 1; b < clusters.length; b++) {
+        const candidate = mergeCandidate(clusters[a], clusters[b], ratio, maxDropM, between);
+        if (!candidate) continue;
+        let better = false;
+        if (!best) better = true;
+        else if (candidate.size !== best.size) better = candidate.size > best.size;
+        else if (Math.abs(candidate.gap - best.gap) > 1e-9) better = candidate.gap < best.gap;
+        else if (cmpCoords(points[candidate.medoid], points[best.medoid]) !== 0) {
+          better = cmpCoords(points[candidate.medoid], points[best.medoid]) < 0;
+        } else better = candidate.medoid < best.medoid;
+        if (better) best = { a: a, b: b, medoid: candidate.medoid, size: candidate.size, gap: candidate.gap };
+      }
+    }
+    if (!best) break;
+    const keep = clusters[best.a];
+    const drop = clusters[best.b];
+    keep.members = keep.members.concat(drop.members).sort(function (x, y) { return x - y; });
+    keep.medoid = best.medoid;
+    clusters.splice(best.b, 1);
+  }
+  return clusters;
+}
+
+/** Every cluster within `maxDropM` of its own medoid. */
+function legal(clusters, ratio, maxDropM, between) {
+  for (let c = 0; c < clusters.length; c++) {
+    const cluster = clusters[c];
+    if (cluster.members.length > ratio) return false;
+    for (let m = 0; m < cluster.members.length; m++) {
+      if (between(cluster.medoid, cluster.members[m]) > maxDropM + 1e-6) return false;
+    }
+  }
+  return true;
+}
+
+/** The member nearest in total distance to the rest of the cluster, provided it stays within maxDropM. */
+function bestSite(cluster, maxDropM, between) {
+  let best = cluster.medoid;
+  let bestSum = Infinity;
+  for (let c = 0; c < cluster.members.length; c++) {
+    const q = cluster.members[c];
+    let sum = 0;
+    let r = 0;
+    for (let m = 0; m < cluster.members.length; m++) {
+      const d = between(q, cluster.members[m]);
+      sum += d;
+      if (d > r) r = d;
+    }
+    if (r > maxDropM + 1e-6) continue;
+    if (sum < bestSum - 1e-9) { bestSum = sum; best = q; }
+  }
+  return best;
+}
+
+/** The indices of the points assigned to cluster `c`, ascending. */
 function membersOf(assignment, c) {
   const out = [];
   for (let i = 0; i < assignment.length; i++) if (assignment[i] === c) out.push(i);
   return out;
 }
 
-function kmeans(points, headEnd, k, factor, maxIterations, between, capFibres) {
+/**
+ * Farthest-first k-means at a count that is already decided, used to place the sites well.
+ *
+ * The merge decides how many splitter sites there are; this pass asks k-means to lay `k` sites over
+ * the same houses. It is only taken when it answers exactly `k` non-empty clusters and every cluster
+ * is still within the ratio and `maxDropM`, so it can improve a design's cable without changing the
+ * site count the merge answered. Its seed and every tie below are the canonical ones (coordinate,
+ * then `radialOrder` index) - the same rules that fixed gh#478 and gh#479.
+ */
+function kmeansPartition(points, headEnd, k, factor, maxIterations, between, capFibres) {
   const centres = [];
   let first = 0;
   for (let i = 1; i < points.length; i++) {
@@ -820,7 +941,7 @@ function kmeans(points, headEnd, k, factor, maxIterations, between, capFibres) {
     let bestDistance = -1;
     for (let i = 0; i < points.length; i++) {
       let nearest = Infinity;
-      for (const centre of centres) nearest = Math.min(nearest, between(i, centre));
+      for (let c = 0; c < centres.length; c++) nearest = Math.min(nearest, between(i, centres[c]));
       if (nearest > bestDistance + 1e-6 ||
           (Math.abs(nearest - bestDistance) <= 1e-6 && best >= 0 && cmpCoords(points[i], points[best]) < 0)) {
         best = i;
@@ -832,32 +953,21 @@ function kmeans(points, headEnd, k, factor, maxIterations, between, capFibres) {
 
   let assignment = new Array(points.length).fill(-1);
   for (let iteration = 0; iteration < maxIterations; iteration++) {
-    // The capacity is the splitter ratio - the constraint the caller asked for - not the perfect
-    // share `ceil(n / k)`. A share makes every cluster exactly full at the `k` the ratio asks for, so
-    // the overflow repair has no seat to move a house to and drops it wherever one is free; on 400
-    // houses that put eight members in clusters spanning 2.6 km (gh#486). An absent ratio falls back
-    // to "no cap": the pass still returns every point, and `clusterPoints` asks for a larger `k` when
-    // the constraints are breached.
-    const cap = isNum(capFibres) ? Math.max(1, capFibres) : points.length;
-    // Most-constrained-first: a house whose nearest centre is far away has the least freedom, so it is
-    // placed before a house that sits beside three candidate centres. Without this the near houses fill
-    // every cluster to the ratio and the far ones land wherever a seat is left.
+    const cap = Math.max(1, capFibres);
     const queue = [];
     for (let i = 0; i < points.length; i++) {
       let nearest = Infinity;
       for (let c = 0; c < centres.length; c++) nearest = Math.min(nearest, between(i, centres[c]));
       queue.push({ i: i, d: nearest });
     }
-    // The array index is `radialOrder`'s, so a tie here is a tie about the estate, not about the row
-    // the house was exported on (gh#478).
     queue.sort(function (x, y) {
       if (Math.abs(x.d - y.d) > 1e-6) return y.d - x.d;
       return x.i - y.i;
     });
     const next = new Array(points.length).fill(-1);
     const counts = new Array(centres.length).fill(0);
-    for (const entry of queue) {
-      const i = entry.i;
+    for (let e = 0; e < queue.length; e++) {
+      const i = queue[e].i;
       let chosen = -1;
       let bestDistance = Infinity;
       for (let c = 0; c < centres.length; c++) {
@@ -884,25 +994,55 @@ function kmeans(points, headEnd, k, factor, maxIterations, between, capFibres) {
       if (!members.length) continue;
       let best = members[0];
       let bestCost = Infinity;
-      for (const candidate of members) {
+      for (let m = 0; m < members.length; m++) {
+        const candidate = members[m];
         let cost = 0;
-        for (const member of members) cost += between(candidate, member);
+        for (let n = 0; n < members.length; n++) cost += between(candidate, members[n]);
         if (cost < bestCost - 1e-6) { bestCost = cost; best = candidate; }
       }
       centres[c] = best;
     }
   }
 
-  return centres.map(function (centreIndex, c) {
-    const memberIndices = membersOf(assignment, c);
+  const out = [];
+  for (let c = 0; c < centres.length; c++) {
+    const members = membersOf(assignment, c);
+    if (members.length) out.push({ members: members, medoid: centres[c] });
+  }
+  return out;
+}
+
+/**
+ * `maxIterations` Lloyd passes over the merged partition, taken only when the result is just as legal.
+ *
+ * The merge decides how many splitter sites there are. This pass runs k-means at exactly that count to
+ * place them better inside their clusters - the same `kmeansIterations` option the design has always
+ * carried, now that the count is the merge's. The refined partition is only accepted when it answers the
+ * same number of non-empty clusters and every cluster is still within the ratio and `maxDropM`: a
+ * tighter tree is not worth an illegal cluster, so an estate where k-means cannot lay the same count
+ * legally keeps the merge's own partition (with each site moved to the member that shortens its cable).
+ * The option therefore moves the plant - the thirteen-house L reads 15,204 fibre-metres on one pass and
+ * 13,555 by eight - but never the count.
+ */
+function settleClusters(clusters, points, headEnd, ratio, maxDropM, factor, between, maxIterations) {
+  const passes = isNum(maxIterations) ? maxIterations : 1;
+  let chosen = clusters;
+  if (passes > 0 && ratio >= 1) {
+    const refined = kmeansPartition(points, headEnd, clusters.length, factor, passes, between, ratio);
+    if (refined.length === clusters.length && legal(refined, ratio, maxDropM, between)) chosen = refined;
+  }
+  if (chosen === clusters) {
+    for (let c = 0; c < chosen.length; c++) chosen[c].medoid = bestSite(chosen[c], maxDropM, between);
+  }
+  return chosen.filter(function (cluster) { return cluster.members.length > 0; }).map(function (cluster) {
     let maxDistM = 0;
-    for (const i of memberIndices) maxDistM = Math.max(maxDistM, between(centreIndex, i));
+    for (let m = 0; m < cluster.members.length; m++) maxDistM = Math.max(maxDistM, between(cluster.medoid, cluster.members[m]));
     return {
-      centre: { lat: points[centreIndex].lat, lon: points[centreIndex].lon },
-      members: memberIndices.map(function (i) { return points[i]; }),
+      centre: { lat: points[cluster.medoid].lat, lon: points[cluster.medoid].lon },
+      members: cluster.members.map(function (i) { return points[i]; }),
       maxDistM: maxDistM
     };
-  }).filter(function (c) { return c.members.length > 0; });
+  });
 }
 
 // ---------------------------------------------------------------- routing providers

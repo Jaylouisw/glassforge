@@ -124,16 +124,18 @@ term is a total nobody can spend.
 
 ### PON
 
-1. **Cluster** the demand with deterministic k-means, k = ⌈n / ratio⌉. Centres are medoids (a real
-   address, so a box can be placed); the cluster count rises until every cluster is within the
-   splitter ratio **and** within `pon.maxDropM`. The number of passes is the `kmeansIterations` option
-   (default 8, a whole number ≥ 1), and it is not cosmetic: on the thirteen-house L in
-   `test/design-clustering-iterations.test.js` one pass leaves the 1:8 candidate on 2 splitter sites
-   and 15,204 fibre-metres, while two or more passes reach 13,555 at the same 2 sites - a different
-   plant and a different ranking. On that file's twenty-four-house two-row estate the count itself
-   moves too: 6 sites at one pass, 5 from two passes on. Zero or fewer is refused rather than run,
-   because an assignment that never happens answers no clusters and the candidate ranks feasible with
-   no ONT on 0 fibre-metres; a fraction and a string are refused by name (see
+1. **Cluster** the demand by merging upwards. Every house starts as its own cluster, and the pair whose
+   union is legal - at most `ratio` houses, and one member within `pon.maxDropM` of all the others - is
+   merged, largest union first and then the closest medoids. Centres are real addresses (medoids), so a
+   box can be placed. The site count falls out of the geometry rather than out of a guessed `k`; on the
+   gh#486 ladder it rises with the estate at both 1:8 and 1:32. It is a greedy cover, not the smallest one,
+   and `test/design-clustering-capacity.test.js` pins the 1:8 and 1:32 ladders. `kmeansIterations`
+   (default 8, a whole number ≥ 1) is then the number of Lloyd passes run at that fixed count to place
+   the sites: it moves the plant without changing the count. On the thirteen-house L in
+   `test/design-clustering-iterations.test.js` one pass leaves the 1:8 candidate on 15,204 fibre-metres,
+   while eight passes reach 13,555 - a different plant and a different ranking. Zero or fewer is refused
+   rather than run, because an assignment that never happens answers no clusters and the candidate ranks
+   feasible with no ONT on 0 fibre-metres; a fraction and a string are refused by name (see
    [API.md](API.md#auto-design)).
 2. **Feeder**: a minimum spanning tree from the head-end through a closure at every splitter site.
    Each splitter hangs off its closure on a 1 m tail. That tail is not decoration: without it the
