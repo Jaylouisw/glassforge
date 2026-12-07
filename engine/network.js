@@ -994,17 +994,22 @@ function entryProblem(kind, index) {
 }
 
 /**
- * The entry faults in a plant's two lists, for a reader that is about to walk them.
+ * The entry faults in a plant's lists, for a reader that is about to walk them.
  *
  * The companion to `listShapeProblems`: that one names a field that is not a list, this one names an
  * entry inside a list that is not an object - the shape an interrupted save leaves, or an array where
  * an object belongs. Same rule: the validator's sentence, once, before any row, because a plant the
  * file cannot describe is not one an optical verdict can be read from.
+ *
+ * `kinds` narrows the walk to the lists a reader actually reads. The budget and the write gate walk
+ * both and call this with no second argument; a reader that walks one list asks for that one, so a
+ * `null` node is not a refusal from a ledger that states cable facts. Not walking a list is not the
+ * same as reading it as empty: the list-field fault is still `listShapeProblems`' to name.
  */
-function entryShapeProblems(plant) {
+function entryShapeProblems(plant, kinds) {
   const problems = [];
   if (!plant || typeof plant !== 'object') return problems;
-  for (const kind of ['nodes', 'spans']) {
+  for (const kind of kinds || ['nodes', 'spans']) {
     if (!Array.isArray(plant[kind])) continue;
     plant[kind].forEach(function (entry, index) {
       if (!isEntry(entry)) problems.push(entryProblem(kind, index));
