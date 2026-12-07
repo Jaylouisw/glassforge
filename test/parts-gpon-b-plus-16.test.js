@@ -43,7 +43,9 @@ test('it is the smallest B+ card that serves a twelve-site plant', function () {
   assert.strictEqual(fits[0].ports, 16);
 });
 
-/** 140 addresses on a 17 x 9 grid, 1:32 splitters -> twelve splitter sites: 8 ports too few. */
+// 140 addresses on a 17 x 9 grid, 1:32 splitters -> fifteen splitter sites: 8 ports too few (the
+// coordinate tie-break behind gh#479 moved the count from twelve; the claim is the port count).
+/** 140 addresses on a 17 x 9 grid, 1:32 splitters -> fifteen splitter sites: 8 ports too few. */
 function estate(n) {
   const demand = [];
   for (let i = 0; i < n; i++) {
@@ -62,10 +64,10 @@ function designOn(oltModel) {
   }, registry);
 }
 
-test('a twelve-site B+ estate is refused by the 8-port card by name and designed on the 16-port one', function () {
+test('a fifteen-site B+ estate is refused by the 8-port card by name and designed on the 16-port one', function () {
   const eight = designOn('gpon-b-plus-8');
-  assert.strictEqual(eight.best, null, '8 ports cannot serve 12 splitter sites');
-  assert.ok(eight.notes.join(' ').indexOf('needs 12 PON port(s) but gpon-b-plus-8 has 8') !== -1,
+  assert.strictEqual(eight.best, null, '8 ports cannot serve 15 splitter sites');
+  assert.ok(eight.notes.join(' ').indexOf('needs 15 PON port(s) but gpon-b-plus-8 has 8') !== -1,
     'the refusal names the port shortage: ' + eight.notes.join('; '));
 
   const sixteen = designOn('gpon-b-plus-16');
@@ -73,8 +75,8 @@ test('a twelve-site B+ estate is refused by the 8-port card by name and designed
   assert.ok(best, 'the 16-port card must design the estate the 8-port card refused: ' + sixteen.notes.join('; '));
   const candidate = sixteen.candidates[0];
   assert.strictEqual(candidate.feasible, true);
-  assert.strictEqual(candidate.settings.ponPortsNeeded, 12);
-  assert.strictEqual(candidate.metrics.splitters, 12);
+  assert.strictEqual(candidate.settings.ponPortsNeeded, 15);
+  assert.strictEqual(candidate.metrics.splitters, 15);
   assert.strictEqual(candidate.metrics.onts, 140);
   const portReasons = candidate.reasons.filter(function (r) { return /PON port/.test(r); });
   assert.strictEqual(portReasons.length, 0, 'no port shortage on a 16-port card');

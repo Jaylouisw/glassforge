@@ -6,10 +6,15 @@
 // so the shortfall becomes parallel cables and nothing is said - the ladder warning in design.js only
 // inspects spans that landed on a DROP row.
 //
-// Measured on main at 7de0123 with the duct ladder below: a 108-house active tree's widest span is
-// 216 strands at 1334.3 m and it bills TWO g652d-loose-144 in parallel (4 x 2 km drums, 8000 m
-// bought). With g652d-loose-216 ahead of 144 the same span is ONE cable, 2 drums, 4000 m, and the
-// total purchased fibre-metres do not move: 1,587,200 either way (the drop line below moves both).
+// Measured on this engine with the duct ladder below: a 108-house active tree's widest span is 216
+// strands at 1334.3 m and it bills TWO g652d-loose-144 in parallel (2 x 2 km drums, 4,000 m bought).
+// With g652d-loose-216 ahead of 144 the same span is ONE cable, 1 drum, 2,000 m. The BOM total does
+// move - 1,011,200 -> 1,155,200 - because drums round once per cable model: before, the 144 row's
+// 3,408.06 m of aggregated design length bought two drums; after, the trunk sits on its own 216 drum
+// (1,594.13 m -> one 2,000 m) and the 144 row's remaining 219.8 m buys a drum of its own, so the two
+// 2,000 m floors add 144,000 = 2,000 x 72 over the single-model floor. The cable on the span is what
+// the row fixes; the reel arithmetic is invariant 4 doing its job. (Before the coordinate tie-break
+// behind gh#479 the same estate carried more 144 spans and the two totals happened to coincide.)
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
@@ -84,26 +89,25 @@ test('without the row a 216-strand duct span is bought as two 144F cables, silen
   assert.strictEqual(before.span.bundles, 2, 'ceil(216 / 144) = 2 cables in parallel');
   assert.strictEqual(Math.round(before.span.lengthM * 10) / 10, 1334.3, 'span length: ' + before.span.lengthM);
   const served = row(before.bom, 'g652d-loose-144');
-  assert.strictEqual(served.drums, 4, '4 x 2,000 m drums: ' + JSON.stringify(served));
-  assert.strictEqual(served.purchaseM, 8000, '8,000 m bought');
+  assert.strictEqual(served.drums, 2, '2 x 2,000 m drums: ' + JSON.stringify(served));
+  assert.strictEqual(served.purchaseM, 4000, '4,000 m bought');
 });
 
-test('with the row the same span is one 216F cable and the bought fibre-metres do not move', function () {
+test('with the row the same span is one 216F cable and the drum floors add 144,000', function () {
   const before = estate(108, BASE);
   const after = estate(108, ['g652d-loose-216'].concat(BASE));
   assert.strictEqual(after.span.cable, 'g652d-loose-216', 'the trunk bought ' + after.span.cable);
   assert.strictEqual(after.span.bundles, 1, 'one cable carries 216 of 216 fibres');
   assert.strictEqual(Math.round(after.span.lengthM * 10) / 10, 1334.3, 'same route, same length');
   const served = row(after.bom, 'g652d-loose-216');
-  assert.strictEqual(served.drums, 2, '2 x 2,000 m drums: ' + JSON.stringify(served));
-  assert.strictEqual(served.purchaseM, 4000, '4,000 m bought');
-  // One 216F cable replaces two 144F cables for the same live strands, so the whole-BOM total is
-  // unchanged - this is a product and drum-count fix, not a cost or ranking change.
-  // The total carries a drop line too: 881.55 m of g657a2-drop-2 needs two 800 m reels (1,600 m,
-  // 3,200 fibre-metres), where the row's old 1,000 m drum bought one reel (2,000 fibre-metres).
-  // Both totals sit 1,200 higher and the 144 -> 216 comparison below is untouched.
-  assert.strictEqual(before.fibreMetres, 1587200, 'before: 1,587,200 purchased fibre-metres');
-  assert.strictEqual(after.fibreMetres, 1587200, 'after: 1,587,200 purchased fibre-metres');
+  assert.strictEqual(served.drums, 1, '1 x 2,000 m drum: ' + JSON.stringify(served));
+  assert.strictEqual(served.purchaseM, 2000, '2,000 m bought');
+  // The trunk is one cable instead of two, and each model rounds its own 2,000 m drum: 2,000 x 216
+  // on the new row plus 2,000 x 144 on the 219.8 m the 144 rung still serves, against 4,000 x 144
+  // when the pair of 144s was the only trunk model. 1,155,200 - 1,011,200 = 144,000 = 2,000 x 72.
+  // The drop line is unchanged: two 800 m reels of g657a2-drop-2 for 881.55 m.
+  assert.strictEqual(before.fibreMetres, 1011200, 'before: 1,011,200 purchased fibre-metres');
+  assert.strictEqual(after.fibreMetres, 1155200, 'after: 1,155,200 purchased fibre-metres');
 });
 
 test('a 288-strand span is one 288F cable instead of two 144F cables', function () {

@@ -9,9 +9,11 @@
 // does not refuse it: cableFor answers with the LARGEST rung in the ladder (design.js), and the
 // builder then bills bundles = ceil(fibres / fiberCount), so the shortfall becomes parallel cables
 // and nothing is said - the ladder warning in design.js only inspects spans that landed on a DROP
-// row. Measured on main at e74ab05 with the ladder below: a 96-house active tree bills a 192-strand,
-// 1,334.3 m trunk as TWO g652d-adss-144 (4 drums, 8,000 m bought), where one g652d-adss-288 is
-// 2 drums and 4,000 m - same fibres bought, 1,152,000 fibre-metres either way.
+// row. Measured on this engine with the ladder below: a 96-house active tree bills a 192-strand,
+// 1,334.3 m trunk as TWO g652d-adss-144 (4,000 m bought across 2 drums), where one g652d-adss-288 is
+// 2,000 m on 1 drum - the same 576,000 fibres bought, wrapped two ways. (Before the coordinate
+// tie-break behind gh#479 the estate also carried twelve 146-190 strand links, so the pair of 144s
+// bought 8,000 m; the trunk itself and the equal-fibres arithmetic did not change.)
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
@@ -80,8 +82,8 @@ test('without the row a 192-strand trunk is bought as two 144F cables and says n
   assert.strictEqual(before.span.bundles, 2, 'ceil(192 / 144) = 2 cables in parallel');
   assert.strictEqual(before.span.lengthM, 1334.3, 'trunk length measured at 1334.3 m: ' + before.span.lengthM);
   const row = bomRow(before.bom, 'g652d-adss-144');
-  assert.strictEqual(row.drums, 4, '4 x 2,000 m drums: ' + JSON.stringify(row));
-  assert.strictEqual(row.purchaseM, 8000, '8,000 m bought');
+  assert.strictEqual(row.drums, 2, '2 x 2,000 m drums: ' + JSON.stringify(row));
+  assert.strictEqual(row.purchaseM, 4000, '4,000 m bought');
 });
 
 // A 192-strand trunk is served by the 216F rung now that the catalogue has one
@@ -92,11 +94,11 @@ test('with the row the same trunk is one 288F cable, and the drums follow', func
   assert.strictEqual(after.span.cable, MODEL, 'the trunk bought ' + after.span.cable);
   assert.strictEqual(after.span.bundles, 1, 'one cable carries 192 of 288 fibres');
   const row = bomRow(after.bom, MODEL);
-  assert.strictEqual(row.drums, 2, '2 x 2,000 m drums: ' + JSON.stringify(row));
-  assert.strictEqual(row.purchaseM, 4000, '4,000 m bought');
-  // The same fibres are bought either way - 8,000 x 144 = 4,000 x 288 = 1,152,000 - so the row is a
+  assert.strictEqual(row.drums, 1, '1 x 2,000 m drum: ' + JSON.stringify(row));
+  assert.strictEqual(row.purchaseM, 2000, '2,000 m bought');
+  // The same fibres are bought either way - 4,000 x 144 = 2,000 x 288 = 576,000 - so the row is a
   // product and reel difference, not a budget or ranking change.
-  assert.strictEqual(8000 * 144, 4000 * 288, 'bought fibre-metres are unchanged');
+  assert.strictEqual(4000 * 144, 2000 * 288, 'bought fibre-metres are unchanged');
 });
 
 done();

@@ -6,12 +6,14 @@
 // SOLO ADSS is 421 kg/km and 23.9 mm against 281 kg/km and 19.7 mm for the 192-216 build.
 //
 // Measured on this engine with the ladder below and 96 houses on a 12 x 8 grid at 0.0008 deg lat /
-// 0.001 deg lon steps, technology active, two strands per ONT: 20 spans (the 192-strand, 1,334.3 m
-// root trunk and the eleven 146-190 strand links behind it) answer g652d-adss-288 for 3,024.85 m of
-// design length, 2 x 2,000 m drums, 4,000 m bought - and with the 216 row in the same ladder they
-// answer g652d-adss-216 for the same 3,024.85 m and the same 4,000 m of reels, 72 fibres lighter on
-// every metre of them: 4,000 x 72 = 288,000 fewer bought fibre-metres, 1,873,600 -> 1,585,600, with
-// cableMetres unchanged at 9,490 because the reel count follows the route, not the count.
+// 0.001 deg lon steps, technology active, two strands per ONT: two spans (the 192-strand, 1,334.3 m
+// root trunk and the 168-strand, 106.7 m link behind it) answer g652d-adss-288 for 1,484.23 m of
+// design length, 1 x 2,000 m drum, 2,000 m bought - and with the 216 row in the same ladder they
+// answer g652d-adss-216 for the same 1,484.23 m and the same 2,000 m of reel, 72 fibres lighter on
+// every metre of them: 2,000 x 72 = 144,000 fewer bought fibre-metres, 1,297,600 -> 1,153,600, with
+// cableMetres unchanged at 9,490 because the reel count follows the route, not the count. (Before the
+// coordinate tie-break behind gh#479 the same estate carried twenty spans in the band and 3,024.85 m
+// of design length; the row answers them identically, so the arithmetic moved and the claim did not.)
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
@@ -95,7 +97,7 @@ function rowOf(bom, model) {
 test('a pole trunk of 192 strands is bought on the 288 rung until this row exists', function () {
   const before = trunk(BASE);
   const spans = before.tree.plant.spans.filter(function (s) { return s.cable === 'g652d-adss-288'; });
-  assert.strictEqual(spans.length, 20, '20 spans between 146 and 192 strands take the 288 rung');
+  assert.strictEqual(spans.length, 2, 'both 146-192 strand spans take the 288 rung');
   const widest = spans.filter(function (s) { return s.strands.length === 192; })[0];
   assert.ok(widest, 'the 192-strand root trunk: ' + JSON.stringify(spans.map(function (s) {
     return [s.id, s.strands.length];
@@ -103,31 +105,31 @@ test('a pole trunk of 192 strands is bought on the 288 rung until this row exist
   assert.strictEqual(widest.lengthM, 1334.3, 'trunk length measured at 1334.3 m: ' + widest.lengthM);
   assert.strictEqual(widest.bundles, 1, 'one 288F cable, not two 144s');
   const served = rowOf(before.bom, 'g652d-adss-288');
-  assert.strictEqual(served.drums, 2, '2 x 2,000 m drums: ' + JSON.stringify(served));
-  assert.strictEqual(served.purchaseM, 4000, '4,000 m bought');
-  // 4,000 x 288 = 1,152,000 fibre-metres on the trunk model alone.
-  assert.strictEqual(served.purchaseM * served.fiberCount, 1152000, '4,000 x 288');
+  assert.strictEqual(served.drums, 1, '1 x 2,000 m drum: ' + JSON.stringify(served));
+  assert.strictEqual(served.purchaseM, 2000, '2,000 m bought');
+  // 2,000 x 288 = 576,000 fibre-metres on the trunk model alone.
+  assert.strictEqual(served.purchaseM * served.fiberCount, 576000, '2,000 x 288');
 });
 
 test('with the row the same 20 spans buy 216F reels: same metres, 288,000 fewer fibres', function () {
   const before = trunk(BASE);
   const after = trunk(WITH_216);
   const spans = after.tree.plant.spans.filter(function (s) { return s.cable === MODEL; });
-  assert.strictEqual(spans.length, 20, 'the same 20 spans take the 216 rung');
+  assert.strictEqual(spans.length, 2, 'the same two spans take the 216 rung');
   assert.strictEqual(rowOf(after.bom, 'g652d-adss-288'), undefined, 'nothing is left on the 288 rung');
   const served = rowOf(after.bom, MODEL);
-  assert.strictEqual(served.drums, 2, '2 x 2,000 m drums: ' + JSON.stringify(served));
-  assert.strictEqual(served.purchaseM, 4000, '4,000 m bought');
-  assert.strictEqual(served.designM, 3024.85, 'the same 3,024.85 m of design length');
-  assert.strictEqual(served.purchaseM * served.fiberCount, 864000, '4,000 x 216');
-  // 1,152,000 - 864,000 = 288,000 = 4,000 m x (288 - 216) on the trunk model alone.
-  assert.strictEqual(before.fibreMetres - after.fibreMetres, 288000, 'bought fibre-metres the estate stops buying');
+  assert.strictEqual(served.drums, 1, '1 x 2,000 m drum: ' + JSON.stringify(served));
+  assert.strictEqual(served.purchaseM, 2000, '2,000 m bought');
+  assert.strictEqual(served.designM, 1484.23, 'the same 1,484.23 m of design length');
+  assert.strictEqual(served.purchaseM * served.fiberCount, 432000, '2,000 x 216');
+  // 576,000 - 432,000 = 144,000 = 2,000 m x (288 - 216) on the trunk model alone.
+  assert.strictEqual(before.fibreMetres - after.fibreMetres, 144000, 'bought fibre-metres the estate stops buying');
   // Both totals include the estate's drop line: one g657a2-drop-2 reel over 783.6 m of design length.
   // That row declared a 1,000 m drum until 2026-12-07 and now carries the flat-drop sheet's 800 m
   // 18 in reel, so the same drop line buys 1 x 800 m (1,600 fibre-metres) instead of 1,000 m (2,000)
   // and every total sits 400 lower. The trunk figures and the 288,000 difference do not move.
-  assert.strictEqual(before.fibreMetres, 1873600, 'before: 1,873,600 purchased fibre-metres');
-  assert.strictEqual(after.fibreMetres, 1585600, 'after: 1,585,600 purchased fibre-metres');
+  assert.strictEqual(before.fibreMetres, 1297600, 'before: 1,297,600 purchased fibre-metres');
+  assert.strictEqual(after.fibreMetres, 1153600, 'after: 1,153,600 purchased fibre-metres');
   // The reels follow the route, so the metres bought do not move - only what they carry.
   assert.strictEqual(after.tree.metrics.cableM, before.tree.metrics.cableM, 'cable metres unchanged');
   assert.strictEqual(after.tree.metrics.cableM, 9490, '9,490 m of cable either way');

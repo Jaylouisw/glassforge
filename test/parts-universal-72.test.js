@@ -103,7 +103,9 @@ test("a 300 m entry bills the 650 m reel, not the 2,000 m engine default", funct
 test("a 60-strand active-tree trunk is one 72, and the BOM is 1,999.2 fibre-metres lighter", function () {
   // Thirty flats in one block, active over a shared tree, straight-line routing, a universal ladder.
   // The trunk carries 60 strands over 83.3 m. Before this row: 2 x g657a2-universal-48 = 96 fibres,
-  // 83.3 x 96 = 7,996.8 fibre-metres on that span. With it: 1 x 72, 83.3 x 72 = 5,997.6.
+  // 83.3 x 96 = 7,996.8 fibre-metres on that span. With it: 1 x 72, 83.3 x 72 = 5,997.6, so the
+  // estate is 1,999.2 lighter either way. (Before the coordinate tie-break behind gh#479 it branched
+  // differently - 15,076.8 -> 13,077.6 - but the trunk and the 1,999.2 did not move.)
   const demand = [];
   for (let i = 0; i < 30; i++) {
     demand.push({ label: "Flat " + (i + 1), lat: 51.5 + Math.floor(i / 6) * 0.00012, lon: -0.1 + (i % 6) * 0.00012 });
@@ -111,8 +113,8 @@ test("a 60-strand active-tree trunk is one 72, and the BOM is 1,999.2 fibre-metr
   const headEnd = { lat: 51.4995, lon: -0.1006, name: "PoP" };
   const before = design.synthesise(demand, { headEnd: headEnd, technology: "active", ladder: TO_48 }, registry);
   const after = design.synthesise(demand, { headEnd: headEnd, technology: "active", ladder: UNIVERSAL }, registry);
-  assert.strictEqual(before.best.metrics.fibreMetres, 15076.8, "before: 30 flats on 2 x 48 trunks");
-  assert.strictEqual(after.best.metrics.fibreMetres, 13077.6, "after: 15,076.8 - 1,999.2");
+  assert.strictEqual(before.best.metrics.fibreMetres, 13276.8, "before: 30 flats on 2 x 48 trunks");
+  assert.strictEqual(after.best.metrics.fibreMetres, 11277.6, "after: 13,276.8 - 1,999.2");
   const trunkAfter = after.plant.spans.filter(function (s) { return s.bundles === 1 && s.cable === "g657a2-universal-72"; });
   assert.strictEqual(trunkAfter.length, 1, "exactly one span is bought as a 72");
   assert.strictEqual(trunkAfter[0].lengthM, 83.3, "the trunk is 83.3 m");

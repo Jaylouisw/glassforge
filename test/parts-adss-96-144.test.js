@@ -89,8 +89,10 @@ test('an aerial trunk bills on the 2 km engine default, not the 6 km reel ceilin
 
 test('a 48-house active tree on the real catalogue buys the aerial rungs', function () {
   // The rung has to be reached by a design, not only by cableForSpan: 48 houses on an 8 x 6 grid,
-  // two strands per ONT, ladder stocking the aerial rungs above the duct 24. Measured: 7 of the
-  // spans take an ADSS rung, and the 1,334.3 m trunk carrying 96 strands is g652d-adss-96.
+  // two strands per ONT, ladder stocking the aerial rungs above the duct 24. Measured: 5 of the
+  // spans take an ADSS rung, and the 1,334.3 m trunk carrying 96 strands is g652d-adss-96. (Before
+  // the coordinate tie-break behind gh#479 the same estate carried 7 aerial spans - a deeper comb of
+  // 80/64/48-strand links off the trunk; the trunk and its rung did not move.)
   const ladder = ['g652d-adss-144', 'g652d-adss-96', 'g652d-adss-48', 'g652d-loose-24', 'g652d-loose-12',
     'g657a2-drop-2', 'g657a2-drop-1'];
   const points = [];
@@ -104,7 +106,7 @@ test('a 48-house active tree on the real catalogue buys the aerial rungs', funct
   const tree = out.candidates.filter(function (c) { return c.technology === 'active-tree' && c.feasible; })[0];
   assert.ok(tree, 'an active-tree candidate');
   const aerial = tree.plant.spans.filter(function (s) { return s.cable.indexOf('g652d-adss-') === 0; });
-  assert.strictEqual(aerial.length, 7, 'aerial spans: ' +
+  assert.strictEqual(aerial.length, 5, 'aerial spans: ' +
     JSON.stringify(tree.plant.spans.map(function (s) { return [s.lengthM, s.strands.length, s.cable]; })));
   const trunk = tree.plant.spans.filter(function (s) { return s.strands.length === 96; })[0];
   assert.ok(trunk, 'a 96-strand span');

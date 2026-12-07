@@ -64,10 +64,11 @@ test('the row sorts ahead of its duct twin, which is the tie-break trap the note
     'g652d-loose-96');
 });
 
-test('an aerial estate bills 40,888.8 fewer fibre-metres once the 72F rung is stocked', function () {
+test('an aerial estate bills 34,905.6 fewer fibre-metres once the 72F rung is stocked', function () {
   // 36 houses on a 6 x 6 grid, two strands per ONT, active-over-a-tree. On the old ladder the
-  // 1,334.3 m trunk carrying 72 strands is g652d-adss-96; on the new one it is g652d-adss-72, and
-  // five shorter spans move with it.
+  // 1,334.3 m trunk carrying 72 strands is g652d-adss-96; on the new one it is g652d-adss-72, and one
+  // shorter span - the 60-strand, 120.1 m run - moves with it. (Before the coordinate tie-break
+  // behind gh#479 five shorter spans moved with the trunk, so the saving was 40,888.8.)
   const points = [];
   for (let i = 0; i < 36; i++) {
     points.push({ label: 'H' + (i + 1), lat: 51.5 + Math.floor(i / 6) * 0.0009, lon: -0.1 + (i % 6) * 0.001 });
@@ -80,12 +81,12 @@ test('an aerial estate bills 40,888.8 fewer fibre-metres once the 72F rung is st
   const treeAfter = after.candidates.filter(function (c) { return c.technology === 'active-tree' && c.feasible; })[0];
   assert.ok(treeBefore && treeAfter, 'the 36-house estate routes on both ladders');
 
-  // 24 spare fibres x 1,703.7 m of span length = 40,888.8 fibre-metres: 210,393.6 - 169,504.8.
-  assert.strictEqual(treeBefore.metrics.fibreMetres, 210393.6, 'before: ' + treeBefore.metrics.fibreMetres);
-  assert.strictEqual(treeAfter.metrics.fibreMetres, 169504.8, 'after: ' + treeAfter.metrics.fibreMetres);
+  // 24 spare fibres x (1,334.3 + 120.1) m of span length = 34,905.6 fibre-metres: 180,477.6 - 145,572.0.
+  assert.strictEqual(treeBefore.metrics.fibreMetres, 180477.6, 'before: ' + treeBefore.metrics.fibreMetres);
+  assert.strictEqual(treeAfter.metrics.fibreMetres, 145572.0, 'after: ' + treeAfter.metrics.fibreMetres);
   // Same metres, same drums: over-fibring is paid for in fibre-metres, not in cable metres.
   assert.strictEqual(treeAfter.metrics.cableM, 4463.8, 'cable metres: ' + treeAfter.metrics.cableM);
-  assert.strictEqual(treeAfter.metrics.drums, 5, 'drums: ' + treeAfter.metrics.drums);
+  assert.strictEqual(treeAfter.metrics.drums, 6, 'drums: ' + treeAfter.metrics.drums);
 
   const trunkBefore = treeBefore.plant.spans.filter(function (s) { return s.strands.length === 72; })[0];
   const trunkAfter = treeAfter.plant.spans.filter(function (s) { return s.strands.length === 72; })[0];

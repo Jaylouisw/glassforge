@@ -21,13 +21,16 @@
 // whatever order the rows arrive in. An estate whose rows already run outwards from the exchange sorts
 // to itself, which is why nothing else in the suite moved.
 //
-// The farthest-first second seed and the capacity overflow in `kmeans`, and the Kruskal edge sort in
-// `minimumSpanningTree`, still break a tie on node id - a row number - so a large symmetric grid still
-// moves (a 5x5 quotes 8,692.9 one way and 8,128.5 the other). That is gh#479, not this test, and it is
-// not a re-pin: on 5a99e37 a coordinate tie-break makes the 256-house 16 x 16 fixture of
-// parts-olt-32-ports find 34 sites where this engine finds 28, so gpon-c-plus-32 refuses its own
-// reference estate - and the other direction of that same tie-break finds 23. It is a clustering-quality
-// decision before it is a determinism fix; `gh issue view 479` carries the measurements.
+// Three more ties broke on node id - the farthest-first second seed and the capacity overflow in
+// `kmeans`, and the Kruskal edge sort in `minimumSpanningTree` - and an id is a row number too, so a
+// grid with many equal-length edges still moved: the 5x5 below quoted 8,044.8 fibre-metres one way and
+// 7,523 with the list reversed, a 7% cut in the cable the estate buys (gh#479). All three now break on
+// the coordinate (lat, then lon), and the grid test at the foot of this file is the regression case.
+//
+// It moved more than a tie: on 5a99e37 a coordinate tie-break makes the 256-house 16 x 16 fixture of
+// parts-olt-32-ports find 34 sites where the id tie-break finds 28, so gpon-c-plus-32 refused its own
+// reference estate. That fixture is now 15 x 16 (32 sites), which is the band the row is about, and the
+// seeding instability it exposed is filed as gh#486 rather than hidden here.
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
@@ -98,6 +101,41 @@ test('a two-house cluster puts its site on the same house whichever row comes fi
   assert.strictEqual(sites.length, 1);
   assert.strictEqual(sites[0].lat, HEAD_END.lat + 0.001,
     'the splitter site is the near house, not the far one the last row named');
+});
+
+/** 25 houses on a 5 x 5 grid, 0.0005 deg apart, served from the south-west corner. */
+function grid(n) {
+  const out = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      out.push({ label: 'H' + r + '-' + c, lat: HEAD_END.lat + r * 0.0005, lon: HEAD_END.lon + c * 0.0005 });
+    }
+  }
+  return out;
+}
+
+test('a symmetric grid designs one plant whatever order its rows arrive in', function () {
+  const estate = grid(5);
+  // Not merely the reverse: a reverse keeps every other structural relation, so it can pass by luck.
+  // This permutation interleaves the rows as well (7 is coprime with 25).
+  const shuffled = estate.map(function (_, i) { return estate[(i * 7) % estate.length]; });
+
+  const forward = design(estate);
+  const backward = design(estate.slice().reverse());
+  const mixed = design(shuffled);
+
+  // 8,044.8 fibre-metres: four 1:8 splitter sites on a five-colour grid, 1,557.1 m of cable. An id
+  // tie-break drew a different MST and a different second seed when the rows were reversed and quoted
+  // 7,523.0 - the estate would have bought 7% less cable for the same houses (gh#479).
+  assert.strictEqual(forward.best.metrics.fibreMetres, 8044.8);
+  assert.strictEqual(backward.best.metrics.fibreMetres, forward.best.metrics.fibreMetres,
+    'reversing the demand list changed the cable the grid buys');
+  assert.strictEqual(mixed.best.metrics.fibreMetres, forward.best.metrics.fibreMetres,
+    'shuffling the demand list changed the cable the grid buys');
+  assert.strictEqual(shape(backward.plant), shape(forward.plant),
+    'reversing the demand list changed the grid plant');
+  assert.strictEqual(shape(mixed.plant), shape(forward.plant),
+    'shuffling the demand list changed the grid plant');
 });
 
 done();

@@ -77,6 +77,19 @@ function round(n, places) {
 function cmpIds(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 
 /**
+ * Order two points by where they are, never by what they are called.
+ *
+ * A node id is the caller's row number (`demand.prepare` numbers rows d1, d2, ...), so a tie broken on
+ * id is a tie broken on the order of the CSV: the same estate re-sorted designed differently. Latitude
+ * then longitude is a fact about the estate, and two points at one coordinate are the same point.
+ */
+function cmpCoords(a, b) {
+  if (a.lat !== b.lat) return a.lat < b.lat ? -1 : 1;
+  if (a.lon !== b.lon) return a.lon < b.lon ? -1 : 1;
+  return 0;
+}
+
+/**
  * The order the demand is clustered in: outwards from the head end, then clockwise from due west.
  *
  * `kmeans` breaks each of its ties by *array position*, not by anything about the estate: the seed is
@@ -95,11 +108,10 @@ function cmpIds(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
  * 1,468 assertions that were green on `main` are still green, the symmetric estate still quotes its
  * 35,061.6 (gh#478).
  *
- * This does not make the whole design order-invariant. The farthest-first second seed and the
- * capacity overflow inside `kmeans`, and the Kruskal edge sort in `minimumSpanningTree`, still break
- * an exact tie on node id, and an id is a row number too - a 5x5 grid still quotes 8,692.9 one way
- * and 8,128.5 the other (gh#479). Those move 23 pinned part-design numbers, so they are their own
- * increment; this one is the clustering.
+ * The other three ties used to break on node id and now break on the coordinate (`cmpCoords`): the
+ * farthest-first second seed and the capacity overflow inside `kmeans`, and the Kruskal edge sort in
+ * `minimumSpanningTree`. An id is a row number too, so a 5x5 grid quoted 8,044.8 one way and 7,523 the
+ * other until that change (gh#479).
  */
 function radialOrder(points, headEnd, factor) {
   const keyed = points.map(function (p) {
@@ -497,22 +509,31 @@ function distanceM(a, b, factor) {
 }
 
 /**
- * Minimum spanning tree over `nodes` (Kruskal, sorted by length then by id).
+ * Minimum spanning tree over `nodes` (Kruskal, sorted by length then by coordinate).
  *
  * Kruskal rather than Prim because the sort makes the tie-break explicit: two equal-length edges are
- * ordered by node id, so the tree does not depend on the order the points arrived in. A synthesised
- * design that changes when the CSV is re-sorted is not a design.
+ * ordered by the coordinates of their endpoints, so the tree does not depend on the order the points
+ * arrived in. It used to compare node ids - `x.a + x.b` - and an id is a row number, so the same
+ * symmetric grid drew a different tree when the CSV was reversed (gh#479). The endpoints are put in
+ * coordinate order first, because `a`/`b` themselves follow the array position.
  */
 function minimumSpanningTree(nodes, factor) {
   const pairs = [];
   for (let i = 0; i < nodes.length; i++) {
     for (let j = i + 1; j < nodes.length; j++) {
-      pairs.push({ a: nodes[i].id, b: nodes[j].id, lengthM: distanceM(nodes[i], nodes[j], factor) });
+      const ends = cmpCoords(nodes[i], nodes[j]) <= 0 ? [nodes[i], nodes[j]] : [nodes[j], nodes[i]];
+      pairs.push({
+        a: nodes[i].id,
+        b: nodes[j].id,
+        low: ends[0],
+        high: ends[1],
+        lengthM: distanceM(nodes[i], nodes[j], factor)
+      });
     }
   }
   pairs.sort(function (x, y) {
     if (Math.abs(x.lengthM - y.lengthM) > 1e-6) return x.lengthM - y.lengthM;
-    return cmpIds(x.a + x.b, y.a + y.b);
+    return cmpCoords(x.low, y.low) || cmpCoords(x.high, y.high);
   });
 
   const parent = new Map();
@@ -801,7 +822,7 @@ function kmeans(points, headEnd, k, factor, maxIterations, between) {
       let nearest = Infinity;
       for (const centre of centres) nearest = Math.min(nearest, between(i, centre));
       if (nearest > bestDistance + 1e-6 ||
-          (Math.abs(nearest - bestDistance) <= 1e-6 && best >= 0 && cmpIds(points[i].id, points[best].id) < 0)) {
+          (Math.abs(nearest - bestDistance) <= 1e-6 && best >= 0 && cmpCoords(points[i], points[best]) < 0)) {
         best = i;
         bestDistance = nearest;
       }
@@ -833,7 +854,7 @@ function kmeans(points, headEnd, k, factor, maxIterations, between) {
       const dx = between(x, centres[next[x]]);
       const dy = between(y, centres[next[y]]);
       if (Math.abs(dx - dy) > 1e-6) return dy - dx;
-      return cmpIds(points[x].id, points[y].id);
+      return cmpCoords(points[x], points[y]);
     });
     for (const i of overflow) {
       let chosen = next[i];

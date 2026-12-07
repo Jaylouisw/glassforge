@@ -82,12 +82,14 @@ function treeEstate(houses, ladder) {
 
 test('a 16-house aerial tree bills 16,011.6 fewer fibre-metres once the 36F rung is stocked', function () {
   // Two strands per ONT, so the 1,334.3 m trunk carries 32 strands: 48 x 1,334.3 = 64,046.4
-  // fibre-metres before and 36 x 1,334.3 = 48,034.8 after. The estate total moves 81,864.2 ->
-  // 65,852.6, which is 12 x 1,334.3 = 16,011.6, and no other span changes.
+  // fibre-metres before and 36 x 1,334.3 = 48,034.8 after. The estate total moves 78,872.6 ->
+  // 62,861.0, which is 12 x 1,334.3 = 16,011.6, and no other span changes. (The totals before the
+  // coordinate tie-break behind gh#479 were 81,864.2 -> 65,852.6; the delta is the same because the
+  // trunk and the drop line that make it up did not move.)
   const before = treeEstate(16, AERIAL_BEFORE);
   const after = treeEstate(16, AERIAL);
-  assert.strictEqual(before.metrics.fibreMetres, 81864.2, 'before: ' + before.metrics.fibreMetres);
-  assert.strictEqual(after.metrics.fibreMetres, 65852.6, 'after: ' + after.metrics.fibreMetres);
+  assert.strictEqual(before.metrics.fibreMetres, 78872.6, 'before: ' + before.metrics.fibreMetres);
+  assert.strictEqual(after.metrics.fibreMetres, 62861.0, 'after: ' + after.metrics.fibreMetres);
   const trunkBefore = before.plant.spans.filter(function (s) { return s.strands.length === 32; })[0];
   const trunkAfter = after.plant.spans.filter(function (s) { return s.strands.length === 32; })[0];
   assert.strictEqual(trunkBefore.cable, 'g652d-adss-48', 'before: ' + trunkBefore.cable);
@@ -98,18 +100,19 @@ test('a 16-house aerial tree bills 16,011.6 fewer fibre-metres once the 36F rung
   assert.strictEqual(after.metrics.drums, 4, 'drums: ' + after.metrics.drums);
 });
 
-test('the 60F rung drops 18,450 fibre-metres from a 28-house estate and costs one whole drum', function () {
-  // Three spans move: the 26F and 32F short runs come off the 48F rung (36F carries both) and the
-  // 1,334.3 m trunk comes off the 72F one. 12 x (83.1 + 120.1 + 1,334.3) = 18,450.0 fibre-metres.
+test('the 60F rung drops 17,452.8 fibre-metres from a 28-house estate and costs one whole drum', function () {
+  // Two spans move: the 32F 120.1 m run comes off the 48F rung (36F carries it) and the 1,334.3 m
+  // 56F trunk comes off the 72F one. 12 x (120.1 + 1,334.3) = 17,452.8 fibre-metres. (Before the
+  // coordinate tie-break behind gh#479 a third, 83.1 m span also moved, so the delta was 18,450.0.)
   // Drums go 5 -> 6 because drums round once per cable model and the same metres now sit on three
   // models instead of two: the trade the note records, not a rounding defect.
   const before = treeEstate(28, AERIAL_BEFORE);
   const after = treeEstate(28, AERIAL);
-  assert.strictEqual(before.metrics.fibreMetres, 144720.2, 'before: ' + before.metrics.fibreMetres);
-  assert.strictEqual(after.metrics.fibreMetres, 126270.2, 'after: ' + after.metrics.fibreMetres);
-  // Subtracted in the suite, so it is rounded to a tenth: 144720.2 - 126270.2 differs by 1.5e-11.
-  assert.strictEqual(Number((before.metrics.fibreMetres - after.metrics.fibreMetres).toFixed(1)), 18450,
-    '12 x (83.1 + 120.1 + 1334.3) = 18,450.0');
+  assert.strictEqual(before.metrics.fibreMetres, 130759.4, 'before: ' + before.metrics.fibreMetres);
+  assert.strictEqual(after.metrics.fibreMetres, 113306.6, 'after: ' + after.metrics.fibreMetres);
+  // Subtracted in the suite, so it is rounded to a tenth: 130759.4 - 113306.6 differs by 1.5e-11.
+  assert.strictEqual(Number((before.metrics.fibreMetres - after.metrics.fibreMetres).toFixed(1)), 17452.8,
+    '12 x (120.1 + 1334.3) = 17,452.8');
   assert.strictEqual(before.metrics.drums, 5, 'before: ' + before.metrics.drums);
   assert.strictEqual(after.metrics.drums, 6, 'after: ' + after.metrics.drums);
   assert.strictEqual(after.metrics.cableM, before.metrics.cableM, 'the route does not move');
