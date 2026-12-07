@@ -1,0 +1,24 @@
+{
+  "kind": "ont",
+  "model": "calix-803g",
+  "vendor": "Calix",
+  "label": "Calix 803G GigaPoint, GPON 1x GE + 1 POTS SFU (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "sourceUrl": "https://www.nexicomsystems.com/wp-content/uploads/2024/01/803G-Gigapoint-Data-sheet.pdf",
+  "notes": "Every optical figure here is one row of Calix's own datasheet, '803G GigaPoint' (Calix 250-00339 Rev. 12 (11/19); the PDF at the URL this row cites is Calix-authored - its footer carries that part number and the Calix address - and is hosted by a distributor rather than by calix.com), section 'PON Characteristics': max split 64 GPON; max reach 58 km (36 miles) with C+/FEC; maximum ODN attenuation GPON Class B+ 28 dB and GPON Class C+ 32 dB; 1490 +/- 10 nm optical receiver -27.0 to -8.0 dBm (Class B+), -30.0 to -8.0 dBm (Class C+ with FEC); 1310 +/- 20 nm optical transmitter 0.5 to 5.0 dBm; PON port a single 9/125 um single-mode fibre on SC/APC with minimum 50 dB return loss. The same sheet gives the premises side: one 10/100/1000BASE-T Ethernet port, one RJ-11 line (SIP, H.248, MGCP or TDM gateway, 5 REN, 56-84 V AC ring), 12 V DC on a 2-pin connector, 3.5 W typical and 7 W peak, indoor ambient 0-40 C and 8-95 % relative humidity non-condensing - an outdoor drop needs an enclosure. What kind of figures they are: a vendor datasheet print for one model, not a class limit, and they sit exactly on the G.984.2 class B+ ONU windows (+0.5..+5 dBm launch, -27 dBm sensitivity, -8 dBm overload), so this row banks no decibel the class does not promise. The C+ -30.0 dBm line is FEC-only and is deliberately NOT the figure carried: one receiver figure per row, and a CPE deployed with FEC off is the -27 dBm B+ receiver, so designing against -30 spends 3 dB the order does not deliver unless FEC is enabled. Why the row exists: the catalogue had no Calix CPE at all, and the row a Calix E-series plant was most likely to pick instead was gpon-ont-4ge or gpon-ont-c-plus-1ge, whose -30 dBm receiver is a C+ figure 3 dB better than this unit reads with FEC off - and this unit exists precisely to hang a Wi-Fi access point off a separate GigaCenter, so its single GE port is the BOM line, not a shortfall. Measured on this engine (budget.opticalBudget, gpon-b-plus-8 head end, 1490 nm, 20 km of g652d-loose-12 at 0.22 dB/km, one 1:64 spliced PLC splitter, 4 fusion splices, 2 SC/APC matings): ODN 25.90 dB, headroom 2.60 dB and verdict 'fail' at the 3 dB design margin against this row, against 5.60 dB and 'ok' on gpon-ont-4ge - the same plant, 3 dB apart, and the downstream verdict flips while the class verdict does not, because the class is set at the OLT end and only the CPE receiver moved. Two figures are recorded rather than enforced: the 58 km reach is Calix's stated distance with C+/FEC, not a class limit, and the engine models no reach on an `ont` row (only a `transceiver` carries reachM), so a plant longer than that is caught by the loss budget on this row and by nothing else; and `ports` is a label the engine does not budget. Replace this row with the Calix unit actually purchased and its test report before pricing a build - 803Gv2 is a separate datasheet revision of the same model number, so confirm which revision the order ships, and the receiver decibel is the one number a design banks.",
+  "tags": [
+    "calix",
+    "gigapoint",
+    "gpon",
+    "b+",
+    "1ge",
+    "sfu"
+  ]
+}

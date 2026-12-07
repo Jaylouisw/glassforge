@@ -1,0 +1,26 @@
+{
+  "kind": "ont",
+  "model": "calix-813g",
+  "vendor": "Calix",
+  "label": "Calix 813G GigaHub, GPON 4x GE + 2 POTS + 2.4 GHz Wi-Fi gateway (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "wifi": 1
+  },
+  "sourceUrl": "https://opticalsolutions.com.au/wp-content/uploads/2025/09/clx-000-00907-1.pdf",
+  "notes": "The 812G's sibling in one Calix datasheet, '812G and 813G GigaHubs | ANSI' (Calix CLX-000-00907-1; the PDF at the URL this row cites is Calix-authored and is hosted by a distributor rather than by calix.com), and it differs in exactly the ways the order code says: 100-04259 is the '813G-1 GigaHub, 2 POTS, 4 GE, 2.4 GHz Wi-Fi, 1 USB' build against the 812G's 100-04257. Optical figures are one block on that sheet and are identical to the 812G's: max split 64 GPON; max reach 58 km (36 miles) with C+/FEC; maximum ODN attenuation GPON Class B+ 28 dB and GPON Class C+ 32 dB; 1490 +/- 10 nm optical receiver -27.0 to -8.0 dBm; 1310 +/- 20 nm optical transmitter 0.5 to 5.0 dBm; PON port a single 9/125 um single-mode fibre on SC/APC with minimum 50 dB return loss. The radio is 2.4 GHz 802.11 b/g/n, 2x2 MIMO, high-power, 8 SSIDs per band with WPA/WPA2 and WEP, WPS push button, two internal antennas; the sheet prints 802.11b/g/n, not 802.11ac, so this is a 2.4 GHz-only gateway and a 5 GHz service needs a different CPE. Premises side: four 10/100/1000BASE-T ports, two RJ-11 lines, one USB 2.0 type A port, 8-pin 12 V DC power connector, 12.5 W typical and 15 W max (the radio is the 7 W difference against the 812G), indoor ambient 0-40 C, 8-95 % relative humidity non-condensing - an outdoor drop needs an enclosure. What kind of figures they are: a vendor datasheet print for one model, not a class limit, and the launch, sensitivity and overload sit exactly on the G.984.2 class B+ ONU windows, so this row banks no decibel the class does not promise; the sheet prints the receiver as a single -27.0 to -8.0 dBm range and the C+ 32 dB attenuation row alongside it, and this row carries -27 (FEC off) because one receiver figure per row and FEC is a deployment decision - the 803G revision of the same family prints the C+ mode as -30.0 dBm with FEC, which is 3 dB this row does not claim. Why the row exists next to calix-812g: the catalogue separates a vendor's Wi-Fi build from its data-only build (nokia-g-010g-q against nokia-g-440g-a, uf-loco against uf-wifi), and a plant that sells managed Wi-Fi names the 813G, while one that hands Wi-Fi to a separate access point names the 812G over the same drop. Measured on this engine (budget.opticalBudget, gpon-b-plus-8 head end, 1490 nm, 20 km of g652d-loose-12 at 0.22 dB/km, one 1:64 spliced PLC splitter, 4 fusion splices, 2 SC/APC matings): ODN 25.90 dB, headroom 2.60 dB and verdict 'fail' at the 3 dB design margin, against 5.60 dB and 'ok' on gpon-ont-4ge - identical to the 812G, because the radio moves watts and not decibels. The 58 km reach is Calix's stated distance with C+/FEC, not a class limit, and the engine models no reach on an `ont` row, so it is recorded and not enforced; `ports` (including the Wi-Fi count) is a label the engine does not budget. Replace this row with the Calix unit actually purchased and its test report before pricing a build - the receiver decibel is the one number a design banks.",
+  "tags": [
+    "calix",
+    "gigahub",
+    "gpon",
+    "b+",
+    "4ge",
+    "2pots",
+    "802.11n"
+  ]
+}
