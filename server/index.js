@@ -612,7 +612,13 @@ async function handle(req, res, ctx) {
             return 'span #' + i + ' is not a span object - the bill of materials prices objects ' +
               'with an id, a cable and a length in metres';
           }
-          if (span.cable && !registry.has('cable', span.cable)) {
+          if (!span.cable) {
+            // The field is missing, and the scan used to skip exactly this case (`span.cable && ...`)
+            // so the lookup's `unknown cable model "null"` escaped as a 500 on a fault that is the
+            // file's. Same sentence `network.validate` gives the project page.
+            return 'span "' + span.id + '" has no cable model';
+          }
+          if (!registry.has('cable', span.cable)) {
             // The validator's sentence, remedy and all: a hand-edited file's typo is answered with the
             // models the catalogue does have, not only the name it did not find (SPEC §8).
             return 'span "' + span.id + '" uses unknown cable model "' + span.cable + '"' + registry.knownModelsTail('cable');

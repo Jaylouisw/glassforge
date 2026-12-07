@@ -417,6 +417,14 @@ function billOfMaterials(plant, registry, opts) {
       throw new Error('span #' + i + ' is not a span object - the bill of materials prices objects ' +
         'with an id, a cable and a length in metres');
     }
+    // A span with no cable model is the field the file is missing, not a lookup for a model called
+    // "null": `registry.get` refused `null` and `""` as `unknown cable model "null"`, which the
+    // printed plan showed as "Cable to buy unavailable: unknown cable model \"null\"" and
+    // `/api/projects/:id/bom` answered as a 500. `network.validate` already calls it
+    // `span "s1" has no cable model`; the BOM says the same, so one span is not described two ways.
+    if (!span.cable) {
+      throw new Error('span "' + (span.id || '#' + i) + '" has no cable model');
+    }
     const cable = registry.get('cable', span.cable);
     if (!isNum(span.lengthM) || span.lengthM <= 0) {
       throw new Error('span ' + (span.id || '#' + i) + ' has no measured length - measure the route before building a BOM');
