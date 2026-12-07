@@ -350,6 +350,24 @@ test('a street file that holds only a track says which placemark it could not re
     'the refusal names what the placemark holds, got: ' + err.message);
 });
 
+// The other geometry `classify` already reports is a polygon - a duct or parcel drawing. It is in
+// `skipped` with its name and reason, but `fromKml` kept only `type === 'unsupported'` entries when it
+// composed the refusal, so a named polygon file was answered "0 point(s) were found instead" and the
+// polygon - the one thing the file held - was not named. Measured on main at b255d13.
+const POLYGON_ONLY = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+  '<Placemark><name>Depot duct area</name><Polygon><outerBoundaryIs><LinearRing>' +
+  '<coordinates>-0.1,51.5 -0.101,51.5 -0.101,51.501 -0.1,51.5</coordinates>' +
+  '</LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>';
+
+test('a street file that holds only a polygon says so, and names it', function () {
+  const err = throws(function () { street.buildGraph(POLYGON_ONLY, {}); }, 'no LineStrings',
+    'a polygon is not a street');
+  assert.ok(err.message.indexOf('Depot duct area') !== -1,
+    'the refusal names the placemark, got: ' + err.message);
+  assert.ok(/polygon/i.test(err.message),
+    'the refusal says the file holds a polygon, got: ' + err.message);
+});
+
 // The import's `name` is the **document's** name, and a document that has none has none.
 //
 // `firstText(doc, 'name')` walked the whole `<Document>` block, so the first `<name>` it found was
