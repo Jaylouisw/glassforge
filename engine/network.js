@@ -14,6 +14,7 @@
  */
 
 const budget = require('./budget');
+const partsModule = require('./parts');
 const fiber = require('./fiber');
 const geo = require('./geo');
 const cableClass = require('./cable-class');
@@ -998,11 +999,17 @@ function capacity(plant, registry) {
   }
 
   const ports = olt ? olt.ports : null;
-  const limitRatio = olt ? olt.maxSplitRatio : null;
-  const theoreticalMax = ports && limitRatio ? ports * limitRatio : null;
-
   const problems = [];
-  if (olt && maxCascade > limitRatio) {
+  // One reader for the split limit, shared with `budget.opticalBudget` (parts.splitLimitProblem).
+  // A part that publishes none used to be read two ways: `maxCascade > undefined` is false here,
+  // so the plant was checked against no limit at all, while the budget read `|| 128` and checked
+  // it against a limit nobody stated. One plant, two readings - and a 1:128 cascade on a 1:64
+  // part passed both. The sentence names the part and the file it is added to.
+  const limitProblem = olt ? partsModule.splitLimitProblem(olt) : null;
+  const limitRatio = limitProblem ? null : (olt ? olt.maxSplitRatio : null);
+  if (limitProblem) problems.push(limitProblem);
+  const theoreticalMax = ports && limitRatio ? ports * limitRatio : null;
+  if (limitRatio !== null && maxCascade > limitRatio) {
     problems.push('the deepest splitter cascade is 1:' + maxCascade + ', beyond the ' + olt.model + ' limit of 1:' + limitRatio);
   }
   splitterPorts.forEach(function (row) {
