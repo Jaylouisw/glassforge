@@ -196,7 +196,7 @@ test('a head-end off the network is refused rather than snapped from far away', 
   }, 'more than');
 });
 
-test('two legs can be found on a ring, and a single corridor reports what it shares', function () {
+test('two legs can be found on a ring, and a single corridor is one leg', function () {
   const ring = street.buildGraph({ edges: [
     { id: 'ab', coords: [{ lat: 51.5, lon: -0.1 }, { lat: 51.5, lon: -0.099 }] },
     { id: 'bc', coords: [{ lat: 51.5, lon: -0.099 }, { lat: 51.509, lon: -0.099 }] },
@@ -213,15 +213,19 @@ test('two legs can be found on a ring, and a single corridor reports what it sha
   const second = new Set(pair.legs[1].edges.map(function (e) { return e.edgeId; }));
   for (const edgeId of first) assert.ok(!second.has(edgeId), edgeId + ' on both legs');
 
-  // One duct, no alternative: the second "leg" is the same route, and the report says how much of it
-  // is shared - 415.3 m of the 415.3 m, not "0 m, fully diverse".
+  // One duct, no alternative: there is no second route to draw. This used to answer two legs that
+  // share every metre, which bought the corridor's cable twice for one trench; the honest answer is
+  // the single route, named as one (gh#497).
   const corridor = street.buildGraph({ edges: [{ id: 'duct', coords: [{ lat: 51.5, lon: -0.1020 }, { lat: 51.5, lon: -0.0960 }] }] });
   const p = street.snap(corridor, { lat: 51.5, lon: -0.1020 }, { maxSnapM: 20 });
   const q = street.snap(corridor, { lat: 51.5, lon: -0.0960 }, { maxSnapM: 20 });
   const only = street.diversePaths(corridor, p.nodeId, q.nodeId);
+  assert.strictEqual(only.method, 'single-route');
+  assert.strictEqual(only.legs.length, 1);
   assert.strictEqual(only.disjoint, false);
-  close(only.sharedM, only.legs[0].lengthM, 0.01, 'the whole corridor is shared');
-  assert.strictEqual(only.shared.length, 1);
+  assert.strictEqual(only.sharedM, 0);
+  assert.deepStrictEqual(only.shared, []);
+  close(only.legs[0].lengthM, 415.3, 0.5, 'the leg is the whole corridor');
 });
 
 // --- crossings between two lines -------------------------------------------------------------

@@ -102,15 +102,21 @@ test('a ring graph gives two edge-disjoint legs of equal length', function () {
   assert.notStrictEqual(r.paths[0].edges.join(','), r.paths[1].edges.join(','));
 });
 
-test('a single-route graph reports the shared duct by name and metres', function () {
+test('a single-route graph builds one leg and buys one cable', function () {
   const corridor = { edges: [{ id: 'duct', coords: [p(51.5, -0.1020), p(51.5, -0.0960)] }] };
   const r = link.design({ sites: { a: A, b: B }, network: corridor, optics: ER }, registry);
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.protection.achieved, false);
-  // The only route is the whole corridor: 415.3 m of it, shared end to end.
-  close(r.diversity.sharedM, 415.3, 0.5, 'shared metres');
-  assert.strictEqual(r.diversity.shared[0].edgeId, 'e1');
-  assert.ok(r.diversity.sentence.indexOf('diverse except 415.3') === 0, r.diversity.sentence);
+  // This case used to answer two legs over the same 415.3 m duct: sharedM 415.3, a sentence reading
+  // "diverse except 415.3 m", and 830.6 m of cable bought for one trench. A corridor with one route
+  // has no second leg to draw, so the answer is the route itself, quoted once (gh#497).
+  assert.strictEqual(r.legs.length, 1);
+  assert.strictEqual(r.diversity.legs, 1);
+  assert.strictEqual(r.diversity.method, 'single-route');
+  assert.strictEqual(r.diversity.sharedM, null, 'one leg has no second leg to share with');
+  close(r.legs[0].routedM, 415.3, 0.5, 'the one route');
+  close(r.bom.cableM, 415.3, 0.5, 'one cable, not two');
+  assert.ok(r.diversity.sentence.indexOf('single route') !== -1, r.diversity.sentence);
   assert.ok(r.warnings.some(function (w) { return w.indexOf('not diverse') !== -1; }), r.warnings.join(' | '));
 });
 
