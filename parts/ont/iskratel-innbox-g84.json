@@ -1,0 +1,28 @@
+{
+  "kind": "ont",
+  "model": "iskratel-innbox-g84",
+  "vendor": "Iskratel",
+  "label": "Iskratel Innbox G84 GPON home gateway, 4x GE + Wi-Fi 5, SC/APC, class B+",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "wifi": 1
+  },
+  "notes": "THE SAME OPTICAL MODULE AS THE G21 IN A LARGER BOX, and the row says so instead of pretending two products are two radios. Iskratel's Innbox G84 datasheet (10.3.2020 / version 1.1) prints the WAN interface in dBm: SC/APC connector, 'Compliant with ITU-T G.984.5, Class B+', a DFB transmitter at 1310 nm, 1.25 Gbit/s upstream, 'launch power 0.5..5 dBm', and 'APD receiver, 1490 nm, 2.5 Gbps downstream, input power overload -8 dBm; sensitivity -28 dBm'. Those are the four figures on the row, all of them the vendor's, and they are the G21's to the millibel - measured at 10 km of g652d-loose-12 through one plc-1x16-sca with 4 splices and 2 matings both rows read an ODN of 17.00 dB, -15.50 dBm received, 12.50 dB of headroom and 11.00 dB of class headroom. What the extra money buys is the customer side, not the link: 4x GE instead of 1, concurrent 2.4/5 GHz 802.11n/ac 4x4 MU-MIMO Wave 2, 1 FXS (optionally 2) for POTS, K.21 overvoltage protection on every wired interface, OMCI plus TR-069/TR-098/TR-104/TR-106, in 225 x 134 x 45 mm at under 17 W.\n\nTHE CLASS IS STILL THE CLASS. The sheet names class B+ and the APD receiver beats that class's -27 dBm floor by 1 dB, exactly as the G21 does, so this row carries -28 and the class verdict still reads the 28 dB the class defines - the two verdicts are two numbers on purpose. The sheet lists forward error correction among the GPON features; like every ONT row here, this one credits nothing for it, because the engine has no FEC field and a plan must not spend a gain the budget cannot see. The -8 dBm overload is the class's and bites on a short plant: 100 m of g652d-loose-12 through one plc-1x2-sca is 4.62 dB of ODN and arrives at -3.12 dBm from the +1.5 dBm B+ floor, 4.88 dB over the maximum, so the engine fails it and asks for a 9 dB pad sized at the +5 dBm top of the launch window.\n\nWHY THE ROW EXISTS: the catalogue had no Iskratel/Innbox part, and the G21 alone would describe an Innbox plant that can only sell bridging-only single-port ONTs. The G84 is the gateway the same plant ships with, so a design can name a real CPE for a triple-play subscriber instead of a generic 4x GE row. It is also SC/APC end to end, which matters on the Iskratel PTFE/APC plants these units are usually fitted to. ports.ge is 4 and ports.wifi 1 because the customer-facing interfaces are four gigabit Ethernet sockets and a dual-band radio; the FXS ports are telephony and are not counted, for the reason the other gateway rows record. Replace this row with the gateway actually bought before construction, because the budget and the port count both move with the unit on site.",
+  "sourceUrl": "https://hfctechnics.hu/storage/app/media/Dokumentumok/Iskratel/Iskratel-Innbox-G84-Datasheet-EN.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "iskratel",
+    "innbox",
+    "g84",
+    "sc-apc",
+    "home-gateway",
+    "4ge",
+    "wifi5"
+  ]
+}
