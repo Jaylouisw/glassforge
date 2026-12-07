@@ -39,8 +39,17 @@ test('it is the smallest C+ card that serves a twelve-site plant', function () {
   });
   // Before this row the answer was gpon-c-plus-plus-16: sixteen ports, but 35 dB of class.
   assert.ok(fits.length >= 1, 'no C+ card holds twelve PON ports');
-  assert.strictEqual(fits[0].model, 'gpon-c-plus-16', 'smallest fitting C+ card: ' + fits[0].model);
-  assert.strictEqual(fits[0].ports, 16);
+  // This used to assert fits[0].model === 'gpon-c-plus-16' outright, which held only while it was the
+  // catalogue's only sixteen-port C+ row. fiberhome-an6001-gf16-cplus is a second one at the same 16
+  // ports, so the model-name tie-break now answers 'fiberhome-an6001-gf16-cplus' - two rows of equal
+  // width, and nothing about the class or the port count changed. The claim this test exists for is
+  // the width (a twelve-site plant has no C+ card between 12 and 15 ports), not which of two
+  // identical-width rows sorts first, so that is what it asserts.
+  assert.strictEqual(fits[0].ports, 16, 'smallest fitting C+ card: ' + fits[0].model + ' at ' + fits[0].ports);
+  assert.ok(fits.some(function (o) { return o.model === 'gpon-c-plus-16'; }),
+    'the generic 16-port C+ row still serves twelve sites');
+  assert.strictEqual(fits.filter(function (o) { return o.ports < 16; }).length, 0,
+    'no C+ card smaller than sixteen ports reaches twelve sites');
 });
 
 // 140 addresses on a 17 x 9 grid at 0.0014/0.0021 deg steps, 1:32 -> thirteen splitter sites: 8
