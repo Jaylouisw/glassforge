@@ -1,0 +1,26 @@
+{
+  "kind": "transceiver",
+  "model": "qsfp-dd-800g-lr8-10km",
+  "vendor": "proficium",
+  "label": "QSFP-DD 800GBASE-LR8 1x800G 10 km (8 x 100G, MPO-16/APC)",
+  "speedMbps": 800000,
+  "wavelengthNm": 1310,
+  "reachM": 10000,
+  "txPowerDbmMin": -1.4,
+  "txPowerDbmMax": 4.5,
+  "rxSensitivityDbm": -7.7,
+  "rxOverloadDbm": 4.5,
+  "polish": "apc",
+  "sourceUrl": "https://manuals.plus/m/f24c256fd9e0c5b929ff370db140309eef26c9df886a9a6c294fd9feb24d309d",
+  "tags": [
+    "800000",
+    "1310nm",
+    "800g",
+    "lr8",
+    "10km",
+    "parallel-lane",
+    "mpo-16",
+    "dc-to-dc"
+  ],
+  "notes": "Proficium Q800-LR8-MP-P, the 1x800G MPO-16 form of the market's 800GBASE-LR8 rung and the 10 km rung of IEEE 802.3df's 800G ladder: eight 100G PAM4 lanes at a nominal 1311 nm (1304.5-1317.5 nm band), 2-10 km on G.652 with KP4 FEC on the host side, MPO-16/APC receptacle, CMIS 5.1, under 16 W, 0-70 C, 800GAUI-8 electrical per 802.3ck. The figures are the vendor's 18-page data sheet: average launch power per lane -1.4..+4.5 dBm, average receive power per lane -7.7..+4.5 dBm, unstressed receiver sensitivity in OMAouter -6.1 dBm for TECQ < 1.4 dB (TECQ - 7.5 dB above that). This row keeps the AVERAGE receive minimum (-7.7), the rule every class row here follows: a launch figure is subtracted from an average receive figure, and the 1.6 dB to the OMA number is the OMA-to-average conversion rather than slack. Budget -1.4 - (-7.7) = 6.3 dB. sourceUrl is a mirror of the vendor PDF, because proficium.com serves the sheet behind a JavaScript gate; the vendor product page is proficium.com/collections/800g-qsfp-dd-lr8-optical-transceiver/products/msa-compliant-800gbase-lr8-qsfp-dd-1x800g-smf-1310nm-10km-transceiver, and both agree on 800G, 1310 nm, 10 km, MPO-16. Why the row exists: the 800G ladder stopped at DR8 500 m and FR4 2 km, so a 10 km site-to-site circuit had no 800G row to name and had to be designed at 400G. Measured through budget.pointToPoint on g652d-loose-24 at 1310 nm with 2 x mpo-16-apc-lowloss (2 x 0.15 = 0.30 dB of matings), both directions: 10 km is 10 x 0.35 = 3.5 dB of fibre plus 0.3 dB = 3.8 dB of ODN, headroom 6.3 - 3.8 = 2.5 dB, which is under the 3 dB design margin and reads fail - 'headroom 2.5 dB is below the 3 dB design margin (sensitivity -7.7 dBm)'. 2,870 m is the last length that reads ok (5.0 dB of headroom, the margin plus the engine's 2 dB band); 8,580 m is the last that reads marginal (3.0 dB, the margin exactly); 10,001 m adds the reach fault by name - 'the route is 10001 m but the shorter optic reaches 10000 m'. That is the same arithmetic the 400G FR8 row documents: at 1310 nm a 10 km class buys 6.3 dB against glass that costs 3.5 dB before a single splice, so LR plant is listed at its class and not its reach, and a real 10 km span wants a lower-loss window, which this optic cannot be budgeted at - it transmits at 1310 nm and the engine refuses 'a 1310 nm optic cannot be budgeted at 1550 nm'. Overload is not the trap here: the launch ceiling and the receive maximum are the same +4.5 dBm, so a back-to-back pair with two MPO matings sits at 4.2 dBm, 0.3 dB under the point, and no pad is suggested (measured: launchWindowPad null). Strands, and what the tool cannot see: eight lanes each way is 16 fibres, and the link model carries that only when it is told - with fibres: 16 it picks g652d-loose-24, 8,306.47 m of cable, 199,355.3 fibre-metres and 5 x 2,000 m drums on the 51.5 N / 0.1 deg fixture, where the default fibres: 2 picks the 12F g652d-loose-12 (99,677.6 fibre-metres) and the plan is fourteen strands short. Pair like with like: the pair check is speed and wavelength only, so this row mated to qsfp-dd-800g-2xlr4-10km (also 800000 Mb/s at 1310), osfp-800g-fr4-2km or osfp-800g-dr8-500m is accepted silently, and none of the four interoperates - 8 x 100G parallel, 8 x 100G WDM and 4 x 200G WDM are three different lane plans. These are data-sheet class figures on a sample, not a measured module: replace them with the per-lane receive power measured on the optics actually purchased before pricing a build."
+}

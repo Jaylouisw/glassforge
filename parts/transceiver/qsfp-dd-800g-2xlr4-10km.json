@@ -1,0 +1,27 @@
+{
+  "kind": "transceiver",
+  "model": "qsfp-dd-800g-2xlr4-10km",
+  "vendor": "smartoptics",
+  "label": "QSFP-DD800 2x400G-LR4 10 km (dual duplex LC/UPC)",
+  "speedMbps": 800000,
+  "wavelengthNm": 1310,
+  "reachM": 10000,
+  "txPowerDbmMin": -2.7,
+  "txPowerDbmMax": 5.1,
+  "rxSensitivityDbm": -9.8,
+  "rxOverloadDbm": 4.1,
+  "polish": "upc",
+  "sourceUrl": "https://smartoptics.com/wp-content/uploads/2025/02/ds-td8004-sc4c-so-qsfp-dd800-800g-2xlr4-r6.4.pdf",
+  "tags": [
+    "800000",
+    "1310nm",
+    "800g",
+    "lr8",
+    "2xlr4",
+    "10km",
+    "cwdm4",
+    "dual-lc",
+    "dc-to-dc"
+  ],
+  "notes": "Smartoptics TD8004-SC4C-SO data sheet 6.4 (February 2025): a QSFP-DD800 that carries 800G as 2 x 400G-LR4 - four CWDM lanes at 1271 / 1291 / 1311 / 1331 nm per 400G over one duplex pair, nominal 1311 nm, 2-10 km on singlemode, dual duplex LC/UPC, CMIS 5.0, under 14 W, 0-70 C. Per-lane figures: average output power -2.7..+5.1 dBm, minimum average input power -9.8 dBm, overload +4.1 dBm, minimum input power in OMA -6.8 dBm, and the sheet's own power budget 0-7.1 dB, which is exactly -2.7 - (-9.8) = 7.1 dB and therefore the same arithmetic this engine runs; the row keeps the AVERAGE receive minimum (-9.8) and not the OMA -6.8 for the reason every class row here does. Vendors sell this module as '800GBASE-LR8 2x400G' (Proficium's QDD-2X400G-LR4 compatible and the Arista and Juniper equivalents are on the same page), but the 802.3df 800GBASE-LR8 PMD is eight 100G WDM lanes, so the label here names the technology rather than the marketing string: 2x400G-LR4. Why the row exists: adding qsfp-dd-800g-lr8-10km filled the 800G 10 km rung for a parallel-lane trunk, and this is the other way to buy the same rung - 4 strands instead of 16, at 7.1 dB of class instead of 6.3. Measured through budget.pointToPoint on g652d-loose-24 at 1310 nm with 2 x lc-upc (2 x 0.25 = 0.50 dB of matings), both directions: 10 km is 3.5 dB of fibre plus 0.5 dB = 4.0 dB of ODN, headroom 7.1 - 4.0 = 3.1 dB, which reads marginal - ok needs the 3 dB margin plus the engine's 2 dB band, so 4,580 m is the last length that reads ok (5.0 dB) and 10 km never does. Overload IS the trap on this row, unlike the parallel-lane one: the launch ceiling +5.1 dBm is 1.0 dB above the receiver maximum +4.1 dBm, so a back-to-back pair with two LC matings reads 4.6 dBm at the top of the window and the engine warns 'the customer optic ... is inside its overload point only at the bottom of the head-end optic ... launch window: -3.2 dBm at -2.7 dBm, but 0.5 dB above 4.1 dBm at the 5.1 dBm top of the window - fit a 1 dB inline pad (up to 3 dB still passes the 3 dB margin and the class budget)' (measured: launchWindowPad overDb 0.5, padDb 1, fits true). Any real span clears it: at 4.0 dB of ODN the same pair reads 1.1 dBm at the top of the window, so the pad belongs on a patch-panel loopback, not on a 10 km duct. Strands, and what the tool cannot see: 800G as 2 x 400G-LR4 is four fibres, and with fibres: 4 the link design picks g652d-loose-12, 8,306.47 m of cable and 99,677.6 fibre-metres on the 51.5 N / 0.1 deg fixture, a quarter of the 16-strand parallel-lane order - but an unstated fibres designs two strands and the plan is two short. The pair check is speed and wavelength only, so this row mated to qsfp-dd-800g-lr8-10km or to osfp-800g-fr4-2km is accepted silently and neither pair interoperates. Data-sheet class figures, not a measured module: replace with the per-lane receive power measured on the optic actually purchased before pricing a build."
+}
