@@ -91,15 +91,18 @@ test('protection single answers the same shape: one leg, the chamber joint, no t
   assert.strictEqual(r.diversity.method, 'coincident');
 });
 
-test('sites that snap to different nodes still get two legs, so the case does not over-trigger', function () {
+test('sites on different nodes of a one-route corridor are one leg, not the coincident case', function () {
   // The same corridor, but the sites are a metre apart along it: two projections, two nodes, and a
-  // 1 m duct run between them - a (degenerate) pair, not the coincident case.
+  // 3.5 m duct run between them. The graph still has no second route, so this is one leg - the run
+  // itself. It used to answer two legs each 3.46 m long over the same 3.46 m of duct, which is
+  // neither a pair nor a purchase (gh#497). What the coincident case protects is the method name: this
+  // answer says single-route, not coincident, because two nodes were found.
   const C = { name: 'DC-West', lat: 51.5000, lon: -0.09960 };
   const D = { name: 'DC-East', lat: 51.5000, lon: -0.09955 };
   const r = link.design({ sites: { a: C, b: D }, network: CORRIDOR, optics: ER }, registry);
-  assert.strictEqual(r.legs.length, 2);
-  assert.strictEqual(r.diversity.method, 'fewest-shared-metres');
-  close(r.legs[0].routedM + r.legs[1].routedM, 6.9, 0.2, 'two legs of the 6.9 m run between them');
+  assert.strictEqual(r.legs.length, 1);
+  assert.strictEqual(r.diversity.method, 'single-route');
+  close(r.legs[0].routedM, 3.46, 0.2, 'the run between them');
 });
 
 done();
