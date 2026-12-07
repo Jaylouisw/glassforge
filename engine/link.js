@@ -402,6 +402,15 @@ function options(input, registry) {
     registry.all('cable').map(function (cable) { return cable.model; }), 'the link design');
   const connectorModel = partModelOption(registry, 'connector', o.connectorModel, 'connectorModel');
   const spliceModel = partModelOption(registry, 'splice', o.spliceModel, 'spliceModel');
+  // `cable` and `closure` are parts the BOM orders, so a present value is read or refused - the
+  // rule `connectorModel` and `spliceModel` above already keep. `o.cable || null` and
+  // `o.closure || DEFAULTS.closure` read `''`, `0` and `false` as no opinion: on main a body with
+  // `"cable": ""` answered `ok: true` with every leg on the ladder's g652d-loose-12, and
+  // `"closure": ""` put the default mufa-inline-24 on the order - a complete purchase order for
+  // cable and a box the caller never named (gh#425). An absent field still takes the default: the
+  // ladder is the documented fallback, and a circuit with no field names no part.
+  const linkCable = partModelOption(registry, 'cable', o.cable, 'cable');
+  const closureModel = o.closure === undefined || o.closure === null ? DEFAULTS.closure : o.closure;
   // A crew count is whole, and this one reaches the purchase order: the BOM's `splices` is
   // `spliceEvents x splicesPerJoint` and each splice also charges 30 m of splice reserve. Three joints
   // at 2.5 splices is 7.5, which `round` answered as 8 - a splice nobody makes, quoted on a document
@@ -468,7 +477,7 @@ function options(input, registry) {
     routeFactor: isNum(o.routeFactor) && o.routeFactor >= 1 ? o.routeFactor : DEFAULTS.routeFactor,
     marginDb: isNum(o.marginDb) ? o.marginDb : DEFAULTS.marginDb,
     direction: o.direction === 'up' ? 'up' : DEFAULTS.direction,
-    cable: o.cable || null,
+    cable: linkCable,
     ladder: Array.isArray(o.ladder) && o.ladder.length ? o.ladder : designModule.DEFAULT_LADDER,
     // Whether that ladder was the caller's. The substitution is allowed - `assertCableLadder` says
     // "omit it (or pass []) for the default" - but it is a purchase-order knob, so the answer says
@@ -480,7 +489,7 @@ function options(input, registry) {
     connectorModel: connectorModel,
     spliceModel: spliceModel,
     allowanceDb: isNum(o.allowanceDb) ? o.allowanceDb : undefined,
-    closure: o.closure || DEFAULTS.closure,
+    closure: closureModel,
     thirdParty: thirdPartySegments(o.thirdParty)
   };
 }
