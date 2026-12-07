@@ -1,0 +1,33 @@
+{
+  "kind": "cable",
+  "model": "g657a2-universal-48",
+  "vendor": "belden",
+  "label": "Belden GUMTF48 universal indoor/outdoor tight-buffer 48F G.657.A2 LSZH",
+  "fiberCount": 48,
+  "fibersPerTube": 12,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "distribution",
+    "indoor"
+  ],
+  "drumM": 650,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "Belden GUMTF48 technical data sheet (catalog.belden.com/techdata/EN/GUMTF48_techdata.pdf), the 48-fibre rung the universal family was missing above g657a2-universal-36: Universal (Indoor/Outdoor) tight-buffered distribution cable, 48 fibres OS2 to ITU-T G.657.A2 in four subunits of twelve, 0.9 mm LSZH tight buffer, LSZH jacket, waterblocking aramid yarns in each subunit instead of gel, GRP central strength member, TIA colour coding repeated per subunit (blue, orange, green, brown, grey, white, red, black, yellow, violet, pink, aqua - four groups of twelve, so a 48-fibre entry addresses T01-F01 to T04-F12 with no ringmark trick, unlike the two-group g657a2-universal-24), CPR Euroclass Dca-s1,d1,a1, IEC 60794-2-20, waterblocking to IEC 60794-1-22-F5, zero halogen to IEC 60754-1 and 60754-2, flame IEC 60332-1-2 and IEC 60332-3-24, -5 to +50 C installation and -30 to +70 C operating and storage. Why this rung: cableForSpan answers the SMALLEST cable that fits, so a 37-48 strand building entry - a forty-flat block, or a campus entry that is also the head-end distribution - otherwise buys g652d-loose-48 or g657a2-indoor-48: an outdoor cable with no reaction-to-fire class, or an indoor cable with no water or UV rating, for a span that is both. The 36-fibre sibling's note records the selection and tie-break traps in full; they are identical here one size up, and the tie-break is the one that bites: g657a2-indoor-48 sorts before g657a2-universal-48, so a ladder naming both silently buys the indoor-only cable for every 37-48 strand entry. Attenuation: the sheet publishes MAXIMA of 0.40 dB/km at 1310 nm and 0.30 dB/km at 1550 and 1625 nm; this row carries 0.35 / 0.22 / 0.21, the catalogue's typical installed row, the same figures as its 12, 24 and 36 siblings because the glass and the buffer are the same. 1490 nm is interpolated, not a citation. 1625 nm is a published window this engine refuses by name rather than mapping to 0.21. drumM 650 is a printed putup, not a guess: Belden's family ordering table gives 650 m as the delivery length for the 36/48/72-fibre counts, and the same 4 x 12 universal construction on G.652.D / G.657.A1 glass, GUMTA48, is sold by Belden as exactly one part number, GUMTA48.10650, a 650 m reel. Measured on this engine (engine/length.js cableToBuy, 300 m route, 3% overlength): 309 m of design length bills one 650 m reel with 341 m spare, against 2,000 m on a row with no drumM - the engine default printed in a BOM as if it were a product. A 2,100 m reel, which is what the 12- and 24-fibre rows are priced on, would bill a 523 kg reel (2,100 m x 249 kg/km) into a 300 m entry. One mechanical caveat, the same conflict the 36-fibre row records: the 2026 sheet prints 17.3 mm jacket and 249 kg/km, while Belden's family catalogue prints 19.7 mm, 286 kg/km and 5400 N / 2700 N tensile for the same 4 x 12 construction; this row budgets neither, and a pull-tension or reel-weight decision takes the supplier's current sheet. No 'drop' in use, so isDropCable is false; aerial stays g652d-adss-* and burial stays g652d-armoured-*. One data sheet's figures, not a measured build: replace the attenuation with the as-built OTDR trace and the reel with the packaging actually purchased before pricing a build.",
+  "sourceUrl": "https://catalog.belden.com/techdata/EN/GUMTF48_techdata.pdf",
+  "tags": [
+    "belden",
+    "universal",
+    "indoor",
+    "outdoor",
+    "building-entry",
+    "riser",
+    "g.657.a2",
+    "48f",
+    "lszh"
+  ]
+}
