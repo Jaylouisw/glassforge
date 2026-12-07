@@ -36,6 +36,7 @@ const DEFAULT_MAX_SNAP_M = 250;    // farther than this from any street, a prope
 const CROSSING_EPS_M = 0.05;       // shallower than this off the other line is a graze
 const TWIN_EPS_DEG = 1e-6;         // ~0.11 m: a second copy of a drawing, not a second alignment
 const EDGE_CELL_M = 200;           // bucket for the interior-vertex scan: a block, not a lane
+const PAD_SLACK_M = 5;             // a query pad's slack: metres, not a cell (see `EdgeIndex.near`)
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
@@ -186,6 +187,121 @@ function normaliseLine(line, i, total) {
   return { id: line.id || 'e' + i, coords: clean };
 }
 
+/**
+ * Every edge, filed under the cells its bounding box touches.
+ *
+ * `snap` asks "which edge is nearest this property", and a town's property list is hundreds of points
+ * against tens of thousands of edges. Scanning every edge per property took 1.6 s for 300 properties
+ * on a 100 x 100 street grid (10,000 nodes, 19,800 edges) on 2026-12-07, and an auto-design run asks
+ * the question once per candidate topology, not once per run: a 250-property synthesise on 70 x 70
+ * streets took 7.5 s, of which the six snap passes were 3.9 s. The nodes have had a grid since the
+ * join rule (`Graph._grid`); this is the same idea one level up, and `splitAtInteriorVertices` kept a
+ * private copy of it per pass. One implementation now serves both, so the graph carries one map.
+ *
+ * A query is a *superset* of the edges that could be nearest: the box filter only ever offers a
+ * candidate the linear scan would also have projected, and the caller compares them by the same rule
+ * (distance, then edge id), so the answer is the scan's. The index is kept current by
+ * `Graph.addEdge` and the `removeEdge` helper, so an edge that is split - by a snap or by
+ * `planarize` - leaves the cells as two halves and no stale id can offer a trench that no longer
+ * exists.
+ */
+class EdgeIndex {
+  constructor(graph) {
+    this.graph = graph;
+    this.latStep = EDGE_CELL_M / 111132.95;
+    let minLat = Infinity;
+    let maxLat = -Infinity;
+    for (const node of graph.nodes.values()) {
+      if (node.lat < minLat) minLat = node.lat;
+      if (node.lat > maxLat) maxLat = node.lat;
+    }
+    // One step for the whole drawing: the bucket key is a hash, and a grid whose step changed per row
+    // would file an edge under a cell no query ever looks at.
+    const refLat = isNum(minLat) && isNum(maxLat) ? (minLat + maxLat) / 2 : 0;
+    this.lonStep = EDGE_CELL_M / (111319.49 * Math.max(0.01, Math.cos((refLat * Math.PI) / 180)));
+    this.cells = new Map();
+    this.entries = new Map();
+    for (const edge of graph.edges.values()) this.add(edge);
+  }
+
+  /** The box an indexed edge was filed under, or null when it is not in the index. */
+  box(edgeId) {
+    const entry = this.entries.get(edgeId);
+    return entry ? entry.box : null;
+  }
+
+  add(edge) {
+    if (!edge || !edge.geometry || this.entries.has(edge.id)) return;
+    let minLat = Infinity;
+    let maxLat = -Infinity;
+    for (const p of edge.geometry) {
+      if (p.lat < minLat) minLat = p.lat;
+      if (p.lat > maxLat) maxLat = p.lat;
+    }
+    // Latitude is one interval; longitude is one or two, because a road across the antimeridian
+    // occupies both ends of [-180, 180] and the middle of nothing (see `lonSpans`).
+    const box = { minLat: minLat, maxLat: maxLat, spans: lonSpans(edge.geometry) };
+    const keys = [];
+    for (let y = Math.floor(box.minLat / this.latStep); y <= Math.floor(box.maxLat / this.latStep); y++) {
+      for (const span of box.spans) {
+        for (let x = Math.floor(span[0] / this.lonStep); x <= Math.floor(span[1] / this.lonStep); x++) {
+          const key = y + ':' + x;
+          keys.push(key);
+          if (!this.cells.has(key)) this.cells.set(key, []);
+          this.cells.get(key).push(edge.id);
+        }
+      }
+    }
+    this.entries.set(edge.id, { keys: keys, box: box });
+  }
+
+  remove(edgeId) {
+    const entry = this.entries.get(edgeId);
+    if (!entry) return;
+    for (const key of entry.keys) {
+      const list = this.cells.get(key);
+      if (!list) continue;
+      const at = list.indexOf(edgeId);
+      if (at !== -1) list.splice(at, 1);
+    }
+    this.entries.delete(edgeId);
+  }
+
+  /**
+   * Edge ids whose box lies within `padM` of `point`, sorted by id.
+   *
+   * The pad carries a few metres of slack. A metre is a different number of degrees by latitude, so
+   * the pad computed at the point's own latitude can be a hair short of the pad at a slightly higher
+   * one - a fraction of a millimetre over a 250 m radius - and `PAD_SLACK_M` covers it by orders of
+   * magnitude without offering a cell's worth of edges the filter would then throw away.
+   *
+   * No radius (`Infinity` or absent) is the whole graph, which is the linear scan's answer.
+   */
+  near(point, padM) {
+    if (!isNum(padM) || !isFinite(padM)) return Array.from(this.graph.edges.keys()).sort(cmp);
+    const pad = Math.max(0, padM);
+    const latPad = (pad + PAD_SLACK_M) / 111132.95;
+    const lonPad = (pad + PAD_SLACK_M) / (111319.49 * Math.max(0.01, Math.cos((point.lat * Math.PI) / 180)));
+    const y0 = Math.floor((point.lat - latPad) / this.latStep);
+    const y1 = Math.floor((point.lat + latPad) / this.latStep);
+    // A point near the line meets edges indexed under the columns a turn either side, exactly the
+    // rule `spansNear` applies.
+    const shifts = Math.abs(Math.abs(point.lon) - 180) < 3 * this.lonStep ? [-360, 0, 360] : [0];
+    const seen = new Set();
+    for (const shift of shifts) {
+      const x0 = Math.floor((point.lon + shift - lonPad) / this.lonStep);
+      const x1 = Math.floor((point.lon + shift + lonPad) / this.lonStep);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const bucket = this.cells.get(y + ':' + x);
+          if (bucket) for (const id of bucket) seen.add(id);
+        }
+      }
+    }
+    return Array.from(seen).sort(cmp);
+  }
+}
+
 class Graph {
   constructor(opts) {
     const o = opts || {};
@@ -202,6 +318,9 @@ class Graph {
     // count is the silence every importer in this engine was taught to avoid.
     this.duplicates = 0;
     this._grid = new Map();
+    // Built on the first query (`snap`, or the interior-vertex pass) and kept current by `addEdge`
+    // and `removeEdge`; null for a graph that is only ever built and searched.
+    this._edgeIndex = null;
   }
 
   _cell(point) {
@@ -312,6 +431,7 @@ class Graph {
     this.edges.set(id, edge);
     this.adjacency.get(aId).push({ edgeId: id, to: bId, lengthM: lengthM });
     this.adjacency.get(bId).push({ edgeId: id, to: aId, lengthM: lengthM });
+    if (this._edgeIndex) this._edgeIndex.add(edge);
     return edge;
   }
 
@@ -324,6 +444,12 @@ class Graph {
       }
       previous = id;
     }
+  }
+
+  /** The edge index, built on first use and kept current by `addEdge` / `removeEdge`. */
+  edgeIndex() {
+    if (!this._edgeIndex) this._edgeIndex = new EdgeIndex(this);
+    return this._edgeIndex;
   }
 
   stats() {
@@ -387,10 +513,26 @@ function projectOnEdge(edge, point) {
   return best;
 }
 
-/** Project a point onto the nearest edge. Returns `{ edgeId, segIndex, t, at, distM }` or null. */
-function nearestOnEdges(graph, point) {
+/**
+ * Project a point onto the nearest edge. Returns `{ edgeId, segIndex, t, at, distM }` or null.
+ *
+ * A finite `radiusM` narrows the search to the edges whose bounding box lies within that distance of
+ * the point (plus a few metres of slack - see `EdgeIndex.near`), and answers null when the nearest
+ * one is still farther away. The answer is the edge the full scan picks: an edge within the radius
+ * has its box within the radius, so it is always a candidate, and the candidates are compared by the
+ * same rule (distance, then id). It exists because the full scan is the cost of a design run -
+ * `snap` passes the caller's `maxSnapM`, and an edge farther than that is about to be refused anyway.
+ *
+ * Without a radius every edge is projected, order and all: that is the reference the indexed path is
+ * measured against, and a caller outside this file should keep using it when it wants the exact
+ * nearest of everything.
+ */
+function nearestOnEdges(graph, point, radiusM) {
   let best = null;
-  const edgeIds = Array.from(graph.edges.keys()).sort(cmp);
+  const limited = isNum(radiusM) && isFinite(radiusM);
+  const edgeIds = limited
+    ? graph.edgeIndex().near(point, radiusM)
+    : Array.from(graph.edges.keys()).sort(cmp);
   for (const edgeId of edgeIds) {
     const found = projectOnEdge(graph.edges.get(edgeId), point);
     if (!found) continue;
@@ -399,7 +541,7 @@ function nearestOnEdges(graph, point) {
       best = found;
     }
   }
-  return best;
+  return limited && best && best.distM > radiusM ? null : best;
 }
 
 /**
@@ -412,96 +554,25 @@ function nearestOnEdges(graph, point) {
  */
 function splitAtInteriorVertices(graph, tol) {
   let splits = 0;
-  const boxes = new Map();
-  function boxOf(edge) {
-    let box = boxes.get(edge.id);
-    if (box) return box;
-    let minLat = Infinity, maxLat = -Infinity;
-    for (const p of edge.geometry) {
-      if (p.lat < minLat) minLat = p.lat;
-      if (p.lat > maxLat) maxLat = p.lat;
-    }
-    // Latitude is one interval; longitude is one or two, because a road across the antimeridian
-    // occupies both ends of [-180, 180] and the middle of nothing (see `lonSpans`).
-    box = { minLat: minLat, maxLat: maxLat, spans: lonSpans(edge.geometry) };
-    boxes.set(edge.id, box);
-    return box;
-  }
-
-  // An edge bucket at edge scale, not at `joinToleranceM`: a node can only project onto an edge whose
-  // bounding box touches the node's own cell (widened by `tol`), so registering each edge under the
-  // cells its box covers and querying only the node's cells keeps the same answer without the V x E
-  // scan. The step is one fixed value for the whole drawing - the bucket is a hash key, and a grid
-  // whose step changed per row would put one edge in a cell no query ever looks at.
-  let minLat = Infinity, maxLat = -Infinity;
-  for (const node of graph.nodes.values()) {
-    if (node.lat < minLat) minLat = node.lat;
-    if (node.lat > maxLat) maxLat = node.lat;
-  }
-  const refLat = isNum(minLat) && isNum(maxLat) ? (minLat + maxLat) / 2 : 0;
-  const latStep = EDGE_CELL_M / 111132.95;
-  const lonStep = EDGE_CELL_M / (111319.49 * Math.max(0.01, Math.cos((refLat * Math.PI) / 180)));
-  const buckets = new Map();
-  const edgeCells = new Map();
-  function indexEdge(edge) {
-    if (edgeCells.has(edge.id)) return;
-    const box = boxOf(edge);
-    const keys = [];
-    for (let y = Math.floor(box.minLat / latStep); y <= Math.floor(box.maxLat / latStep); y++) {
-      for (const span of box.spans) {
-        for (let x = Math.floor(span[0] / lonStep); x <= Math.floor(span[1] / lonStep); x++) {
-          const key = y + ':' + x;
-          keys.push(key);
-          if (!buckets.has(key)) buckets.set(key, []);
-          buckets.get(key).push(edge.id);
-        }
-      }
-    }
-    edgeCells.set(edge.id, keys);
-  }
-  function forgetEdge(edgeId) {
-    const keys = edgeCells.get(edgeId);
-    if (!keys) return;
-    for (const key of keys) {
-      const list = buckets.get(key);
-      if (!list) continue;
-      const at = list.indexOf(edgeId);
-      if (at !== -1) list.splice(at, 1);
-    }
-    edgeCells.delete(edgeId);
-  }
-  for (const edge of graph.edges.values()) indexEdge(edge);
+  // The shared edge index, at edge scale: a node can only project onto an edge whose bounding box
+  // touches the node's own cell (widened by `tol`), so the candidate list is the cells around the
+  // node instead of every edge in the drawing. This pass kept a private copy of those buckets;
+  // `snap` needs the same index, so there is one map on the graph (`Graph.edgeIndex`).
+  const index = graph.edgeIndex();
 
   const nodeIds = Array.from(graph.nodes.keys()).sort(cmp);
   for (const nodeId of nodeIds) {
     const node = graph.nodes.get(nodeId);
-    // A node outside an edge's bounding box (widened by the tolerance) cannot project onto it. The
-    // candidate list comes from the buckets the node's +/-tol box covers, so an edge that comes
-    // within `tol` of the node is always in it: that edge's box contains the near point, and the
-    // near point is inside the node's padded box.
     const latPad = tol / 111132.95;
     const lonPad = tol / (111319.49 * Math.max(0.01, Math.cos((node.lat * Math.PI) / 180)));
-    const y0 = Math.floor((node.lat - latPad) / latStep);
-    const y1 = Math.floor((node.lat + latPad) / latStep);
-    // Near the line a node at -179.999 may meet an edge indexed under 179.999..180, so the columns a
-    // turn either side are queried too. The cost is paid only by nodes at the ends of the range.
-    const shifts = Math.abs(Math.abs(node.lon) - 180) <= 1 ? [-360, 0, 360] : [0];
-    const seen = new Set();
-    for (const shift of shifts) {
-      const x0 = Math.floor((node.lon + shift - lonPad) / lonStep);
-      const x1 = Math.floor((node.lon + shift + lonPad) / lonStep);
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const bucket = buckets.get(y + ':' + x);
-          if (bucket) for (const id of bucket) seen.add(id);
-        }
-      }
-    }
-    const edgeIds = Array.from(seen).sort(cmp);
-    for (const edgeId of edgeIds) {
+    for (const edgeId of index.near(node, tol)) {
       const edge = graph.edges.get(edgeId);
       if (!edge || edge.a === nodeId || edge.b === nodeId) continue;
-      const box = boxOf(edge);
+      const box = index.box(edgeId);
+      if (!box) continue;
+      // A box that comes within `tol` of the node is the only one that can hold a point `tol` away,
+      // and the cell query is a superset of that, so this filter never loses an edge the pass used
+      // to consider.
       if (node.lat < box.minLat - latPad || node.lat > box.maxLat + latPad ||
           !spansNear(box.spans, node.lon, lonPad)) continue;
       const found = projectOnEdge(edge, node);
@@ -509,15 +580,11 @@ function splitAtInteriorVertices(graph, tol) {
       if (found.t <= 1e-9 || found.t >= 1 - 1e-9) continue;
       const before = edge.geometry.slice(0, found.segIndex).concat([node]);
       const after = [node].concat(edge.geometry.slice(found.segIndex));
+      // `removeEdge` takes the edge out of the index too, and `addEdge` files the two halves as they
+      // are made, so the rest of this pass - and every snap after it - sees them.
       removeEdge(graph, edgeId);
-      forgetEdge(edgeId);
-      boxes.delete(edgeId);
-      const one = graph.addEdge(edge.a, nodeId, before);
-      const two = graph.addEdge(nodeId, edge.b, after);
-      // The halves are new edges the rest of this pass must still see - a second node on the same
-      // road projects onto one of them, not onto the edge that no longer exists.
-      if (one) indexEdge(one);
-      if (two) indexEdge(two);
+      graph.addEdge(edge.a, nodeId, before);
+      graph.addEdge(nodeId, edge.b, after);
       splits++;
     }
   }
@@ -652,9 +719,11 @@ function planarize(graph, toleranceM) {
 function snap(graph, point, opts) {
   const o = opts || {};
   const maxSnapM = isNum(o.maxSnapM) ? o.maxSnapM : DEFAULT_MAX_SNAP_M;
-  const found = nearestOnEdges(graph, point);
+  // The radius is the distance the caller would refuse anyway: the index answers the edges within
+  // `maxSnapM` (plus a few metres of slack), so the scan that used to walk every street in the town
+  // is gone and a property off the network comes back null, exactly as before.
+  const found = nearestOnEdges(graph, point, maxSnapM);
   if (!found) return null;
-  if (found.distM > maxSnapM) return null;
 
   const edge = graph.edges.get(found.edgeId);
   // Landing on an existing vertex needs no split.
@@ -684,6 +753,7 @@ function removeEdge(graph, edgeId) {
   const edge = graph.edges.get(edgeId);
   if (!edge) return;
   graph.edges.delete(edgeId);
+  if (graph._edgeIndex) graph._edgeIndex.remove(edgeId);
   for (const id of [edge.a, edge.b]) {
     const list = graph.adjacency.get(id) || [];
     graph.adjacency.set(id, list.filter(function (entry) { return entry.edgeId !== edgeId; }));
