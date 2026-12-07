@@ -1066,7 +1066,14 @@ function design(input, registry) {
     lengths: plantBom.lines,
     cableM: round(sum(bomSpans, function (span) { return span.lengthM; }), 2),
     designM: round(sum(byCable, function (row) { return row.designM; }), 2),
-    fibreMetres: round(sum(byCable, function (row) { return row.designM * row.fiberCount; }), 1),
+    // The term is defined once (AUTO-DESIGN.md, GLOSSARY.md): span length x bundles x fibres, and
+    // `design.js`'s `bomOf` computes exactly that. Reading `designM` here priced the route plus the
+    // overlength and the splice/closure reserves, so the same 12-fibre, 1164.22 m circuit reported
+    // 14389.8 fibre-metres from a link and 13970.6 from the documented formula - two numbers under
+    // one name (gh#330). `designM` and `purchaseM` keep their own figures below.
+    fibreMetres: round(sum(plantBom.lines, function (line) {
+      return line.routeM * (line.bundles || 1) * line.fiberCount;
+    }), 1),
     drums: sum(byCable, function (row) { return row.drums; }),
     splices: sum(legs, function (leg) { return leg.splices; }),
     closures: {
