@@ -105,8 +105,8 @@ Being explicit, because a planner that quietly lacks a feature is worse than one
 engine/     the planning model — fibre colours, parts registry, budget, lengths, plant, KML, projects
 parts/      the catalogue, one JSON file per part (add a model = drop a file, no code change)
 server/     HTTP surface and project storage: Node's http, fs, path, zlib and crypto — no framework
-web/        the UI: index.html, app.js, scene.js, signal.js, auto.js, dom.js, style.css — no framework, no
-            build step
+web/        the UI: index.html, app.js, scene.js, signal.js, auto.js, dom.js, style.css — no framework
+            and no bundler; auto.js is compiled in place from auto.ts, the rest is served verbatim
 test/       one suite per behaviour, discovered by scripts/run-tests.js
 docs/       SPEC.md (the model), AUTO-DESIGN.md (topology synthesis), OPTICAL.md (the numbers),
             PARTS.md, FIBRE-COLOURS.md, API.md
@@ -157,7 +157,7 @@ Adding a part is dropping a file in `parts/<kind>/` and running `node scripts/co
 ```bash
 npm install              # devDependencies only: the TypeScript compiler, nothing at runtime
 npm test                 # part counts, control bytes, Node 18 surface, every suite
-npm run build            # tsc in place: engine/x.ts -> engine/x.js; commit the emitted .js
+npm run build            # tsc in place: x.ts -> x.js (engine/, web/, scripts/); commit the emitted .js
 node scripts/smoke-http.js
 node scripts/audit-parts.js
 node scripts/syntax-check.js
@@ -167,9 +167,11 @@ node scripts/syntax-check.js
 cannot: a control byte inside a regex, an API that does not exist on Node 18, a README count that has
 drifted from the catalogue.
 
-`npm run build` is the gate the TypeScript modules live behind. `allowJs` is off, so a new module is a
-`.ts` file beside the legacy `.js` ones, and the compiled output is committed — CI fails when the
-committed `.js` disagrees with its source, so build before pushing and commit the emitted file.
+`npm run build` is the gate the TypeScript modules live behind, and it is not an engine-only step: the
+compiler's includes are `engine/`, `server/`, `web/` and `scripts/`, so `web/auto.ts` and
+`scripts/repo-state.ts` are emitted by the same pass as `engine/geo.ts`. `allowJs` is off, so a new
+module is a `.ts` file beside the legacy `.js` ones, and the compiled output is committed — CI fails when
+the committed `.js` disagrees with its source, so build before pushing and commit the emitted file.
 `any` is refused outright (`node scripts/check-no-any.js`): use `unknown` and narrow it, as
 `engine/geo.ts` does.
 
