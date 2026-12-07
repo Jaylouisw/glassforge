@@ -150,8 +150,13 @@ in metres and naming every shared segment, plus the **shared joints**: interior 
 through (`sharedNodes`, by coordinate). Edge-disjoint legs can still meet in one chamber, and 0 m shared
 with a shared joint is not a diverse pair - `achieved` requires an empty joint list. A third-party
 segment is a leased circuit: it carries a stated length and loss, and stays out of the cable-to-buy.
-`method` says how the pair was found: the edge-disjoint pair, the fewest-shared-metres pair, or
-`coincident` — **Coincident pair**, below.
+`method` is the string that says how the pair was found: `suurballe` (the minimum-cost edge-disjoint
+pair, the answer whenever the graph has one), `fewest-shared-metres` (no disjoint pair, so the
+second leg is the one that shares the least), `coincident` (both sites snapped to one node —
+**Coincident pair**, below), `shortest-path` (a `protection: "single"` request, which builds the first
+route and no second) and `straight-line` (no graph supplied). `street.diversePaths` also answers
+`single-route` when its residual search finds no second path at all, and `protection.method` mirrors
+`diversity.method` on the circuit.
 
 **Coincident pair** — both sites snap to one node of the network: two buildings across a street whose
 drops land in the same chamber. There is no duct run between them, so the link has **one** leg
