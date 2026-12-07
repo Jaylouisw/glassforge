@@ -617,14 +617,17 @@ async function handle(req, res, ctx) {
           if (!(typeof span.lengthM === 'number' && isFinite(span.lengthM) && span.lengthM > 0)) {
             return 'span "' + span.id + '" has no measured length - measure the route before building a BOM';
           }
+          // The validator's sentence, rendered by the validator's own helper: a count that arrived
+          // as a number is shown bare and one a file holds as text is quoted, so this scan cannot
+          // describe a span differently from `GET /api/projects/:id`.
           if (!engine.network.isSpanCount(span.splices)) {
-            return 'span "' + span.id + '" has an invalid splices count "' + String(span.splices) + '"';
+            return 'span "' + span.id + '" has an invalid splices count ' + engine.network.showValue(span.splices);
           }
           if (!engine.network.isSpanCount(span.closures)) {
-            return 'span "' + span.id + '" has an invalid closures count "' + String(span.closures) + '"';
+            return 'span "' + span.id + '" has an invalid closures count ' + engine.network.showValue(span.closures);
           }
           if (!engine.network.isBundleCount(span.bundles)) {
-            return 'span "' + span.id + '" has an invalid bundles count "' + String(span.bundles) + '"';
+            return 'span "' + span.id + '" has an invalid bundles count ' + engine.network.showValue(span.bundles);
           }
           // `dropReserveM` is the last field `billOfMaterials` reads off the span; the validator
           // now refuses it by name at the write gate, but a file on disk predates that gate (or was
