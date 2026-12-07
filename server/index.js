@@ -472,8 +472,14 @@ async function handle(req, res, ctx) {
       const check = engine.project.check(candidate, registry);
       if (!check.ok) return fail(req, res, 400, 'the design does not validate', { errors: check.errors });
       candidate.updatedAt = new Date().toISOString();
-      store.writeProject(candidate, ctx.dataRoot);
-      return sendJson(req, res, 200, withDerived(candidate, registry));
+      // A PUT is an edit, and `/undo` takes back the last edit - so the write is one history step.
+      // Without it the Undo button skipped this write and popped an older op: a rename followed by
+      // Undo removed the node the user added before it (measured: create {name:"alpha", olt},
+      // PUT {name:"beta"}, undo -> name alpha and no nodes). `replacePlant` already records its
+      // whole-plant write for the same reason; this is the other door that stores a project.
+      const stored = engine.project.recordEdit(project, candidate, 'replace-project');
+      store.writeProject(stored, ctx.dataRoot);
+      return sendJson(req, res, 200, withDerived(stored, registry));
     }
 
     if (action === '/ops' && method === 'POST') {

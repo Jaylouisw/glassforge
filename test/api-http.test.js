@@ -1035,6 +1035,18 @@ async function main() {
     assert.strictEqual(badLink.status, 400);
     assert.ok(badLink.body.error.indexOf('sites.b') !== -1, badLink.body.error);  });
 
+  // A circuit is two sites and an optic at each end; the endpoint used to answer this body 200 with
+  // a full 10G-LR circuit nobody named (reach 10 km, budget 6.2 dB). The refusal must arrive over
+  // the wire, not only from the engine.
+  const noOpticLink = await request('POST', '/api/design/link', {
+    sites: { a: { lat: 51.5, lon: -0.1020 }, b: { lat: 51.5, lon: -0.0960 } }
+  });
+  test('a link that names no optic is a 400 naming the field, not a defaulted 10G-LR circuit', function () {
+    assert.strictEqual(noOpticLink.status, 400);
+    assert.ok(noOpticLink.body && noOpticLink.body.error.indexOf('optics') !== -1,
+      noOpticLink.body && noOpticLink.body.error);
+  });
+
   // A near-miss option on the link is the caller's mistake, so it is a 400 naming the field - not a
   // 200 that quoted the 3% default overlength, and not a 500 blaming the server.
   const typoLink = await request('POST', '/api/design/link', {

@@ -1,0 +1,30 @@
+{
+  "kind": "cable",
+  "vendor": "Corning",
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "fibersPerTube": 12,
+  "model": "g652d-armoured-216",
+  "label": "Corning ALTOS gel-free single-armoured 216F G.652.D, direct buried",
+  "fiberCount": 216,
+  "sourceUrl": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Cables/Outdoor/Outdoor-Direct-Buried-Cables/ALTOS%C2%AE-Loose-Tube,-Gel-Free,-Double-Jacket,-Single-Armored-Cable/p/216EU5-T4101D20",
+  "notes": "The 216-fibre rung of the Corning ALTOS gel-free, double-jacket, single-armored direct-buried family that g652d-armoured-12/24/36/48/60/72/96/144 belong to: part number 216EU5-T4101D20, single-mode OS2, on the same ecatalog family page as 096EU5-T4101D20 and 144EU5-T4101D20. The page prints EIGHTEEN active 12-fibre buffer tubes in eighteen tube positions (all used, no filling element), 2.5 mm tubes, blue/orange/green/brown/slate/white/red/black/yellow/violet/rose/aqua Telcordia colour code, dielectric central element, water-swellable tape in three layers, corrugated steel tape armor between an inner and an outer polyethylene jacket, three ripcords, 19.9 mm nominal outer diameter, 312 kg/km, 890 N long-term and 2700 N short-term tensile, minimum bend diameter 598 mm installation / 398 mm operation (299 mm and 199 mm radius), installation -30 to +70 C, operation and storage -40 to +70 C, Telcordia GR-20 and ICEA-640 design and test criteria, USDA Rural Development listing, RoHS. Why the row exists: the armoured ladder topped out at 144 while the family page prints 192, 216 and 288 EU5 in OS2, and g652d-armoured-96's own note said the rungs above 144 were deliberately not claimed - so every buried span above 144 strands fell through to the largest rung, g652d-armoured-144, with bundles = ceil(fibres / 144): two reels and two joints for a live count the route already knew, and the second reel billed for the same span. Measured on this engine, 100 houses on a 10 x 10 grid 15 m apart on a straight-line route, an active tree over an armoured-only ladder: the widest span reads 200 strands on 2 x g652d-armoured-144, TWENTY-ONE of the two hundred spans are parallel pulls, and the plant bills 1,732.8 m of cable and 114,163.2 fibre-metres over a 1,784.8 m design length - the 296.4 m above the design length is exactly the second reel of the twenty-one bundled spans, billed twice; with this row in the same ladder the widest span is one g652d-armoured-216, no span bundles, and the plant bills 1,436.4 m of cable and 92,822.4 fibre-metres. The row does not shorten a route; it stops the same metres being bought twice, and it removes 72 spare fibres the route did not ask for. 216 is the sheet's count, not an invented size, and eighteen 12-fibre tubes mean the tray addresses T01 to T18. Where it sits on the ladder, exactly: cableFor answers with the SMALLEST cable that fits, so a 145-216 strand span is answered by this row, a 217-288 strand span by g652d-armoured-288, and 200 strands is this row while 220 strands is the 288 - a note that claimed the 216 for a 220-strand span would be a note the engine contradicts on the first run. 192 is printed by the family and NOT claimed here, because the catalogue's stranded loose-tube ladder skips it too (12/24/36/48/60/72/96/144/216/288): a 145-216 strand span buys 216 on both ladders, and adding 192 would be a densest-ladder decision rather than a correctness fix. Attenuation, and exactly what kind of figure it is: the sheet publishes MAXIMA of 0.4 / 0.4 / 0.3 dB/km at 1310 / 1383 / 1550 nm (performance option 01), and this row charges the catalogue's typical installed 0.35 / 0.22 / 0.21, the same row as every other G.652.D cable here; hold the supplier to the 0.4 maximum in acceptance and read the as-built OTDR before signing. 1490 nm is interpolated between the published windows, not a citation from Corning or ITU-T, and 1383 nm cannot be budgeted at all because engine/parts.js accepts the 1310, 1490 and 1550 windows only. drumM 2000 is the catalogue's standard reel, not a Corning put-up - the page prints no standard length - so this rung rounds its drums like the rest of the family; at 312 kg/km a 2 km reel is 624 kg and a 4 km reel 1,248 kg, a lifting question as much as a billing one, so enter the reel actually ordered. Splicing: 216 strands fit one fosc-600c-inline-216 closure in this catalogue, so a 216 span is jointed in a single inline box rather than split across two. Two traps, both shared with the smaller rungs: cableFor answers with the SMALLEST cable that fits, so naming this row beside the 144 buys 216 only for a span above 144 strands; and use is feeder and distribution, never drop, because isDropCable reads use to REFUSE drop cable beyond 300 m. Not modelled: nothing in the engine knows this cable is armoured or buried, and at 19.9 mm and 312 kg/km its bend diameter and mass are a duct, tray and crew decision the planner does not check; the armor is steel on a dielectric central element, so the bonding decision stays with the crew, not the BOM. Replace this row with the cable actually purchased and its as-built attenuation before construction.",
+  "tags": [
+    "corning",
+    "altos",
+    "armoured",
+    "direct-buried",
+    "g.652.d",
+    "216f"
+  ]
+}

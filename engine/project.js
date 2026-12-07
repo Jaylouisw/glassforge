@@ -551,6 +551,36 @@ function replacePlant(project, plant, opts) {
   return { project: next };
 }
 
+/**
+ * Record a whole-project write as one undo step.
+ *
+ * `PUT /api/projects/:id` is an edit - it is the endpoint the UI's name field calls on every rename -
+ * but it wrote the merged project straight to disk without appending the state it replaced. The next
+ * `/undo` then skipped the write and popped an older entry: measured on main at 69f6719 over a socket,
+ * create `{name:"alpha", olt}`, `PUT {name:"beta"}`, `POST /undo` answered name `alpha` with **no
+ * nodes** - the rename the user made and the OLT they created both taken back by one click, and
+ * `undone` naming the old `add-node`. `docs/API.md` calls `/undo` "take back the last edit" and
+ * `docs/SPEC.md` section 7 calls history "one entry per edit", so a write that skips the list is the
+ * edit that goes missing.
+ *
+ * The entry holds the state *before* the write (`cloneState(previous)`), which is what every other
+ * entry holds: `apply` snapshots the project it was handed. It is appended to the history the next
+ * project carries, so a body that posts an explicit history keeps it and gains this step; the 50-entry
+ * cap is the same one `snapshot` applies.
+ */
+function recordEdit(previous, next, label, opts) {
+  const o = opts || {};
+  if (!previous || !next) throw new TypeError('recordEdit needs the project before and after the write');
+  const historyIssue = historyProblem(next);
+  if (historyIssue) throw new TypeError(historyIssue);
+  const history = (Array.isArray(next.history) ? next.history : []).concat([{
+    at: nowIso(o.now),
+    op: label,
+    state: cloneState(previous)
+  }]);
+  return Object.assign({}, next, { history: history.slice(Math.max(0, history.length - MAX_HISTORY)) });
+}
+
 /** Take back the last edit. Returns `{ project, undone }`; the oldest state falls off at 50.
  * A project whose `history` is not the list of entries this engine writes is refused with a
  * TypeError naming the field (`historyProblem`) - the server answers it as a 400, because a
@@ -608,6 +638,7 @@ module.exports = {
   createProject: createProject,
   apply: apply,
   replacePlant: replacePlant,
+  recordEdit: recordEdit,
   undo: undo,
   historyProblem: historyProblem,
   check: check,

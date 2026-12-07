@@ -16,8 +16,8 @@
 import { bbox, centroid, isCoordinate, type BBox, type Coordinate } from './geo';
 
 /** Column names a header may use for each coordinate, in the order a match is preferred. */
-export const LAT_NAMES: readonly string[] = ['lat', 'latitude', 'y'];
-export const LON_NAMES: readonly string[] = ['lon', 'lng', 'long', 'longitude', 'x'];
+export const LAT_NAMES: readonly string[] = ['lat', 'latitude', 'latitud', 'y'];
+export const LON_NAMES: readonly string[] = ['lon', 'lng', 'long', 'longitude', 'longitud', 'x'];
 const LABEL_NAMES: readonly string[] = ['label', 'name', 'id', 'ref', 'house', 'premise'];
 const ADDRESS_NAMES: readonly string[] = ['address', 'addr', 'street', 'direccion', 'endereco', 'direction'];
 
@@ -112,8 +112,27 @@ function isMissing(value: unknown): boolean {
     (typeof value === 'string' && value.trim() === '');
 }
 
+/**
+ * A header cell as the alias tables compare it: trimmed, lower case, unquoted, and with its
+ * diacritics folded.
+ *
+ * The address aliases have always been Spanish and Portuguese words - `direccion`, `endereco` - and
+ * a real export spells them with their accents. `Endereço;Latitude;Longitude` matched its
+ * coordinates (English spellings) and then missed `endereco`, so the address column was dropped with
+ * `address: null` and no rejection: the plan named its ONTs "point 1" instead of the street the crew
+ * drives to. Folding the combining marks (`ç` -> `c`, `ó` -> `o`) is what makes the alias the table
+ * carries the word the file writes. Only the *copy used for matching* is folded: `meta.header` still
+ * reports the columns as the caller's file spells them.
+ *
+ * `String.prototype.normalize` is ES2015 and in the Node 18 floor; no dependency is added.
+ */
 function normaliseHeader(cell: unknown): string {
-  return String(cell || '').trim().toLowerCase().replace(/^["']|["']$/g, '');
+  return String(cell || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^["']|["']$/g, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
 /**
@@ -282,8 +301,11 @@ export function parseCsv(text: string, opts?: { delimiter?: string }): ParsedDem
     // No named columns: is the first row data? (a numeric 2nd and 3rd cell)
     const looksLikeData = firstRow.length >= 3 && isNum(Number(firstRow[1])) && isNum(Number(firstRow[2]));
     if (!looksLikeData) {
-      throw new Error('the CSV needs a header naming a latitude and a longitude column ' +
-        '(lat/latitude, lon/lng/long/longitude) - found: ' + firstRow.join(' | '));
+      // The vocabulary is read off the tables, so a spelling added to one is named by this refusal
+      // the day it lands: a sentence that listed only the English words sent a Spanish file
+      // (`Latitud`/`Longitud`) looking for columns it already had.
+      throw new Error('the CSV needs a header naming a latitude and a longitude column (' +
+        LAT_NAMES.join('/') + ', ' + LON_NAMES.join('/') + ') - found: ' + firstRow.join(' | '));
     }
     header = ['label', 'lat', 'lon'];
     latIdx = 1;
