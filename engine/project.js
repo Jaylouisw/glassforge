@@ -372,8 +372,10 @@ function apply(project, operation, opts) {
         return fail('span.bundles must be a positive whole number of cables, got ' +
           showValue(input.bundles) + ' - a span runs one cable or more');
       }
-      if (input.dropReserveM !== undefined &&
-          (typeof input.dropReserveM !== 'number' || !isFinite(input.dropReserveM) || input.dropReserveM < 0)) {
+      // The validator's own rule, not a second copy of it: a predicate that refused `null` while
+      // `network.validate` and the BOM read it as "no reserve" made `add-span` the one writer that
+      // rejected a span the purchase prices (1030 m for a 1000 m route). One gate, one reading.
+      if (!network.isReserveM(input.dropReserveM)) {
         return fail('span.dropReserveM must be a non-negative number of metres, got ' +
           showValue(input.dropReserveM));
       }
