@@ -1,0 +1,28 @@
+{
+  "kind": "cable",
+  "model": "g657a2-indoor-72",
+  "vendor": "belden",
+  "label": "Belden GIMTF72 indoor tight-buffer 72F G.657.A2 LSZH",
+  "fiberCount": 72,
+  "fibersPerTube": 12,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "indoor"
+  ],
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://catalog.belden.com/techdata/EN/GIMTF72_techdata.pdf",
+  "notes": "Belden GIMTF72 technical data sheet, revision 0.88 dated 2024-09-17: indoor tight-buffered distribution cable, 72 fibres OS2 to ITU-T G.657.A2 in SIX subunits of 12 (subunit diameter 6.1 mm), 0.9 mm tight buffers, LSZH jacket, nominal 20.9 mm, GRP central strength member, waterblocking aramid yarns in the core and in every subunit, TIA colour coding (blue, orange, green, brown, grey, white, red, black, yellow, violet, pink, aqua - the sequence engine/fiber.js serves at /fiber.js), CPR Euroclass Dca-s1,d1,a1, built to the IEC 60794-2-20 indoor multi-fibre family specification, IEC 60332-1-2 single-cable and IEC 60332-3-24 bundle flame tests, 5 kN/m short-term and 3 kN/m long-term crush, 2700 N short-term and 900 N long-term tensile, 384 kg/km, -5 to +40 degrees C. Why this row exists: the indoor family stocked 12, 24 and 48 and stopped there, and design.cableFor answers the LARGEST rung of the ladder when no rung fits (engine/design.js, the fall-through after the loop) rather than refusing. So a 49-72 fibre riser was answered by g657a2-indoor-48 and the builder set bundles = ceil(fibres / 48) (engine/design.js, the terminal-tree run): two cables on every span that carries it, and twice the length on that BOM line. Measured on this engine: design.cableForSpan(60, 200, [g657a2-indoor-48, g657a2-indoor-24, g657a2-indoor-12]) answers g657a2-indoor-48, and with this row named in the same ladder it answers g657a2-indoor-72. Designed rather than picked: thirty customers in one building, active over a shared tree, straight-line routing, an indoor ladder and a 56 m trunk - before this row the trunk reads 60 strands on 2 x g657a2-indoor-48 (96 fibres bought for 60 live) and the plant bills 6,892.8 fibre-metres; with this row it reads 1 x g657a2-indoor-72 and 5,428.8 fibre-metres, 1,464 fewer. Thirty-six customers (72 strands) is the same shape, 7,099.2 against 5,635.2. And the 48 was the largest indoor cable this catalogue had, so an indoor plant above 48 fibres had nothing to select at all: every row above 48 - g652d-loose-72, g652d-ribbon-72, g652d-adss-72 - is outdoor cable whose `use` is feeder or distribution, with no reaction-to-fire class, which is the wrong product to pull up a building shaft, and none of them says so on the BOM. Attenuation: the sheet publishes MAXIMUM 0.40 dB/km at 1310 nm and 0.30 dB/km at 1550 nm and 1625 nm, and this row carries the same 0.35 / 0.22 / 0.21 typical installed figures as g657a2-indoor-12/24/48 and the rest of the catalogue - 1490 nm interpolated between the two published windows and not a citation, because neither Belden nor ITU-T/IEC publishes a 1490 nm figure for this cable. For a riser budget that gets signed, replace all three with the as-built OTDR trace, which is the only 1490 nm number that will ever exist. fibersPerTube is 12 because the sheet says so - six active subunits of twelve - so a 72F riser addresses T01 to T06 and the splice diagram numbers the strands the way the cable is built. There is NO bend radius on this sheet: the 48F and 72F sheets publish none, while the 12F and 24F rows carry 140 / 70 mm and 180 / 90 mm, so a bend-radius budget has to come from the ordered part and not from a smaller rung. There is also NO drumM: the sheet prints no putup or variant table, so the BOM charges engine/length.js 2,000 m default and prints it, and the purchaser replaces that with the reel actually shipped. Two traps, both shared with the smaller rungs. It is a big cable, not a scaled 48F: 20.9 mm and 384 kg/km against the 48F 17.3 mm and 249 kg/km, with the same 2700 N installation tension, so a riser pull, a cable tray and a frame sized on the 48F are not sized on this one - and two 48F cables, which is what the engine bought before this row, are 34.6 mm of sheath to pull rather than 20.9. And the ladder trap: a span whose ladder names both this row and g652d-loose-72 resolves on model id after an equal fibre count, g652d- sorts first, and the design buys outdoor loose tube for a shaft - name the indoor row alone, as g657a2-indoor-48 notes say for its own twin. Dca is a reaction-to-fire class, not a water or UV rating: nothing in the engine stops this model being named on an outdoor span if asked. This row is the 72F member of the family and claims no other size; a larger rung needs its own sheet and its own row. Replace with the cable actually purchased and its as-built attenuation before construction.",
+  "tags": [
+    "belden",
+    "indoor",
+    "riser",
+    "g.657.a2",
+    "72f",
+    "lszh"
+  ]
+}
