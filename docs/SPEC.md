@@ -191,6 +191,18 @@ span, the figure that left the class and the rung to add — e.g. `the cable lad
 carries 12 fibres: g657a2-drop-2 is a 2-fibre drop cable, and a span is not built by bundling drop cable -
 f-root-site-1 needs 12 fibres over 454.9 m; add a distribution cable at 12 fibres or more to the ladder`.
 
+The chooser is auto-design's, so the rule has a second reader on a plant somebody typed in: a cable
+picked by hand never passes through it, and `network.validate` **warns** instead of refusing —
+`span "s2" is 300.1 m of g657a2-drop-2, a 2-fibre drop cable - drop cable is the last leg, one cable at
+most 300 m, so the bill of materials prices this run on a product that is not pulled that far; use a
+distribution cable of 12 fibres or more`. It names the span, the figure, the cable and the remedy, and
+it stays a warning because a long rural drop is real and the bill of materials still prices it: 1000 m
+of `g657a2-drop-1` validates with no errors and is bought. 300 m exactly is inside the rule; a
+`g652d-loose-12` span of any length is not this check's business. `DROP_CABLE_MAX_M` and "is this a
+drop" are one definition in `engine/cable-class.ts` — `engine/design.js` re-exports the figure for
+`cableForSpan` and `dropClassRefusals`, and `engine/network.js` reads it for the warning, so the
+chooser and the validator cannot drift apart on the number.
+
 ## 6. Strands are addressed the way the tray is
 
 `fiber.addressFor(31)` → `{ tube: 3, fiber: 7, label: 'T03-F07', fiberColor: red, tubeColor: green }`,
