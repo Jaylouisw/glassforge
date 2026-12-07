@@ -38,6 +38,19 @@ Rules the engine enforces:
 - **Exactly one root** (`olt` or `headend`, never both). Every ONT has exactly one path back to it.
 - **Every span names a cable model and a measured length in metres.** A span with no length is
   refused, because the bill of materials is a number somebody spends money against.
+- **A span may also declare `splices` and `closures`** — a count, or a list counted by its
+  length. The bill of materials reserves 30 m per splice and 20 m per closure (the defaults;
+  `spliceReserveM` and `closureReserveM` change the rate) for those declared counts, and only those:
+  a `closure` *node* on the path charges the budget one splice (§3) and buys no cable reserve. A
+  joint declared on a span is a real thing to draw, so it is neither refused nor budgeted — its loss
+  is in no verdict — and `validate` warns once per span, quoting the cable the count buys and the
+  closure node that would charge it: `span "s1" declares 1 splice and 1 closure - the bill of
+  materials reserves cable for them (30 m per splice and 20 m per closure by default), but the
+  optical budget charges a splice only for a closure node on the path and the splice sheet has a row
+  only at a node, so the cable is bought and their loss is in no verdict: draw the joint as a
+  closure node, or drop the count`. Measured on a 1200 m `g652d-loose-12` feeder into a closure:
+  the BOM buys 1236 m (1200 × 1.03) and the ODN is 0.975 dB without the count, 1286 m and the same
+  0.975 dB with one splice and one closure declared.
 - **Nodes and spans have unique ids.** The project layer generates `n1`, `n2`, `s1`, …; the API
   accepts supplied ids and refuses duplicates.
 - **A cycle or an extra span is a warning, not a refusal.** You may be mid-drawing. A *contradiction*
