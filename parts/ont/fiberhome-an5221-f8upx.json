@@ -1,0 +1,26 @@
+{
+  "kind": "ont",
+  "model": "fiberhome-an5221-f8upx",
+  "vendor": "Fiberhome",
+  "label": "Fiberhome AN5221-F8UPX, XGS-PON box ONU, 8x GE PoE",
+  "pon": "xgs-pon",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 9,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -9,
+  "ports": {
+    "ge": 8
+  },
+  "sourceUrl": "https://en.fiberhome.com/u/cms/fhgj/202602/27165435tfv5.pdf",
+  "notes": "THREE KINDS OF FIGURE, KEPT APART. THE VENDOR'S: Fiberhome's own AN5221-F8UPX data sheet describes a box ONU with eight downstream GE ports, dual XGS-PON ports, Type C protection, SC/UPC pluggable optical modules, 10 Gbit/s each way to ITU-T G.9807.1, an N1 optical module, -10..55 C operating temperature, 43.5 x 260 x 185 mm at about 1.36 kg, and PoE at 30 W per port / 120 W overall. Its optics table prints \"Tx optical power 4 dBm to 9 dBm\" and \"Receiving sensitivity -28 dBm\" - those two go into this row as the vendor's figures. THE CLASS LIMIT'S: the sheet prints NO overload figure, so `rxOverloadDbm` -9 is not Fiberhome's number - it is the G.9807.1 Table B.9.3 minimum overload shared by every ODN class (N1/N2/E1/E2), the same -28/-9 pair xgs-pon-ont-1xge and nokia-xs-010s-q carry. The 4-9 dBm launch window is also G.9807.1 Table B.9.4's ONU window, so Fiberhome's print and the class agree; it is banked as the bottom of the window, never a measured unit. THE CAVEAT THE SHEET DOES NOT STATE: 14 dB is the class's minimum ODN loss, so a short tail overdrives the receiver and the budget's attenuator verdict is the check, not a longer cable. MEASURED ON THIS ENGINE (budget.opticalBudget, xgs-pon-n1-16 head end, 1490 nm, 20 km of g652d-loose-12 at 0.22 dB/km, one plc-1x64-sca spliced splitter, 4 fusion splices, 2 sc-apc matings): ODN 25.90 dB (20 x 0.22 = 4.40, plus 18.06 + 2.44 = 20.50 split, plus 4 x 0.10 = 0.40, plus 2 x 0.30 = 0.60), receive power -23.90 dBm at the +2.0 dBm OLT launch floor, headroom 4.10 dB against the -28 dBm receiver, class headroom 3.10 dB against the N1 29 dB budget, verdict \"marginal\" - and a 30 m g657a2-drop-2 tail with two sc-apc matings reads ODN 0.61 dB, receive power +1.39 dBm at the OLT's +2.0 dBm launch floor - 13.39 dB over the -9 dBm overload at the +5.0 dBm ceiling - verdict \"fail\", and the answer sizes a 14 dB pad that still passes the margin and the class budget up to 26 dB. WHY THE ROW EXISTS: the catalogue's Fiberhome rows were a GPON ONT (fiberhome-an5506-04-fa) and a GPON box OLT (fiberhome-an6001-gf16-cplus), so a Fiberhome XGS-PON subscriber still had to name a Nokia or generic CPE; this row is also the catalogue's first 8-port PoE ONU, the box a camera or Wi-Fi-AP cluster on a factory or campus is actually built from, where the residential 4-GE rows run out of ports. TWO THINGS THE MODEL DOES NOT CARRY: the second XGS-PON port and Type C protection are a dual-homed topology - a plant has one root and one ODN path, so this row is budgeted as one PON end, and protection is a design outside the engine, not a setting; and PoE is a power budget (30 W per port, 120 W overall), not an optical or cable figure, so size the local supply and UPS from it and expect no BOM row. `ports` is the user side the BOM names: eight GE, the sheet's own count. Replace every figure with the unit actually purchased and its test report before pricing a build, because the budget moves with the module fitted.",
+  "tags": [
+    "fiberhome",
+    "an5221",
+    "xgs-pon",
+    "ont",
+    "8ge",
+    "poe",
+    "mdu",
+    "n1"
+  ]
+}
