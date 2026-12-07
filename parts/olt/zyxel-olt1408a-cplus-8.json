@@ -1,0 +1,28 @@
+{
+  "kind": "olt",
+  "model": "zyxel-olt1408a-cplus-8",
+  "vendor": "Zyxel",
+  "label": "Zyxel OLT1408A, 1U 8-port GPON, class C+ SFPs, 1024 ONTs",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 8,
+  "maxSplitRatio": 128,
+  "notes": "Two kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS: Zyxel's datasheet for this shelf (OLT1404A/OLT1408A, document 5-100-01918005 11/18) prints no dBm for a module at all - it says each SFP slot \"supports both class C+ and class B+ transceivers for different service reaches\" - so the row carries the class a slot is fitted with instead of a vendor measurement nobody published: ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 puts class C+ at +3..+7 dBm mean launch, -32 dBm minimum sensitivity and -12 dBm minimum overload with a 17..32 dB ODN (Table V.2), which is field for field what gpon-c-plus-8/16/32 and every C+ vendor row here carry. That is also the row's one honest caveat: the same cage takes a B+ module, 4 dB less budget, so this row describes a C+ plant only while C+ SFPs are actually fitted - fit B+ modules and name a B+ root instead, because the engine budgets the root's class and not the module's.\n\nTHE CHASSIS AND THE ONT CEILING ARE ZYXEL'S: a 1U 19-inch front-access pizza box, 8 PON ports (OLT1404A is the 4-port sibling), 2 x 10G/2.5G/1G SFP+ uplinks, 8 x GE SFP and 8 x 100/1G RJ-45 ports, one swappable fan, AC and DC dual power with a +12 V battery charger, -40..+65 C operating - what Zyxel sells as a temperature-hardened remote system for \"thinly populated regions\". Its prose says \"4 10G interfaces\" where the hardware table lists 2 x 10G/2.5G/1G SFP+, so read the table for a purchase order; the port count this row needs is not in dispute. \"1:128 ONT support per PON port\" and \"up to 1K FTTH subscribers with 8 GPON fiber links\" are the sheet's own two numbers, and 1024 / 8 = 128 per port, so maxSplitRatio 128 is the ceiling that makes capacity() check 8 x 128 = 1024 ONTs - exactly the sheet's subscriber figure, the arithmetic the ZTE C320 row runs the other way (2048 ONUs / 32 ports = 64). A Zyxel case study for GTPL prints \"each port can supports 64 ONT\" where the datasheet prints 1:128; the row takes the datasheet and its 1024/8 arithmetic, and 64 is a lower cascade the engine accepts anyway because a limit is a maximum. The sheet also claims 60 km maximum PON transmission distance; the budget binds long before that.\n\nMEASURED by driving budget.opticalBudget rather than reading the sheet: a 12 km span of g652d-loose-12 through one plc-1x32-sca, 4 fusion splices and 2 SC/APC matings is an ODN of 20.74 dB (2.64 of fibre at 1490 nm, 17.10 of splitter, 0.40 and 0.60 of joints); the row answers 'ok' at -17.74 dBm received, 9.26 dB of headroom against the PMG3000-D20B's -27 dBm and 11.26 dB of class headroom, and reads numbers identical to gpon-c-plus-8's to the millibel, which is the point of a class row. Stretched to 29.5 km at 1:64 the ODN is 27.99 dB and headroom 2.01 dB, and the engine's only fault is the 3 dB design margin while the class verdict still has 4.01 dB of its 32 left - with a B+ CPE at the far end it is the receiver, not the class, that runs out first. A 1:256 cascade is refused by name (\"splitter cascade is 1:256, beyond the OLT limit of 1:128\"), so the printed 1:128 is enforced and not decorative.\n\nWHY THE ROW EXISTS: the catalogue carried no Zyxel part of any kind - no shelf, no CPE - so an operator whose plant is Zyxel had to root it on a Huawei, Nokia, Calix or Ubiquiti chassis, the vendor mix the Calix, Fiberhome and Huawei families were added to stop. What this row adds over the generic gpon-c-plus-8 is the vendor identity and the three chassis facts a purchase order needs (1U, AC/DC with a battery charger, -40..65 C); the decibels are the class's and are identical to that row's. Replace this row with the shelf, the SFPs and their own datasheets actually purchased before construction, because the budget moves with the optics fitted.",
+  "sourceUrl": "https://aselcom.com/Anexos%20PS/Folletos/OLT1408A.pdf",
+  "tags": [
+    "gpon",
+    "c+",
+    "8-port",
+    "zyxel",
+    "olt1408a",
+    "pizza-box",
+    "1u",
+    "temperature-hardened",
+    "chassis"
+  ]
+}
