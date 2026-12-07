@@ -1,5 +1,6 @@
 'use strict';
-// The direct-buried family stopped at 48F while its own spec sheet prints a 12-72 F band, so the two
+// The direct-buried family stopped at 48F while its own spec sheet prints a 12-72 F band (the family
+// page prints 12-288 F; these three rungs are the six-tube build), so the two
 // counts above 48 - and the count between 24 and 48 - were bought wrong rather than refused loudly:
 //
 //   36 strands buried  -> g652d-armoured-48   (12 fibres of armoured glass and 12 splice seats spare)
@@ -36,7 +37,9 @@ function treeOf(out) {
   return (out.candidates || []).filter(function (c) { return c.technology === 'active-tree'; })[0];
 }
 
-test('the armoured rows are 12-fibre tubes inside the printed 12-72 F band', function () {
+// Named for the six-tube build of the family page; g652d-armoured-96/144 are the same family's
+// eight- and twelve-tube rungs and are checked in test/parts-armoured-96-144.test.js.
+test('the armoured rows are 12-fibre tubes inside the printed 12-72 F six-tube band', function () {
   // Corning 036/060/072EU5-T4101D20: 3, 5 and 6 active tubes of 12 in six tube positions, 14.3 mm,
   // 179 kg/km, maximum attenuation 0.4 / 0.4 / 0.3 dB/km at 1310 / 1383 / 1550 nm.
   [['g652d-armoured-36', 36, 3], ['g652d-armoured-60', 60, 5], ['g652d-armoured-72', 72, 6]].forEach(function (row) {
@@ -104,8 +107,11 @@ test('a 25-house buried design pulls one 60 F cable instead of 2 x 48', function
 });
 
 test('above the band the design still bundles and says which rung to add', function () {
-  // 37 houses x 2 = 74 strands: more than the family's 72 F ceiling, so 2 x 72 and a warning - the
-  // honest answer rather than an invented 84 F row.
+  // 37 houses x 2 = 74 strands: more than this ladder's largest rung, so 2 x 72 and a warning. This
+  // suite said 'more than the family's 72 F ceiling' until 2026-12-07; the family prints 96, 144, 192,
+  // 216 and 288 as well, and with g652d-armoured-96 in the ladder the same 74 strands are one cable
+  // (parts-armoured-96-144). The LADDER below is deliberately the pre-96 one, so this stays a test of
+  // what bundling looks like when no rung fits.
   const tree = treeOf(design.synthesise(estate(37), { headEnd: HEAD_END, technology: 'active', ladder: LADDER }, registry));
   assert.ok(tree && tree.feasible, 'the 37-house active tree is feasible');
   const widest = tree.plant.spans.slice().sort(function (a, b) { return b.strands.length - a.strands.length; })[0];
