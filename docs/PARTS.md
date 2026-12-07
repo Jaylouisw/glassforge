@@ -38,6 +38,10 @@ in `notes` where its number came from.
   no figure is a window the engine refuses to budget**, by design.
 - `use`: `feeder`, `distribution`, `drop`, `indoor`.
 - `construction`: `loose-tube`, `ribbon`, `tight-buffer`.
+- `drumM` is **optional**, an integer 1..10000 metres: the drum the BOM rounds this model up to. A part
+  that states none leaves the engine's own `drumM` option (default 2000 m) to be used, and the BOM row
+  still reports a `drumM`, so the row alone cannot tell a stated drum from the fallback. `0` is not a
+  part field — the validator refuses it; a cut reel is the caller's `drumM: 0` option.
 
 ## splitter
 
