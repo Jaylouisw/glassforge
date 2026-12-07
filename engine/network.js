@@ -919,6 +919,29 @@ function validate(plant, registry) {
     })) {
       errors.push('a PON plant needs ONT models at the customer end, not transceivers');
     }
+    // ... and the mirror, which this gate did not keep: the customer end's model *kind* follows the
+    // root (SPEC §1: `olt` -> `ont` model, `headend` -> `transceiver` model). An ONT model under a
+    // head-end root is the same contradiction as a transceiver under an OLT, and it used to validate
+    // clean, save, and price a BOM - the budget then failed one row per ONT (`is not a transceiver -
+    // an active network needs optics at both ends`), so the file was on disk and the purchase order
+    // read complete before anything said the path cannot light (gh#335). Refused by node and model,
+    // as an error, for the same reason the PON rule above is: a model kind is plant structure, and a
+    // structure fault belongs at the write gate rather than in a budget row.
+    //
+    // A model in both catalogues is not a contradiction - the node can be the transceiver the root
+    // needs - so the test is "an ONT and not a transceiver", the exact mirror of the rule above.
+    const ontEnds = active ? nodes.filter(function (n) {
+      return isEntry(n) && n.type === 'ont' && n.model &&
+        registry.has('ont', n.model) && !registry.has('transceiver', n.model);
+    }) : [];
+    if (ontEnds.length) {
+      const first = ontEnds[0];
+      errors.push('an active network (headend root) needs a transceiver at the customer end, not an ONT - ' +
+        'node "' + first.id + '" is a ' + first.model +
+        (ontEnds.length > 1 ? ' (and ' + (ontEnds.length - 1) + ' more)' : '') +
+        ', and the root type picks the budget: a head end budgets an optic pair, so the customer end is ' +
+        'the optic it is patched to');
+    }
   }
   // From here the root count is either exactly one or already an error, and the per-ONT pass further
   // down lives inside `if (!errors.length)`. That ordering is what keeps a root-count fault a *plant*
