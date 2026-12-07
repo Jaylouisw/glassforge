@@ -1,0 +1,30 @@
+{
+  "kind": "cable",
+  "model": "g652d-armoured-36",
+  "vendor": "Corning",
+  "label": "Corning ALTOS gel-free single-armoured 36F G.652.D, direct buried",
+  "fiberCount": 36,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Cables/Outdoor/Outdoor-Direct-Buried-Cables/ALTOS%C2%AE-Loose-Tube,-Gel-Free,-Double-Jacket,-Single-Armored-Cable/p/036EU5-T4101D20",
+  "notes": "The 36-fibre rung of the same Corning ALTOS gel-free, double-jacket, single-armored direct-buried family as g652d-armoured-12/24/48: part number 036EU5-T4101D20, whose product specification (036EU5-T4101D20_NAFTA_AEN, revision 2026-11-28) and ecatalog product page print THREE active 12-fibre buffer tubes out of six tube positions, with three filling elements, 2.5 mm tubes, corrugated steel tape armor under two polyethylene jackets around a dielectric central element, 14.3 mm nominal outer diameter, 179 kg/km, 890 N long-term and 2700 N short-term tensile, minimum bend diameter 430 mm installation and 286 mm operation (215 mm and 143 mm radius), installation -30 to +70 C, operation -40 to +70 C, aerial and direct-buried installation, Telcordia GR-20 and ICEA-640 design and test criteria, ITU-T G.652.D fibre, Telcordia colour code, RoHS. Why the row exists: the armoured family carried 12/24/48, so a 25-36 strand buried span was answered by cableFor with g652d-armoured-48 - twelve fibres of armoured cable and twelve splices of tray capacity on every joint of a run that needs three tubes - the same half-a-purchase the 36 F rungs fixed for the duct (g652d-loose-36) and aerial (g652d-adss-36) families. Measured on the engine by calling design.cableForSpan: 36 fibres over 600 m answers g652d-armoured-48 from a ladder of ['g652d-armoured-48', 'g652d-armoured-24'] and g652d-armoured-36 from that ladder plus this row, and the rung changes no existing design because DEFAULT_LADDER names no armoured cable at all. Attenuation, and what kind of figure it is: the spec sheet publishes MAXIMA of 0.4 / 0.4 / 0.3 dB/km at 1310 / 1383 / 1550 nm for performance option 01, and this row charges the catalogue's typical installed 0.35 / 0.22 / 0.21 - the same row as g652d-armoured-12/24/48 - so an armoured trench budgets comparably with an unarmoured duct span; hold the supplier to the 0.4 maximum in acceptance and read the as-built OTDR before signing. 1490 nm is interpolated between the published windows and is not a citation from Corning or ITU-T; 1383 nm, the water-peak window G.652.D specifies, cannot be budgeted here at all, because engine/parts.js accepts the 1310, 1490 and 1550 windows only. drumM 2000 is the catalogue's standard reel, not a Corning put-up - the page prints no standard length - so this rung rounds its drums exactly as the rest of the family does. Two traps travel with it: cableFor answers with the SMALLEST cable that fits, so naming this row beside g652d-armoured-24 buys the larger cable only for a span above 24 strands, and use is feeder and distribution, never drop - isDropCable reads use to REFUSE drop cable beyond 300 m, not to permit one. Not modelled: CABLE_USES has no \"aerial\" value and no burial-depth or load check exists, so nothing in the planner knows this cable is armoured or buried - the armor is a purchase line here, not a design constraint. Replace this row with the cable actually purchased and its as-built attenuation before construction.",
+  "tags": [
+    "corning",
+    "altos",
+    "armoured",
+    "direct-buried",
+    "g.652.d",
+    "36f"
+  ]
+}
