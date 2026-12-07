@@ -972,11 +972,22 @@ function emitTerminalTree(plant, tree, cfg, registry) {
     if (onRoot.has(node.key)) { idOf.set(node.key, cfg.rootPlantId); continue; }
     if (node.degree >= 2 || node.attachTerminals.length) {
       const id = cfg.prefix + 'c-' + node.key;
-      plant.nodes.push({
+      const closure = {
         id: id, type: 'closure', model: closureForCables(cablesAt.get(node.key) || 0, registry),
-        name: (node.attachTerminals.length ? node.attachTerminals[0] + ' ' : '') + 'closure ',
         lat: node.lat, lon: node.lon
-      });
+      };
+      // A closure is named after the house it stands on; a junction that stands on none is left
+      // unnamed, so every reader falls back to the node id - the id `network.validate` and the
+      // splice sheet already print. It used to be `'<terminal id> closure '`, the word the
+      // validators print with a trailing space, so a junction read `closure "closure " has 34
+      // cables into 26 ports` (gh#347), and the site closures borrowed the internal `dN` demand id
+      // rather than the address label the same point is emitted under.
+      const siteTerminal = node.attachTerminals[0];
+      if (siteTerminal) {
+        const site = cfg.pointById.get(siteTerminal);
+        closure.name = (site && site.label) || siteTerminal;
+      }
+      plant.nodes.push(closure);
       idOf.set(node.key, id);
     } else {
       idOf.set(node.key, cfg.rootPlantId);

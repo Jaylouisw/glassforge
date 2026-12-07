@@ -36,10 +36,16 @@ test('a numeric address is the text a CSV cell would have carried, and the desig
   const design = engine.design.synthesise(rows, { headEnd: HEAD_END }, registry);
   assert.strictEqual(design.ok, true, JSON.stringify(design.notes));
   assert.ok(design.plant, 'a design the demand fully describes is offered');
-  const named = design.plant.nodes.filter(function (n) { return n.name === '5'; });
+  // The house itself, not a count over every node: a site closure is named after the house it
+  // stands on (gh#347), so '5' legitimately names the closure and its ONT. What this pins is that
+  // the ONT kept the number as text rather than as a number or a refused plant.
+  const named = design.plant.nodes.filter(function (n) { return n.type === 'ont' && n.name === '5'; });
   assert.strictEqual(named.length, 1, 'the house keeps its number as text: ' +
-    JSON.stringify(design.plant.nodes.map(function (n) { return n.name; })));
+    JSON.stringify(design.plant.nodes.map(function (n) { return n.type + ':' + n.name; })));
+  // A name is text or absent - never a number, which is what refused every candidate. An unnamed
+  // junction is legitimate (its readers fall back to the node id), so absence is not a fault.
   design.plant.nodes.forEach(function (n) {
+    if (n.name === undefined) return;
     assert.strictEqual(typeof n.name, 'string', 'node ' + n.id + ' name ' + JSON.stringify(n.name));
   });
 });
