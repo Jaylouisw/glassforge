@@ -1400,7 +1400,15 @@ function emitFeederTree(plant, tree, cfg, registry) {
   // chosen by the cables entering it - the feeder legs plus the 1 m splitter tail - not its degree.
   const edgeRuns = tree.edges.map(function (edge) {
     const fibres = Math.max(12, edge.terminals);
-    const cable = cableFor(fibres, cfg.ladder, registry);
+    // The span's own length, through the one chooser that reads it. `cableFor` matches on fibre count
+    // alone, so this builder - the only one still calling it for a real span - bought the smallest
+    // fitting rung of any kind: on `['g657a2-drop-12', 'g652d-loose-24']` a feeder between two splitter
+    // sites bought flat drop over any distance, and `dropClassRefusals` then refused every candidate
+    // with "add a distribution cable at 12 fibres or more to the ladder" - advice that ladder already
+    // followed (gh#551, measured on `main` at 687f6fb: two sites 576.8 m apart, PON 1:8/1:16/1:32 all
+    // `feasible: false` while the same span in an active tree correctly bought loose-24). The fix for
+    // the terminal tree and the circuit landed in `cableForSpan`; the feeder never asked it.
+    const cable = cableForSpan(fibres, edge.lengthM, cfg.ladder, registry);
     return { edge: edge, fibres: fibres, cable: cable, bundles: Math.max(1, Math.ceil(fibres / cable.fiberCount)) };
   });
   const cablesAt = new Map();
