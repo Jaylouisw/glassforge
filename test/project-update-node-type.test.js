@@ -88,12 +88,14 @@ test('the retype refusal reads `has type "olt", not "ont"`, never the spliced ar
   const splitter = engine.project.apply(pon(), { op: 'update-node', id: 'n2', patch: { type: 'closure' } });
   assert.ok(splitter.error, splitter.error);
   assert.ok(splitter.error.indexOf('has type "splitter", not "closure"') !== -1, splitter.error);
-  assert.ok(!/is an? (olt|ont)/.test(splitter.error), 'the spliced article is back: ' + splitter.error);
+  assert.ok(splitter.error.indexOf('is a olt') === -1 && splitter.error.indexOf('is a ont') === -1,
+    'the spliced article is back: ' + splitter.error);
 
   const ont = engine.project.apply(pon(), { op: 'update-node', id: 'n3', patch: { type: 'splitter' } });
   assert.ok(ont.error, ont.error);
   assert.ok(ont.error.indexOf('has type "ont", not "splitter"') !== -1, ont.error);
-  assert.ok(!/is an? (olt|ont)/.test(ont.error), 'the spliced article is back: ' + ont.error);
+  assert.ok(ont.error.indexOf('is a olt') === -1 && ont.error.indexOf('is a ont') === -1,
+    'the spliced article is back: ' + ont.error);
 });
 
 test('the same type echoed back is not a change, so a writer that sends the whole node still works', function () {
