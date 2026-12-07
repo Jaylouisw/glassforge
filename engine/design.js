@@ -1398,9 +1398,15 @@ function emitFeederTree(plant, tree, cfg, registry) {
 
   // The feeder's own cable count, for the same reason as the terminal tree: each site's closure is
   // chosen by the cables entering it - the feeder legs plus the 1 m splitter tail - not its degree.
+  //
+  // The cable is `cableForSpan`'s, not `cableFor`'s, because a feeder leg is a span like any other:
+  // a site 800.6 m from the head end on `['g657a2-drop-12', 'g652d-loose-24']` was bought on the
+  // 12-fibre drop by the fibre count alone, and every PON candidate was then refused with "add a
+  // distribution cable at 12 fibres or more to the ladder" - the rung the ladder already names. The
+  // length is what separates a drop from a run (SPEC 5), so this path reads it too.
   const edgeRuns = tree.edges.map(function (edge) {
     const fibres = Math.max(12, edge.terminals);
-    const cable = cableFor(fibres, cfg.ladder, registry);
+    const cable = cableForSpan(fibres, edge.lengthM, cfg.ladder, registry);
     return { edge: edge, fibres: fibres, cable: cable, bundles: Math.max(1, Math.ceil(fibres / cable.fiberCount)) };
   });
   const cablesAt = new Map();

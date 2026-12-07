@@ -89,4 +89,28 @@ test('a circuit leg over 300 m is quoted on the distribution rung too', function
     'and the cable BOM carries only that model');
 });
 
+test('a feeder leg over 300 m takes the distribution rung, not the 12-fibre drop', function () {
+  // gh#551's measured estate had a short feeder, so `cableForSpan`'s fix was tested on the terminal
+  // tree and the circuit. The feeder is built by `emitFeederTree`, which still called `cableFor`
+  // with the fibre count alone: three houses 650 m north of the head end, one 1:8 site, this ladder
+  // bought `g657a2-drop-12` for the 800.6 m `f-root-site-1` and refused every PON candidate with
+  // "add a distribution cable at 12 fibres or more to the ladder" - which `g652d-loose-24` is.
+  const demand = [
+    { label: 'A', lat: 51.5059, lon: -0.1 },
+    { label: 'B', lat: 51.5060, lon: -0.1 },
+    { label: 'C', lat: 51.5061, lon: -0.1 }
+  ];
+  const out = DESIGN.synthesise(demand, {
+    headEnd: { lat: 51.5000, lon: -0.1 }, technology: 'pon', ladder: LADDER, includeAllPlants: true
+  }, registry);
+  assert.ok(out.ok, 'the estate is feasible: ' + JSON.stringify(
+    out.candidates.map(function (c) { return [c.label, c.feasible, c.reasons.slice(0, 1)]; })));
+
+  const long = out.plant.spans.filter(function (s) { return s.lengthM > DESIGN.DROP_CABLE_MAX_M; });
+  assert.strictEqual(long.length, 1, 'one feeder span is over the limit: ' +
+    JSON.stringify(long.map(function (s) { return [s.id, s.lengthM, s.cable]; })));
+  assert.strictEqual(long[0].id, 'f-root-site-1', 'the long span is the feeder');
+  assert.strictEqual(long[0].cable, DROP_24, 'the 800.6 m feeder is bought on the distribution rung');
+});
+
 done();
