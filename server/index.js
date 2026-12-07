@@ -120,7 +120,13 @@ function fail(req, res, status, message, extra, headers) {
 const ENDPOINT_METHODS = [
   { pattern: /^\/api\/health$/, methods: ['GET'] },
   { pattern: /^\/api\/parts$/, methods: ['GET'] },
-  { pattern: /^\/api\/parts\/[a-z]+\/[a-z0-9._-]+$/, methods: ['GET'] },
+  // The kind and the model admit both cases, because the route is not the refusal. A caller who
+  // typed a kind the way a page prints it ("Splitter", "CABLE") is making the same mistake as
+  // one who typed "cabel", and the kind check below answers both by naming the kinds. A route
+  // restricted to [a-z] never reached that sentence: it answered 404 "no such endpoint" for a
+  // path docs/API.md documents, the one answer reserved for a URL that is not an endpoint at all -
+  // and POST to it answered 404 with no Allow instead of the 405 every other part path gets.
+  { pattern: /^\/api\/parts\/[A-Za-z]+\/[A-Za-z0-9._-]+$/, methods: ['GET'] },
   { pattern: /^\/api\/projects$/, methods: ['GET', 'POST'] },
   { pattern: /^\/api\/projects\/[a-z0-9-]+$/, methods: ['GET', 'PUT', 'DELETE'] },
   { pattern: /^\/api\/projects\/[a-z0-9-]+\/ops$/, methods: ['POST'] },
@@ -346,7 +352,10 @@ async function handle(req, res, ctx) {
     return sendJson(req, res, 200, cataloguePayload(registry, kind || null, term));
   }
 
-  const partMatch = /^\/api\/parts\/([a-z]+)\/([a-z0-9._-]+)$/.exec(pathname);
+  // Matched in either case for the reason the table entry above names: a case slip is a bad kind or
+  // a bad model, and the checks below refuse those by name - the kind's list, or the models that
+  // exist (SPEC 8) - rather than reporting the path itself as unknown.
+  const partMatch = /^\/api\/parts\/([A-Za-z]+)\/([A-Za-z0-9._-]+)$/.exec(pathname);
   if (partMatch) {
     const kind = partMatch[1];
     const model = partMatch[2];
