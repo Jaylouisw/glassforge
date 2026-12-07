@@ -32,6 +32,7 @@ const geo = require('./geo');
 const network = require('./network');
 const demandModule = require('./demand');
 const designFields = require('./design-fields');
+const cableClass = require('./cable-class');
 const lengthModule = require('./length');
 const street = require('./street');
 const budgetModule = require('./budget');
@@ -550,9 +551,9 @@ const SMALL_RUNG_MAX_FIBRES = 2;
  * cannot carry the count is not taken as the drop and the span goes to the 12-fibre floor of the
  * ladder instead.
  *
- * A cable is a drop because the catalogue says so (`use`, see `isDropCable`), not because of its
- * fibre count - and the family does not stop at two: a four-fibre flat drop feeds a four-port tap
- * where the alternative is two two-fibre drops down one span, and an active tree's short spans
+ * A cable is a drop because the catalogue says so (`use`, see `engine/cable-class.ts`), not
+ * because of its fibre count - and the family does not stop at two: a four-fibre flat drop feeds a
+ * four-port tap where the alternative is two two-fibre drops down one span, and an active tree's short spans
  * really carry three and four fibres (a four-ONT branch is a four-strand span over tens of metres).
  * `fibres <= 2` was a stand-in for "is a drop" that was only true while the catalogue stopped at
  * `g657a2-drop-2`; with a four-fibre rung in the ladder it billed a 100 m four-fibre span twelve
@@ -561,25 +562,16 @@ const SMALL_RUNG_MAX_FIBRES = 2;
  */
 function cableForDistribution(requiredFibres, ladder, registry) {
   const rung = cableFor(requiredFibres, ladder, registry);
-  if (rung.fiberCount >= requiredFibres && (rung.fiberCount <= SMALL_RUNG_MAX_FIBRES || isDropCable(rung))) {
+  if (rung.fiberCount >= requiredFibres && (rung.fiberCount <= SMALL_RUNG_MAX_FIBRES || cableClass.isDropCable(rung))) {
     return rung;
   }
   return cableFor(Math.max(12, requiredFibres), ladder, registry);
 }
 
-/** Above this, a span is a cable run, not a drop - and drop cable is the wrong product for it. */
-const DROP_CABLE_MAX_M = 300;
-
-/**
- * Is this cable a drop? The catalogue says so, on the one field a drop is bought for.
- *
- * `use` is catalogue metadata (`parts/cable/*.json`, validated by `parts.js`), and it is the only
- * place the difference between a drop and a feeder is written down. A model check would do for the
- * two drop models in the catalogue today and break silently at the third.
- */
-function isDropCable(cable) {
-  return Array.isArray(cable.use) && cable.use.indexOf('drop') !== -1;
-}
+// "Is this a drop" and "how long may a drop leg be" have ONE definition, shared with the project
+// validator (`engine/network.js` warns when a saved plant breaks the rule) - engine/cable-class.ts.
+// This module still exports `DROP_CABLE_MAX_M` by name because the design tests read it there.
+const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
 
 /**
  * The cable for a span that carries `fibres` over `lengthM`.
@@ -1473,7 +1465,7 @@ function dropClassRefusals(plant, registry) {
   const out = [];
   for (const span of plant.spans) {
     const cable = registry.get('cable', span.cable);
-    if (!isDropCable(cable)) continue;
+    if (!cableClass.isDropCable(cable)) continue;
     const bundles = span.bundles || 1;
     const fibres = span.strands ? span.strands.length : 0;
     const addRung = 'add a distribution cable at 12 fibres or more to the ladder';
@@ -1531,7 +1523,7 @@ function ladderShortfalls(plant, registry, ladder) {
   for (const span of plant.spans) {
     const bundles = span.bundles || 1;
     if (bundles < 2) continue;
-    if (isDropCable(registry.get('cable', span.cable))) continue;
+    if (cableClass.isDropCable(registry.get('cable', span.cable))) continue;
     const strands = span.strands ? span.strands.length : 0;
     bundled++;
     if (!widest || strands > widest.strands ||

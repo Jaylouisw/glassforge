@@ -16,6 +16,11 @@
 const budget = require('./budget');
 const fiber = require('./fiber');
 const geo = require('./geo');
+const cableClass = require('./cable-class');
+
+// The drop class's length limit, from its one definition (engine/cable-class.ts; engine/design.js
+// reads the same constant when it chooses a cable).
+const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
 
 const NODE_TYPES = ['olt', 'headend', 'closure', 'splitter', 'ont'];
 
@@ -1068,6 +1073,25 @@ function validate(plant, registry) {
     }
     if (!isBundleCount(span.bundles)) {
       errors.push('span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles));
+    }
+    // Drop cable is the last leg: one cable, at most `DROP_CABLE_MAX_M` (SPEC 5). The design path
+    // has held a span to that since gh#127 - `cableForSpan` sends a long span to the ladder's
+    // 12-fibre floor and `dropClassRefusals` refuses a candidate built otherwise - but a cable
+    // picked by hand never passes through the chooser, and the write gate had no such check: a
+    // 1 km span of `g657a2-drop-1` validated clean and `/bom` bought 1,600 m of flat drop (gh#456).
+    // A warning, not an error: a long rural drop is a real thing to draw, and the shape is priced,
+    // not unbuildable - the same half-measure the declared-splices sentence takes. Bundles alone are
+    // deliberately not the fault here: two 1-fibre drops sharing one route are two drops, which is
+    // what `bundles` means, not one span bundled out of drop cable.
+    if (span.cable && registry.has('cable', span.cable) &&
+        isNum(span.lengthM) && span.lengthM > DROP_CABLE_MAX_M) {
+      const cable = registry.get('cable', span.cable);
+      if (cableClass.isDropCable(cable)) {
+        warnings.push('span "' + span.id + '" is ' + span.lengthM + ' m of ' + cable.model + ', a ' +
+          cable.fiberCount + '-fibre drop cable - drop cable is the last leg, one cable at most ' +
+          DROP_CABLE_MAX_M + ' m, so the bill of materials prices this run on a product that is not ' +
+          'pulled that far; use a distribution cable of 12 fibres or more');
+      }
     }
     const reserve = reserveProblem(span);
     if (reserve) errors.push(reserve);
