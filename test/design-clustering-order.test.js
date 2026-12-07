@@ -23,7 +23,11 @@
 //
 // The farthest-first second seed and the capacity overflow in `kmeans`, and the Kruskal edge sort in
 // `minimumSpanningTree`, still break a tie on node id - a row number - so a large symmetric grid still
-// moves (a 5x5 quotes 8,692.9 one way and 8,128.5 the other). That is gh#479, not this test.
+// moves (a 5x5 quotes 8,692.9 one way and 8,128.5 the other). That is gh#479, not this test, and it is
+// not a re-pin: on 5a99e37 a coordinate tie-break makes the 256-house 16 x 16 fixture of
+// parts-olt-32-ports find 34 sites where this engine finds 28, so gpon-c-plus-32 refuses its own
+// reference estate - and the other direction of that same tie-break finds 23. It is a clustering-quality
+// decision before it is a determinism fix; `gh issue view 479` carries the measurements.
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
@@ -93,7 +97,7 @@ test('a two-house cluster puts its site on the same house whichever row comes fi
   const sites = backward.plant.nodes.filter(function (n) { return n.type === 'splitter'; });
   assert.strictEqual(sites.length, 1);
   assert.strictEqual(sites[0].lat, HEAD_END.lat + 0.001,
-    'the splitter site is the far house the last row named');
+    'the splitter site is the near house, not the far one the last row named');
 });
 
 done();
