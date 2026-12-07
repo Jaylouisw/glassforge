@@ -372,6 +372,48 @@ function trace(plant, ontId) {
 }
 
 /**
+ * A budget refusal about a span of a *traced path*, named the way the file's readers name it.
+ *
+ * `budget.computeOdn` reads a design object and names its own input: `design.spans[0].cable is
+ * required`. That is right for `/api/design/budget`, where the caller sent a design - but
+ * `designForOnt` builds that design from a project's traced path, and the sentence used to travel
+ * into the ONT row (and the print page) unchanged. A caller was told to fix `design.spans[0]`: a
+ * field of no file they have, and not the span's id, so the Signal tab pointed at an object only the
+ * server holds while `/bom` and `derived.errors` on the same file named `span "s1"` (gh#513).
+ *
+ * Two faults are rewritten in the validator's own words - `has no cable model` and `has no
+ * measured length` - because those are what `network.validate` and `billOfMaterials` say for the
+ * same span. Any other span-indexed refusal keeps the budget's words after the span's name, and a
+ * refusal that is not about a span comes back as the same sentence, untouched.
+ */
+function spanFaultNamed(plant, pathSpans, err) {
+  const message = err && typeof err.message === 'string' ? err.message : '';
+  const match = /^design\.spans\[(\d+)\](.*)$/.exec(message);
+  if (!match) return err;
+  const index = Number(match[1]);
+  const span = pathSpans[index];
+  const id = span && typeof span.id === 'string' && span.id !== '' ? span.id : null;
+  let name;
+  if (id) {
+    name = 'span "' + id + '"';
+  } else {
+    // The bill of materials' fallback for a span with no id: its position in the plant's own list.
+    const plantIndex = span ? listOf(plant, 'spans').indexOf(span) : -1;
+    name = 'span #' + (plantIndex === -1 ? index : plantIndex);
+  }
+  const rest = match[2];
+  let sentence;
+  if (rest === '.cable is required') {
+    sentence = name + ' has no cable model';
+  } else if (rest === '.lengthM must be a non-negative number') {
+    sentence = name + ' has no measured length';
+  } else {
+    sentence = name + ': ' + rest.replace(/^\./, '');
+  }
+  return err instanceof TypeError ? new TypeError(sentence) : new Error(sentence);
+}
+
+/**
  * Turn a traced path into a budget design.
  *
  * The modelling choices, stated because they are choices:
@@ -525,7 +567,12 @@ function designForOnt(plant, ontId, registry, opts) {
       headEnd: { model: root.model },
       cpe: { model: endNode.model }
     });
-    result = budget.pointToPoint(design, registry);
+    try {
+      result = budget.pointToPoint(design, registry);
+    } catch (err) {
+      // A span the active budget cannot price is the file's span, named by the span (gh#513).
+      throw spanFaultNamed(plant, path.spans, err);
+    }
   } else {
     const design = Object.assign({}, common, {
       olt: { model: root.model },
@@ -534,7 +581,11 @@ function designForOnt(plant, ontId, registry, opts) {
     });
     if (!design.olt.model) throw new Error('the olt node has no model');
     if (!design.ont.model) throw new Error('ont "' + ontId + '" has no model');
-    result = budget.opticalBudget(design, registry);
+    try {
+      result = budget.opticalBudget(design, registry);
+    } catch (err) {
+      throw spanFaultNamed(plant, path.spans, err);
+    }
   }
 
   result.path = path.nodes.map(function (n) { return { id: n.id, type: n.type, name: n.name }; });

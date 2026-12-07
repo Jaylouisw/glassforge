@@ -1,0 +1,194 @@
+'use strict';
+// A budget row about one span names the span the file holds, not an index into the design the
+// engine built from it.
+//
+// `budget.computeOdn` names its own input - `design.spans[0].lengthM must be a non-negative number`
+// - which is correct for `POST /api/design/budget`, where the caller really did send a design. The
+// project reader (`network.allOntBudgets` -> `budgetRow` -> `designForOnt`) handed that sentence
+// straight into the ONT row's `error`, so one project file was described two ways:
+//
+//   POST /api/projects/<id>/budget  200  "design.spans[0].lengthM must be a non-negative number"
+//   GET  /api/projects/<id>/bom     400  "span \"s1\" has no measured length - measure the route..."
+//   GET  /api/projects/<id>              derived.errors: ["span \"s1\" has no measured length"]
+//
+// `design.spans[0]` is a field of no file the caller has, and it is not the span's id: the caller is
+// sent to look for a `design` object that only exists inside the server. That is the rule gh#506
+// settled for the length endpoint (name the thing that arrived, not an internal) and gh#470 for
+// this endpoint (a budget names the file's fault, not only the ONT's path).
+//
+// Measured on main at e81f5cf, through the real server, on a hand-written project file (the shape
+// the old write gate let through, and what a hand edit of data/projects/*.json still is):
+//
+//   {"cable":"g652d-loose-12","lengthM":"100"}   design.spans[0].lengthM must be a non-negative number
+//   {"lengthM":100}  (no cable)                  design.spans[0].cable is required
+//   {"cable":"g652d-loose-12","lengthM":-5}      design.spans[0].lengthM must be a non-negative number
+//
+// A refusal that is not about a span (`unknown cable model "nope"`, `ont "n2" is not connected to
+// the OLT`) keeps its own words: a row is about one span only when the fault is one span's.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const { test, assert, done } = require('./harness');
+const engine = require('../engine');
+const { createServer } = require('../server/index');
+
+const registry = engine.createRegistry();
+const dataRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glassforge-budget-span-name-'));
+const projectsDir = path.join(dataRoot, 'projects');
+fs.mkdirSync(projectsDir, { recursive: true });
+
+const CREATED = '2026-12-07T00:00:00.000Z';
+
+/** OLT -> ONT, with exactly one span under test. */
+function plant(span) {
+  return {
+    name: 'Span fault',
+    nodes: [
+      { id: 'n1', type: 'olt', model: 'gpon-b-plus-8', name: 'OLT', lat: 51.5, lon: -0.1 },
+      { id: 'n2', type: 'ont', model: 'gpon-ont-4ge', name: 'House', lat: 51.5005, lon: -0.1 }
+    ],
+    spans: [span]
+  };
+}
+
+function project(id, span) {
+  return Object.assign({
+    id: id,
+    createdAt: CREATED,
+    updatedAt: CREATED,
+    history: [],
+    version: 1
+  }, plant(span));
+}
+
+const textSpan = { id: 's1', from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: '100' };
+const bareSpan = { id: 's1', from: 'n1', to: 'n2', lengthM: 100 };
+const negativeSpan = { id: 's1', from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: -5 };
+const anonSpan = { from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: '100' };
+
+const fixtures = [
+  project('budget-span-text-length', textSpan),
+  project('budget-span-no-cable', bareSpan),
+  project('budget-span-negative', negativeSpan),
+  project('budget-span-no-id', anonSpan)
+];
+for (const fixture of fixtures) {
+  fs.writeFileSync(path.join(projectsDir, fixture.id + '.json'), JSON.stringify(fixture, null, 2));
+}
+
+/** The one ONT row's `error`, or the whole answer when there is no row. */
+function rowError(rows) {
+  assert.strictEqual(rows.length, 1, JSON.stringify(rows).slice(0, 300));
+  return rows[0].error;
+}
+
+test('a text length on a project span is named by the span, in the validator\'s own words', function () {
+  const answer = engine.network.allOntBudgets(plant(textSpan), registry, {});
+  assert.strictEqual(rowError(answer), 'span "s1" has no measured length');
+  // The same words network.validate uses for that file - one fault, one name.
+  assert.deepStrictEqual(engine.network.validate(plant(textSpan), registry).errors,
+    ['span "s1" has no measured length']);
+});
+
+test('a span with no cable is named by the span, not by the design index', function () {
+  const answer = engine.network.allOntBudgets(plant(bareSpan), registry, {});
+  assert.strictEqual(rowError(answer), 'span "s1" has no cable model');
+  assert.deepStrictEqual(engine.network.validate(plant(bareSpan), registry).errors,
+    ['span "s1" has no cable model']);
+});
+
+test('a negative length is the measured-length fault, the sentence the validator gives it', function () {
+  // The validator refuses <= 0 with one sentence (a negative length is not a length); the budget
+  // says the same rather than quoting "must be a non-negative number" about a span it cannot name.
+  const answer = engine.network.allOntBudgets(plant(negativeSpan), registry, {});
+  assert.strictEqual(rowError(answer), 'span "s1" has no measured length');
+});
+
+test('a span with no id is named #index, the bill of materials own fallback', function () {
+  const answer = engine.network.allOntBudgets(plant(anonSpan), registry, {});
+  assert.strictEqual(rowError(answer), 'span #0 has no measured length');
+});
+
+test('a fault that is not one span\'s keeps its own words', function () {
+  const unknown = engine.network.allOntBudgets(
+    plant({ id: 's1', from: 'n1', to: 'n2', cable: 'no-such-cable', lengthM: 100 }), registry, {});
+  assert.ok(rowError(unknown).indexOf('unknown cable model "no-such-cable"') === 0, rowError(unknown));
+  // A path fault is the ONT's, not a span's: an unconnected spare customer still says so.
+  const split = plant({ id: 's1', from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: 100 });
+  split.nodes = split.nodes.concat([{ id: 'n3', type: 'ont', model: 'gpon-ont-4ge', name: 'Spare' }]);
+  const spare = engine.network.allOntBudgets(split, registry, {})
+    .filter(function (row) { return row.ont === 'n3'; })[0];
+  assert.strictEqual(spare.error, 'ont "n3" is not connected to the OLT');
+});
+
+const server = createServer({ dataRoot: dataRoot });
+let base = null;
+
+function request(method, pathname, body) {
+  return new Promise(function (resolve, reject) {
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const req = http.request(base + pathname, {
+      method: method,
+      headers: payload ? { 'Content-Type': 'application/json', 'Content-Length': payload.length } : {}
+    }, function (res) {
+      const chunks = [];
+      res.on('data', function (c) { chunks.push(c); });
+      res.on('end', function () {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch (err) { /* the print page is HTML */ }
+        resolve({ status: res.statusCode, body: json, text: text });
+      });
+    });
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function main() {
+  await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
+  base = 'http://127.0.0.1:' + server.address().port;
+
+  const budget = await request('POST', '/api/projects/budget-span-text-length/budget', {});
+  test('the endpoint still answers the row on a 200, and the row names the span', function () {
+    assert.strictEqual(budget.status, 200, budget.status + ': ' + budget.text.slice(0, 200));
+    assert.strictEqual(budget.body.budgets[0].error, 'span "s1" has no measured length');
+  });
+
+  const bom = await request('GET', '/api/projects/budget-span-text-length/bom');
+  test('the BOM on the same file names the same span, so the two surfaces agree', function () {
+    assert.strictEqual(bom.status, 400, bom.status + ': ' + bom.text.slice(0, 200));
+    assert.ok(bom.body.error.indexOf('span "s1" has no measured length') === 0, bom.body.error);
+  });
+
+  const print = await request('GET', '/print/project/budget-span-text-length');
+  test('the printed plan carries the same span, in the Signal section a crew signs off', function () {
+    assert.strictEqual(print.status, 200, print.status + ': ' + print.text.slice(0, 200));
+    // escapeHtml renders the quote, and the sentence has to name the span, not design.spans[0].
+    assert.ok(print.text.indexOf('span &quot;s1&quot; has no measured length') !== -1,
+      'the plan does not name the span: ' + print.text.slice(print.text.indexOf('could not be run'), print.text.indexOf('could not be run') + 200));
+    assert.ok(print.text.indexOf('design.spans[') === -1, 'the plan still quotes the design index');
+  });
+
+  const design = await request('POST', '/api/design/budget',
+    { olt: { model: 'gpon-c-plus-8' }, ont: { model: 'gpon-ont-4ge' },
+      spans: [{ cable: 'g652d-loose-12', lengthM: '100' }] });
+  test('a design body still names its own design.spans[0] - that input really is a design', function () {
+    assert.strictEqual(design.status, 400, design.status + ': ' + design.text.slice(0, 200));
+    assert.strictEqual(design.body.error, 'design.spans[0].lengthM must be a non-negative number');
+  });
+
+  await new Promise(function (resolve) { server.close(resolve); });
+  fs.rmSync(dataRoot, { recursive: true, force: true });
+  done();
+}
+
+main().catch(function (err) {
+  console.error('FAIL suite crashed: ' + (err && err.stack ? err.stack : err));
+  require('./harness').state.failed++;
+  try { server.close(); } catch (e) { /* already closed */ }
+  done();
+  process.exitCode = 1;
+});
