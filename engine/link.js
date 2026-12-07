@@ -419,6 +419,10 @@ function options(input, registry) {
     b: siteOf(sitesInput && sitesInput.b, 'Site B')
   };
   for (const key of ['a', 'b']) {
+    // The raw object, before `siteOf` keeps only lat/lon: a site placed under `lng` has a longitude,
+    // so 'lat and .lon must be numbers' would blame a coordinate that is one key away.
+    const aliasFault = designFields.longitudeAliasProblem(sitesInput && sitesInput[key], 'sites.' + key);
+    if (aliasFault) throw new TypeError(aliasFault);
     const site = sites[key];
     if (!site) throw new TypeError('sites.' + key + ' { lat, lon } is required - a link has two ends');
     if (!isNum(site.lat) || !isNum(site.lon)) {

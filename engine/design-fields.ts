@@ -292,3 +292,37 @@ export function assertCableLadder(value: unknown, isCable: (model: string) => bo
     }
   }
 }
+
+
+/**
+ * A longitude under another name, refused while the value is still in hand.
+ *
+ * `lng` is the key every map library but GeoJSON writes, and `engine/demand` already reads it as a
+ * **CSV header** alias (`LON_NAMES`). A JSON object is the documented `{ lat, lon }` shape, and a row,
+ * a head-end or a link site that carried `lng` was read as a point with **no longitude at all**: a
+ * demand row was rejected as `latitude or longitude is empty`, a head-end answered
+ * `opts.headEnd { lat, lon } is required` and a link site `sites.a.lat and .lon must be numbers`. Each
+ * sentence blames a coordinate that is right there, one key from where the engine looks.
+ *
+ * This cannot ride on `assertKnownFields`: its one-edit rule needs four characters and `lng` has
+ * three, so the guard that names `margindb` and `cabel` cannot see it. The edit guard already refuses
+ * the same key on a node (`engine/project.js`, `node.lng is not a field this model reads`), with the
+ * value still visible rather than dropped.
+ *
+ * `x` is deliberately not in the list although a CSV header may call the longitude column `x`: a JSON
+ * row may carry an `x` of its own (a screen axis, a bookkeeping field), and refusing that would make
+ * the importer unusable for a caller who is not wrong.
+ */
+const LONGITUDE_ALIASES = ['lng', 'long', 'longitude', 'longitud'];
+
+export function longitudeAliasProblem(holder: unknown, what: string): string | null {
+  if (typeof holder !== 'object' || holder === null || Array.isArray(holder)) return null;
+  const rec = holder as Record<string, unknown>;
+  for (const key of LONGITUDE_ALIASES) {
+    if (rec[key] === undefined) continue;
+    return what + '.' + key + ' is not a field this model reads - did you mean "lon"? ' +
+      'A coordinate is placed at lat and lon: a longitude under another name is not a placement, ' +
+      'so it is refused while the value is still visible rather than read as a point with no longitude.';
+  }
+  return null;
+}

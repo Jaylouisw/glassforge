@@ -14,6 +14,7 @@
  */
 
 import { bbox, centroid, isCoordinate, type BBox, type Coordinate } from './geo';
+import { longitudeAliasProblem } from './design-fields';
 
 /** Column names a header may use for each coordinate, in the order a match is preferred. */
 export const LAT_NAMES: readonly string[] = ['lat', 'latitude', 'latitud', 'y'];
@@ -517,6 +518,15 @@ export function parseArray(rows: readonly unknown[]): ParsedRows {
       return;
     }
     const rec = row as Record<string, unknown>;
+    // A JSON row is the documented `{ lat, lon }` shape. `lng`/`long`/`longitude` is the spelling a
+    // map library exports and a CSV *header* may use, so it is named here rather than read as a
+    // missing longitude: the row used to be rejected as `latitude or longitude is empty` while the
+    // value sat in the body one key away. See `longitudeAliasProblem`.
+    const aliasFault = longitudeAliasProblem(rec, 'demand row ' + (i + 1));
+    if (aliasFault) {
+      rejected.push({ row: i + 1, reason: aliasFault, text: rowText(rec) });
+      return;
+    }
     if (isMissing(rec.lat) || isMissing(rec.lon)) {
       rejected.push({ row: i + 1, reason: 'latitude or longitude is empty', text: rowText(rec) });
       return;

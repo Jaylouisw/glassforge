@@ -1912,6 +1912,10 @@ function describe(candidate) {
 function synthesise(demandInput, userOptions, registry) {
   if (!registry) throw new TypeError('synthesise needs a parts registry');
   const opts = options(userOptions, registry);
+  // Before the `{ lat, lon } is required` sentence, because the caller who wrote `lng` has sent a
+  // longitude: the guard names the key instead of demanding a coordinate that is in the body.
+  const headEndAlias = designFields.longitudeAliasProblem(opts.headEnd, 'opts.headEnd');
+  if (headEndAlias) throw new TypeError(headEndAlias);
   if (!opts.headEnd || !isNum(opts.headEnd.lat) || !isNum(opts.headEnd.lon)) {
     throw new TypeError('opts.headEnd { lat, lon } is required - a design needs somewhere to start from');
   }
