@@ -199,14 +199,17 @@ test('a span splice count that is not a count is refused, naming the span and th
 });
 
 test('a negative or fractional count is refused too - a count is a whole number', function () {
+  // The number is rendered as a number. The sentence used to quote it (`count "-1"`), which is how
+  // a stored *string* `"-1"` also reads - so a hand-edited file could not be told from a file whose
+  // count was the number -1. See test/span-refusal-shows-value.test.js.
   const negative = base();
   negative.spans[1].closures = -1;
   assert.deepStrictEqual(engine.network.validate(negative, registry).errors,
-    ['span "s2" has an invalid closures count "-1"']);
+    ['span "s2" has an invalid closures count -1']);
   const fractional = base();
   fractional.spans[0].splices = 2.5;
   assert.deepStrictEqual(engine.network.validate(fractional, registry).errors,
-    ['span "s1" has an invalid splices count "2.5"']);
+    ['span "s1" has an invalid splices count 2.5']);
 });
 
 test('a splice list and a zero count are counts the BOM can price, so they validate', function () {
@@ -223,14 +226,16 @@ test('a bundles count that is not a positive whole number is refused at the writ
   // `bundles` is how many cables run a span (auto-design sets it when the fibres do not fit one
   // cable). It is read by the BOM and the strand ledger, so `0` would buy no cable for a span that is
   // drawn on the map and `1.5` is not a cable count. Refused by span and by field, like splices.
+  // Rendered as the number they are, not in quotes: `bundles: "2"` in a file is text and is
+  // quoted, `bundles: 0` is the number and is not. See test/span-refusal-shows-value.test.js.
   const zero = base();
   zero.spans[0].bundles = 0;
   assert.deepStrictEqual(engine.network.validate(zero, registry).errors,
-    ['span "s1" has an invalid bundles count "0"']);
+    ['span "s1" has an invalid bundles count 0']);
   const fractional = base();
   fractional.spans[1].bundles = 1.5;
   assert.deepStrictEqual(engine.network.validate(fractional, registry).errors,
-    ['span "s2" has an invalid bundles count "1.5"']);
+    ['span "s2" has an invalid bundles count 1.5']);
   const good = base();
   good.spans[0].bundles = 2;
   assert.deepStrictEqual(engine.network.validate(good, registry).errors, []);

@@ -151,9 +151,26 @@ function isReserveM(value) {
 /** The sentence a bad `dropReserveM` is refused with, or `null` for a readable one. */
 function reserveProblem(span) {
   if (isReserveM(span.dropReserveM)) return null;
-  return 'span "' + span.id + '" has an invalid additional reserve "' + quotedValue(span.dropReserveM) +
-    '" - dropReserveM is a non-negative number of metres the bill of materials adds to the span, ' +
+  return 'span "' + span.id + '" has an invalid additional reserve ' + showValue(span.dropReserveM) +
+    ' - dropReserveM is a non-negative number of metres the bill of materials adds to the span, ' +
     'so a value that is not metres is refused rather than priced as zero';
+}
+
+/**
+ * A value as the JSON body sent it: `1.5` is a number and `"1.5"` is text, `null` is null.
+ *
+ * A count refusal is only useful if the caller can read back which shape arrived. `1.5` and
+ * `"1.5"` are two different mistakes with two different fixes - send a whole number, or stop
+ * quoting it - and `String()` in a quoted template rendered both as `"1.5"`, so the text round
+ * trip could not be seen. It is the same renderer `coordinateProblem` uses for `lat`/`lon`
+ * (`engine/project.js`), so one value is described one way on both writers of this rule:
+ * `add-span`, which refuses it while the caller is looking, and `validate`, which refuses it on a
+ * `PUT` body or a hand-edited file.
+ */
+function showValue(value) {
+  if (typeof value === 'number' && !isFinite(value)) return String(value);
+  const text = JSON.stringify(value);
+  return text === undefined ? String(value) : text;
 }
 
 /**
@@ -354,7 +371,9 @@ function designForOnt(plant, ontId, registry, opts) {
         // through a 12-splice box. Warnings that are wrong in both directions stop being read.
         const inThisClosure = splicesAtClosure(node.id, path.spans, registry);
         if (closure && closure.spliceCapacity && inThisClosure > closure.spliceCapacity) {
-          notes.push('closure "' + node.name + '" would carry ' + inThisClosure + ' splices, capacity ' + closure.spliceCapacity);
+          // A box with no name of its own is still a box somebody opens; the id is what validate
+          // and the splice sheet call it, so it is what this note says (gh#347).
+          notes.push('closure "' + (node.name || node.id) + '" would carry ' + inThisClosure + ' splices, capacity ' + closure.spliceCapacity);
         }
       }
     } else if (node.type === 'splitter') {
@@ -902,6 +921,29 @@ function validate(plant, registry) {
     })) {
       errors.push('a PON plant needs ONT models at the customer end, not transceivers');
     }
+    // ... and the mirror, which this gate did not keep: the customer end's model *kind* follows the
+    // root (SPEC §1: `olt` -> `ont` model, `headend` -> `transceiver` model). An ONT model under a
+    // head-end root is the same contradiction as a transceiver under an OLT, and it used to validate
+    // clean, save, and price a BOM - the budget then failed one row per ONT (`is not a transceiver -
+    // an active network needs optics at both ends`), so the file was on disk and the purchase order
+    // read complete before anything said the path cannot light (gh#335). Refused by node and model,
+    // as an error, for the same reason the PON rule above is: a model kind is plant structure, and a
+    // structure fault belongs at the write gate rather than in a budget row.
+    //
+    // A model in both catalogues is not a contradiction - the node can be the transceiver the root
+    // needs - so the test is "an ONT and not a transceiver", the exact mirror of the rule above.
+    const ontEnds = active ? nodes.filter(function (n) {
+      return isEntry(n) && n.type === 'ont' && n.model &&
+        registry.has('ont', n.model) && !registry.has('transceiver', n.model);
+    }) : [];
+    if (ontEnds.length) {
+      const first = ontEnds[0];
+      errors.push('an active network (headend root) needs a transceiver at the customer end, not an ONT - ' +
+        'node "' + first.id + '" is a ' + first.model +
+        (ontEnds.length > 1 ? ' (and ' + (ontEnds.length - 1) + ' more)' : '') +
+        ', and the root type picks the budget: a head end budgets an optic pair, so the customer end is ' +
+        'the optic it is patched to');
+    }
   }
   // From here the root count is either exactly one or already an error, and the per-ONT pass further
   // down lives inside `if (!errors.length)`. That ordering is what keeps a root-count fault a *plant*
@@ -927,13 +969,13 @@ function validate(plant, registry) {
     if (!isNum(span.lengthM) || span.lengthM <= 0) errors.push('span "' + span.id + '" has no measured length');
     if (span.lengthM > 20000) warnings.push('span "' + span.id + '" is over 20 km - is the length in metres?');
     if (!isSpanCount(span.splices)) {
-      errors.push('span "' + span.id + '" has an invalid splices count "' + String(span.splices) + '"');
+      errors.push('span "' + span.id + '" has an invalid splices count ' + showValue(span.splices));
     }
     if (!isSpanCount(span.closures)) {
-      errors.push('span "' + span.id + '" has an invalid closures count "' + String(span.closures) + '"');
+      errors.push('span "' + span.id + '" has an invalid closures count ' + showValue(span.closures));
     }
     if (!isBundleCount(span.bundles)) {
-      errors.push('span "' + span.id + '" has an invalid bundles count "' + String(span.bundles) + '"');
+      errors.push('span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles));
     }
     const reserve = reserveProblem(span);
     if (reserve) errors.push(reserve);
@@ -1346,6 +1388,7 @@ module.exports = {
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,
+  showValue: showValue,
   routeLengthM: routeLengthM,
   stats: stats
 };

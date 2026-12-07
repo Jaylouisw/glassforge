@@ -293,10 +293,23 @@ function cableToBuy(opts) {
   ];
   if (dropReserveM > 0) lines.push({ label: 'Additional reserve', m: round(dropReserveM, 2) });
   lines.push({ label: 'Design length', m: designM, total: true });
+  // The purchase is a line for every cable, drummed or not: this list is what explains `purchaseM`,
+  // and a cut reel used to leave it out - a 100 m route with a 500 m supplier minimum answered
+  // `purchaseM: 500` beside a plan that stopped at 103 m, with the 397 m of spare unnamed (gh#340).
+  // `purchaseOf` applies the minimum to a cut reel too, so the line has to say what was bought and
+  // why it is more than the design.
   if (drumM > 0) {
     lines.push({ label: 'Purchase (' + drums + ' x ' + drumM + ' m drum)', m: purchaseM, total: true });
-    lines.push({ label: 'Spare on site', m: spareM });
+  } else {
+    lines.push({
+      label: minimumPurchaseM > designM
+        ? 'Purchase (cut reel, ' + minimumPurchaseM + ' m supplier minimum)'
+        : 'Purchase (cut reel)',
+      m: purchaseM,
+      total: true
+    });
   }
+  lines.push({ label: 'Spare on site', m: spareM });
 
   const answer = {
     routeM: routeM,
@@ -417,8 +430,11 @@ function billOfMaterials(plant, registry, opts) {
     // count that is not a positive whole number is refused by name, never read as one or as zero.
     const bundles = span.bundles === undefined ? 1 : span.bundles;
     if (!network.isBundleCount(bundles)) {
-      throw new Error('span "' + (span.id || '#' + i) + '" has an invalid bundles count "' +
-        String(span.bundles) + '" - a span runs one whole cable or more');
+      // The same sentence the validator gives, and the same renderer: a number is shown as a number
+      // and a file holding text is shown quoted, so the BOM and `GET /api/projects/:id` describe one
+      // span one way.
+      throw new Error('span "' + (span.id || '#' + i) + '" has an invalid bundles count ' +
+        network.showValue(span.bundles) + ' - a span runs one whole cable or more');
     }
     // gh#164. The check above refuses a span with no length at all; a span longer than 0 but shorter
     // than half a centimetre passed it and was priced at zero: on 19269af a 0.004 m span answered a

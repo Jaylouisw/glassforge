@@ -46,9 +46,11 @@ registration, which is the only way a suite cannot be silently left out of the r
 
 ## New modules are TypeScript
 
-`engine/foo.ts` compiles in place to `engine/foo.js`, and the emitted `.js` is committed so a clone
-still runs with no build. Run `npm run build` before pushing: CI fails when the committed `.js`
-disagrees with its source, and `git status` on `*.js` after the build has to be empty. `any` is
+`foo.ts` compiles in place to `foo.js` — the compiler's includes are `engine/`, `server/`, `web/`
+and `scripts/`, so `web/auto.ts` and `scripts/repo-state.ts` are built by the same pass — and the
+emitted `.js` is committed so a clone still runs with no build. Run `npm run build` before pushing: CI
+fails when the committed `.js` disagrees with its source, and `git status` on `*.js` after the build has
+to be empty. `any` is
 refused (`node scripts/check-no-any.js`) — use `unknown` and narrow it, with `engine/geo.ts` as the
 reference. A test stays `.js`, because `scripts/run-tests.js` only discovers `*.test.js`; a suite that
 exists solely as `.ts` is silently skipped. The reasoning and the pitfalls are in

@@ -893,7 +893,15 @@ function opticLabel(model, registry) {
 
 // The NAP ladder, smallest first: the units a branch point is actually sold in (`ports` counts
 // CABLES - 8 drops and their feeder entry is 9 - the same field engine/network.js warns against).
-const CLOSURE_LADDER = ['nap-8', 'nap-16', 'nap-24'];
+//
+// Every NAP row in the catalogue belongs here. The list is explicit rather than derived from the
+// registry because synthesis must buy a NAP and not the 17-port `splitter-box-16` it ties on ports,
+// nor a duct cabinet; but an explicit list drifts, and it did: `nap-12` and `nap-32` were added to the
+// catalogue for exactly this path (gh#253, gh#259) and never reachable from it, so a twelve-drop site
+// was still boxed as a `nap-16` with four ports unused and a 33-cable junction as a `nap-24` with a
+// shortfall warning (gh#344). test/design-closure-ports.test.js drives a design at 13 and at 33
+// cables, so the next NAP row that is added and not listed here fails a test instead of a BOM.
+const CLOSURE_LADDER = ['nap-8', 'nap-12', 'nap-16', 'nap-24', 'nap-32'];
 
 /**
  * The enclosure for a branch point, chosen by the cables that reach it.
@@ -972,11 +980,22 @@ function emitTerminalTree(plant, tree, cfg, registry) {
     if (onRoot.has(node.key)) { idOf.set(node.key, cfg.rootPlantId); continue; }
     if (node.degree >= 2 || node.attachTerminals.length) {
       const id = cfg.prefix + 'c-' + node.key;
-      plant.nodes.push({
+      const closure = {
         id: id, type: 'closure', model: closureForCables(cablesAt.get(node.key) || 0, registry),
-        name: (node.attachTerminals.length ? node.attachTerminals[0] + ' ' : '') + 'closure ',
         lat: node.lat, lon: node.lon
-      });
+      };
+      // A closure is named after the house it stands on; a junction that stands on none is left
+      // unnamed, so every reader falls back to the node id - the id `network.validate` and the
+      // splice sheet already print. It used to be `'<terminal id> closure '`, the word the
+      // validators print with a trailing space, so a junction read `closure "closure " has 34
+      // cables into 26 ports` (gh#347), and the site closures borrowed the internal `dN` demand id
+      // rather than the address label the same point is emitted under.
+      const siteTerminal = node.attachTerminals[0];
+      if (siteTerminal) {
+        const site = cfg.pointById.get(siteTerminal);
+        closure.name = (site && site.label) || siteTerminal;
+      }
+      plant.nodes.push(closure);
       idOf.set(node.key, id);
     } else {
       idOf.set(node.key, cfg.rootPlantId);
@@ -1181,7 +1200,9 @@ function buildActiveTree(demand, opts, registry, optic, graph) {
   return finalise(plant, opts, registry, 'active-tree', {
     label: 'Active Ethernet over a shared cable tree, ' + opticLabel(active.cpeOptic, registry),
     settings: { optic: active.cpeOptic, headEndOptic: active.headEndOptic, speedMbps: opticSpeed(active.cpeOptic, registry) },
-    unresolved: tree.unresolved
+    unresolved: tree.unresolved,
+    // The refusal names the address, so the builder hands over the points it was given (gh#355).
+    points: demand.points
   });
 }
 
@@ -1238,7 +1259,8 @@ function buildActiveHomeRun(demand, opts, registry, optic, graph) {
   return finalise(plant, opts, registry, 'active-home-run', {
     label: 'Active Ethernet, one cable per customer, ' + opticLabel(active.cpeOptic, registry),
     settings: { optic: active.cpeOptic, headEndOptic: active.headEndOptic, speedMbps: opticSpeed(active.cpeOptic, registry) },
-    unresolved: unresolved
+    unresolved: unresolved,
+    points: demand.points
   });
 }
 
@@ -1329,7 +1351,8 @@ function buildPon(demand, opts, registry, ratio, graph) {
   return finalise(plant, opts, registry, 'pon', {
     label: 'PON 1:' + ratio + ' with ' + clusters.length + ' splitter site(s)',
     settings: { ratio: ratio, splitters: clusters.length, maxDropM: opts.pon.maxDropM },
-    unresolved: unresolved
+    unresolved: unresolved,
+    points: demand.points
   });
 }
 
@@ -1464,6 +1487,42 @@ function ladderShortfalls(plant, registry, ladder) {
     '; supply a rung of at least ' + widest.strands + ' fibres in `ladder` to pull it as one cable'];
 }
 
+/**
+ * The names a prepared demand point carries, by its id.
+ *
+ * `unresolved` is a list of ids - `demand.prepare` numbers the rows it accepted `d1`, `d2`, ... - and
+ * those ids are the one thing a planner never typed. A row's label is what the canvas names the node
+ * with, and when the row carries no label `prepare` has already fallen back to its address and then to
+ * `point n`, so the map is never empty for a point that reached the design.
+ */
+function pointNames(points) {
+  const names = new Map();
+  if (!Array.isArray(points)) return names;
+  points.forEach(function (point) {
+    if (!point || typeof point.id !== 'string') return;
+    if (typeof point.label === 'string' && point.label !== '') names.set(point.id, point.label);
+    else if (typeof point.address === 'string' && point.address !== '') names.set(point.id, point.address);
+  });
+  return names;
+}
+
+/**
+ * An unresolved entry as the refusal prints it: the address the planner sent, then the importer's id.
+ *
+ * The first sentence a candidate gets back is printed alone in the candidate table
+ * (`web/app.js` shows `reasons[0]`), so it has to be readable on its own - `1 address(es) are not on
+ * the street network or not reachable along it: d2` named a row nobody can find in a four-hundred-line
+ * CSV, nor on a canvas where every resolved house is its label (gh#355). The label is JSON-quoted so a
+ * quote in a property name cannot end the name early, and the id is kept in parentheses because it is
+ * the one key an API caller greps the demand response for - the rule `capacity()` uses for a splitter
+ * site, and gh#347 for a closure.
+ */
+function unresolvedName(id, names) {
+  const label = names.get(id);
+  if (label === undefined || label === null || String(label) === id) return String(id);
+  return JSON.stringify(String(label)) + ' (' + id + ')';
+}
+
 function evaluate(plant, opts, registry, meta) {
   const structural = network.validate(plant, registry);
   const budgets = network.allOntBudgets(plant, registry, { marginDb: opts.marginDb, direction: 'down' });
@@ -1508,8 +1567,10 @@ function evaluate(plant, opts, registry, meta) {
   const reasons = [];
   const unresolved = meta.unresolved || [];
   if (unresolved.length) {
+    const names = pointNames(meta.points);
     reasons.push(unresolved.length + ' address(es) are not on the street network or not reachable along it: ' +
-      unresolved.slice(0, 5).join(', ') + (unresolved.length > 5 ? ', ...' : ''));
+      unresolved.slice(0, 5).map(function (id) { return unresolvedName(id, names); }).join(', ') +
+      (unresolved.length > 5 ? ', ...' : ''));
   }
   if (!structural.ok) Array.prototype.push.apply(reasons, structural.errors);
   // The plant may be built, budgeted and still wrong in a way no validator clause covers: a span
@@ -1711,7 +1772,11 @@ function finalise(plant, opts, registry, technology, meta) {
     label: meta.label,
     settings: meta.settings,
     // One address can be reported by several trees (a PON feeder and its own distribution, say).
-    unresolved: Array.from(new Set(meta.unresolved || []))
+    unresolved: Array.from(new Set(meta.unresolved || [])),
+    // The prepared points, so an unresolved id can be refused by the name the planner typed. The
+    // sentence used to print the importer's ordinal (`d7`), which appears nowhere a planner looks
+    // (gh#355).
+    points: meta.points
   });
 }
 

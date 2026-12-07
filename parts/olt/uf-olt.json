@@ -1,0 +1,25 @@
+{
+  "kind": "olt",
+  "model": "uf-olt",
+  "vendor": "Ubiquiti",
+  "label": "Ubiquiti UF-OLT GPON OLT, class B+, 8 PON ports",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 8,
+  "maxSplitRatio": 64,
+  "notes": "Datasheet figures, and they are the class. Ubiquiti's UFiber GPON datasheet (dl.ui.com/ds/uf_gpon.pdf, '8-Port GPON Optical Line Terminal (Model: UF-OLT)') prints (8) GPON OLT SFP ports and (2) 1G/10G SFP+, 1024 registered ONUs/ONTs at 128 per GPON port, normal optical power range TX (Class B+) 1.5 to 5 dBm and RX -28 to -8 dBm, 1490 nm TX / 1310 nm RX, 20 km maximum fibre distance, 40 W excluding SFP modules, 442.4 x 285.6 x 43.7 mm. TX 1.5..5 and RX -28..-8 are ITU-T G.984.2 class B+ field for field (28 dB ODN), which is why budgetDb is 28 and not a vendor figure: what is vendor here is the port count, the chassis and the 128-clients-per-port registration limit. Why the row exists: this catalogue had the UFiber ONUs (uf-nano-g, uf-loco, uf-wifi, uf-instant) and the UFiber PLC splitters (uf-splitter-4/8/16/32) but only a single-SFP root, uf-gp-b-plus-1, so the box those ONUs actually plug into could not be named. Measured on this engine: a three-site plant, one plc-1x32-sca per site, 32 uf-nano-g on each, 96 ONTs in all, capacity() under uf-gp-b-plus-1 answers '96 ONTs exceed 1 ports x 1:64 = 64' - a refusal of a plain three-street build by a root that is one pluggable optic - and under this row it reports 8 ports, 512 theoretical ONTs and no problem. The chassis ships with one UF-GP-B+ module and takes UF-GP-C+ (TX 3..7 dBm, RX -30..-12 dBm) as well; this row is the B+ build, honest only while the ports are fitted with B+ modules - swap in a C+ module and name a C+ root instead, because the engine budgets the root's class, not the module's. Two things the row cannot say through the model: ports is read as a total by capacity(), so the engine checks 8 x 1:64 and does not know that 96 ONTs are spread over three ports, and 512 is half the box's 1024 registered clients because class B+ caps the splitter at 1:64 per port (G.984.2's loss classes support about 1:64; the 128 is the GPON logical limit and no loss claim) - a plant that genuinely needs more than 512 ONTs on one address needs C+ optics, which this catalogue does not stock from this vendor. The trap the one-port row already records applies unchanged: the module's connector is SC/UPC while this catalogue's splitters and closures are SC/APC, so patch through a UPC-to-APC lead (Ubiquiti sells UF-SM-PATCH-UPC-APC and UF-ADAPTER-APC) and count its connector pairs. Replace with the chassis and modules actually purchased before construction, because the budget moves with the optics fitted.",
+  "sourceUrl": "https://dl.ui.com/ds/uf_gpon.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "8-port",
+    "chassis",
+    "ubiquiti",
+    "ufiber"
+  ]
+}

@@ -2,9 +2,10 @@
 // The NAP family shipped 8, 16 and 24 drop adapters, so the twelve-way box a street site or a small
 // MDU is actually ordered in had no row: a 12-drop site was either bought as a 16 (two adapters and a
 // tray paid for and never used) or planned on an 8 and refused by name - `network.validate` counts the
-// cables into the box, and 12 drops + 1 feeder is 13 into 9. Nothing in the engine nudges a NAP size
-// (engine/design.js's CLOSURE_LADDER is nap-8/16/24 and picks by port count), so this row is the one a
-// manual design names, exactly as the 36F and 60F duct rungs are the rungs a custom ladder names.
+// cables into the box, and 12 drops + 1 feeder is 13 into 9. This row is the one a manual design
+// names, exactly as the 36F and 60F duct rungs are the rungs a custom ladder names; synthesis reaches
+// it only because gh#344 put it on engine/design.js's CLOSURE_LADDER, and
+// test/design-closure-ports.test.js drives a thirteen-cable junction that must buy it.
 // These assertions hold `ports` to the rule the engine checks - drop adapters PLUS the feeder entry -
 // and drive the two loads that make the row worth having.
 const { test, assert, done } = require('./harness');

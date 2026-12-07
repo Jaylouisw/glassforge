@@ -44,12 +44,12 @@ function nowIso(clock) {
 const LAT_LIMIT = 90;
 const LON_LIMIT = 180;
 
-/** A value as the caller sent it: JSON where JSON can say it, `String` otherwise (`JSON.stringify(NaN)` is `null`). */
-function showValue(value) {
-  if (typeof value === 'number' && !isFinite(value)) return String(value);
-  const text = JSON.stringify(value);
-  return text === undefined ? String(value) : text;
-}
+/**
+ * A value as the caller sent it: JSON where JSON can say it, `String` otherwise (`JSON.stringify(NaN)`
+ * is `null`). Shared with `network.validate`, which describes the same span fields on a `PUT` body or
+ * a hand-edited file - one value, one rendering, whichever writer refused it.
+ */
+const showValue = network.showValue;
 
 /** One coordinate the plant can hold, or a sentence naming the one it cannot. */
 function coordinateProblem(label, value, limit) {
@@ -336,8 +336,16 @@ function apply(project, operation, opts) {
       if (!next.nodes.some(function (n) { return n.id === input.to; })) return fail('unknown node "' + input.to + '"');
       if (input.from === input.to) return fail('a span cannot start and end at the same node');
       if (!input.cable) return fail('span.cable is required');
+      // A missing length and a length that is not one are two different mistakes. The old sentence
+      // was the second for both, and named no value: `0`, `"300"` (a form posting text) and an
+      // absent key all read `must be a positive number of metres`, which told the caller 300 m was
+      // wrong rather than that the 300 arrived quoted. The two are refused separately, and the value
+      // is shown the way it arrived (`0` is a number, `"0"` is text).
+      if (input.lengthM === undefined) {
+        return fail('span.lengthM is required - the measured route in metres, which the bill of materials prices');
+      }
       if (typeof input.lengthM !== 'number' || !isFinite(input.lengthM) || input.lengthM <= 0) {
-        return fail('span.lengthM must be a positive number of metres');
+        return fail('span.lengthM must be a positive number of metres, got ' + showValue(input.lengthM));
       }
       // A count, not whatever the caller's form sent. `input.splices || 0` used to copy text straight
       // through, and cableToBuy refuses text - so the edit was saved with a 200 and every later /bom
@@ -345,12 +353,12 @@ function apply(project, operation, opts) {
       const splices = input.splices === undefined ? 0 : input.splices;
       const closures = input.closures === undefined ? 0 : input.closures;
       if (!network.isSpanCount(splices)) {
-        return fail('span.splices must be a non-negative whole number or a list of splices, got "' +
-          String(input.splices) + '"');
+        return fail('span.splices must be a non-negative whole number or a list of splices, got ' +
+          showValue(input.splices));
       }
       if (!network.isSpanCount(closures)) {
-        return fail('span.closures must be a non-negative whole number or a list of closures, got "' +
-          String(input.closures) + '"');
+        return fail('span.closures must be a non-negative whole number or a list of closures, got ' +
+          showValue(input.closures));
       }
       // The rest of the span model, carried rather than dropped. `bundles` is the one that costs
       // money: the BOM multiplies the measured route by it, so a span that really runs two cables
@@ -361,17 +369,17 @@ function apply(project, operation, opts) {
       // value the plant cannot hold is refused by name - the validator's own bundle rule - instead
       // of being dropped, because a dropped field is a 200 that hides a short order.
       if (input.bundles !== undefined && !network.isBundleCount(input.bundles)) {
-        return fail('span.bundles must be a positive whole number of cables, got "' +
-          String(input.bundles) + '" - a span runs one cable or more');
+        return fail('span.bundles must be a positive whole number of cables, got ' +
+          showValue(input.bundles) + ' - a span runs one cable or more');
       }
       if (input.dropReserveM !== undefined &&
           (typeof input.dropReserveM !== 'number' || !isFinite(input.dropReserveM) || input.dropReserveM < 0)) {
-        return fail('span.dropReserveM must be a non-negative number of metres, got "' +
-          String(input.dropReserveM) + '"');
+        return fail('span.dropReserveM must be a non-negative number of metres, got ' +
+          showValue(input.dropReserveM));
       }
       if (input.purpose !== undefined &&
           (typeof input.purpose !== 'string' || !input.purpose.trim())) {
-        return fail('span.purpose must be a non-empty word, got "' + String(input.purpose) + '"');
+        return fail('span.purpose must be a non-empty word, got ' + showValue(input.purpose));
       }
       const span = {
         id: input.id || nextId(next.spans, 's'),

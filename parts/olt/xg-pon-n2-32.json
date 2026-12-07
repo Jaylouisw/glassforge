@@ -1,0 +1,22 @@
+{
+  "kind": "olt",
+  "model": "xg-pon-n2-32",
+  "vendor": "generic",
+  "label": "XG-PON1 OLT class N2, 32 ports",
+  "pon": "xg-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 8,
+  "rxSensitivityDbm": -29.5,
+  "rxOverloadDbm": -9,
+  "budgetDb": 31,
+  "ports": 32,
+  "maxSplitRatio": 64,
+  "notes": "The class N2 figures are xg-pon-n2-16's own row, field for field: ITU-T G.987.2 (02/2023) Table 9-3 class N2a OLT mean launched power +4.0..+8.0 dBm down, Table 9-4 OLT receiver -29.5 dBm sensitivity and -9.0 dBm overload up, N2a ONU receiver -28.0 dBm / -8.0 dBm, class N2 = 31 dB of ODN loss (Table 6-1) over the 16..31 dB attenuation range. Nothing about the optics changes with the port count, so this row and xg-pon-n2-16 differ in `ports` alone. What `ports` means here: 32 PON ports in one chassis, the capacity of a chassis holding two 16-port XG-PON line cards - NOT a 32-port card, because no XG-PON line card carries thirty-two ports and this row does not claim one. It is the same \\\"the root is the chassis\\\" reading gpon-c-plus-32 and xgs-pon-n2-32 use, and the engine needs it because a plant is a tree with exactly one root: network.validate refuses a second OLT, so two 16-port chassis cannot be drawn as one plant. Why the rung exists: xg-pon-n2-16 was the largest N2 row, and an XG-PON estate meets the same ceiling as a GPON one. Measured on this engine with 256 houses on a 16 x 16 grid at 0.001 deg lat and lon steps, technology pon, 1:32, maxDropM 500: 28 splitter sites, refused by xg-pon-n2-16 as \\\"needs 28 PON port(s) but xg-pon-n2-16 has 16\\\", and designed on this row at the same 28; 200 houses on a 20 x 10 grid at 0.0012 deg steps are 31 sites and refused by the same row. N2b is a different part, not a looser figure on this one: it buys launch power with a cheaper ONU receiver, so the pair only makes sense as a pair and is not carried here. Split ratio 64 is G.987.1 clause 8.5's minimum for XG-PON, carried from the sibling, not a property of the chassis. Class N2 assumes at least 16 dB of ODN loss, so a short span can overload the ONU: budget an attenuator, not extra reach. These are the recommendation's class limits, not one measured card: replace the row with the line card actually purchased before construction - the budget moves with its optics.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.987.2/en",
+  "tags": [
+    "xg-pon",
+    "n2",
+    "32-port"
+  ]
+}

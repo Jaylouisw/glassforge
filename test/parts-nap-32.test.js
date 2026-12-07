@@ -5,9 +5,9 @@
 // 3c92a08, `design.synthesise` on 32 houses bound to 32 streets with `pon.ratios: [32]` ranks the PON
 // feasible and buys a `nap-24` where the 32 drop cables converge, and `network.validate` then reports
 // `closure "..." has 32 cables into 26 ports` - six drops with nowhere to land, on a plant the tool
-// designed itself. Nothing in the engine nudges a NAP size (CLOSURE_LADDER is nap-8/16/24), so this
-// row is the one a hand-drawn 32-drop site or a bare 1:32 splitter site names, exactly as nap-12 was
-// for twelve.
+// designed itself. This row is the one a hand-drawn 32-drop site or a bare 1:32 splitter site names,
+// exactly as nap-12 was for twelve; gh#344 put it on engine/design.js's CLOSURE_LADDER, and
+// test/design-closure-ports.test.js drives a thirty-three-cable junction that must buy it.
 //
 // These assertions hold `ports` to the rule the engine checks - drop adapters PLUS the feeder entry -
 // and drive the load that makes the row worth having, plus the load the old ceiling could not carry.
