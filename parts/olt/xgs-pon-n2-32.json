@@ -1,0 +1,22 @@
+{
+  "kind": "olt",
+  "model": "xgs-pon-n2-32",
+  "vendor": "generic",
+  "label": "XGS-PON OLT class N2, 32 ports",
+  "pon": "xgs-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -7,
+  "budgetDb": 31,
+  "ports": 32,
+  "maxSplitRatio": 128,
+  "notes": "The class N2 figures are xgs-pon-n2-16's own row, field for field: ITU-T G.9807.1 Table B.9.3 (9.95328 Gbit/s downstream) prints one N2 column - OLT mean launched power +4.0..+7.0 dBm, ONU sensitivity -28.0 dBm - Table B.9.4 gives the OLT receiver -28.0 dBm sensitivity and -7.0 dBm overload, and Table B.9.2 puts class N2 at 16-31 dB of ODN loss. Nothing about the optics changes with the port count, so this row and xgs-pon-n2-16 differ in `ports` alone. What `ports` means here: 32 XGS-PON ports in one chassis, two 16-port N2 cards - not a 32-port card, and 16-port XGS-PON line cards are the shape that ships. The root is the chassis, as on the UFiber rows, and a plant has exactly one root, so an XGS-PON site needing 17 to 32 PON ports had no row to name while xgs-pon-n2-16 was the largest N2 row. Why the rung exists: an XGS-PON estate meets the same port ceiling as a GPON one, three card sizes further up the price list. Measured on this engine with 256 houses on a 16 x 16 grid at 0.001 deg lat and lon steps, technology pon, 1:32, maxDropM 500: 28 splitter sites, refused by xgs-pon-n2-16 as \"needs 28 PON port(s) but xgs-pon-n2-16 has 16\", and designed on this row at the same 28. The only larger XGS-PON rows are class E1 (33 dB) and E2 (35 dB), which hand an N2 plan 2 and 4 dB of ODN a bought N2 card never buys. Class N2 assumes at least 16 dB of ODN loss, so a short span can overload the ONT: budget an attenuator, not extra reach. These are the recommendation's class limits, not one measured card: replace the row with the line card actually purchased before construction - the budget moves with its optics.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.9807.1/en",
+  "tags": [
+    "xgs-pon",
+    "n2",
+    "32-port"
+  ]
+}
