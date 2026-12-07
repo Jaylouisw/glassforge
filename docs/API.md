@@ -25,19 +25,19 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 184, byKind: { cable: 57, splitter: 18, olt: 27, ont: 16, transceiver: 32,
+    parts: { total: 186, byKind: { cable: 59, splitter: 18, olt: 27, ont: 16, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `c6785d7` on 2026-12-07, at 184 parts and 57 cables. Working back from there, the last five
-moves were the 36 F indoor rung (gh#401, 183 → 184), the 36 F ribbon rung (gh#369, 182 → 183), the
-216 F and 288 F armoured rungs (gh#387, 180 → 182), the 96 F and 144 F armoured rungs (gh#383,
-178 → 180) and the 72 F indoor riser (gh#377, 177 → 178). Before those, the two one-port XG-PON SFP+
-roots (gh#333, 175 → 177, the OLTs 25 → 27), the 12 F ribbon rung (gh#358) and the armoured family's
-36, 60 and 72 F rungs (gh#354) had taken it from 171 and 46 to 175 and 50.
+`main` at `4b44d29` on 2026-12-07, at 186 parts and 59 cables. Working back from there, the last five
+moves were the universal indoor/outdoor cable (gh#396, 184 → 186, the cables 57 → 59), the 36 F indoor
+rung (gh#401, 183 → 184), the 36 F ribbon rung (gh#369, 182 → 183), the 216 F and 288 F armoured rungs
+(gh#387, 180 → 182) and the 96 F and 144 F armoured rungs (gh#383, 178 → 180). Before those, the two
+one-port XG-PON SFP+ roots (gh#333, 175 → 177, the OLTs 25 → 27), the 12 F ribbon rung (gh#358) and
+the armoured family's 36, 60 and 72 F rungs (gh#354) had taken it from 171 and 46 to 175 and 50.
 The snapshot records the catalogue that is on `main` when the PR lands, never the count a queued parts
 PR is expected to reach — an earlier revision of this paragraph predicted that the two XG-PON roots
 "would take it to 177 and 27 OLTs", and both figures were long superseded by the time anyone re-read
