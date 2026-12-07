@@ -253,6 +253,37 @@ function priceable(value, what) {
     ', and a budget that cannot print a figure is refused, not answered with null');
 }
 
+/**
+ * A part figure a verdict is computed from, or a refusal by part and field.
+ *
+ * Every comparison in this file is `<` or `>`, and both are false against `NaN` - so a figure a part
+ * does not publish was not "unknown", it was a verdict that quietly stopped being computed:
+ *
+ *   a transceiver with no `reachM`   `Math.min(undefined, 10000)` is `NaN`, `pathLengthM > NaN` is
+ *                                    false, and a 25 km route on a 10 km optic answered `verdict: "ok"`
+ *                                    with `reachM: null` on the wire and no reason at all;
+ *   an optic with no sensitivity     `headroomDb` is `NaN`, `NaN < marginDb` is false, and a receiver
+ *                                    nobody stated a sensitivity for passed the headroom test;
+ *   an OLT with no `budgetDb`        `classHeadroomDb` is `NaN`, and the class verdict it exists for
+ *                                    was never applied.
+ *
+ * A part file is user work - adding a part is dropping `parts/<kind>/<model>.json`, and
+ * `createRegistry` loads a spec that failed validation (the server prints the problems and keeps
+ * serving) - so the budget is the last place the figure can be refused, the rule `cableAttenuation`
+ * keeps for a cable with no attenuation at the wavelength asked for and `splitterLoss` for a splitter
+ * with no excess loss. SPEC section 8: a missing figure stays missing - never zero, and never "no
+ * limit".
+ */
+function requireFigure(part, kind, field, consequence) {
+  const value = part[field];
+  if (isNum(value)) return value;
+  throw new Error(kind + ' "' + part.model + '" publishes no ' + field + ' - ' + consequence +
+    ', and a missing figure is refused rather than read as a limit the part never published (a NaN ' +
+    'comparison is false, so the verdict would simply stop being computed): add "' + field +
+    '" to parts/' + kind + '/' + part.model + '.json (node scripts/audit-parts.js names the parts ' +
+    'that do not validate)');
+}
+
 function cableAttenuation(cable, wavelength) {
   const wl = String(wavelength);
   const att = cable.attenuationDbPerKm || {};
@@ -567,9 +598,14 @@ function computeOdn(design, wavelength, registry) {
         'loss are what the budget charges. A disagreeing loss would be ignored and the part priced ' +
         'instead, so it is refused rather than dropped: a splitter with a different loss is a different model');
     }
+    // The ratio is not only the label: the cascade every limit is checked against is the product of
+    // these, so a part that states its loss and not its ratio would make the cascade `NaN` and the
+    // OLT's split limit a comparison that is never true.
+    const ratio = requireFigure(part, 'splitter', 'ratio',
+      'the splitter cascade and the OLT split limit are computed from it');
     splitterLossDb += db;
-    cascadeRatio *= part.ratio;
-    breakdown.push({ kind: 'splitter', label: 'splitter ' + (i + 1) + ' 1:' + part.ratio + ' ' + part.model, db: round(db, 3) });
+    cascadeRatio *= ratio;
+    breakdown.push({ kind: 'splitter', label: 'splitter ' + (i + 1) + ' 1:' + ratio + ' ' + part.model, db: round(db, 3) });
   });
 
   // --- third-party (leased) segments ---------------------------------------------
@@ -1281,9 +1317,13 @@ function opticalBudget(design, registry) {
   if (!odn.spanCount) warnings.push('no cable spans: this budget describes an OLT patched straight into an ONT');
 
   // --- transmit power, worst case ------------------------------------------------
-  const txSpec = direction === 'down'
-    ? { min: olt.txPowerDbmMin, max: olt.txPowerDbmMax, who: 'OLT ' + olt.model }
-    : { min: ont.txPowerDbmMin, max: ont.txPowerDbmMax, who: 'ONT ' + ont.model };
+  const txPart = direction === 'down' ? olt : ont;
+  const txKind = direction === 'down' ? 'olt' : 'ont';
+  const txSpec = {
+    min: requireFigure(txPart, txKind, 'txPowerDbmMin', 'every headroom figure is computed from its launch'),
+    max: requireFigure(txPart, txKind, 'txPowerDbmMax', 'the top of its launch window sizes the pad'),
+    who: (direction === 'down' ? 'OLT ' : 'ONT ') + txPart.model
+  };
   let txDbm = txSpec.min;
   if (design.txDbm !== undefined) {
     // A value that is not a number was refused by `assertDesignKnobs` above; an out-of-window one is
@@ -1301,9 +1341,13 @@ function opticalBudget(design, registry) {
   const rxPowerDbm = round(priceable(txDbm - totalLossDb,
     'receive power (launch ' + txDbm + ' dBm minus total loss ' + totalLossDb + ' dB)'), 2);
 
-  const rxSpec = direction === 'down'
-    ? { sensitivity: ont.rxSensitivityDbm, overload: ont.rxOverloadDbm, who: 'ONT ' + ont.model }
-    : { sensitivity: olt.rxSensitivityDbm, overload: olt.rxOverloadDbm, who: 'OLT ' + olt.model };
+  const rxPart = direction === 'down' ? ont : olt;
+  const rxKind = direction === 'down' ? 'ont' : 'olt';
+  const rxSpec = {
+    sensitivity: requireFigure(rxPart, rxKind, 'rxSensitivityDbm', 'the headroom verdict is computed from it'),
+    overload: requireFigure(rxPart, rxKind, 'rxOverloadDbm', 'the overload verdict and the pad are computed from it'),
+    who: (direction === 'down' ? 'ONT ' : 'OLT ') + rxPart.model
+  };
 
   // The same loss, at the other end of the transmitter's window: what the receiver sees when the
   // optic that lands in the chassis is a hot one. Only the pad uses this - see `attenuatorFor`.
@@ -1312,7 +1356,7 @@ function opticalBudget(design, registry) {
     'receive power at the top of the launch window (launch ' + txDbmMax + ' dBm minus total loss ' +
     totalLossDb + ' dB)'), 2);
   const headroomDb = round(rxPowerDbm - rxSpec.sensitivity, 2);
-  const budgetDb = olt.budgetDb;
+  const budgetDb = requireFigure(olt, 'olt', 'budgetDb', 'the class verdict is computed from it');
   const classHeadroomDb = round(budgetDb - odnLossDb, 2);
 
   const reasons = [];
@@ -1484,9 +1528,12 @@ function pointToPoint(design, registry) {
   const odn = computeOdn(design, wavelength, registry);
   if (!odn.spanCount) warnings.push('no cable spans: this budget describes two optics patched back to back');
 
-  const txSpec = direction === 'down'
-    ? { min: headEnd.txPowerDbmMin, max: headEnd.txPowerDbmMax, who: 'head-end optic ' + headEnd.model }
-    : { min: cpe.txPowerDbmMin, max: cpe.txPowerDbmMax, who: 'customer optic ' + cpe.model };
+  const txPart = direction === 'down' ? headEnd : cpe;
+  const txSpec = {
+    min: requireFigure(txPart, 'transceiver', 'txPowerDbmMin', 'every headroom figure is computed from its launch'),
+    max: requireFigure(txPart, 'transceiver', 'txPowerDbmMax', 'the top of its launch window sizes the pad'),
+    who: (direction === 'down' ? 'head-end optic ' : 'customer optic ') + txPart.model
+  };
   let txDbm = txSpec.min;
   if (design.txDbm !== undefined) {
     // A value that is not a number was refused by `assertDesignKnobs` above; an out-of-window one is
@@ -1498,9 +1545,12 @@ function pointToPoint(design, registry) {
     txDbm = design.txDbm;
   }
 
-  const rxSpec = direction === 'down'
-    ? { sensitivity: cpe.rxSensitivityDbm, overload: cpe.rxOverloadDbm, who: 'customer optic ' + cpe.model }
-    : { sensitivity: headEnd.rxSensitivityDbm, overload: headEnd.rxOverloadDbm, who: 'head-end optic ' + headEnd.model };
+  const rxPart = direction === 'down' ? cpe : headEnd;
+  const rxSpec = {
+    sensitivity: requireFigure(rxPart, 'transceiver', 'rxSensitivityDbm', 'the headroom verdict is computed from it'),
+    overload: requireFigure(rxPart, 'transceiver', 'rxOverloadDbm', 'the overload verdict and the pad are computed from it'),
+    who: (direction === 'down' ? 'customer optic ' : 'head-end optic ') + rxPart.model
+  };
 
   const odnLossDb = round(odn.fibreDb + odn.spliceLossDb + odn.connectorLossDb + odn.splitterLossDb + odn.thirdPartyLossDb, 3);
   const totalLossDb = round(priceable(odnLossDb + allowanceDb,
@@ -1522,7 +1572,11 @@ function pointToPoint(design, registry) {
     totalLossDb + ' dB)'), 2);
   const headroomDb = round(rxPowerDbm - rxSpec.sensitivity, 2);
   const classHeadroomDb = round(budgetDb - odnLossDb, 2);
-  const reachM = Math.min(headEnd.reachM, cpe.reachM);
+  // Both optics state a reach; the link is held to the shorter one. `Math.min(undefined, 10000)` is
+  // `NaN` and `length > NaN` is false, so an unstated reach used to pass every route.
+  const reachM = Math.min(
+    requireFigure(headEnd, 'transceiver', 'reachM', 'the reach verdict is computed from it'),
+    requireFigure(cpe, 'transceiver', 'reachM', 'the reach verdict is computed from it'));
 
   const reasons = [];
   // A pad is ODN loss, so the same figures that decide headroom decide how much of it fits.
