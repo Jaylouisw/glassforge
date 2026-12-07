@@ -2193,10 +2193,17 @@ function synthesise(demandInput, userOptions, registry) {
   // `latitude`, or sent `lat: "51.5"` the way a form posts it, has sent a coordinate: the guard
   // names the key or the axis instead of demanding a coordinate that is in the body. An absent or
   // null head-end is still the one "required" sentence - there is no point to measure from at all.
-  const headEndFault = designFields.requiredPointProblem(opts.headEnd, 'opts.headEnd');
+  //
+  // The label is `headEnd`, the key the documented body carries, not `opts.headEnd`. The prefix was
+  // this function's own parameter name leaking onto the wire: POST /api/design/synthesise answered
+  // `{"headEnd":{"lat":91,...}}` with `opts.headEnd.lat must be a number between -90 and 90`, a
+  // sentence about a wrapper no request can contain - and the other entry points already speak in
+  // body-field names (`sites.a.lat`, `design.olt.model`, `node.lat`). A sentence a caller can search
+  // their own request for is the point of naming the field at all.
+  const headEndFault = designFields.requiredPointProblem(opts.headEnd, 'headEnd');
   if (headEndFault) throw new TypeError(headEndFault);
   if (!opts.headEnd || !isNum(opts.headEnd.lat) || !isNum(opts.headEnd.lon)) {
-    throw new TypeError('opts.headEnd { lat, lon } is required - a design needs somewhere to start from');
+    throw new TypeError('headEnd { lat, lon } is required - a design needs somewhere to start from');
   }
 
   const demand = demandModule.prepare(demandInput, {});
