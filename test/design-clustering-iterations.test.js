@@ -7,8 +7,10 @@
 //
 // It moves real numbers. Measured on thirteen houses on an L (eight down the north-south street,
 // five along the east-west one, the head end at the corner): one pass leaves the 1:8 candidate on
-// 4 splitter sites and 14,812.2 fibre-metres, the 8-pass default on 2 sites and 13,555. Different
-// plants, different ranking - so the count is the caller's, not a constant.
+// 2 splitter sites and 15,204 fibre-metres, the 8-pass default on 2 sites and 13,555 - the same
+// sites, a different plant, because a pass that never moved a medoid leaves the drops longer.
+// Twenty-four houses in two rows move the site count itself: six sites at one pass, five at two,
+// four at eight.
 //
 // And a value the loop cannot use is refused rather than run: with `maxIterations: 0` the assignment
 // pass never runs, `clusterPoints` answers no clusters, and the candidate comes back with 0 ONT,
@@ -37,15 +39,34 @@ function eight(out) {
 }
 
 test('one pass is one pass: the caller\'s count clusters the estate, it is not a constant', function () {
-  // One pass leaves the four corner houses in their initial clusters: 4 splitter sites, 14,812.2
-  // fibre-metres. Two or more passes move the medoids and contract the estate onto 2 sites,
-  // 13,555 fibre-metres. Both figures are this fixture's geometry, not a snapshot of a default.
+  // The gh#478 fixture: one pass quotes 15,204 fibre-metres, two or more quote 13,555. Both figures
+  // are this geometry, not a snapshot of a default.
   const one = eight(design({ kmeansIterations: 1 }));
   const eightPasses = eight(design({ kmeansIterations: 8 }));
-  assert.strictEqual(one.metrics.splitters, 4, 'one pass: four initial clusters survive');
-  close(one.metrics.fibreMetres, 14812.2, 0.5, 'one pass of fibre-metres');
+  assert.strictEqual(one.metrics.splitters, 2, 'one pass already meets the ratio and the radius');
+  close(one.metrics.fibreMetres, 15204, 0.5, 'one pass of fibre-metres');
   assert.strictEqual(eightPasses.metrics.splitters, 2, 'eight passes: the medoids move');
   close(eightPasses.metrics.fibreMetres, 13555, 0.5, 'eight passes of fibre-metres');
+  assert.ok(one.metrics.fibreMetres > eightPasses.metrics.fibreMetres,
+    'an unconverged pass leaves the drops longer, so the count belongs to the caller');
+});
+
+test('the site count itself follows the pass count on an estate the pass has to contract', function () {
+  // Twenty-four houses in two rows: one pass splits them into six 1:8 sites, a second merges one pair
+  // (five sites), and the default contracts to four. The option is not cosmetic on a bigger estate.
+  const demand = [];
+  for (let i = 0; i < 24; i++) {
+    demand.push({ id: 'r' + (i + 1), lat: 51.5 + (i < 12 ? 0 : 0.004), lon: -0.1 + (i % 12) * 0.0020 });
+  }
+  function sitesAt(iterations) {
+    const out = engine.design.synthesise(demand, {
+      headEnd: { lat: 51.497, lon: -0.103, name: 'HE' }, technology: 'pon', kmeansIterations: iterations
+    }, registry);
+    return out.candidates.filter(function (c) { return c.label.indexOf('PON 1:8') === 0; })[0].metrics.splitters;
+  }
+  assert.strictEqual(sitesAt(1), 6, 'one pass: six initial clusters');
+  assert.strictEqual(sitesAt(2), 5, 'two passes: one merge');
+  assert.strictEqual(sitesAt(8), 4, 'eight passes: the converged four-site split');
 });
 
 test('zero passes is refused: it builds a plant with no ONT and ranks it feasible', function () {

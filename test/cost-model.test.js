@@ -31,7 +31,11 @@ function street(n, stepDeg) {
 
 function winner(n) {
   const out = engine.design.synthesise(street(n, 0.0008), { headEnd: HEAD_END, costs: COSTS }, registry);
-  const candidate = out.candidates.filter(function (c) { return c.feasible; })[0];
+  // The ranked candidate, not the first feasible one. Under a money objective `best` is the cheapest
+  // feasible candidate, and on this estate that is PON 1:16 - which arrives after PON 1:8 in the
+  // candidate list. Reading `best` is the contract; "first feasible" only happened to agree while the
+  // 1:8 tree was also the cheapest.
+  const candidate = out.candidates.filter(function (c) { return c.label === out.best.label; })[0];
   assert.ok(candidate, 'a feasible candidate to price');
   return { out: out, candidate: candidate };
 }

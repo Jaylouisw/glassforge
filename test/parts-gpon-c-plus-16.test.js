@@ -1,7 +1,7 @@
 'use strict';
 // The GPON OLT ladder was class B+ 8 ports, C+ 8 ports, C++ 16 ports. A plant is a tree with exactly
 // one root (SPEC §1), so a C+ site that needs 9 to 16 PON ports had no row to stand on:
-// gpon-c-plus-8 refused the design by name - "needs 12 PON port(s) but gpon-c-plus-8 has 8" - and the
+// gpon-c-plus-8 refused the design by name - "needs 11 PON port(s) but gpon-c-plus-8 has 8" - and the
 // only 16-port row was gpon-c-plus-plus-16, whose class buys 35 dB where a C+ line card buys 32 and
 // whose launch tops at +10 dBm against +7. Three dB of ODN loss the purchased card does not have, on
 // the one card shape a dense C+ chassis ships. gpon-c-plus-16 is that row: the same class as the
@@ -43,11 +43,11 @@ test('it is the smallest C+ card that serves a twelve-site plant', function () {
   assert.strictEqual(fits[0].ports, 16);
 });
 
-/** 140 addresses on a 17 x 9 grid, 1:32 splitters -> twelve splitter sites: 8 ports too few. */
+/** 140 addresses on a 17 x 9 grid at 0.0012/0.0018 deg steps, 1:32 -> eleven splitter sites: 8 ports too few. */
 function estate(n) {
   const demand = [];
   for (let i = 0; i < n; i++) {
-    demand.push({ id: 'h' + i, lat: 51.5 + (i % 17) * 0.0006, lon: -0.1 + Math.floor(i / 17) * 0.0009 });
+    demand.push({ id: 'h' + i, lat: 51.5 + (i % 17) * 0.0012, lon: -0.1 + Math.floor(i / 17) * 0.0018 });
   }
   return demand;
 }
@@ -62,10 +62,10 @@ function designOn(oltModel) {
   }, registry);
 }
 
-test('a twelve-site C+ estate is refused by the 8-port card by name and designed on the 16-port one', function () {
+test('an eleven-site C+ estate is refused by the 8-port card by name and designed on the 16-port one', function () {
   const eight = designOn('gpon-c-plus-8');
-  assert.strictEqual(eight.best, null, '8 ports cannot serve 12 splitter sites');
-  assert.ok(eight.notes.join(' ').indexOf('needs 12 PON port(s) but gpon-c-plus-8 has 8') !== -1,
+  assert.strictEqual(eight.best, null, '8 ports cannot serve 11 splitter sites');
+  assert.ok(eight.notes.join(' ').indexOf('needs 11 PON port(s) but gpon-c-plus-8 has 8') !== -1,
     'the refusal names the port shortage: ' + eight.notes.join('; '));
 
   const sixteen = designOn('gpon-c-plus-16');
@@ -73,8 +73,8 @@ test('a twelve-site C+ estate is refused by the 8-port card by name and designed
   assert.ok(best, 'the 16-port card must design the estate the 8-port card refused: ' + sixteen.notes.join('; '));
   const candidate = sixteen.candidates[0];
   assert.strictEqual(candidate.feasible, true);
-  assert.strictEqual(candidate.settings.ponPortsNeeded, 12);
-  assert.strictEqual(candidate.metrics.splitters, 12);
+  assert.strictEqual(candidate.settings.ponPortsNeeded, 11);
+  assert.strictEqual(candidate.metrics.splitters, 11);
   assert.strictEqual(candidate.metrics.onts, 140);
   const portReasons = candidate.reasons.filter(function (r) { return /PON port/.test(r); });
   assert.strictEqual(portReasons.length, 0, 'no port shortage on a 16-port card');
