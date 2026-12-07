@@ -28,7 +28,7 @@ ledger count every one of them. Absent means one; `0` and fractions are a contra
 the validator and by the BOM by span and by field.
 
 Bundling buys **distribution or feeder cable, never a drop rung**. Drop cable is the last leg: one
-cable, at or below `DROP_CABLE_MAX_M` (300 m, `engine/design.js`), at whatever fibre count its rung
+cable, at or below `DROP_CABLE_MAX_M` (300 m, `engine/cable-class.ts`), at whatever fibre count its rung
 carries (`g657a2-drop-4` is a drop rung too — "at most two fibres" described the catalogue, not the
 rule). A span that cannot be built that way goes **up the ladder** to the smallest cable that carries
 it (a 4-fibre 100 m span on the default ladder is `g652d-loose-12`, not a refusal), and is refused by
@@ -109,7 +109,8 @@ fibre count: `g657a2-drop-1`, `-2` and `-4` all ship, and a drop rung is taken a
 only at or below `DROP_CABLE_MAX_M` (300 m). The rung must be in the caller's ladder: `DEFAULT_LADDER`
 lists the 1- and 2-fibre rungs and not `g657a2-drop-4`, so a four-fibre short span is 12-fibre loose tube
 until that rung is stocked (open in gh#155). Anything longer goes to the ladder's 12-fibre floor whatever
-the fibre count.
+the fibre count. That is the **chooser**; a span whose cable was picked by hand never reaches it, so
+`network.validate` warns for a saved span over the limit rather than refusing it (SPEC §5).
 
 **Part** — a catalogue entry under `parts/<kind>/<model>.json`, carrying its figures, a `sourceUrl` and
 `notes` saying where each figure came from.
