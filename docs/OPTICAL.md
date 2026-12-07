@@ -5,7 +5,7 @@ a standard, the standard wins and this file is the bug.
 
 ## Fibre attenuation
 
-Single-mode G.652.D and G.657.A2 attenuation the shipped cable parts carry:
+The typical installed row the G.652.D and bend-insensitive drop/indoor parts carry:
 
 | Wavelength | G.652.D (dB/km used) | G.657.A2 (dB/km used) | Used for |
 |---|---|---|---|
@@ -17,13 +17,38 @@ These are **typical installed figures, not the recommendations' maxima**. ITU-T 
 of a single-mode optical fibre) and G.657 (bend-insensitive fibre) put the limit at 0.40 dB/km across
 1310-1625 nm and 0.30 dB/km across 1530-1565 nm, and G.657.A2 publishes the same attenuation maxima as
 G.652.D. 1490 nm is interpolated between those two published windows: no ITU-T recommendation publishes
-a 1490 nm attenuation figure of its own, so 0.22 dB/km is a working number, not a citation. Every
-shipped cable says exactly this in its `notes` and points `sourceUrl` at the recommendation; a real
-construction-grade budget should use the test report that ships with the drum.
+a 1490 nm attenuation figure of its own, so 0.22 dB/km is a working number, not a citation. The
+standards-derived rows say exactly this in their `notes` and point `sourceUrl` at the recommendation; a
+vendor row points at the datasheet it was digitised from. Either way, a real construction-grade budget
+should use the test report that ships with the drum.
 
 The engine reads the figure **per cable part and per wavelength**. A cable that publishes no figure at
 the wavelength being budgeted is an error — treating it as zero-loss glass produces a design that
 says "OK" and does not light.
+
+### Where the catalogue departs from that row
+
+Not every shipped row is a typical. The duct micro-cables and the ultra-low-loss rung carry a
+**maximum after cabling**, because a blown cable takes a hard bend at a chamber and the figure being
+bought is the sheet's promise:
+
+| Parts | Fibre | 1310 nm | 1490 nm | 1550 nm | Kind of figure |
+|---|---|---|---|---|---|
+| `atlas-lite-airblown-12`, `-24` | G.657.A2 | 0.35 | 0.26 | 0.23 | datasheet maximum after cabling |
+| `mainframe-blown-48`, `-96` | G.657.A1 | 0.36 | 0.26 | 0.22 | datasheet maximum after cabling |
+| `g654e-txf-12` | G.654.E | — | — | 0.17 | fibre-specification maximum |
+
+Neither blown family's sheet prints a 1490 nm figure, so the catalogue interpolates one between the
+two published maxima and says so in the row's `notes`: `atlas-lite-airblown-*` carries
+`0.23 + (0.35 − 0.23) × 60/240 = 0.26`, and `mainframe-blown-*` carries
+`0.22 + (0.36 − 0.22) × 60/240 = 0.255`, rounded up to 0.26 so a PON downstream errs high. Neither
+is a vendor measurement.
+
+`g654e-txf-12` publishes **one** window, and that is the point rather than an omission: G.654.E's
+cable cutoff is at or below 1520 nm, so 1310 and 1490 nm do not propagate in it. Asking for either is
+refused by name rather than budgeted on invented glass — `cable "g654e-txf-12" publishes no
+attenuation at 1490 nm (it publishes 1550 nm) - refusing to assume a fibre loss` — so a PON downstream
+budget on that rung is a refusal, not a zero-loss answer.
 
 ## Splice and connector loss
 
