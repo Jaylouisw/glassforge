@@ -6,8 +6,11 @@ Read `docs/SPEC.md` for the model and `GLOSSARY.md` for the vocabulary before ch
 
 ## Invariants
 
-- **No runtime dependencies.** No npm package in `engine/` or `server/`; no framework, build step or CDN
-  in `web/`. `scripts/check-node-surface.js` holds the Node 18 API surface.
+- **No runtime dependencies.** No npm package in `engine/` or `server/`; in `web/` no framework, no CDN
+  and no build the page needs in order to run — the browser loads the committed `.js` verbatim. The one
+  compile that lands in `web/` is the engine's own in-place rule (`web/auto.ts` → `web/auto.js`, emitted
+  and committed by `npm run build`), so a clone still starts with no install.
+  `scripts/check-node-surface.js` holds the Node 18 API surface.
 - **Honest numbers.** A missing figure is an error, never a silent zero. A refusal names the address or
   row that caused it — it never falls back to a straight line without saying so.
 - **Two technologies, one loss model.** The root node type picks the budget: `olt` → PON, `headend` →
