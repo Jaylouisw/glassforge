@@ -23,14 +23,26 @@
   // every screenshot-free test, so the rule lives in `dom.js` with an assertion on it.
   const el = GFDom.el;
 
+  /**
+   * The body of a response, or the server's own refusal.
+   *
+   * One reader for one answer: a refused response carries the sentence it was refused with in
+   * `error`, and that sentence is about the caller's file, body or field - the one thing the UI must
+   * not replace with a guess of its own. `importKml` read every body as a success, so a refused file
+   * (not KML, or a KML route that lost a tuple mid-line) surfaced as `Cannot read properties of
+   * undefined (reading 'length')` - a sentence that blames the page for a file the server had
+   * already named. A body that is not JSON at all still answers with the status.
+   */
+  function jsonOrRefusal(res) {
+    return res.json().catch(function () { return {}; }).then(function (body) {
+      if (!res.ok) throw new Error(body.error || (res.status + ' ' + res.statusText));
+      return body;
+    });
+  }
+
   function api(path, opts) {
     return fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts || {}))
-      .then(function (res) {
-        return res.json().catch(function () { return {}; }).then(function (body) {
-          if (!res.ok) throw new Error(body.error || (res.status + ' ' + res.statusText));
-          return body;
-        });
-      });
+      .then(jsonOrRefusal);
   }
 
   function banner(message, kind) {
@@ -38,7 +50,10 @@
     if (!message) { box.hidden = true; return; }
     box.hidden = false;
     box.textContent = message;
-    box.style.borderColor = kind === 'ok' ? 'var(--ok)' : 'var(--fail)';
+    // Three kinds, because a drawing that loaded with a caveat is neither a success nor a
+    // failure: the KML import passed 'warn' for a route that lost a coordinate tuple and was
+    // drawn in the failure red.
+    box.style.borderColor = kind === 'ok' ? 'var(--ok)' : kind === 'warn' ? 'var(--warn)' : 'var(--fail)';
   }
 
   // ---------------------------------------------------------------- loading
@@ -539,12 +554,7 @@
         method: 'POST',
         headers: { 'Content-Type': isKmz ? 'application/vnd.google-earth.kmz' : 'application/vnd.google-earth.kml+xml' },
         body: reader.result
-      }).then(function (res) {
-        return res.json().then(function (body) {
-          if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
-          return body;
-        });
-      }).then(function (result) {
+      }).then(jsonOrRefusal).then(function (result) {
         state.network = { edges: result.edges };
         $('#network-status').textContent = 'network: ' + result.stats.edges + ' edges, ' + result.stats.lengthKm + ' km';
         banner('Street network loaded: ' + result.stats.edges + ' edges over ' + result.stats.lengthKm + ' km.', 'ok');
@@ -703,7 +713,7 @@
         method: 'POST',
         headers: { 'Content-Type': isKmz ? 'application/vnd.google-earth.kmz' : 'application/vnd.google-earth.kml+xml' },
         body: reader.result
-      }).then(function (res) { return res.json(); }).then(function (result) {
+      }).then(jsonOrRefusal).then(function (result) {
         // A tuple the parser could not read is never read as 0. At the end of a line it shortens the
         // route; between two readable points it refuses the line, because keeping the survivors would
         // join the street across the gap. Both are said here: the import that quietly came back one
