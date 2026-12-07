@@ -1,0 +1,16 @@
+{
+  "kind": "transceiver",
+  "model": "qsfp-dd-400g-lr8-10km",
+  "vendor": "naddod",
+  "label": "QSFP-DD 400GBASE-LR8 10 km (8 x 50G LWDM)",
+  "speedMbps": 400000,
+  "wavelengthNm": 1310,
+  "reachM": 10000,
+  "txPowerDbmMin": -2.8,
+  "txPowerDbmMax": 5.3,
+  "rxSensitivityDbm": -9.1,
+  "rxOverloadDbm": 5.3,
+  "polish": "upc",
+  "sourceUrl": "https://resource.naddod.com/files/2026-08-11/qdd-400g-lr8-datasheet-017583.pdf",
+  "notes": "NADDOD QDD-400G-LR8 data sheet, 400GBASE-LR8 to IEEE 802.3bs: eight LAN-WDM lanes at 26.5625 GBd on 1272.55-1310.19 nm (centres 1273.55/1277.89/1282.26/1286.67/1295.56/1300.06/1304.59/1309.14), duplex LC, 10 km of G.652, DOM, CMIS, TDECQ 3.3 dB maximum. Per lane the sheet prints average launch power -2.8..+5.3 dBm, average receive power -9.1..+5.3 dBm, OMAouter 0.2..5.7 dBm and receiver sensitivity in OMAouter -7.1 dBm (informative). As on the FR8 and ER8 rows, the row stores the AVERAGE receive minimum and not the OMA line: an OMA sensitivity subtracted from an average launch reads a budget no link has, and here it would cost 2.1 dB. Budget -2.8 - (-9.1) = 6.3 dB. That happens to equal the 400G-LR4 row's 6.3 dB, and the equality is a coincidence of two different PMDs, not a shared class: LR4 is 802.3cu, four 100G lanes on 1270/1290/1310/1330 nm; LR8 is 802.3bs, eight 50G lanes on the 20 nm LAN-WDM grid. Budget one from the other at your peril - the modules do not interoperate, and the engine will not tell you, because it refuses a pair only on speed and wavelength and both are 400G at 1310 nm. Measured: 10 km x 0.35 dB/km = 3.5 dB of fibre plus the default two SC/APC matings at 0.3 dB = 4.1 dB, leaving 2.2 dB of headroom -> fail at the 3 dB margin; the last length inside the margin is 7.71 km ((6.3 - 0.6 - 3.0) / 0.35) and the last inside the 5 dB ok band is 2.0 km ((6.3 - 0.6 - 5.0) / 0.35), so on G.652.D this is an ok 2 km optic and a marginal 7 km one, whatever the label says. Reach and loss stay separate verdicts: the sheet declares 10 km and the loss budget refuses a long run before the distance does. Overload is not the trap: the launch ceiling equals the receive maximum (+5.3 dBm), so a short span needs no pad - unlike the ER8 row's +5.6 against -4.4, which asks for 10 dB. Replace these figures with the test report for the QSFP-DD actually purchased before pricing a build."
+}
