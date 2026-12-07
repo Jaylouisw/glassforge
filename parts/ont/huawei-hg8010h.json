@@ -1,0 +1,16 @@
+{
+  "kind": "ont",
+  "model": "huawei-hg8010h",
+  "vendor": "Huawei",
+  "label": "Huawei EchoLife HG8010H, GPON 1x GE bridging ONT (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "sourceUrl": "https://dl.meshnet.nl/Handleidingen/NT/Huawei%20EchoLife%20HG8010H/Manual.pdf",
+  "notes": "Every optical figure here is one table of Huawei's own 'EchoLife HG8040H/HG8012H/HG8010H GPON Terminal Product Description' (V300R013C00, (c) Huawei Technologies), section 4.1 Table 4-1 'GPON port specifications': connector SC/APC, maximum reach 20 km, standard compliance ITU-T G.984.2 CLASS B+, centre wavelength Tx 1310 nm / Rx 1490 nm, Tx optical power 0.5 dBm to 5.0 dBm, extinction ratio > 10 dB, minimum receiver sensitivity -27 dBm, maximum overload optical power -8 dBm; section 1.4.3 gives the user side as a single GE port. The same document's LOS indicator rows describe an Rx power outside -27 dBm to -8 dBm as the alarm state, which is the same window stated twice. The URL this row cites is a public copy of that Huawei PDF; Huawei hosts the same document under the HG8010H support page. What kind of figures they are: a vendor datasheet print for one model, coinciding exactly with G.984.2's class B+ ONU windows (+0.5..+5 dBm launch, -27 dBm sensitivity, -8 dBm overload), so this row banks no decibel over the class - which is the point of carrying it. The catalogue's gpon-ont-4ge carries a -30 dBm C+ receiver, and a plan that names it for a B+ bridge overstates the downstream headroom by 3 dB: measured on this engine (budget.opticalBudget, gpon-b-plus-8 head end, 1490 nm, 20 km of g652d-loose-12 at 0.22 dB/km, one 1:64 spliced PLC, 4 fusion splices, 2 SC/APC matings), ODN 25.90 dB gives headroom 2.60 dB and 'fail' at the 3 dB margin on this row against 5.60 dB and 'ok' on gpon-ont-4ge - the class verdict does not move (2.10 dB on both, because the class is set at the OLT end), only the receiver does. The 20 km is Huawei's stated maximum link length, not a class limit, and the engine models no reach on an `ont` row at all (only a `transceiver` carries reachM), so a longer plant is caught by the loss budget on this row and by nothing else. This is a bridging ONT: one GE port, no POTS and no Wi-Fi, so a plant selling voice or in-home wireless names the huawei-eg8145v5 row instead. Replace this row with the unit actually purchased and its test report - the receiver decibel is the one number a design banks."
+}

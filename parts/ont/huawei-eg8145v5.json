@@ -1,0 +1,17 @@
+{
+  "kind": "ont",
+  "model": "huawei-eg8145v5",
+  "vendor": "Huawei",
+  "label": "Huawei EchoLife EG8145V5, GPON 4x GE + Wi-Fi 5 routing ONT (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "wifi": 1
+  },
+  "sourceUrl": "https://e.huawei.com/en/products/optical-terminal/echolife-eg8145v5",
+  "notes": "Huawei's product page for this model, hosted by Huawei at the URL this row cites, prints the GPON port row the optical figures come from: Class B+, receiver sensitivity -27 dBm, overload optical power -8 dBm, US 1310 nm / DS 1490 nm, wavelength blocking filter of G.984.5, SC/APC connector; and the user side: UNI 1 POTS + 4 GE + 2.4 GHz/5 GHz Wi-Fi + 1 USB. The model's own datasheet PDF prints the receiver as '-27 dBm ~ -29 dBm' - a guaranteed floor and a typical - and this row carries the floor, -27, so a design banks no decibel the purchase order does not promise. Launch power is the one figure the sheet does not print for this ONT; 0.5-5 dBm is the G.984.2 class B+ ONU launch window the unit is certified to (Huawei's 'Echolife ONT Port Specifications' document states the same 0.5-5 dBm for the family), and it is a class limit, not a measured unit. Why the row exists: the catalogue had no Huawei ONT at all, and the row a Huawei plant was most likely to name instead was the generic gpon-ont-4ge, whose -30 dBm receiver is a C+ figure. Measured on this engine (budget.opticalBudget, gpon-b-plus-8 head end, 1490 nm, 20 km of g652d-loose-12 at 0.22 dB/km, one 1:64 spliced PLC, 4 fusion splices, 2 SC/APC matings): ODN 25.90 dB, headroom 2.60 dB and verdict 'fail' at the 3 dB margin against this row, against 5.60 dB and 'ok' on gpon-ont-4ge - the same plant, 3 dB apart, and the downstream verdict flips. The typical -29 dBm the datasheet also prints would read 4.60 dB on the same plant, inside the engine's marginal band (margin plus 2 dB) rather than a pass, which is the second reason to carry the floor. Class headroom is 2.10 dB on every one of those rows: the class is set at the OLT end and only the CPE receiver moved. Overload: a 0.5-5 dBm launch into a -8 dBm saturation point is 13 dB of loss in front of the receiver, exactly the class B+ ODN floor (G.984.2 publishes 13..28 dB), so a bare patch cord or a very short spur overdrives this ONT and the budget's attenuator verdict names the pad - a pad is ODN loss and serves both directions, and more reach is never the answer to an overload. `ports` is a label the engine does not budget: the POTS port is recorded in this note and not in the object (the Wi-Fi radio is a label too), and the four GE ports are what the BOM names. The unit is an indoor routing ONT with 0-40 C operating range on the sheet, so an outdoor drop needs an enclosure; the model's hardware version may publish a different receiver figure, so replace this row with the unit actually bought and its test report before pricing a build."
+}
