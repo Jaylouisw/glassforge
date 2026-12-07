@@ -719,11 +719,22 @@ function strandLedger(plant, registry) {
     totalUsed += carried.size;
   });
 
+  // `totalStrands` counts only the spans whose cable the catalogue has, so a plant with one unreadable
+  // span has no denominator for a utilisation - and the percentage was still quoted over the spans it
+  // could read, while `totalUsed` counted the strands assigned on the one it could not: 5 of 12 read
+  // as 41.7% for a plant whose second cable may be a one-fibre drop, on which those three strands are
+  // overbooked rather than spare. A ratio that cannot be stated is `null`, the reading that row's
+  // `spare` already takes; the two counts stay, because a readable capacity and an assigned strand are
+  // facts either way. The cause is one lookup from here - the row's `cable` is the model the catalogue
+  // does not have, and `/bom` refuses the same plant by naming it.
+  const capacityKnown = rows.every(function (r) { return r.fiberCount !== null; });
   return {
     rows: rows,
     totalStrands: totalStrands,
     totalUsed: totalUsed,
-    utilisation: totalStrands ? Math.round((totalUsed / totalStrands) * 1000) / 10 : 0,
+    utilisation: capacityKnown
+      ? (totalStrands ? Math.round((totalUsed / totalStrands) * 1000) / 10 : 0)
+      : null,
     overbooked: rows.filter(function (r) { return r.overbooked; }).length
   };
 }
