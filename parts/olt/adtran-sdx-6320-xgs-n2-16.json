@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "adtran-sdx-6320-xgs-n2-16",
+  "vendor": "Adtran",
+  "label": "Adtran SDX 6320, 16-port 10G Combo PON OLT, XGS-PON class N2 optics, 16 PON ports",
+  "pon": "xgs-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -7,
+  "budgetDb": 31,
+  "ports": 16,
+  "maxSplitRatio": 128,
+  "sourceUrl": "https://www.adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
+  "notes": "Three kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS, not a measurement of the chassis: ITU-T G.9807.1 Table B.9.3 (9.95328 Gbit/s downstream) prints one class N2 column - OLT mean launched power +4.0..+7.0 dBm, ONU sensitivity -28.0 dBm - Table B.9.4 gives the OLT receiver -28.0 dBm sensitivity and -7.0 dBm overload, and Table B.9.2 puts class N2 at 16-31 dB of ODN loss, field for field the figures xgs-pon-n2-16 already carries. Adtran's sheet does not print a launch window per PON port because the port is a pluggable SFP+ cage; what it prints is which classes the chassis accepts, verbatim 'Class N1, N2, D1, and D2 SFP+ support' and '40km extended range support' with FEC, so this row carries the N2 member and nothing above it. THE PORT TABLE IS ADTRAN'S: SDX 6000 Series data sheet (updated 18 July 2025), portfolio summary - SDX 6320 '16 PON ports deliver simultaneous XGS-PON and GPON connections through a single port', 4x 100GbE QSFP28 and 4x 10GbE SFP+ uplinks, 1.5RU, -48VDC redundant feed, 186 W typical / 280 W max without optics at 25 C, 10.14 lb (4.6 kg), -40 to 70 C, NEBS Level 3, NETCONF/YANG management, order code 11971330F1. THE 1:128 IS ARITHMETIC FROM A PUBLISHED SUBSCRIBER COUNT, and the row says so: the same table gives this model 'over 2,000' subscribers, and 16 ports x 128 ONTs = 2048 is the only power-of-two split that reaches that number; the sheet prints no per-port split ratio for the 6320 (the SDX 630 ONT series sheet prints 'Supports up to 1:128 split'), so maxSplitRatio 128 rests on the subscriber count, not on a split-ratio line copied from a brochure.\n\nWhy the row exists: the catalogue stocked an Adtran customer end (adtran-sdx-630, an XGS-PON SFP+ ONT) and no Adtran shelf, so an Adtran-only plant had to root on a generic row or another vendor's chassis - and every XGS-PON root the catalogue carries is generic (xgs-pon-n1/n2/e1/e2 at 8, 16 and 32 ports), a class port table with no box and no data sheet behind it. This is the first XGS-PON row that names a chassis an operator can order, the way calix-e9-2, zte-c320, huawei-ma5800-x7 and nokia-fx4 name one for GPON. What the same port also does is recorded rather than modelled: the 6320 is a combo PON OLT, so one port runs GPON and XGS-PON simultaneously, and the sheet lists 'Class B+, C+, C++, and D SFP Support' with 60 km extended range for the GPON side. A plant has exactly one root and the root's pon picks the budget (SPEC 0 and 1), so a GPON design on this shelf is a different row; this one deliberately carries none of those GPON figures, and no D-class module is a row because CLASS_BUDGET_DB stops at C++ 35 dB - the same module-versus-class question gh#230 is open on.\n\nMeasured on this engine with adtran-sdx-630 at the far end: 5 km of g652d-loose-12 at 1490 nm (5 x 0.22 = 1.10 dB), one plc-1x32-sca spliced (15.05 + 2.05 = 17.10), 2 SC/APC matings (0.60) - ODN = 1.10 + 17.10 + 0.60 = 18.80 dB, receive 4.00 - 18.80 = -14.80 dBm, headroom 13.20 dB against the ONT's -28 dBm and class headroom 31 - 18.80 = 12.20 dB, verdict 'ok'. The same four numbers xgs-pon-n2-16 answers, which is the point of a vendor row: a port table, not a decibel. Class N2 assumes at least 16 dB of ODN loss, so a 100 m run through a 1:2 (ODN 4.24 dB) sits at +3.77 dBm at the top of the launch window, 10.765 dB over the -7 dBm overload point, and the engine answers with an 11 dB pad (10.765 rounds to 10.76 on the reply) - budget an attenuator on a short span, not more reach. The 40 km extended range is Adtran's reach claim and the engine models no reach on an olt row, so a run longer than that is caught by this loss budget and by nothing else: reach, loss budget and overload are three separate verdicts. Replace this row with the SFP+ actually purchased and its test report before construction - the budget is the module's class, not the chassis's, and the same cage takes an N1, D1 or D2 module that this row would mis-budget in both directions.",
+  "tags": [
+    "xgs-pon",
+    "n2",
+    "16-port",
+    "adtran",
+    "sdx-6320",
+    "combo-pon",
+    "chassis",
+    "1.5ru"
+  ]
+}

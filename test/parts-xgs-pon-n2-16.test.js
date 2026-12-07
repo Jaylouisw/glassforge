@@ -29,22 +29,26 @@ test('xgs-pon-n2-16 is the N2 card at sixteen ports, with no optical figure move
     'the caveat that a class figure is not the bought card travels with the row');
 });
 
-test('it is the smallest N2 XGS-PON card with twelve or more ports', function () {
+test('sixteen ports is the floor of the N2 rung, and the rung above it is the 32-port chassis', function () {
   const fits = registry.all('olt').filter(function (o) {
     return o.pon === 'xgs-pon' && o.class === 'N2' && o.ports >= 12;
   }).sort(function (a, b) {
     return a.ports - b.ports || (a.model < b.model ? -1 : 1);
   });
-  // This read "it is the only N2 XGS-PON card with twelve or more ports" while it was the top row.
-  // xgs-pon-n2-32 is now the rung above it, so the claim that still measures something is that this
-  // row is the FIRST one a nine-to-sixteen-port site lands on - the reason it was added - and that the
-  // row above it is a bigger chassis of the same class rather than a different one.
-  assert.ok(fits.length >= 2, 'N2 rows with at least twelve ports: ' + fits.map(function (o) { return o.model; }).join(', '));
-  assert.strictEqual(fits[0].model, 'xgs-pon-n2-16', 'the smallest N2 row at twelve ports or more');
-  assert.strictEqual(fits[0].ports, 16);
-  assert.strictEqual(fits[1].model, 'xgs-pon-n2-32', 'the next rung up is the 32-port chassis');
+  // This used to require xgs-pon-n2-16 to sort first by model name, when it was the only N2 row at
+  // sixteen ports. The Adtran SDX 6320 (adtran-sdx-6320-xgs-n2-16) is a second 16-port N2 chassis and
+  // sorts ahead of it alphabetically, so the claim that still measures something is that no N2 row
+  // sits below sixteen ports and that the next rung up is the 32-port chassis of the same class -
+  // not which vendor wins a tie on the name.
+  const sixteen = fits.filter(function (o) { return o.ports === 16; }).map(function (o) { return o.model; });
+  assert.ok(sixteen.indexOf('xgs-pon-n2-16') >= 0, 'the generic sixteen-port row: ' + sixteen.join(', '));
+  assert.ok(sixteen.indexOf('adtran-sdx-6320-xgs-n2-16') >= 0, 'and the Adtran chassis beside it');
+  assert.strictEqual(fits[0].ports, 16, 'sixteen ports is the smallest N2 row at twelve or more');
+  const next = fits.filter(function (o) { return o.ports > 16; })[0];
+  assert.strictEqual(next.model, 'xgs-pon-n2-32', 'the next rung up is the 32-port chassis');
+  assert.deepStrictEqual(next.ports, 32);
   for (const field of CLASS_FIELDS) {
-    assert.deepStrictEqual(fits[1][field], fits[0][field], 'the rung above moves no figure but ports: ' + field);
+    assert.deepStrictEqual(next[field], fits[0][field], 'the rung above moves no figure but ports: ' + field);
   }
 });
 
