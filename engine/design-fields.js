@@ -26,6 +26,8 @@ exports.assertNumberField = assertNumberField;
 exports.assertChoiceField = assertChoiceField;
 exports.assertCableLadder = assertCableLadder;
 exports.longitudeAliasProblem = longitudeAliasProblem;
+exports.latitudeAliasProblem = latitudeAliasProblem;
+exports.requiredPointProblem = requiredPointProblem;
 /**
  * Levenshtein distance with adjacent transpositions (optimal string alignment, Damerau), iterative.
  *
@@ -277,4 +279,86 @@ function longitudeAliasProblem(holder, what) {
             'so it is refused while the value is still visible rather than read as a point with no longitude.';
     }
     return null;
+}
+/**
+ * A latitude under another name, refused while the value is still in hand.
+ *
+ * `latitude` (and the Spanish `latitud`) are the names a CSV header uses - `engine/demand` reads both
+ * as header aliases (`LAT_NAMES`) - so a caller who moves a demand row's columns into a head-end
+ * object keeps the header's word. The head-end reader looks for `lat`, so the key was dropped and the
+ * design answered `opts.headEnd { lat, lon } is required` for a latitude the body carries, one key
+ * from where the engine looks. `lng` is why the longitude guard beside this one exists; `latitude` is
+ * long enough for `assertKnownFields`'s one-edit rule, but a head-end is a bare `{ lat, lon }` object
+ * with no field list to check it against, so the alias is named here instead.
+ */
+const LATITUDE_ALIASES = ['latitude', 'latitud'];
+function latitudeAliasProblem(holder, what) {
+    if (typeof holder !== 'object' || holder === null || Array.isArray(holder))
+        return null;
+    const rec = holder;
+    for (const key of LATITUDE_ALIASES) {
+        if (rec[key] === undefined)
+            continue;
+        return what + '.' + key + ' is not a field this model reads - did you mean "lat"? ' +
+            'A coordinate is placed at lat and lon: a latitude under another name is not a placement, ' +
+            'so it is refused while the value is still visible rather than read as a point with no latitude.';
+    }
+    return null;
+}
+const LAT_LIMIT = 90;
+const LON_LIMIT = 180;
+/**
+ * One axis of a required point: the figure that arrived, or the sentence naming it.
+ *
+ * Deliberately the node's own wording (`node.lat must be a number between -90 and 90, got "51.5"`),
+ * because a head-end is the same coordinate - the one every route in a design is measured from.
+ */
+function axisProblem(label, value, limit) {
+    if (typeof value === 'number' && isFinite(value) && Math.abs(value) <= limit)
+        return null;
+    return label + ' must be a number between -' + limit + ' and ' + limit + ', got ' +
+        showValue(value) + ' (' + kindOf(value) + ') - a design measures every route from this point, ' +
+        'so a coordinate it cannot read is refused rather than read as a placement';
+}
+/**
+ * A required `{ lat, lon }` point, refused by the figure that arrived.
+ *
+ * `null` when the point is absent, null, or not an object at all - the caller's own
+ * `... { lat, lon } is required` sentence owns "there is no point here" - and when both axes are
+ * readable numbers in range. Everything else is a point the body *does* carry, so it is named:
+ *
+ *   { lat: "51.5", lon: -0.1 }   a form field arrives as text; the whole point is not missing
+ *   { latitude: 51.5, lon: -0.1 } a key one word from the one the engine reads
+ *   { lat: 51.5 }                half a pair: the longitude is the axis that is missing
+ *   { lat: 95, lon: 0 }          an axis outside the earth, quoted with the limit
+ *
+ * The last three all used to answer `opts.headEnd { lat, lon } is required` (and the fourth
+ * `opts.headEnd is not a valid coordinate`), sentences that name neither the cause nor the value and
+ * send a caller who sent a coordinate to send one again. `lng` and `latitude` are checked before the
+ * axes for the reason their own docstrings give: a coordinate one key away is not an absent one.
+ */
+function requiredPointProblem(holder, what) {
+    if (typeof holder !== 'object' || holder === null || Array.isArray(holder))
+        return null;
+    const rec = holder;
+    const latitudeAlias = latitudeAliasProblem(holder, what);
+    if (latitudeAlias)
+        return latitudeAlias;
+    const longitudeAlias = longitudeAliasProblem(holder, what);
+    if (longitudeAlias)
+        return longitudeAlias;
+    const hasLat = rec.lat !== undefined && rec.lat !== null;
+    const hasLon = rec.lon !== undefined && rec.lon !== null;
+    if (hasLat && !hasLon) {
+        return what + '.lon is required - a design needs somewhere to start from, and this point carries ' +
+            'a latitude and no longitude';
+    }
+    if (!hasLat && hasLon) {
+        return what + '.lat is required - a design needs somewhere to start from, and this point carries ' +
+            'a longitude and no latitude';
+    }
+    if (!hasLat)
+        return null;
+    return axisProblem(what + '.lat', rec.lat, LAT_LIMIT) ||
+        axisProblem(what + '.lon', rec.lon, LON_LIMIT);
 }

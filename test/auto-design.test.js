@@ -90,7 +90,11 @@ test('forcing a technology returns only that technology', function () {
 
 test('a design with no head-end is refused', function () {
   throws(function () { engine.design.synthesise(street(3, 0.0004), {}, registry); }, 'headEnd');
-  throws(function () { engine.design.synthesise(street(3, 0.0004), { headEnd: { lat: 999, lon: 0 } }, registry); }, 'valid coordinate');
+  // The range refusal used to read `opts.headEnd is not a valid coordinate` and name neither the
+  // axis nor the value; the needle follows the sentence that names both (gh#550). The claim is the
+  // same one it always made - an off-earth head-end is refused - now checked against the words a
+  // caller can act on.
+  throws(function () { engine.design.synthesise(street(3, 0.0004), { headEnd: { lat: 999, lon: 0 } }, registry); }, 'opts.headEnd.lat must be a number between -90 and 90');
 });
 
 test('one address is a legal design', function () {
