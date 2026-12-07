@@ -94,7 +94,7 @@ test('a design with no head-end is refused', function () {
   // axis nor the value; the needle follows the sentence that names both (gh#550). The claim is the
   // same one it always made - an off-earth head-end is refused - now checked against the words a
   // caller can act on.
-  throws(function () { engine.design.synthesise(street(3, 0.0004), { headEnd: { lat: 999, lon: 0 } }, registry); }, 'opts.headEnd.lat must be a number between -90 and 90');
+  throws(function () { engine.design.synthesise(street(3, 0.0004), { headEnd: { lat: 999, lon: 0 } }, registry); }, 'headEnd.lat must be a number between -90 and 90');
 });
 
 test('one address is a legal design', function () {
