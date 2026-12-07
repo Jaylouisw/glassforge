@@ -115,6 +115,52 @@ function opIdProblem(operation, op, action) {
  */
 const UPDATE_NODE_READS = ['name', 'model', 'lat', 'lon'];
 
+/**
+ * The fields the two `add-*` ops store, and the refusal for a key they do not.
+ *
+ * Both ops build their entry from a fixed list, so every other key on the request was read by
+ * nobody and dropped without a word: `add-node { type:'ont', model:'gpon-ont-1ge', lable:'House A' }`
+ * answered 200 with `name: null`, and `add-span { ..., strnads:[1,2] }` answered 200 with
+ * `strands: []` - the label the caller added the node for, and the strand list the ledger and the
+ * splice sheet count, both saved absent on a 200. `add-node { types:'ont' }` was worse: the typo was
+ * answered with `node.type must be one of olt, headend, closure, splitter, ont`, which reads as a
+ * missing type and sends the caller to the enum, when the field is in the body under a key nothing
+ * reads.
+ *
+ * `update-node` already refuses a patch field it does not read (`patchProblem` below), on the rule
+ * `test/project-span-fields.test.js` states: "A dropped field is worse than a refused one: the
+ * caller sees a 200 and the number is quietly short." The same rule is applied here, to the two
+ * writers that were the exception, and the stray key is named **before** the rule it broke - a
+ * typo is the cause and "span.lengthM is required" the symptom (`cableToBuy` says the same about
+ * `routeKM`).
+ *
+ * `feedsOnts`/`feedsSplitters` are on the span list because a designed plant writes them
+ * (docs/AUTO-DESIGN.md), and `PUT` stores a span body whole: a caller re-adding a designed span
+ * must not be refused for a field the plant genuinely holds.
+ *
+ * `answered` names the keys a neighbouring refusal already owns, so this guard does not pre-empt a
+ * better sentence: `lng` on a node is `placementProblem`'s, which names `lon` and says why a
+ * longitude under another name is a broken placement - `update-node` leaves `type` and `lng` to its
+ * own two refusals for the same reason.
+ */
+const NODE_STORES = ['id', 'type', 'model', 'name', 'lat', 'lon'];
+const SPAN_STORES = ['id', 'from', 'to', 'cable', 'lengthM', 'strands', 'splices', 'closures',
+  'bundles', 'dropReserveM', 'purpose', 'route', 'feedsOnts', 'feedsSplitters'];
+
+function strayFieldProblem(input, op, noun, stores, answered) {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) return null;
+  const owned = answered || [];
+  for (const key of Object.keys(input)) {
+    if (stores.indexOf(key) !== -1 || owned.indexOf(key) !== -1) continue;
+    const suggestion = designFields.suggestField(key, stores);
+    return op + ' stores the fields of a ' + noun + ' and nothing else, and "' + key + '" is not one of them' +
+      (suggestion ? ' - did you mean "' + suggestion + '"?' : '.') +
+      ' A field the op cannot hold is dropped, so the caller holds a 200 for a ' + noun +
+      ' saved without it and nothing says so: the fields it stores are ' + stores.join(', ') + '.';
+  }
+  return null;
+}
+
 /** A value said back as the caller sent it, for the refusals that answer a shape. */
 function describeValue(value) {
   if (value === null) return 'null';
@@ -294,6 +340,11 @@ function apply(project, operation, opts) {
   switch (operation.op) {
     case 'add-node': {
       const input = operation.node || {};
+      // Before the type enum and the placement pair: a key this op cannot store is the cause, and
+      // `node.type must be one of ...` the symptom a misspelt `types` used to produce. See
+      // `strayFieldProblem`.
+      const strayNode = strayFieldProblem(input, 'add-node', 'node', NODE_STORES, ['lng']);
+      if (strayNode) return fail(strayNode);
       if (NODE_TYPES.indexOf(input.type) === -1) return fail('node.type must be one of ' + NODE_TYPES.join(', '));
       // Before the root check and the id: a node with half a placement is not a node, however well
       // it lists its type. See `placementProblem`.
@@ -331,6 +382,10 @@ function apply(project, operation, opts) {
 
     case 'add-span': {
       const input = operation.span || {};
+      // Before `from`/`to` and the length: `lenghtM` is a length the caller sent, and
+      // "span.lengthM is required" would send them to add a field that is already there.
+      const straySpan = strayFieldProblem(input, 'add-span', 'span', SPAN_STORES);
+      if (straySpan) return fail(straySpan);
       if (!input.from || !input.to) return fail('span.from and span.to are required');
       if (!next.nodes.some(function (n) { return n.id === input.from; })) return fail('unknown node "' + input.from + '"');
       if (!next.nodes.some(function (n) { return n.id === input.to; })) return fail('unknown node "' + input.to + '"');
@@ -408,6 +463,11 @@ function apply(project, operation, opts) {
       if (input.bundles !== undefined) span.bundles = input.bundles;
       if (input.dropReserveM !== undefined) span.dropReserveM = input.dropReserveM;
       if (input.purpose !== undefined) span.purpose = input.purpose.trim();
+      // The two annotations a designed plant writes on its spans (docs/AUTO-DESIGN.md). Nothing in
+      // the project path reads them for money or loss, but `PUT` stores a span body whole, so
+      // dropping them here would make the two writers describe one plant two ways.
+      if (input.feedsOnts !== undefined) span.feedsOnts = input.feedsOnts;
+      if (input.feedsSplitters !== undefined) span.feedsSplitters = input.feedsSplitters;
       if (next.spans.some(function (s) { return s.id === span.id; })) return fail('span id "' + span.id + '" already exists');
       next.history = snapshot(project, operation.op + ' ' + span.id, o.now);
       next.spans.push(span);
