@@ -11,6 +11,15 @@
 //
 // `engine/project.js` already treats a whole-plant write as one step (`replacePlant` appends
 // `replace-plant`), so the rule was written down; `PUT` was the edit path that missed it.
+//
+// The measurement above also shows a second defect the same run made visible, fixed later (gh#573):
+// `POST /api/projects {olt}` built its root with `apply`, so the created project carried one history
+// entry whose state was the **empty** document the request started from - `nodes: []`, a plant the
+// project never was and every write gate refuses. One Undo on a fresh project emptied it; the banner
+// then reported the user had undone "add-node n1". A create is not an edit (`docs/API.md`: undo takes
+// back "the last edit", and `createProject` writes `history: []`), so the create now starts with an
+// empty history and Undo answers `undone: null` - the "Nothing to undo" branch `web/app.js` already
+// has - until the first real edit.
 const http = require('http');
 const fs = require('fs');
 const os = require('os');
@@ -51,7 +60,9 @@ async function main() {
   const created = await request('POST', '/api/projects', { name: 'alpha', olt: 'gpon-b-plus-8' });
   assert.strictEqual(created.status, 201, created.text);
   const id = created.body.id;
-  assert.strictEqual(created.body.history.length, 1, 'the OLT the create plants is one undo step');
+  assert.strictEqual(created.body.history.length, 0,
+    'the OLT a create plants is the project it makes, not an edit to one: a history entry here ' +
+    'records the empty document the request started from, which the project never was');
 
   // The refusal side of the same rule: a PUT that never landed must not leave a step behind, or the
   // Undo button would "take back" a write the caller was told had been refused.
@@ -60,7 +71,7 @@ async function main() {
   test('a refused PUT adds no undo step', function () {
     assert.strictEqual(refused.status, 400, refused.text);
     assert.strictEqual(afterRefusal.body.name, 'alpha');
-    assert.strictEqual(afterRefusal.body.history.length, 1,
+    assert.strictEqual(afterRefusal.body.history.length, 0,
       'a 400 recorded a step: the next undo would take back a write that was refused');
   });
 
@@ -69,10 +80,10 @@ async function main() {
     assert.strictEqual(renamed.status, 200, renamed.text);
     assert.strictEqual(renamed.body.name, 'beta');
     assert.strictEqual(renamed.body.nodes.length, 1, 'the PUT kept the plant it did not name');
-    assert.strictEqual(renamed.body.history.length, 2,
+    assert.strictEqual(renamed.body.history.length, 1,
       'a PUT that wrote the project added no undo step: ' + JSON.stringify(renamed.body.history.map(function (h) { return h.op; })));
-    assert.strictEqual(renamed.body.history[1].op, 'replace-project');
-    assert.strictEqual(renamed.body.history[1].state.name, 'alpha', 'the entry is the state the PUT replaced');
+    assert.strictEqual(renamed.body.history[0].op, 'replace-project');
+    assert.strictEqual(renamed.body.history[0].state.name, 'alpha', 'the entry is the state the PUT replaced');
   });
 
   const undone = await request('POST', '/api/projects/' + id + '/undo', {});
@@ -85,11 +96,18 @@ async function main() {
     assert.strictEqual(undone.body.undone, 'replace-project');
   });
 
+  // This used to assert `nodes.length === 0` and `undone === 'add-node n1'` - "the second undo takes
+  // back the create, the way the stack says it should". It does not: the create is the project, and
+  // its root is not an edit to it (gh#573). With nothing left in the history the endpoint says so
+  // (`undone: null`, the branch `web/app.js` banners "Nothing to undo" from) and leaves the OLT
+  // exactly where the 201 put it - on the old code this click was the one that emptied the plant.
   const twice = await request('POST', '/api/projects/' + id + '/undo', {});
-  test('the second undo takes back the create, the way the stack says it should', function () {
+  test('an undo with nothing left to take back leaves the plant alone', function () {
     assert.strictEqual(twice.status, 200, twice.text);
-    assert.strictEqual(twice.body.nodes.length, 0);
-    assert.strictEqual(twice.body.undone, 'add-node n1');
+    assert.strictEqual(twice.body.nodes.length, 1,
+      'an exhausted history undone the OLT: the project cannot be budgeted, designed or printed without its root');
+    assert.strictEqual(twice.body.nodes[0].type, 'olt');
+    assert.strictEqual(twice.body.undone, null, 'nothing was undone, so the banner must not name an op');
   });
 
   await new Promise(function (resolve) { server.close(resolve); });

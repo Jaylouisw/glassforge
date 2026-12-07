@@ -449,6 +449,18 @@ async function handle(req, res, ctx) {
         const applied = engine.project.apply(project, { op: 'add-node', node: { type: 'olt', model: body.olt } });
         if (applied.error) return fail(req, res, 400, applied.error);
         applied.project.id = project.id;
+        // The OLT is part of the project this **create** makes, not an edit made to a project after
+        // it, so the project starts with the empty history `createProject` writes rather than with
+        // `apply`'s step. That step records the document the request started from - `nodes: []`,
+        // `spans: []` - which the project never was (the 201 below carries `n1`) and which every
+        // write gate refuses: `PUT` and `/ops` answer "exactly one olt or headend node is required,
+        // found 0", and so does this endpoint for `"olt": ""`. Measured on main at f2a38e0, a create
+        // followed by one `POST /undo` answered 200 and emptied the plant - the only root gone,
+        // `/budget` answering `{ budgets: [] }` (the empty answer gh#451 exists to refuse) and the
+        // banner claiming the user had just undone "add-node n1". docs/API.md says the endpoint takes
+        // back "the last edit", and `web/app.js` already banners "Nothing to undo" when `undone` is
+        // null - a branch a fresh project could never reach while this step was recorded (gh#573).
+        applied.project.history = [];
         store.writeProject(applied.project, ctx.dataRoot);
         return sendJson(req, res, 201, applied.project);
       }
