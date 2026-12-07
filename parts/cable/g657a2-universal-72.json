@@ -1,0 +1,33 @@
+{
+  "kind": "cable",
+  "model": "g657a2-universal-72",
+  "vendor": "belden",
+  "label": "Belden GUMTF72 universal indoor/outdoor tight-buffer 72F G.657.A2 LSZH",
+  "fiberCount": 72,
+  "fibersPerTube": 12,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "distribution",
+    "indoor"
+  ],
+  "drumM": 650,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "Belden GUMTF72 technical data sheet (catalog.belden.com/techdata/EN/GUMTF72_techdata.pdf, revision 0.55 dated 11-12-2026): Universal (Indoor/Outdoor) tight-buffered distribution cable, 72 fibres OS2 to ITU-T G.657.A2 in SIX active subunits of twelve, 0.9 mm LSZH tight buffer, LSZH jacket, waterblocking aramid yarns in every subunit, GRP central strength member, TIA colour coding (blue, orange, green, brown, grey, white, red, black, yellow, violet, pink, aqua - the sequence engine/fiber.js serves at /fiber.js, repeated per subunit, so a 72-fibre entry addresses T01-F01 to T06-F12), nominal jacket 20.9 mm, 384 kg/km, 2700 N short-term and 900 N long-term tensile, 5 kN/m short-term and 3 kN/m long-term crush, 418 mm short-term and 209 mm long-term bend radius (IEC 60794-1-21-E6/E11), waterblocking to IEC 60794-1-22-F5, no armour, flame IEC 60332-1-2 single cable and IEC 60332-3-24 bundle, zero halogen to IEC 60754-1 and 60754-2, -5 to +50 C installation and -30 to +70 C operating and storage, environmental suitability \"Indoor/Outdoor\", not suitable for blown installation. Why this rung exists: the universal family stocked 12, 24, 36 and 48 and stopped there, so a 49-72 strand entry that is both inside and outside the wall had no row of its own. cableFor answers the LARGEST rung of the ladder when nothing fits (engine/design.js, the fall-through after the loop) and the builder then sets bundles = ceil(fibres / fiberCount), so a 60-strand building entry was answered by g657a2-universal-48 and bought as TWO 48s - 96 fibres for 60 live, and two sheaths to pull where the product is one. Measured on this engine: design.cableForSpan(60, 200, [g657a2-universal-48, g657a2-universal-36, g657a2-universal-24, g657a2-universal-12]) answers g657a2-universal-48 with bundles 2, and with this row named in the same ladder it answers g657a2-universal-72 with bundles 1. Designed rather than picked: thirty flats in one block, active over a shared tree, straight-line routing, a universal ladder - before this row the 60-strand trunk is 2 x g657a2-universal-48 over 83.3 m and the plant bills 15,076.8 fibre-metres; with this row it is 1 x g657a2-universal-72 over the same 83.3 m and 13,077.6 fibre-metres, 1,999.2 fewer. Why not a cable the catalogue already had: g657a2-indoor-72 has no water or UV rating and g652d-loose-72 has no reaction-to-fire class, so neither is the right product for a span that crosses the wall, and neither says so on the BOM. Attenuation: the sheet publishes MAXIMUM 0.40 dB/km at 1310 nm and 0.30 dB/km at 1550 and 1625 nm; this row carries the catalogue's typical installed 0.35 / 0.22 / 0.21, the same figures as g657a2-universal-12/24/36/48 because the glass and the buffer are the same - 1490 nm is interpolated between the two published windows and is not a citation, because neither Belden nor ITU-T/IEC publishes a 1490 nm figure for this cable, and 1625 nm is a published window this engine refuses by name rather than mapping to 0.21. drumM 650 is the family putup already recorded on g657a2-universal-36/48 (Belden's family ordering table gives 650 m for the 36/48/72 counts); this sheet prints no putup of its own, so the purchaser confirms the reel actually shipped - with 650 m, a 300 m entry at 3% overlength is 309 m of design length, one reel and 341 m spare. Three traps. It is the SAME sheath as the indoor row, not a scaled one: 20.9 mm and 384 kg/km both, and the same 6.1 mm subunits, so a riser, tray or frame sized on g657a2-indoor-72 is sized on this one. This sheet prints NO CPR Euroclass, where g657a2-indoor-72 prints Dca-s1,d1,a1 and g657a2-universal-48 prints the same: \"Indoor/Outdoor\" is an environmental suitability claim and the two IEC 60332 tests are cable tests, not a declared reaction-to-fire class, so a specification that needs Euroclass Dca on paper must ask Belden for the declaration in writing - the 48 F sheet of this same family prints Dca-s1,d1,a1, so the omission reads as a gap in the 72 F sheet rather than a different product - or take the indoor row - the engine cannot tell the difference and will put this cable up a shaft. Bend radius is published here (418 / 209 mm) and is NOT on the indoor 48/72 sheets, so a bend-radius budget can come from this row where it could not from its indoor twin. And the ladder trap, shared with every same-count pair: cableFor breaks ties on model id, g652d- sorts before g657a2- and g657a2-indoor- sorts before g657a2-universal-, so a ladder naming this row beside g652d-loose-72 buys an outdoor loose tube with no fire class, and one naming it beside g657a2-indoor-72 buys the indoor-only cable for every entry span - name this row alone. It is not a drop cable (no \"drop\" in use, so isDropCable is false): aerial stays g652d-adss-*, burial stays g652d-armoured-*, and a span over 300 m still goes to the ladder's 12-fibre floor rather than to a drop rung. One data sheet's figures, not a measured build: replace the attenuation with the as-built OTDR trace and the reel with the packaging actually purchased before pricing a build. This row is the 72F member of the family and claims no other size; a larger rung needs its own sheet and its own row.",
+  "sourceUrl": "https://catalog.belden.com/techdata/EN/GUMTF72_techdata.pdf",
+  "tags": [
+    "belden",
+    "universal",
+    "indoor",
+    "outdoor",
+    "building-entry",
+    "riser",
+    "g.657.a2",
+    "72f",
+    "lszh"
+  ]
+}
