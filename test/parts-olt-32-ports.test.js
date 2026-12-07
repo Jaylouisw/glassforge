@@ -3,12 +3,14 @@
 // `network.validate` refuses a second OLT, so an estate that needs 17 to 32 splitter sites cannot be
 // drawn as two sixteen-port chassis - it is refused, and no ladder, ratio or cost model can help it:
 //
-//   needs 28 PON port(s) but gpon-c-plus-16 has 16
+//   needs 32 PON port(s) but gpon-c-plus-16 has 16
 //
-// Measured on this engine with 256 houses on a 16 x 16 grid at 0.001 deg lat and lon steps (about
-// 111 m x 71 m), technology pon, 1:32, maxDropM 500: the clustering finds 28 splitter sites and every
-// candidate is refused against gpon-c-plus-16 (28 > 16) and xgs-pon-n2-16; a 20 x 10 grid at 0.0012 deg
-// steps - 200 houses, 31 sites - is refused by gpon-b-plus-16. XG-PON1 had the same ceiling: its N1
+// Measured on this engine with 240 houses on a 15 x 16 grid at 0.001 deg lat and lon steps, technology
+// pon, 1:32, maxDropM 500: the clustering finds 32 splitter sites and every candidate is refused
+// against gpon-c-plus-16 (32 > 16) and xgs-pon-n2-16; a 20 x 10 grid at 0.0012 deg steps - 200 houses,
+// 27 sites - is refused by gpon-b-plus-16. The 16 x 16 grid these rows were measured on before
+// clustered into 28 sites and now finds 34 - one more than the row holds - after the coordinate
+// tie-break behind gh#479 moved the clustering, so the estate is one column narrower. XG-PON1 had the same ceiling: its N1
 // and N2 rows stopped at sixteen ports, so the same 256-house estate was refused by xg-pon-n1-16 and
 // xg-pon-n2-16, and only class E1/E2 (33/35 dB) had the ports - 4 and 6 dB of ODN a 29/31 dB plan never
 // buys. A 300-home estate needs 37 sites and is still a second OLT site: 32 is the rung that takes the
@@ -26,11 +28,11 @@ const registry = engine.createRegistry();
 const design = engine.design;
 
 const ROWS = [
-  { model: 'gpon-c-plus-32', sibling: 'gpon-c-plus-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'gpon-ont-4ge', sites: 28 },
-  { model: 'gpon-b-plus-32', sibling: 'gpon-b-plus-16', cols: 20, rows: 10, dLat: 0.0012, dLon: 0.0012, ont: 'gpon-ont-4ge', sites: 31 },
-  { model: 'xgs-pon-n2-32', sibling: 'xgs-pon-n2-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xgs-pon-ont-1xge', sites: 28 },
-  { model: 'xg-pon-n2-32', sibling: 'xg-pon-n2-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 28 },
-  { model: 'xg-pon-n1-32', sibling: 'xg-pon-n1-16', cols: 16, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 28 }
+  { model: 'gpon-c-plus-32', sibling: 'gpon-c-plus-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'gpon-ont-4ge', sites: 32 },
+  { model: 'gpon-b-plus-32', sibling: 'gpon-b-plus-16', cols: 20, rows: 10, dLat: 0.0012, dLon: 0.0012, ont: 'gpon-ont-4ge', sites: 27 },
+  { model: 'xgs-pon-n2-32', sibling: 'xgs-pon-n2-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xgs-pon-ont-1xge', sites: 32 },
+  { model: 'xg-pon-n2-32', sibling: 'xg-pon-n2-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 32 },
+  { model: 'xg-pon-n1-32', sibling: 'xg-pon-n1-16', cols: 15, rows: 16, dLat: 0.001, dLon: 0.001, ont: 'xg-pon-ont-1xge', sites: 32 }
 ];
 
 /** A rectangular estate: cols x rows houses on a lat/lon grid, the shape that makes sites add up. */

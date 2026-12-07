@@ -83,42 +83,45 @@ test('145-216 strands is one 216, 217-288 is one 288, and 144 still buys the 144
 });
 
 test('100 houses (200 strands) buy one 216 instead of two 144s billed for the same span', function () {
-  // Measured before: the widest span is 2 x g652d-armoured-144 for 200 live strands, TWENTY-ONE of the two
-  // hundred spans bundle, and the plant bills 1,732.8 m of cable / 114,163.2 fibre-metres over a 1,784.8 m
-  // design length - the 296.4 m above the design is the second reel of those spans, billed twice.
-  // After: one g652d-armoured-216, no span bundles, 1,436.4 m / 92,822.4 fibre-metres.
+  // Measured before on this engine: the widest span is 2 x g652d-armoured-144 for 200 live strands,
+  // THREE of the two hundred spans bundle, and the plant bills 1,507.8 m of cable over a 1,553.0 m
+  // design length - the 71.4 m above the design is the second reel of those spans, billed twice.
+  // After: one g652d-armoured-216, no span bundles, 1,436.4 m over 1,479.5 m. (Before the coordinate
+  // tie-break behind gh#479 the same estate was a comb whose trunk bundled on twenty-one spans; the
+  // 216 row answers the high-strand spans the same way, on a shorter list of them.)
   const before = tree(design.synthesise(grid(10, 10, 0.00015), { headEnd: HEAD_END, technology: 'active', ladder: BEFORE }, registry));
   assert.ok(before, 'the 100-house active tree is feasible on the old ladder');
   assert.strictEqual(widest(before).strands.length, 200, '100 houses x 2 strands');
   assert.strictEqual(widest(before).cable, 'g652d-armoured-144', 'the old ladder bundles its largest rung');
-  assert.strictEqual(bundledSpans(before).length, 21, 'twenty-one spans exceeded 144 strands');
+  assert.strictEqual(bundledSpans(before).length, 3, 'three spans exceeded 144 strands');
 
   const after = tree(design.synthesise(grid(10, 10, 0.00015), { headEnd: HEAD_END, technology: 'active', ladder: LADDER }, registry));
   assert.ok(after, 'the same estate is feasible on the completed ladder');
   assert.strictEqual(bundledSpans(after).length, 0, 'no span is bought as parallel cables');
   assert.strictEqual(widest(after).cable, 'g652d-armoured-216', '200 strands are sixteen and two thirds tubes');
-  // 1,732.8 - 296.4 = 1,436.4 m: the duplicate length of the 21 bundled spans disappears with the bundle.
+  // 1,507.8 - 71.4 = 1,436.4 m: the duplicate length of the 3 bundled spans disappears with the bundle.
   assert.strictEqual(after.metrics.cableM, 1436.4, 'cable bill, metres (' + after.metrics.cableM + ')');
-  assert.strictEqual(before.metrics.cableM, 1732.8, 'cable bill before, metres (' + before.metrics.cableM + ')');
+  assert.strictEqual(before.metrics.cableM, 1507.8, 'cable bill before, metres (' + before.metrics.cableM + ')');
   assert.ok(after.metrics.fibreMetres < before.metrics.fibreMetres, 'fewer purchased fibre-metres: ' +
     after.metrics.fibreMetres + ' against ' + before.metrics.fibreMetres);
 });
 
-test('144 houses (288 strands) buy one 288 instead of twenty-three parallel 144s', function () {
-  // Measured before: the widest span is 2 x g652d-armoured-144 for 288 live strands, TWENTY-THREE of the 288
-  // spans bundle, and the plant bills 3,067.0 m / 180,102.0 fibre-metres over 3,159.0 m - the 437.0 m above
-  // the design is the second reel, billed twice. After: one g652d-armoured-288, 2,630.0 m / 176,257.2.
+test('144 houses (288 strands) buy one 288 instead of five parallel 144s', function () {
+  // Measured before on this engine: the widest span is 2 x g652d-armoured-144 for 288 live strands, FIVE of
+  // the 288 spans bundle, and the plant bills 2,768.2 m over 2,851.2 m of design length - the 83.0 m above
+  // the design is the second reel, billed twice. After: one g652d-armoured-288, 2,630.0 m over 2,708.9 m.
+  // (Before the coordinate tie-break behind gh#479 the same estate bundled on twenty-three spans.)
   const before = tree(design.synthesise(grid(16, 9, 0.0002), { headEnd: HEAD_END, technology: 'active', ladder: BEFORE }, registry));
   assert.ok(before, 'the 144-house active tree is feasible on the old ladder');
   assert.strictEqual(widest(before).strands.length, 288, '144 houses x 2 strands');
-  assert.strictEqual(bundledSpans(before).length, 23, 'twenty-three spans exceeded 144 strands');
+  assert.strictEqual(bundledSpans(before).length, 5, 'five spans exceeded 144 strands');
 
   const after = tree(design.synthesise(grid(16, 9, 0.0002), { headEnd: HEAD_END, technology: 'active', ladder: LADDER }, registry));
   assert.ok(after, 'the same estate is feasible on the completed ladder');
   assert.strictEqual(bundledSpans(after).length, 0, 'no span is bought as parallel cables');
   assert.strictEqual(widest(after).cable, 'g652d-armoured-288', '288 strands are all twenty-four tubes');
   assert.strictEqual(after.metrics.cableM, 2630, 'cable bill, metres (' + after.metrics.cableM + ')');
-  assert.strictEqual(before.metrics.cableM, 3067, 'cable bill before, metres (' + before.metrics.cableM + ')');
+  assert.strictEqual(before.metrics.cableM, 2768.2, 'cable bill before, metres (' + before.metrics.cableM + ')');
 });
 
 test('above 288 the design still bundles 2 x 288 and says so', function () {

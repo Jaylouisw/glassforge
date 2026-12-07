@@ -51,7 +51,7 @@ test('a 49-72 fibre span stops buying two 48F cables', function () {
   assert.strictEqual(engine.design.cableForSpan(73, 200, LADDER, registry).model, RUNG);
 });
 
-test('a thirty-customer building bills 1,464 fewer fibre-metres on its trunk', function () {
+test('a thirty-customer building bills 1,396.8 fewer fibre-metres on its trunk', function () {
   const demand = [];
   for (let i = 0; i < 30; i++) {
     demand.push({ id: 'h' + i, lat: 51.5000 + (i % 6) * 0.00002, lon: -0.1 + Math.floor(i / 6) * 0.00002,
@@ -79,11 +79,13 @@ test('a thirty-customer building bills 1,464 fewer fibre-metres on its trunk', f
   assert.strictEqual(after.trunk.cable, RUNG);
   assert.strictEqual(after.trunk.bundles, 1, '60 strands fit one 72F cable');
 
-  // Measured on these coordinates, straight-line routing: 6,892.8 -> 5,428.8 fibre-metres, the
-  // 56 m trunk's second 48F cable and its 48 unused fibres gone.
-  close(before.candidate.metrics.fibreMetres, 6892.8, 0.1, '60 strands on 2 x 48F');
-  close(after.candidate.metrics.fibreMetres, 5428.8, 0.1, '60 strands on 1 x 72F');
-  close(before.candidate.metrics.fibreMetres - after.candidate.metrics.fibreMetres, 1464, 0.1,
+  // Measured on these coordinates, straight-line routing: 6,640.8 -> 5,244.0 fibre-metres, the
+  // 56 m trunk's second 48F cable and its unused fibres gone. (Before the coordinate tie-break behind
+  // gh#479 the building branched differently and quoted 6,892.8 -> 5,428.8, a saving of 1,464; the
+  // trunk and its two-cables-to-one move are the same.)
+  close(before.candidate.metrics.fibreMetres, 6640.8, 0.1, '60 strands on 2 x 48F');
+  close(after.candidate.metrics.fibreMetres, 5244.0, 0.1, '60 strands on 1 x 72F');
+  close(before.candidate.metrics.fibreMetres - after.candidate.metrics.fibreMetres, 1396.8, 0.1,
     'the saving is the trunk second cable');
 });
 

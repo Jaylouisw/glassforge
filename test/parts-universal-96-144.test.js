@@ -113,29 +113,32 @@ test("the rows budget at the catalogue windows: 300 m is 0.066 dB down, 0.105 dB
   });
 });
 
-test("sixty flats: one sheath per trunk instead of two, and 1,732.8 fewer fibre-metres", function () {
+test("sixty flats: one sheath per trunk instead of two, and 897.6 fewer fibre-metres", function () {
   // Measured on this engine: 60 flats, 8-column grid, active over a shared tree, straight-line x 1.2,
-  // 3% overlength. The 72-only ladder bills 31,386.0 fibre-metres and 1,230.7 m of cable with 5
-  // bundled spans; naming the 96 and 144 bills 29,653.2 and 1,127.1 m with none.
+  // 3% overlength. The 72-only ladder bills 27,210.0 fibre-metres and 1,195.9 m of cable with 3
+  // bundled spans; naming the 96 and 144 bills 26,312.4 and 1,127.1 m with none. (Before the
+  // coordinate tie-break behind gh#479 the same estate was 31,386.0 -> 29,653.2 with 5 bundled spans;
+  // the one-sheath move and the "no span bundled" claim are the same.)
   const before = runHouses(60, T_72);
   const after = runHouses(60, T_BOTH);
-  assert.strictEqual(before.best.metrics.fibreMetres, 31386.0, "before: coarse rungs only");
-  assert.strictEqual(after.best.metrics.fibreMetres, 29653.2, "after: 31,386.0 - 1,732.8");
-  assert.strictEqual(before.best.metrics.cableM, 1230.7, "before cable metres");
+  assert.strictEqual(before.best.metrics.fibreMetres, 27210.0, "before: coarse rungs only");
+  assert.strictEqual(after.best.metrics.fibreMetres, 26312.4, "after: 27,210.0 - 897.6");
+  assert.strictEqual(before.best.metrics.cableM, 1195.9, "before cable metres");
   assert.strictEqual(after.best.metrics.cableM, 1127.1, "after: one sheath where there were two");
   assert.ok(bundled(before) > 0, "the old ladder pulled parallel 72s");
   assert.strictEqual(bundled(after), 0, "no span is bundled once 96 and 144 are named");
 });
 
 test("eighty flats over-buys 465.6 fibre-metres: the rung pays up to 192 strands, not every plant", function () {
-  // 160 strands: 3 x 72 = 216 fibres before, 2 x 144 = 288 after. Cable metres still fall by 159.7
-  // and bundled spans from 8 to 1, but the fibre-metres objective the design ranks on rises. Pinned
-  // so nobody "fixes" the ranking by hiding the trade.
+  // 160 strands: 3 x 72 = 216 fibres before, 2 x 144 = 288 after. Cable metres still fall by 124.9
+  // and bundled spans from 6 to 1, but the fibre-metres objective the design ranks on rises by 465.6.
+  // Pinned so nobody "fixes" the ranking by hiding the trade. (Before the coordinate tie-break behind
+  // gh#479 the estate was 45,452.4 -> 45,918.0, the same +465.6 on a different plant.)
   const before = runHouses(80, T_72);
   const after = runHouses(80, T_BOTH);
-  assert.strictEqual(before.best.metrics.fibreMetres, 45452.4, "before at 160 strands");
-  assert.strictEqual(after.best.metrics.fibreMetres, 45918.0, "after: 45,452.4 + 465.6");
-  assert.strictEqual(before.best.metrics.cableM, 1688.8, "before cable metres");
+  assert.strictEqual(before.best.metrics.fibreMetres, 41276.4, "before at 160 strands");
+  assert.strictEqual(after.best.metrics.fibreMetres, 41742.0, "after: 41,276.4 + 465.6");
+  assert.strictEqual(before.best.metrics.cableM, 1654.0, "before cable metres");
   assert.strictEqual(after.best.metrics.cableM, 1529.1, "after cable metres");
 });
 

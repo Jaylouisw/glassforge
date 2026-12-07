@@ -167,9 +167,16 @@ A minimum spanning tree from the head-end over every address, then:
 ## Determinism
 
 No `Math.random`. K-means seeds from the point nearest the head-end then farthest-first; the MST is
-Kruskal sorted by length and then by node id; the ranking has a total order. The same demand and
-options produce byte-identical JSON, which is what makes the tests worth having and a re-run
-comparable.
+Kruskal sorted by length; the ranking has a total order. The three ties that used to read a node id —
+the farthest-first second seed, the capacity overflow, and two MST edges of equal length — now break on
+the **coordinate** (latitude, then longitude): ids are assigned from the caller's row order
+(`demand.prepare` numbers rows `d1, d2, …`), so an id tie-break makes the plant depend on how the CSV
+was sorted. Clustering also runs on a canonical `radialOrder` (nearest the head-end first, then
+clockwise from due west), so the medoid tie and the assignment tie, which read array position, are
+reading that canonical order rather than the caller's. The same demand and options in any row order
+design the **same plant** — same tree, same cable, same metres — though the node ids themselves still
+follow the rows, so the JSON differs in its ids. `test/design-clustering-order.test.js` designs one
+5 × 5 grid forward, reversed and shuffled and compares the plant by coordinate.
 
 ## Routing: street graph or straight line
 

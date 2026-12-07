@@ -7,10 +7,13 @@
 // stopped at 32 ports (gpon-b-plus-32) and so did C+ (gpon-c-plus-32), so a 33-to-64-site estate could
 // only be drawn by buying a class it does not need - C+ (4 dB more than B+) or C++ (7 dB more).
 //
-// Measured on this engine with 300 houses on a 20 x 15 grid at 0.0012 deg lat and lon steps (about
-// 133 m x 85 m), technology pon, 1:32, maxDropM 500, straight-line x1.2: the clustering finds 41
-// splitter sites, gpon-b-plus-32 answers "needs 41 PON port(s) but gpon-b-plus-32 has 32" and
-// gpon-c-plus-32 the same, and both Nokia rows design it at 41 sites with 300 ONTs.
+// Measured on this engine with 360 houses on a 20 x 18 grid at 0.0012 deg lat and lon steps (about
+// 133 m x 85 m), technology pon, 1:32, maxDropM 500, straight-line x1.2: the clustering finds 51
+// splitter sites, gpon-b-plus-32 answers "needs 51 PON port(s) but gpon-b-plus-32 has 32" and
+// gpon-c-plus-32 the same, and both Nokia rows design it at 51 sites with 360 ONTs. The estate was
+// 300 houses on 15 rows (41 sites) before the coordinate tie-break behind gh#479 moved the clustering;
+// the claim - a 33-to-64-site estate is the rung these rows exist for - is the site count, not the
+// house count.
 const { test, assert, close, done } = require('./harness');
 const engine = require('../engine');
 
@@ -82,10 +85,10 @@ test('there is no Nokia C++ row, and the C+ note says why: 34 dB printed against
   assert.ok(/gh#230/.test(notes), 'and points at the open question it shares');
 });
 
-/** 300 addresses on a 20 x 15 grid at 0.0012 deg steps - 41 splitter sites at 1:32. */
+/** 360 addresses on a 20 x 18 grid at 0.0012 deg steps - 51 splitter sites at 1:32. */
 function estate() {
   const demand = [];
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 18; i++) {
     for (let j = 0; j < 20; j++) {
       demand.push({ id: 'h' + demand.length, lat: 51.5 + i * 0.0012, lon: -0.1 + j * 0.0012 });
     }
@@ -102,35 +105,36 @@ function designOn(olt) {
   }, registry);
 }
 
-test('the 300-house estate the 32-port rows refuse is designed on both Nokia rows', function () {
+test('the 360-house estate the 32-port rows refuse is designed on both Nokia rows', function () {
   for (const row of [{ model: BPLUS, sibling: 'gpon-b-plus-32' },
     { model: CPLUS, sibling: 'gpon-c-plus-32' }]) {
     const before = designOn(row.sibling);
-    assert.strictEqual(before.candidates[0].metrics.splitters, 41, row.sibling + ' finds 41 sites');
-    assert.strictEqual(before.ok, false, row.sibling + ' cannot hold 41 PON ports');
+    assert.strictEqual(before.candidates[0].metrics.splitters, 51, row.sibling + ' finds 51 sites');
+    assert.strictEqual(before.ok, false, row.sibling + ' cannot hold 51 PON ports');
     assert.ok(before.candidates[0].reasons.join('; ').indexOf(
-      'needs 41 PON port(s) but ' + row.sibling + ' has 32') !== -1,
+      'needs 51 PON port(s) but ' + row.sibling + ' has 32') !== -1,
     'refused by name and by count: ' + before.candidates[0].reasons.join('; '));
 
     const after = designOn(row.model);
     assert.strictEqual(after.ok, true, row.model + ' designs the estate: ' + after.notes.join(' | '));
-    assert.strictEqual(after.best.metrics.splitters, 41, 'the same 41 sites');
-    assert.strictEqual(after.best.metrics.onts, 300, '300 ONTs served');
-    assert.strictEqual(after.best.settings.ponPortsNeeded, 41, 'the port ledger reads 41 of 64');
+    assert.strictEqual(after.best.metrics.splitters, 51, 'the same 51 sites');
+    assert.strictEqual(after.best.metrics.onts, 360, '360 ONTs served');
+    assert.strictEqual(after.best.settings.ponPortsNeeded, 51, 'the port ledger reads 51 of 64');
     assert.strictEqual(after.candidates[0].reasons.length, 0, 'no reason left to refuse it');
   }
 });
 
 test('C+ buys 4 dB of class but only 1.5 dB of headroom on this tree', function () {
-  // Worst downstream ONT is the same address on both rows: rx = launch - 21.47 dB of ODN, so B+ reads
-  // 1.5 - 21.47 = -19.97 dBm against -28 dBm sensitivity, 8.03 dB of headroom, and C+ reads
-  // 3 - 21.47 = -18.47 dBm against the same -28 dBm ONT receiver, 9.53 dB. The 1.5 dB is the launch
+  // Worst downstream ONT is the same address on both rows: rx = launch - 21.83 dB of ODN, so B+ reads
+  // 1.5 - 21.83 = -20.33 dBm against -28 dBm sensitivity, 7.67 dB of headroom, and C+ reads
+  // 3 - 21.83 = -18.83 dBm against the same -28 dBm ONT receiver, 9.17 dB. The 1.5 dB is the launch
   // floor moving (3 - 1.5), not the class's 4 dB: a C+ card on a short B+ tree buys ports and a pad
-  // window, not reach. 8.03 and 9.53 are measured by this engine on the estate above.
+  // window, not reach. 7.67 and 9.17 are measured by this engine on the estate above (the coordinate
+  // tie-break behind gh#479 moved the worst path from 21.47 dB, both figures down by 0.36).
   const b = designOn(BPLUS).best.metrics;
   const c = designOn(CPLUS).best.metrics;
-  close(b.worstHeadroomDb, 8.03, 0.01, 'B+ worst headroom');
-  close(c.worstHeadroomDb, 9.53, 0.01, 'C+ worst headroom');
+  close(b.worstHeadroomDb, 7.67, 0.01, 'B+ worst headroom');
+  close(c.worstHeadroomDb, 9.17, 0.01, 'C+ worst headroom');
   close(c.worstHeadroomDb - b.worstHeadroomDb, 1.5, 0.01, 'the launch floor, not the class');
   assert.ok(engine.parts.CLASS_BUDGET_DB['gpon-c+'] - engine.parts.CLASS_BUDGET_DB['gpon-b+'] === 4,
     'the class gap the headroom does not get');
