@@ -25,17 +25,20 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 221, byKind: { cable: 66, splitter: 18, olt: 40, ont: 25, transceiver: 36,
-                                  closure: 17, connector: 17, splice: 2 } },
+    parts: { total: 223, byKind: { cable: 66, splitter: 18, olt: 40, ont: 25, transceiver: 36,
+                                  closure: 18, connector: 18, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `025d534` on 2026-12-07, at 221 parts and 66 cables. The last move was the two hardened
+`main` at `884e1c8` on 2026-12-07, at 223 parts and 66 cables. The last move was the CommScope
+hardened 1x8 terminal and the port connector its sheet rates (gh#549, 221 → 223, the closures
+17 → 18 and the connectors 17 → 18); #549 regenerated README's count line but left this block at
+221 — honest at `025d534`, one parts PR stale by the time it landed. Before it, the two hardened
 connector rows (gh#542, 219 → 221, the connectors 15 → 17); #542 regenerated README's count line but
-left this block at 219 — honest at `c15b775`, one parts PR stale by the time it landed. Before it, the
-fourteen moves were the ZTE ZXA10 C320 at 16 XG-PON1 ports (gh#536, 218 → 219, the OLTs 39 → 40), the
+left this block at 219 — honest at `c15b775`, one parts PR stale by the time it landed. Before that,
+the fourteen moves were the ZTE ZXA10 C320 at 16 XG-PON1 ports (gh#536, 218 → 219, the OLTs 39 → 40), the
 three Nokia FWLT-C XGS-PON roots (gh#531, 215 → 218, the OLTs 36 → 39), the
 two 800G transceiver rows (gh#523, 213 → 215, the transceivers 34 → 36), the
 400GBASE-FR8 and 400GBASE-LR8 pair (gh#516, 211 → 213, the transceivers 32 → 34), the Huawei
