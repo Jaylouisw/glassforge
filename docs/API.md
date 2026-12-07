@@ -25,16 +25,16 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 163, byKind: { cable: 46, splitter: 18, olt: 17, ont: 16, transceiver: 32,
+    parts: { total: 169, byKind: { cable: 46, splitter: 18, olt: 23, ont: 16, transceiver: 32,
                                   closure: 17, connector: 15, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `8b55d6b` on 2026-12-06, after three part PRs took it from 158 to 163 parts — the rest of
-the Ubiquiti UFiber ONU family (gh#317, ONTs 13 → 16) and the G.654.E and armoured 12-fibre rungs
-(gh#323 and gh#307, cables 44 → 46) — so it is illustrative and will drift as the catalogue grows.
+`main` at `91b4935` on 2026-12-07, after three part PRs took it from 163 to 169 parts — the one-port
+XGS-PON root (gh#328), the UFiber OLT chassis in its 4- and 8-port sizes (gh#338) and the 32-port
+class rows (gh#343), OLTs 17 → 23 — so it is illustrative and will drift as the catalogue grows.
 The authorities are the endpoint itself and `node scripts/count-parts.js`, whose `--check` mode
 keeps README's copy of that line honest — it does not read this block, so a stale snapshot here is
 invisible to CI. A part PR that moves the total therefore re-records this block in the same PR
