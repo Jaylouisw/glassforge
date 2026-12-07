@@ -119,7 +119,9 @@ test('a bundled feeder is counted as its cables, not as its edges', function () 
   assert.strictEqual(rows[0].cables, 11, JSON.stringify(rows.slice(0, 3)));
   assert.ok(rows[0].ports >= rows[0].cables,
     rows[0].model + ': ' + rows[0].ports + ' ports for ' + rows[0].cables + ' cables');
-  assert.strictEqual(rows[0].model, 'nap-16', 'the eleven-cable box: ' + rows[0].model);
+  // It claimed `nap-16` until gh#344 put `nap-12` on the ladder: that assertion was true of the
+  // ladder, not of the product - eleven cables take a 13-port box, and the test was pinning the hole.
+  assert.strictEqual(rows[0].model, 'nap-12', 'the eleven-cable box: ' + rows[0].model);
 });
 
 test('an ordinary PON site still buys the NAP-8 it always did', function () {
@@ -140,4 +142,72 @@ test('an ordinary PON site still buys the NAP-8 it always did', function () {
   const feederClosure = rows.filter(function (r) { return /^fc-/.test(r.id); })[0];
   assert.ok(feederClosure, 'the feeder closure is in the plant: ' + rows.map(function (r) { return r.id; }).join(', '));
   assert.strictEqual(feederClosure.model, 'nap-8', 'the site closure: ' + feederClosure.model);
+});
+
+// gh#344: the ladder named three of the catalogue's five NAP rows, so two rows added for exactly this
+// path (`nap-12` by gh#253, `nap-32` by gh#259) could not be chosen by any design. `starDemand` puts
+// one house on each spoke, so the hub sees exactly `spokes + 1` cables: the spokes plus the spine.
+test('a thirteen-cable junction buys the NAP-12, not a 16 with four ports unused', function () {
+  const out = engine.design.synthesise(starDemand(12, 1), {
+    headEnd: HEAD_END, network: star(12), technology: 'active', includeAllPlants: true
+  }, registry);
+  assert.strictEqual(out.ok, true, 'the design ran');
+  const rows = cablesAt(treeCandidate(out).plant, registry);
+  // 12 spokes + the spine = 13 cables into 13 ports: the box gh#253 added, and silent.
+  assert.strictEqual(rows[0].cables, 13, JSON.stringify(rows.slice(0, 3)));
+  assert.strictEqual(rows[0].ports, 13, 'the 13-port box: ' + rows[0].model);
+  assert.strictEqual(rows[0].model, 'nap-12', 'the thirteen-cable box: ' + rows[0].model);
+});
+
+test('a thirty-three-cable junction buys the NAP-32 instead of overflowing a 24', function () {
+  const out = engine.design.synthesise(starDemand(32, 1), {
+    headEnd: HEAD_END, network: star(32), technology: 'active', includeAllPlants: true
+  }, registry);
+  assert.strictEqual(out.ok, true, 'the design ran');
+  const candidate = treeCandidate(out);
+  const rows = cablesAt(candidate.plant, registry);
+  // 32 spokes + the spine = 33 cables, exactly the 33 ports gh#259 added. Before the ladder named it,
+  // this was a `nap-24` bought over-stuffed with `network.validate` warning "33 cables into 26 ports".
+  assert.strictEqual(rows[0].cables, 33, JSON.stringify(rows.slice(0, 3)));
+  assert.strictEqual(rows[0].model, 'nap-32', 'the thirty-three-cable box: ' + rows[0].model);
+  assert.ok(rows[0].ports >= rows[0].cables, rows[0].ports + ' ports for ' + rows[0].cables + ' cables');
+  const short = (candidate.warnings || []).filter(function (w) { return w.indexOf('cables into') !== -1; });
+  assert.deepStrictEqual(short, [], 'no over-port warning: ' + JSON.stringify(short));
+});
+
+test('every NAP row in the catalogue is reachable from synthesis', function () {
+  // The generic form of the two cases above: for each `type: 'nap'` row, load a junction at exactly
+  // that row's cable ports and assert the design buys it. A NAP row added to the catalogue and left
+  // out of `CLOSURE_LADDER` fails here, which is the drift that produced gh#344.
+  const naps = registry.all('closure')
+    .filter(function (p) { return p.type === 'nap'; })
+    .sort(function (a, b) { return a.ports - b.ports; });
+  assert.ok(naps.length >= 5, 'the NAP family is in the catalogue: ' + naps.length);
+  const chosen = [];
+  for (const nap of naps) {
+    const spokes = nap.ports - 1; // one house per spoke, plus the spine
+    const out = engine.design.synthesise(starDemand(spokes, 1), {
+      headEnd: HEAD_END, network: star(spokes), technology: 'active', includeAllPlants: true
+    }, registry);
+    assert.strictEqual(out.ok, true, 'the design ran for ' + nap.model);
+    const rows = cablesAt(treeCandidate(out).plant, registry);
+    assert.strictEqual(rows[0].cables, nap.ports, nap.model + ' load: ' + JSON.stringify(rows[0]));
+    chosen.push(rows[0].model);
+  }
+  assert.deepStrictEqual(chosen, naps.map(function (p) { return p.model; }));
+});
+
+test('a junction past the biggest NAP is still bought as the largest and named, not hidden', function () {
+  // The rule the ladder comment states: smallest box that fits, else the largest, and the shortfall
+  // is `network.validate`'s to say out loud. 33 spokes = 34 cables into nap-32's 33 ports.
+  const out = engine.design.synthesise(starDemand(33, 1), {
+    headEnd: HEAD_END, network: star(33), technology: 'active', includeAllPlants: true
+  }, registry);
+  const rows = cablesAt(treeCandidate(out).plant, registry);
+  assert.strictEqual(rows[0].cables, 34, JSON.stringify(rows.slice(0, 2)));
+  assert.strictEqual(rows[0].model, 'nap-32', 'the largest NAP: ' + rows[0].model);
+  const warnings = engine.network.validate(treeCandidate(out).plant, registry).warnings
+    .filter(function (w) { return w.indexOf('cables into') !== -1; });
+  assert.strictEqual(warnings.length, 1, JSON.stringify(warnings));
+  assert.ok(warnings[0].indexOf('34 cables into 33 ports') !== -1, warnings[0]);
 });
