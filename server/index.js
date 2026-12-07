@@ -675,9 +675,11 @@ async function handle(req, res, ctx) {
           // A length that is absent, zero or not a number is the other file-edited state the BOM
           // refuses. Cable is looked up first, as `billOfMaterials` does, so a span wrong twice names
           // the cable - the fault a reader can act on without opening the file.
-          if (!(typeof span.lengthM === 'number' && isFinite(span.lengthM) && span.lengthM > 0)) {
-            return 'span "' + span.id + '" has no measured length - measure the route before building a BOM';
-          }
+          // The validator's sentence, state for state, from its own helper: a length sent as text
+          // quotes the text, a negative is named as a direction fault, and the span's name is quoted
+          // here as it is on the project page (gh#517). Same rule as the counts below.
+          const lengthFault = engine.network.lengthProblem(span);
+          if (lengthFault) return lengthFault;
           // The validator's sentence, rendered by the validator's own helper: a count that arrived
           // as a number is shown bare and one a file holds as text is quoted, so this scan cannot
           // describe a span differently from `GET /api/projects/:id`.

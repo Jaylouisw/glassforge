@@ -116,7 +116,7 @@ test('a route with no measurable length is refused, not priced at zero metres', 
   // Measured before this guard: `POST /api/design/length {"points":[]}` answered 200 with routeM 0,
   // designM 0, drums 0 and purchaseM 0 - a purchase order for nothing, from a caller who sent no
   // route at all. `billOfMaterials` already refuses a span with no measured length ("measure the
-  // route before building a BOM"); the route form has no measured length either, and 0.00 m is not
+  // route in metres"); the route form has no measured length either, and 0.00 m is not
   // the same answer as "nothing was drawn".
   throws(function () { length.cableToBuyForRoute([], {}); }, 'at least two', 'an empty route');
   throws(function () { length.cableToBuyForRoute([{ lat: 51.5, lon: -0.1 }], {}); }, 'at least two', 'a one-point route');
@@ -169,7 +169,7 @@ test('a positive route that rounds to 0.00 m is refused, while routeM 0 stays a 
 });
 
 test('a BOM span that measures four millimetres is refused by the span, not priced as zero drums', function () {
-  // The BOM refuses a span with `lengthM <= 0` ("measure the route before building a BOM"), and a
+  // The BOM refuses a span with `lengthM <= 0` ("has no measured length - measure the route in metres"), and a
   // span of 0.004 m passed that check only to be priced at zero on 19269af: the line read
   // `{ routeM: 0, designM: 0 }` and the row `drums: 0, purchaseM: 0`, so the trace-back line
   // disagreed with the map it is there to explain.

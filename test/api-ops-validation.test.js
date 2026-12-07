@@ -541,8 +541,9 @@ async function main() {
   });
 
   // ------------------------------------------------------------------ a span with no measured length
-  // `billOfMaterials` refuses a span whose length is missing, zero or not a number - "span s1 has no
-  // measured length" - because a BOM is the number someone spends money against. The write gate
+  // `billOfMaterials` refuses a span whose length is missing, zero or not a number - "span \"s1\" has
+  // no measured length - measure the route in metres" - because a BOM is the number someone spends
+  // money against. The write gate
   // already refuses such an edit, but a file edited by hand never met the gate, and /bom used to let
   // the engine's sentence escape through the 500 path: "internal error", i.e. the server blamed for
   // the file's field. Same answer as the splices and bundles counts above - a 400 naming the span.
@@ -564,6 +565,19 @@ async function main() {
   test('an absent length is the same refusal - absent is not zero, and neither is a purchase', function () {
     assert.strictEqual(absentBom.status, 400, brief(absentBom));
     assert.ok(absentBom.body.error.indexOf('span "s1" has no measured length') !== -1, absentBom.body.error);
+  });
+
+  // The same scan on a length that *is* there, as text - the state a hand edit or a stringifying
+  // tool leaves behind. It used to answer "has no measured length" for this too, telling the caller
+  // to measure a route the file had already measured (gh#517). The server reads the validator's
+  // helper, so the 400 quotes the text the file holds, exactly as the project page does.
+  lengthFile.spans[0].lengthM = '300';
+  fs.writeFileSync(lengthPath, JSON.stringify(lengthFile));
+  const textBom = await request('GET', '/api/projects/' + lengthId + '/bom');
+  test('a length held as text is a 400 that quotes the text, not "has no measured length"', function () {
+    assert.strictEqual(textBom.status, 400, brief(textBom));
+    assert.ok(textBom.body.error.indexOf('span "s1" has measured length "300"') !== -1, textBom.body.error);
+    assert.strictEqual(textBom.body.error.indexOf('has no measured length'), -1, textBom.body.error);
   });
 
   // ------------------------------------------------------------------ a name that is not a string

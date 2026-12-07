@@ -450,9 +450,11 @@ function billOfMaterials(plant, registry, opts) {
       throw new Error('span "' + (span.id || '#' + i) + '" has no cable model');
     }
     const cable = registry.get('cable', span.cable);
-    if (!isNum(span.lengthM) || span.lengthM <= 0) {
-      throw new Error('span ' + (span.id || '#' + i) + ' has no measured length - measure the route before building a BOM');
-    }
+    // The same sentence `network.validate` gives the project page, state for state (gh#517): a length
+    // sent as text is quoted, a negative is named as a direction fault, and only an absent, null or
+    // zero length is "no measured length". The span label keeps this file's index fallback.
+    const lengthFault = network.lengthProblem(span, span.id || '#' + i);
+    if (lengthFault) throw new Error(lengthFault);
     const splices = span.splices === undefined ? 0 : span.splices;
     const closures = span.closures === undefined ? 0 : span.closures;
     // A span is one route, not always one cable: `bundles` is how many cables run it, set by

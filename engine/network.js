@@ -202,6 +202,51 @@ function reserveProblem(span) {
 }
 
 /**
+ * A span's measured length, as the sentence its readers refuse it with - or `null` for a length.
+ *
+ * `lengthM` was the last span field with no value renderer. Its three readers - `validate`, the
+ * bill of materials and the `/bom` pre-scan in `server/index.js` - each answered "has no measured
+ * length" for six different states, and two of them disagreed on the span's name (`span s1` against
+ * `span "s1"`), so the API and the printed plan described one span two ways (gh#517). `add-span`
+ * has quoted the value since gh#438; a file the write gate never saw needs the same sentence.
+ *
+ * The value is still refused; only the words change:
+ *
+ *   absent, `null`, `0`   it really was not measured - say so once, and name the unit;
+ *   `"300"`              a route in metres sent as text - quote it, so the quotes are the fault;
+ *   `-5`                  a number, and backwards - a route runs forward from where it starts;
+ *   `NaN`/`Infinity`      a number, but not one the purchase can be priced off;
+ *   `{}`/`true`/`[]`      the shape that arrived, rendered as JSON rather than `[object Object]`.
+ *
+ * `label` is for a span a hand-edited file left without an id: the reader already has an index to
+ * name it by, and `span "undefined"` would be a different span to grep for.
+ */
+function lengthProblem(span, label) {
+  const value = span.lengthM;
+  if (isNum(value) && value > 0) return null;
+  const named = label === undefined ? span.id : label;
+  const where = 'span "' + named + '"';
+  if (value === undefined || value === null || value === 0) {
+    return where + ' has no measured length - measure the route in metres';
+  }
+  if (typeof value !== 'number') {
+    // Text is the commonest slip - a form or a tool that stringified the number - and naming the
+    // quotes is the whole point: this is the same renderer `add-span` refuses with.
+    const why = typeof value === 'string'
+      ? 'the quotes are the fault, not a missing route'
+      : 'a length is a number of metres, so this shape is the fault, not a missing route';
+    return where + ' has measured length ' + showValue(value) +
+      ', which is not a number of metres - ' + why;
+  }
+  if (!isFinite(value)) {
+    return where + ' has measured length ' + showValue(value) + ', which is not a finite number of ' +
+      'metres - a length the bill of materials cannot price is refused, not rounded';
+  }
+  return where + ' has measured length ' + showValue(value) + ' - a route runs forward from where ' +
+    'it starts, so a negative is not a distance in metres';
+}
+
+/**
  * A span's `purpose` outside the vocabulary, as the warning that reports it - or `null`.
  *
  * `purpose` is not decoration. The splice sheet reads `splitter-tail` to order a splitter's cables
@@ -1143,8 +1188,11 @@ function validate(plant, registry) {
     else if (!registry.has('cable', span.cable)) {
       errors.push('span "' + span.id + '" uses unknown cable model "' + span.cable + '"' + registry.knownModelsTail('cable'));
     }
-    if (!isNum(span.lengthM) || span.lengthM <= 0) errors.push('span "' + span.id + '" has no measured length');
-    if (span.lengthM > 20000) warnings.push('span "' + span.id + '" is over 20 km - is the length in metres?');
+    // One sentence per state, shared with the bill of materials and the `/bom` pre-scan: a length
+    // sent as text was told to measure a route the file had already measured (gh#517).
+    const lengthFault = lengthProblem(span);
+    if (lengthFault) errors.push(lengthFault);
+    else if (span.lengthM > 20000) warnings.push('span "' + span.id + '" is over 20 km - is the length in metres?');
     if (!isSpanCount(span.splices)) {
       errors.push('span "' + span.id + '" has an invalid splices count ' + showValue(span.splices));
     }
@@ -1629,6 +1677,7 @@ module.exports = {
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,
+  lengthProblem: lengthProblem,
   SPAN_PURPOSES: SPAN_PURPOSES,
   purposeProblem: purposeProblem,
   showValue: showValue,
