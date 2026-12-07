@@ -313,6 +313,47 @@ function lossPart(registry, kind, model, fallbackModel) {
 }
 
 /**
+ * The loss a connector or splice part publishes, as a figure this budget can charge.
+ *
+ * `part.lossDb` was read straight into the ODN, and a part file is user work: adding a part is
+ * dropping `parts/<kind>/<model>.json`, and `createRegistry` loads a spec that failed validation -
+ * the server prints the catalogue problems and keeps serving, so the budget is the last place a bad
+ * figure can be refused. Three of them reached the sum:
+ *
+ *   lossDb missing    `undefined * 2` is NaN, and `priceable` answered "the connector loss on this
+ *                     path is beyond what this budget can price: it computes to NaN" - a sentence
+ *                     about an overflow for a datasheet figure nobody wrote, naming neither the
+ *                     model nor the file to fix.
+ *   lossDb: -0.3      charged as written. On a 1 km PON (G.652.D, 2 splices, 2 connectors) the ODN
+ *                     was 1.02 dB with `sc-apc` and **-0.18 dB** with the same part at -0.3: two
+ *                     negative connectors *removed* 0.6 dB from a link that only loses light, and
+ *                     verdict was computed on the figure.
+ *   lossDb: "0.3"     multiplied as a string, so text was silently read as the number it looks like
+ *                     - the quotes every other refusal in this engine quotes back.
+ *
+ * A loss below zero is gain, not a smaller loss, so both shapes are refused by model and by file,
+ * exactly as `splitterLoss` refuses an excess it does not have. The upper end is the catalogue's
+ * (`lossDb` is [0, 1] dB in `parts.validateSpec`) and is deliberately not repeated here: a second
+ * copy of one bound is the drift gh#157 warns about, and a figure above it still *loses* light.
+ */
+function publishedLoss(part, kind) {
+  const model = String(part.model);
+  const value = part.lossDb;
+  if (!isNum(value)) {
+    throw new Error(kind + ' "' + model + '" publishes no loss this budget can charge (lossDb is ' +
+      showValue(value) + ') - the loss of a ' + kind + ' is a datasheet figure, so it is refused ' +
+      'rather than assumed: add "lossDb" (dB) to parts/' + kind + '/' + model + '.json ' +
+      '(node scripts/audit-parts.js names the parts that do not validate)');
+  }
+  if (value < 0) {
+    throw new Error(kind + ' "' + model + '" publishes a negative loss (' + value + ' dB) - a ' +
+      kind + ' cannot return light, so a figure below zero is gain, not a smaller loss; correct ' +
+      '"lossDb" in parts/' + kind + '/' + model + '.json');
+  }
+  return value;
+}
+
+/**
  * A part model the design *names*, read instead of defaulted.
  *
  * `design.spliceModel` and `design.connectorModel` were read through `model || DEFAULT_*`, and `''`,
@@ -494,7 +535,7 @@ function computeOdn(design, wavelength, registry) {
       });
       const model = namedModel(s.model, where + '.model') || DEFAULT_SPLICE_MODEL;
       const part = s.lossDb === undefined ? lossPart(registry, 'splice', model, DEFAULT_SPLICE_MODEL) : null;
-      const db = part ? part.lossDb : spliceEntryLossDb(s.lossDb, where + '.lossDb');
+      const db = part ? publishedLoss(part, 'splice') : spliceEntryLossDb(s.lossDb, where + '.lossDb');
       spliceLossDb += db;
       breakdown.push({ kind: 'splice', label: 'splice ' + (i + 1) + ' (' + model + ')', db: round(db, 3) });
     });
@@ -503,7 +544,7 @@ function computeOdn(design, wavelength, registry) {
     if (spliceCount > 0) {
       const part = lossPart(registry, 'splice',
         namedModel(design.spliceModel, 'design.spliceModel'), DEFAULT_SPLICE_MODEL);
-      spliceLossDb = part.lossDb * spliceCount;
+      spliceLossDb = publishedLoss(part, 'splice') * spliceCount;
       breakdown.push({ kind: 'splice', label: spliceCount + ' x ' + part.model + ' splice', db: round(spliceLossDb, 3) });
     }
   }
@@ -522,7 +563,7 @@ function computeOdn(design, wavelength, registry) {
     const connectorModel = blockModel ||
       namedModel(design.connectorModel, 'design.connectorModel') || DEFAULT_CONNECTOR_MODEL;
     const part = lossPart(registry, 'connector', connectorModel, DEFAULT_CONNECTOR_MODEL);
-    connectorLossDb = part.lossDb * connectorCount;
+    connectorLossDb = publishedLoss(part, 'connector') * connectorCount;
     breakdown.push({ kind: 'connector', label: connectorCount + ' x ' + part.model + ' connector', db: round(connectorLossDb, 3) });
   }
 
