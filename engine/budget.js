@@ -49,24 +49,44 @@ const DEFAULT_WAVELENGTH = { down: '1490', up: '1310' };
 const PON_WAVELENGTH_BY_DIRECTION = { down: ['1490', '1550'], up: ['1310'] };
 
 /**
- * Refuse a PON budget whose `wavelength` and `direction` do not describe a link, and a wavelength
- * the budget cannot read.
+ * The wavelength a budget was asked for, or `undefined` when the caller named none.
  *
- * Absent is absent (`null` means "not set" everywhere else in this model, and the default per
- * direction is documented and echoed), but a value that is *present and unusable* used to fall
- * through `design.wavelength || DEFAULT_WAVELENGTH[direction]`: an empty form cell became 1490 nm
- * and a `0` became 1490 nm, answered `200` with the default echoed, so the caller never learned the
- * field they sent was not read. `/api/projects/:id/budget` calls this once, before any ONT is
- * budgeted, so an impossible pair is one 400 naming the rule rather than a row repeating it.
+ * A value that is *present and unusable* used to fall through `design.wavelength || default`: an
+ * empty form cell became the default wavelength and was echoed, so the caller never learned the
+ * field they sent was not read (gh#161 for the PON; the note on `activeWavelength` below for a link).
+ * This is the readability half only, and it is a fact about the request, not the plant: no optic in
+ * the catalogue is budgeted at "1550 ", so a headend root has no more use for the value than an OLT
+ * root and the answer is one 400 either way. The PON **pair** rule is deliberately not part of it -
+ * an active link runs both directions at its optic's own window, and a legal window that is not this
+ * optic's stays `pointToPoint`'s per-optic sentence, row by row.
+ *
+ * Absent and `null` are absent: `null` means "not set" everywhere else in this model.
  */
-function assertPonWavelength(design) {
-  const direction = design.direction === 'up' ? 'up' : 'down';
+function assertWavelengthValue(design) {
   const raw = design.wavelength;
-  if (raw === undefined || raw === null) return;
+  if (raw === undefined || raw === null) return undefined;
   const wavelength = String(raw);
   if (partsModule.WAVELENGTHS.indexOf(wavelength) === -1) {
     throw new Error('unknown wavelength "' + wavelength + '" - expected one of ' + partsModule.WAVELENGTHS.join(', '));
   }
+  return wavelength;
+}
+
+/**
+ * Refuse a PON budget whose `wavelength` and `direction` do not describe a link.
+ *
+ * The value's readability is `assertWavelengthValue` above, which this calls first and which any
+ * budget can call on its own. This adds the pair rule on top: a PON transmits downstream at 1490 nm
+ * (or 1550 for an RF overlay) and upstream at 1310 nm, and an active link is not bound by it.
+ *
+ * `/api/projects/:id/budget` calls this once, before any ONT is budgeted, so an impossible pair is
+ * one 400 naming the rule rather than a row repeating it. A plant with no root yet has no pair to
+ * break and is not put through it; the value's readability is still checked, by the reader above.
+ */
+function assertPonWavelength(design) {
+  const direction = design.direction === 'up' ? 'up' : 'down';
+  const wavelength = assertWavelengthValue(design);
+  if (wavelength === undefined) return;
   const legal = PON_WAVELENGTH_BY_DIRECTION[direction];
   if (legal.indexOf(wavelength) !== -1) return;
   const label = direction === 'up' ? 'upstream' : 'downstream';
@@ -92,14 +112,8 @@ function assertPonWavelength(design) {
  * not this optic's stays `pointToPoint`'s mismatch sentence, which names both figures.
  */
 function activeWavelength(design, opticNm) {
-  const raw = design.wavelength;
-  if (raw === undefined || raw === null) return String(opticNm);
-  const wavelength = String(raw);
-  if (partsModule.WAVELENGTHS.indexOf(wavelength) === -1) {
-    throw new Error('unknown wavelength "' + wavelength + '" - expected one of ' +
-      partsModule.WAVELENGTHS.join(', '));
-  }
-  return wavelength;
+  const wavelength = assertWavelengthValue(design);
+  return wavelength === undefined ? String(opticNm) : wavelength;
 }
 
 /**
@@ -1483,6 +1497,7 @@ function pointToPoint(design, registry) {
 
 module.exports = {
   assertDesignKnobs: assertDesignKnobs,
+  assertWavelengthValue: assertWavelengthValue,
   assertPonWavelength: assertPonWavelength,
   assertProjectBudgetFields: assertProjectBudgetFields,
   DEFAULT_MARGIN_DB: DEFAULT_MARGIN_DB,
