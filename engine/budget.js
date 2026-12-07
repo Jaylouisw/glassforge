@@ -215,6 +215,38 @@ function lossPart(registry, kind, model, fallbackModel) {
 }
 
 /**
+ * A part model the design *names*, read instead of defaulted.
+ *
+ * `design.spliceModel` and `design.connectorModel` were read through `model || DEFAULT_*`, and `''`,
+ * `0` and `false` are all falsy - so an empty form cell, and a `{ count, model }` block whose model
+ * arrived empty, silently became `fusion` or `sc-apc`. The caller named a part and the plan priced a
+ * different one. Measured on this engine (GPON B+, 10 km of 12 F at 1490 nm, 10 splices, 2 connectors):
+ *
+ *   spliceModel absent / '' / 0   fusion   10 x 0.10 dB   ODN 3.80 dB
+ *   spliceModel 'mechanical'      mechanical 10 x 0.30 dB ODN 5.80 dB
+ *
+ * Two decibels of ODN loss silently removed - enough to move a design across the class verdict - on a
+ * request that did carry the field. `engine/link.js` has read both names through `partModelOption`
+ * since the link budget shipped and refuses a present value that is not a model; this is the budget
+ * entry point applying the same rule to the same two knobs.
+ *
+ * Absent (`undefined`/`null`) is still the documented default: the caller who omits the knob is not
+ * wrong, and `lossPart` supplies `fusion`/`sc-apc`. The check is made only where the name reaches the
+ * plan - a priced part, or a splice entry, whose model is what the schedule prints beside the joint -
+ * so a design with no splices or no connectors is not refused for an empty name it never uses. A name
+ * outside the catalogue keeps its existing refusal, which lists the models that exist.
+ */
+function namedModel(value, where) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || value === '') {
+    throw new TypeError(where + ' must name a part model and got ' + showValue(value) + ' - a value ' +
+      'this budget cannot read is refused rather than replaced by the default part, which would price ' +
+      'a splice or connector the caller did not name and charge its loss to the ODN');
+  }
+  return value;
+}
+
+/**
  * A value as it arrived, for a refusal sentence: JSON where JSON can say it, `String` otherwise.
  *
  * `JSON.stringify(NaN)` is `"null"` and the value is only ever shown after a number check has failed,
@@ -362,7 +394,7 @@ function computeOdn(design, wavelength, registry) {
           DEFAULT_SPLICE_MODEL + ', so the loss in the plan is not the loss the entry names - a near ' +
           'miss is refused rather than replaced.'
       });
-      const model = s.model || DEFAULT_SPLICE_MODEL;
+      const model = namedModel(s.model, where + '.model') || DEFAULT_SPLICE_MODEL;
       const part = s.lossDb === undefined ? lossPart(registry, 'splice', model, DEFAULT_SPLICE_MODEL) : null;
       const db = part ? part.lossDb : spliceEntryLossDb(s.lossDb, where + '.lossDb');
       spliceLossDb += db;
@@ -371,7 +403,8 @@ function computeOdn(design, wavelength, registry) {
   } else {
     const spliceCount = wholeCount(spliceInput, 'design.splices');
     if (spliceCount > 0) {
-      const part = lossPart(registry, 'splice', design.spliceModel, DEFAULT_SPLICE_MODEL);
+      const part = lossPart(registry, 'splice',
+        namedModel(design.spliceModel, 'design.spliceModel'), DEFAULT_SPLICE_MODEL);
       spliceLossDb = part.lossDb * spliceCount;
       breakdown.push({ kind: 'splice', label: spliceCount + ' x ' + part.model + ' splice', db: round(spliceLossDb, 3) });
     }
@@ -383,9 +416,13 @@ function computeOdn(design, wavelength, registry) {
   const connectorSpec = connectorInput !== null && typeof connectorInput === 'object' && !Array.isArray(connectorInput)
     ? connectorInput
     : null;
-  const connectorModel = (connectorSpec && connectorSpec.model) || design.connectorModel || DEFAULT_CONNECTOR_MODEL;
   const connectorCount = connectorCountOf(connectorInput);
   if (connectorCount > 0) {
+    // Named models are read, not defaulted - see `namedModel`. A block whose `model` is empty no
+    // longer falls through to the design's knob or to sc-apc: it names no part, so it is refused.
+    const blockModel = connectorSpec ? namedModel(connectorSpec.model, 'design.connectors.model') : null;
+    const connectorModel = blockModel ||
+      namedModel(design.connectorModel, 'design.connectorModel') || DEFAULT_CONNECTOR_MODEL;
     const part = lossPart(registry, 'connector', connectorModel, DEFAULT_CONNECTOR_MODEL);
     connectorLossDb = part.lossDb * connectorCount;
     breakdown.push({ kind: 'connector', label: connectorCount + ' x ' + part.model + ' connector', db: round(connectorLossDb, 3) });
