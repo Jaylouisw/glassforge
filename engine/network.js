@@ -1169,6 +1169,28 @@ function validate(plant, registry) {
         else errors.push(message);
       }
     }
+    // A `splitter` key on a node is not a splitter.
+    //
+    // A splitter is its own node type (SPEC section 1), and `designForOnt` charges a cassette's
+    // insertion loss by walking those nodes. A closure carrying `splitter: "plc-1x8-sca"` - the
+    // shape a caller reaches for when they mean "the box the cassette is screwed into" - was
+    // stored, validated clean and drawn, and no reader looked at the key: measured on main at
+    // 1a88fa9, OLT - 100 m - closure(nap-8, splitter: "plc-1x8-sca-conn") - 30 m - ONT charged
+    // 0.729 dB of ODN where the same plant with a `type: "splitter"` node charges 11.729 dB. The
+    // 10.5 dB is the cassette, and the verdict that came back was `fail` for overload because
+    // nothing sat in the way - a remedy that fits a pad, not the splitter the plant is missing.
+    //
+    // Refused rather than honoured: a closure holding a splitter would be a second plant model,
+    // and the canvas and the auto-design (closure + splitter, two nodes) already describe one site
+    // this way. `null` is the absent spelling this model uses for `lat`/`lon`, so a template that
+    // always emits the key is not refused for it.
+    if (node.type !== 'splitter' && node.splitter !== undefined && node.splitter !== null) {
+      errors.push('node "' + node.id + '" carries a "splitter" field (' + showValue(node.splitter) +
+        '), which this model does not read - a splitter is its own node on the path, not a key on a ' +
+        node.type + ': add { "id": "<splitter>", "type": "splitter", "model": ' + showValue(node.splitter) +
+        ' } to the path and splice it into this ' + node.type + '. A budget that never walks that ' +
+        'node charges no splitter loss, so the plan quotes an ODN short by the cassette.');
+    }
     // `null` means "not placed on a map yet", which is a legitimate state for a node added from the
     // palette. Only a present-but-wrong value is an error - and one coordinate is not "not placed
     // yet": `lat` and `lon` are one placement, and `web/scene.js` draws a node it cannot place at the
