@@ -1240,6 +1240,35 @@ function orderLegs(legs) {
 }
 
 /**
+ * The answer for a pair of sites the graph joins by exactly one route.
+ *
+ * There is no second leg to draw and no duct to share: a "fewest shared metres" leg on a graph with
+ * one path is the same path again, and reporting it as a second leg quoted the corridor's cable
+ * twice and called the pair "diverse except N m" when there was nothing beside it. `link.design`
+ * already had the sentence and the warning for this method; nothing could reach them.
+ */
+function singleRouteAnswer(graph, fromId, first) {
+  return {
+    legs: [legFromArcs(graph, fromId, first.arcs)],
+    shared: [],
+    sharedM: 0,
+    disjoint: false,
+    sharedNodes: [],
+    method: 'single-route'
+  };
+}
+
+/** True when two searches returned the same route: the same edges, each in the same direction. */
+function sameArcs(a, b) {
+  if (a.length !== b.length) return false;
+  function key(arc) { return arc.edgeId + ':' + arc.dir; }
+  const left = a.map(key).sort();
+  const right = b.map(key).sort();
+  for (let i = 0; i < left.length; i++) if (left[i] !== right[i]) return false;
+  return true;
+}
+
+/**
  * Two legs between the same pair of nodes, as diverse as the graph allows.
  *
  * Suurballe's algorithm: find the shortest path, reverse its arcs at negative cost, find the shortest
@@ -1247,12 +1276,16 @@ function orderLegs(legs) {
  * residual cost non-negative), then cancel the arcs the two searches used in opposite directions. What
  * is left decomposes into two edge-disjoint paths - and only then does "protected" mean anything.
  *
- * A ring gives two legs of half the ring each and 0 m shared. When the graph offers no second route at
- * all (one corridor into the building, the normal case), falling back to "two shortest paths" would
- * have returned the SAME path twice and called it diverse, so the fallback is instead the cheapest path
- * that minimises *shared metres* (shared edges carry a penalty larger than the whole network) and the
- * shared segments are returned by name with their metres. "Diverse until the last duct" is a real
- * answer and it is printed, not hidden.
+ * A ring gives two legs of half the ring each and 0 m shared. When the graph offers no edge-disjoint
+ * pair, falling back to "two shortest paths" would have called one trench diverse, so the second leg
+ * is the cheapest one that minimises *shared metres* (shared edges carry a penalty larger than the
+ * whole network), with the shared segments returned by name and metres. "Diverse until the last duct"
+ * is a real answer and it is printed, not hidden.
+ *
+ * When the graph has only ONE route between the sites (one corridor into the building, the normal
+ * case) there is no second leg at all: a fewest-shared-metres leg there is the first path again, which
+ * is not a pair, bought the trench's cable twice and is what the documented single-route method
+ * answers. The one route is returned alone, named as such.
  *
  * `sharedNodes` is the other half of the diversity answer: the joints (interior vertices, both
  * terminals excluded) that both legs pass through. Edge-disjoint routes can still meet in one chamber
@@ -1356,16 +1389,12 @@ function diversePaths(graph, fromId, toId, opts) {
     for (const arc of list) if (usedByFirst.has(arc.edgeId)) arc.cost = arc.cost * (totalM + 2);
   }
   const alternate = shortestArcs(graph, weighted, fromId, toId);
-  if (!alternate) {
-    return {
-      legs: [legFromArcs(graph, fromId, first.arcs)],
-      shared: [],
-      sharedM: 0,
-      disjoint: false,
-      sharedNodes: [],
-      method: 'single-route'
-    };
-  }
+  if (!alternate) return singleRouteAnswer(graph, fromId, first);
+  // The weighted search is free to answer with the first route itself: on a corridor with no second
+  // path, "the path that shares the fewest metres" is the path already found. Two copies of one
+  // route are not a protected pair - they bought the corridor's cable twice and read as a second leg
+  // nothing can build - so the honest answer is the one route, named as such (gh#497).
+  if (sameArcs(first.arcs, alternate.arcs)) return singleRouteAnswer(graph, fromId, first);
 
   const alternateEdges = new Set(alternate.arcs.map(function (a) { return a.edgeId; }));
   const shared = [];

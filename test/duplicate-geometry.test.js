@@ -85,18 +85,22 @@ test('diversity is not faked by a second copy of the same trench', function () {
   assert.strictEqual(out.sharedM, 0);
 });
 
-test('a duct with no alternative is not two legs of the same trench', function () {
+test('a duct with no alternative is one route, not two legs of the same trench', function () {
   const graph = graphOf([
     { id: 'whole', coords: [A, B] },
     { id: 'half1', coords: [A, MID] },
     { id: 'half2', coords: [MID, B] }
   ]);
   const out = street.diversePaths(graph, nodesAt(graph, A).id, nodesAt(graph, B).id);
-  // One duct exists, so there is no disjoint pair: the honest answer is two legs that share every
-  // metre (692.2 = 2 x 346.1) or a single route - never `disjoint: true` with `sharedM: 0` on it.
+  // One duct exists, so there is no disjoint pair, and there is no second route either: this
+  // used to answer two legs that share every metre (692.2 = 2 x 346.1), which is not diversity
+  // and bought the trench cable twice. The other answer this comment always allowed - a single
+  // route - is the honest one (gh#497). Never disjoint: true with sharedM: 0 on it.
+  assert.strictEqual(out.method, 'single-route');
+  assert.strictEqual(out.legs.length, 1, 'one trench is one route');
   assert.strictEqual(out.disjoint, false, 'one trench is not two');
-  close(out.sharedM, 692.2, 1.5, 'shared metres on the only route');
-  for (const leg of out.legs) close(leg.lengthM, 692.2, 1.5, 'a leg on the only route');
+  assert.strictEqual(out.sharedM, 0, 'one leg has nothing to share with');
+  close(out.legs[0].lengthM, 692.2, 1.5, 'the leg is the only route');
 });
 
 test('two alignments between the same two junctions are still two ducts', function () {

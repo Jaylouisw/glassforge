@@ -95,15 +95,18 @@ test('a ring has no interior joint to report, and the two sites are not joints',
   assert.ok(r.diversity.sentence.indexOf('0 m shared') !== -1, r.diversity.sentence);
 });
 
-test('a pair that shares the whole corridor reports no joint, only the metres', function () {
+test('a one-route corridor is one leg, with no pair to share a joint', function () {
   const corridor = { edges: [{ id: 'duct', coords: [p(51.5, -0.1020), p(51.5, -0.0960)] }] };
   const r = link.design({ sites: { a: A, b: B }, network: corridor, optics: ER }, registry);
-  // Two legs over one duct: every metre is shared, and the only vertices on it are the two sites,
-  // which are excluded. A joint list here would be the terminals with a new name.
-  assert.strictEqual(r.diversity.legs, 2);
-  assert.strictEqual(r.diversity.sharedM, 415.32);
+  // This used to pin two legs over the one duct with every metre shared. There is no second leg, so
+  // there is no pair that could share a joint either: the answer is the route itself, and the
+  // circuit is unprotected because the graph offers nothing beside it (gh#497). The corridor has no
+  // interior vertex, so no joint is named - the report is not hiding one behind the metres.
+  assert.strictEqual(r.diversity.legs, 1);
+  assert.strictEqual(r.diversity.method, 'single-route');
+  assert.strictEqual(r.diversity.sharedM, null);
   assert.deepStrictEqual(r.diversity.sharedNodes, []);
   assert.strictEqual(r.diversity.sharedNodeCount, 0);
   assert.strictEqual(r.diversity.achieved, false);
-  assert.ok(r.diversity.sentence.indexOf('diverse except 415.32') === 0, r.diversity.sentence);
+  assert.ok(r.diversity.sentence.indexOf('single route') !== -1, r.diversity.sentence);
 });
