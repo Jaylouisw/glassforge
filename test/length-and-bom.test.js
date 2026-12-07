@@ -30,6 +30,35 @@ test('a supplier minimum can push the purchase above the design', function () {
   assert.ok(r.spareM > 0);
 });
 
+// A cut reel has no drum to round, but it is still a purchase, and `purchaseOf` still applies the
+// supplier minimum to it. The itemised plan is what explains `purchaseM`, and it used to stop at the
+// design length whenever `drumM` was 0: a 100 m route with a 500 m minimum answered `purchaseM: 500`
+// beside a plan whose largest figure was 103 m, with the 397 m of spare that explains the gap absent
+// too. Reported as gh#340.
+test('a cut reel still states the purchase, even when a supplier minimum sets it', function () {
+  const r = length.cableToBuy({ routeM: 100, drumM: 0, minimumPurchaseM: 500 });
+  // 100 + 3% = 103 m designed; the 500 m supplier minimum is what is bought, so 397 m spare.
+  assert.strictEqual(r.purchaseM, 500);
+  const purchase = r.lines.filter(function (l) { return /^Purchase/.test(l.label); })[0];
+  assert.ok(purchase, 'the plan carries a purchase line for a cut reel');
+  assert.strictEqual(purchase.m, 500, 'the purchase line states the order, not the design length');
+  assert.strictEqual(purchase.total, true);
+  const spare = r.lines.filter(function (l) { return l.label === 'Spare on site'; })[0];
+  assert.ok(spare, 'the spare between the design and the purchase is explained');
+  close(spare.m, 397, 0.001, '500 m bought against 103 m designed');
+  assert.strictEqual(r.lines.filter(function (l) { return l.total; }).length, 2,
+    'design and purchase are both totals, drummed or not');
+});
+
+test('a cut reel with no supplier minimum states the purchase it is', function () {
+  const r = length.cableToBuy({ routeM: 100, drumM: 0 });
+  // 100 + 3% = 103 m designed and bought; the purchase is a line, not a silence.
+  const purchase = r.lines.filter(function (l) { return /^Purchase/.test(l.label); })[0];
+  assert.ok(purchase, 'the plan carries a purchase line for a cut reel');
+  assert.strictEqual(purchase.m, 103);
+  assert.strictEqual(r.spareM, 0);
+});
+
 test('bad inputs are refused', function () {
   throws(function () { length.cableToBuy({}); }, 'routeM');
   throws(function () { length.cableToBuy({ routeM: -5 }); }, 'routeM');
