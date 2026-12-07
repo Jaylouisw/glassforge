@@ -466,6 +466,10 @@ function options(input, registry) {
     direction: o.direction === 'up' ? 'up' : DEFAULTS.direction,
     cable: o.cable || null,
     ladder: Array.isArray(o.ladder) && o.ladder.length ? o.ladder : designModule.DEFAULT_LADDER,
+    // Whether that ladder was the caller's. The substitution is allowed - `assertCableLadder` says
+    // "omit it (or pass []) for the default" - but it is a purchase-order knob, so the answer says
+    // which ladder it bought from (`design()` below), the way `design.synthesise` has since #157.
+    ladderSupplied: Array.isArray(o.ladder) && o.ladder.length > 0,
     overlengthPct: isNum(o.overlengthPct) ? o.overlengthPct : undefined,
     // Null when the caller named none: the budget's own default is then the one the BOM echoes, so
     // "which connector" is resolved once and not twice.
@@ -843,6 +847,16 @@ function design(input, registry) {
   } else {
     notes.push('No duct/street network supplied: lengths are straight-line x' + opts.routeFactor +
       ' and no protected leg can be drawn without a graph.');
+  }
+  if (!opts.ladderSupplied) {
+    // The same sentence `design.synthesise` gives, for the same reason: a ladder the caller did not
+    // name is the one the cable BOM is bought from, and an answer that does not say so cannot be
+    // checked against what was asked for. Measured on the two-leg grid before this note: a body with
+    // no `ladder` bought both legs on `g652d-loose-12` (the default ladder's 12-fibre floor over
+    // 300 m) and the reply said only that no network was supplied. `[]` is the documented way to ask
+    // for the default, so it is answered with the same sentence rather than treated as "no note".
+    notes.push('No cable ladder supplied: each leg is bought from the default cable ladder ' +
+      designModule.DEFAULT_LADDER.join(', ') + '.');
   }
 
   let routedLegs = [];
