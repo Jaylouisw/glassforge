@@ -18,6 +18,10 @@ const partsModule = require('./parts');
 const fiber = require('./fiber');
 const geo = require('./geo');
 const cableClass = require('./cable-class');
+// The near-miss matcher every other refusal in the engine answers a one-keystroke type with
+// (`engine/design-fields.ts`). A node type is a field-like token from the same vocabulary, so a
+// typo in it is the same question: which word was meant (#584).
+const designFields = require('./design-fields');
 
 // The drop class's length limit, from its one definition (engine/cable-class.ts; engine/design.js
 // reads the same constant when it chooses a cable).
@@ -1139,6 +1143,39 @@ function entryShapeProblems(plant, kinds) {
   return problems;
 }
 
+/**
+ * A type this engine does not read, refused with the remedy the value earns (#584).
+ *
+ * The sentence used to be one clause - `node "x" has unknown type "transceiver"` - and the three
+ * values a planner actually writes each need one more word:
+ *
+ *   `spliter`      one keystroke from `splitter`, and every other near miss in the engine is answered
+ *                  with the word that was meant (`suggestField`); a node type is the same question
+ *   `transceiver`  GLOSSARY.md's word for an active network's customer end - its own line says the
+ *                  node type is `ont` in both - so a plant drawn the way the glossary reads was
+ *                  refused as if the word were made up, and the change the caller has to make (the
+ *                  type, with the model staying) was not said
+ *   `{}`           rendered by string concatenation as `[object Object]`, the one shape no other
+ *                  refusal in this repo shows a caller; `showValue` quotes the JSON that arrived
+ *
+ * The vocabulary is named every time, because the fifth value a caller writes is `ONU` - three
+ * letters, below the floor where `suggestField` will call anything a near miss, so the list of types
+ * is the only remedy that value can honestly be given. A word that is neither a near miss nor the
+ * other technology's term gets the list and nothing else: the engine cannot be sure what was meant.
+ */
+function unknownTypeProblem(node) {
+  const opened = 'node "' + node.id + '" has unknown type ' + showValue(node.type);
+  const vocabulary = 'A node type is one of ' + NODE_TYPES.join(', ') + '.';
+  const suggestion = typeof node.type === 'string'
+    ? designFields.suggestField(node.type, NODE_TYPES)
+    : null;
+  if (suggestion !== null) return opened + ' - did you mean "' + suggestion + '"? ' + vocabulary;
+  if (node.type === 'transceiver') {
+    return opened + ' - a transceiver is a model an "ont" node carries, not a type. ' + vocabulary;
+  }
+  return opened + ' - a node type is one of ' + NODE_TYPES.join(', ') + '.';
+}
+
 /** Structural validation. Errors refuse a save; warnings are the things a planner should look at. */
 function validate(plant, registry) {
   const errors = [];
@@ -1165,7 +1202,7 @@ function validate(plant, registry) {
     if (ids.has(node.id)) errors.push('duplicate node id "' + node.id + '"');
     ids.add(node.id);
     if (NODE_TYPES.indexOf(node.type) === -1) {
-      errors.push('node "' + node.id + '" has unknown type "' + node.type + '"');
+      errors.push(unknownTypeProblem(node));
       continue;
     }
     const allowed = MODEL_KINDS[node.type] || [];
