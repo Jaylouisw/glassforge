@@ -57,6 +57,40 @@ function classBudgetDb(pon, cls) {
   return typeof hit === 'number' ? hit : null;
 }
 
+/**
+ * The split limit an OLT row publishes, or a refusal naming the figure and the file.
+ *
+ * `maxSplitRatio` is the deepest splitter cascade a plant on this chassis may carry, and a limit
+ * is the one figure where a default is most dangerous: `budget.opticalBudget` read a missing one
+ * as `|| 128`, so a 1:128 cascade on a part whose sheet says 1:64 answered `ok` - the part never
+ * published 128. `network.capacity` read the same missing field as no limit at all (a comparison
+ * against `undefined` is false and `ports * undefined` is null), so the two readers disagreed
+ * about one plant. A part file is user work - adding one is dropping `parts/olt/<model>.json`, and
+ * `createRegistry` loads a spec that failed validation - so every reader refuses the absent limit
+ * with this sentence rather than inventing one (SPEC section 8: a missing figure stays missing).
+ *
+ * The published bounds are not repeated here: whether 2..128 is a legal catalogue figure is
+ * `validatePon`'s question. This reader answers only whether there is a usable number at all.
+ */
+function splitLimitProblem(olt) {
+  const value = olt && olt.maxSplitRatio;
+  if (isNum(value) && value >= 2) return null;
+  const model = olt && olt.model ? String(olt.model) : 'unknown';
+  const shown = value === undefined ? 'missing' : JSON.stringify(value);
+  return 'OLT "' + model + '" publishes no maxSplitRatio (it is ' + shown + ') - the deepest '
+    + 'splitter cascade a plant may carry is checked against it, and a missing limit is refused '
+    + 'rather than read as a deeper one the part never published: add "maxSplitRatio" (a power of '
+    + 'two from 2 to 128) to parts/olt/' + model + '.json (node scripts/audit-parts.js names the '
+    + 'parts that do not validate)';
+}
+
+/** The published limit, or the refusal sentence as a thrown error - see `splitLimitProblem`. */
+function splitLimitOf(olt) {
+  const problem = splitLimitProblem(olt);
+  if (problem) throw new TypeError(problem);
+  return olt.maxSplitRatio;
+}
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function isPosInt(v) { return Number.isInteger(v) && v > 0; }
 function isInt(v) { return Number.isInteger(v); }
@@ -424,6 +458,8 @@ module.exports = {
   CLASS_BUDGET_DB: CLASS_BUDGET_DB,
   DEFAULT_PARTS_DIR: DEFAULT_PARTS_DIR,
   classBudgetDb: classBudgetDb,
+  splitLimitOf: splitLimitOf,
+  splitLimitProblem: splitLimitProblem,
   validateSpec: validateSpec,
   Registry: Registry,
   createRegistry: createRegistry,

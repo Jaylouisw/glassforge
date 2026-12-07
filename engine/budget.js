@@ -1371,8 +1371,13 @@ function opticalBudget(design, registry) {
   if (classHeadroomDb < 0) {
     reasons.push('ODN loss ' + odnLossDb + ' dB exceeds the ' + olt.pon + ' ' + olt.class + ' budget of ' + budgetDb + ' dB');
   }
-  if (odn.cascadeRatio > (olt.maxSplitRatio || 128)) {
-    reasons.push('splitter cascade is 1:' + odn.cascadeRatio + ', beyond the OLT limit of 1:' + (olt.maxSplitRatio || 128));
+  // The limit is the part's, read through one helper (`parts.splitLimitOf`, the same sentence the
+  // capacity report gives). A missing figure used to be `|| 128`, so a 1:128 cascade on a part
+  // whose sheet says 1:64 answered `ok` - the part never published 128. SPEC section 8: a missing
+  // figure stays missing, and on a limit that means refusing, not widening the plant it allows.
+  const splitLimit = partsModule.splitLimitOf(olt);
+  if (odn.cascadeRatio > splitLimit) {
+    reasons.push('splitter cascade is 1:' + odn.cascadeRatio + ', beyond the OLT limit of 1:' + splitLimit);
   }
 
   const verdict = verdictFor(headroomDb, marginDb, classHeadroomDb, reasons);
