@@ -82,6 +82,20 @@ test('a leased-segment loss whose sum overflows is refused by name too', functio
   assert.ok(String(err.message).indexOf('Infinity') !== -1, 'the refusal names the figure it computed');
 });
 
+test('a leased-segment length whose sum overflows is refused by name, not answered as null', function () {
+  // The length half of the same story, and the term `computeOdn` forgot: every other sum - the five
+  // loss terms, the leased loss and the fibre length - goes through `priceable`, but the leased
+  // length did not. Two segments that each state a finite 1e308 m answered `leasedLengthM: Infinity`,
+  // which the API writes as null - the silence the guard exists to refuse. Measured on 04ece5c.
+  const err = throws(function () {
+    budget.opticalBudget(design({ thirdParty: [
+      { provider: 'X', lengthM: 1e308, lossDb: 0 },
+      { provider: 'Y', lengthM: 1e308, lossDb: 0 }
+    ] }), registry);
+  }, 'leased length', 'an unbounded leased-segment length');
+  assert.ok(String(err.message).indexOf('Infinity') !== -1, 'the refusal names the figure it computed');
+});
+
 test('the active budget keeps the same two promises', function () {
   const p2p = {
     headEnd: { model: 'sfp-plus-10g-lr-10km' },
@@ -96,6 +110,16 @@ test('the active budget keeps the same two promises', function () {
       { cable: 'g652d-loose-12', lengthM: 1e308 }
     ] }), registry);
   }, 'path length', 'an unbounded link path length');
+  // Each figure is finite on its own - the span passes `priceable(fibreLengthM)` and the lease is a
+  // legal 1e308 m - but their SUM is Infinity, so the reach check used to say "the route is Infinity
+  // m" and `pathLengthM` went out as null. The path total is a figure the answer prints, so it is
+  // refused by name like every other one.
+  throws(function () {
+    budget.pointToPoint(Object.assign({}, p2p, {
+      spans: [{ cable: 'g652d-loose-12', lengthM: 1e308 }],
+      thirdParty: [{ provider: 'X', lengthM: 1e308, lossDb: 0 }]
+    }), registry);
+  }, 'path length of this link', 'a link whose glass and lease overflow together');
 });
 
 // The endpoint is the surface the UI reads: a 200 whose JSON carries null figures is the bug the
@@ -146,6 +170,15 @@ async function main() {
   test('an overflowing path is a 400 naming the length, not a 200 of nulls or a 500', function () {
     assert.strictEqual(overflow.status, 400, 'got ' + overflow.status + ': ' + overflow.raw.slice(0, 200));
     assert.ok(/path length/.test(overflow.body.error), 'the refusal names the term: ' + overflow.body.error);
+  });
+
+  const leasedOverflow = await post({ design: design({ thirdParty: [
+    { provider: 'X', lengthM: 1e308, lossDb: 0 },
+    { provider: 'Y', lengthM: 1e308, lossDb: 0 }
+  ] }) });
+  test('an overflowing leased length is a 400 naming the term, not a 200 carrying null', function () {
+    assert.strictEqual(leasedOverflow.status, 400, 'got ' + leasedOverflow.status + ': ' + leasedOverflow.raw.slice(0, 200));
+    assert.ok(/leased length/.test(leasedOverflow.body.error), 'the refusal names the term: ' + leasedOverflow.body.error);
   });
 
   server.close(function () { fs.rmSync(dataRoot, { recursive: true, force: true }); done(); });

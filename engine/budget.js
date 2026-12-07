@@ -625,6 +625,11 @@ function computeOdn(design, wavelength, registry) {
   priceable(connectorLossDb, 'the connector loss on this path');
   priceable(splitterLossDb, 'the splitter loss on this path');
   priceable(thirdPartyLossDb, 'the leased-segment loss on this path');
+  // The length the lease adds, not only the loss it charges. It was the one summed term without the
+  // guard: two segments that each state a finite 1e308 m summed to Infinity, and `leasedLengthM` was
+  // written as null on the wire - the silence `priceable` exists to refuse. The sum is the budget's,
+  // so the budget names it, exactly as it does for the leased loss beside it.
+  priceable(thirdPartyLengthM, 'the leased length on this path');
   priceable(fibreLengthM, 'the path length');
 
   return {
@@ -1534,7 +1539,11 @@ function pointToPoint(design, registry) {
   if (classHeadroomDb < 0) {
     reasons.push('link loss ' + odnLossDb + ' dB exceeds the ' + budgetDb + ' dB this optic pair can afford');
   }
-  const pathLengthM = round(odn.fibreLengthM + odn.thirdPartyLengthM, 2);
+  // Each half passed `priceable` on its own, but their sum need not: a 1e308 m span beside a 1e308 m
+  // lease is two legal figures and an `Infinity m` route sentence, with `pathLengthM` null on the
+  // wire. The path total is a figure the answer prints, so it is refused by name like every other.
+  const pathLengthM = round(priceable(odn.fibreLengthM + odn.thirdPartyLengthM,
+    'the path length of this link'), 2);
   if (pathLengthM > reachM) {
     reasons.push('the route is ' + Math.round(pathLengthM) + ' m but the shorter optic reaches ' + reachM + ' m');
   }
