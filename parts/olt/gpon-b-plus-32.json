@@ -1,0 +1,22 @@
+{
+  "kind": "olt",
+  "model": "gpon-b-plus-32",
+  "vendor": "generic",
+  "label": "GPON OLT class B+, 32 ports",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 32,
+  "maxSplitRatio": 64,
+  "notes": "The class B+ figures are gpon-b-plus-16's own row, field for field: ITU-T G.984.2 (03/2003), Table III.1 added by Amendment 1 (02/2006) - Appendix III industry best practice for the 2.488 Gbit/s downstream, 1.244 Gbit/s upstream system - reprinted as Table A.1 in the 2019 edition: OLT mean launched power +1.5..+5 dBm, OLT receiver minimum sensitivity -28 dBm and minimum overload -8 dBm; ONU launch +0.5..+5 dBm, ONU sensitivity -27 dBm, ONU overload -8 dBm; 28 dB ODN. Nothing about the optics changes with the port count, so this row and gpon-b-plus-16 differ in `ports` alone, and neither direction is left with slack: 1.5 - (-27) = 28.5 dB downstream and 0.5 - (-28) = 28.5 dB upstream against a 28 dB class, so the class verdict is the tighter one and it is meant to be. What `ports` means here: 32 PON ports in one chassis, two 16-port B+ line cards - not a 32-port card, which no PON line card is. The root is the chassis (the reading uf-olt and uf-olt-4 use), and the engine allows exactly one root per plant, so a site needing 17 to 32 PON ports could not be drawn at all while gpon-b-plus-16 was the largest B+ row. Why the rung exists: measured on this engine with 200 houses on a 20 x 10 grid at 0.0012 deg lat and lon steps (about 133 m x 85 m), technology pon, 1:32, maxDropM 500: 31 splitter sites, refused by gpon-b-plus-16 as \"needs 31 PON port(s) but gpon-b-plus-16 has 16\" on every candidate; the same estate is designed on this row at 31 sites. The only other rows with that many ports are class C+ (32 dB) and C++ (35 dB), which hand a B+ plan 4 and 7 dB of ODN it will not have. The port count is the chassis's, not a standards figure, and 1:64 is the ratio a 28 dB ODN supports rather than a published card limit: 20.5 dB of 1:64 splitter plus 0.2 dB of splices and 0.6 dB of matings leaves 6.7 dB of fibre, about 30 km at 0.22 dB/km. Class figures from the recommendation, not one measured card: replace with the line card actually purchased before construction.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.984.2/en",
+  "tags": [
+    "gpon",
+    "b+",
+    "32-port"
+  ]
+}

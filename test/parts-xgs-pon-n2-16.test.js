@@ -29,16 +29,23 @@ test('xgs-pon-n2-16 is the N2 card at sixteen ports, with no optical figure move
     'the caveat that a class figure is not the bought card travels with the row');
 });
 
-test('it is the only N2 XGS-PON card with twelve or more ports', function () {
+test('it is the smallest N2 XGS-PON card with twelve or more ports', function () {
   const fits = registry.all('olt').filter(function (o) {
     return o.pon === 'xgs-pon' && o.class === 'N2' && o.ports >= 12;
   }).sort(function (a, b) {
     return a.ports - b.ports || (a.model < b.model ? -1 : 1);
   });
-  // Before this row the catalogue had no N2 card above eight ports at all.
-  assert.strictEqual(fits.length, 1, 'N2 rows with at least twelve ports: ' + fits.map(function (o) { return o.model; }).join(', '));
-  assert.strictEqual(fits[0].model, 'xgs-pon-n2-16');
+  // This read "it is the only N2 XGS-PON card with twelve or more ports" while it was the top row.
+  // xgs-pon-n2-32 is now the rung above it, so the claim that still measures something is that this
+  // row is the FIRST one a nine-to-sixteen-port site lands on - the reason it was added - and that the
+  // row above it is a bigger chassis of the same class rather than a different one.
+  assert.ok(fits.length >= 2, 'N2 rows with at least twelve ports: ' + fits.map(function (o) { return o.model; }).join(', '));
+  assert.strictEqual(fits[0].model, 'xgs-pon-n2-16', 'the smallest N2 row at twelve ports or more');
   assert.strictEqual(fits[0].ports, 16);
+  assert.strictEqual(fits[1].model, 'xgs-pon-n2-32', 'the next rung up is the 32-port chassis');
+  for (const field of CLASS_FIELDS) {
+    assert.deepStrictEqual(fits[1][field], fits[0][field], 'the rung above moves no figure but ports: ' + field);
+  }
 });
 
 /** 140 addresses on a 17 x 9 grid, 1:32 splitters -> twelve splitter sites: 8 ports too few. */

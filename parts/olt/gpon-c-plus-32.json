@@ -1,0 +1,22 @@
+{
+  "kind": "olt",
+  "model": "gpon-c-plus-32",
+  "vendor": "generic",
+  "label": "GPON OLT class C+, 32 ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 32,
+  "maxSplitRatio": 128,
+  "notes": "The class C+ figures are gpon-c-plus-16's own row, field for field: ITU-T G.984.2 Amendment 2 (03/2008), Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, OLT receiver minimum sensitivity -32 dBm and minimum overload -12 dBm, ONU +0.5..+5 dBm launch against -30 dBm sensitivity and -8 dBm overload, class C+ ODN 17..32 dB (Table V.2). Nothing about the optics changes with the port count, so this row and gpon-c-plus-16 differ in `ports` alone. What `ports` means here: 32 PON ports in one chassis, the capacity of a chassis holding two 16-port C+ line cards - NOT a 32-port card, because no PON line card carries thirty-two ports and this row does not claim one. It is the same \"the root is the chassis\" reading uf-olt (8 ports) and uf-olt-4 (4) already use, and the engine needs it because a plant is a tree with exactly one root: network.validate refuses a second OLT, so two 16-port chassis cannot be drawn as one plant and a site needing 17 to 32 PON ports had no row to name at all. Why the rung exists: gpon-c-plus-16 was the largest C+ row in the catalogue. Measured on this engine with 256 houses on a 16 x 16 grid at 0.001 deg lat and lon steps (about 111 m x 71 m), technology pon, 1:32, maxDropM 500: the clustering finds 28 splitter sites and gpon-c-plus-16 answers \"needs 28 PON port(s) but gpon-c-plus-16 has 16\" on every candidate - the estate is not designed, it is refused - and the same estate designs on this row at 28 sites. A plant past 32 splitter sites is a second OLT site with its own root and its own plan, not a bigger row: the engine models one OLT per plant on purpose (SPEC 1), and the patch panel between two sites is not something this catalogue should let a designer hide in a port count. The port count is the chassis's, not a standards figure, and 1:128 is the split a 32 dB ODN supports rather than a published card limit, as on the 8- and 16-port rows. These are the recommendation's class limits, not one measured card: replace the row with the line card actually purchased before construction - the budget moves with its optics.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.984.2/en",
+  "tags": [
+    "gpon",
+    "c+",
+    "32-port"
+  ]
+}
