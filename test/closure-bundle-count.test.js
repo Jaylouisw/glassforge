@@ -43,7 +43,15 @@ test('a 2 x 12 feeder holds 24 splices in a 12-splice handhole and is named', fu
   assert.ok(r.notes[0].indexOf('capacity 12') !== -1, 'states the capacity: ' + r.notes[0]);
   // The box's cable count is right too: two bundled spans into Handhole 1 is four cables into four
   // ports, and Handhole 2 takes three cables, so neither draws a port warning.
-  assert.deepStrictEqual(network.validate(plant, registry).warnings, []);
+  //
+  // This assertion used to read `deepStrictEqual(warnings, [])` - it claimed the plant said nothing
+  // while the budget row beside it named the same box. That was the split the warning closed: the
+  // 24-splices-in-12 sentence lived only in `budgets[].result.notes`, which no save gate reads and
+  // the printed plan never prints. The port half of the claim is unchanged, and the splice half is
+  // now the same sentence in both surfaces (test/closure-splice-overload-warning.test.js).
+  const warnings = network.validate(plant, registry).warnings;
+  assert.deepStrictEqual(warnings.filter(function (w) { return w.indexOf('cables into') !== -1; }), []);
+  assert.deepStrictEqual(warnings, [r.notes[0]]);
 });
 
 test('six cables in a bundle are six cables into a four-port box', function () {

@@ -322,6 +322,11 @@ function trace(plant, ontId) {
 function splicesAtClosure(nodeId, spans, registry) {
   let smallest = null;
   for (const span of spans) {
+    // A hand-edited file can hold `null` in its span list, and this is a read surface for files that
+    // never met the save gate: the budget rows (`plant-entry-shape.test.js`) and now `validate` both
+    // walk it on the whole plant, so one unreadable entry is skipped here by the rule `strandLedger`
+    // and `spliceTable` already apply - it is named by whoever refuses the plant, not by a crash.
+    if (!isEntry(span)) continue;
     if (span.from !== nodeId && span.to !== nodeId) continue;
     const cap = spanFibreCapacity(span, registry);
     if (cap.fiberCount === null) continue;
@@ -330,6 +335,37 @@ function splicesAtClosure(nodeId, spans, registry) {
     if (smallest === null || fibres < smallest) smallest = fibres;
   }
   return smallest === null ? 0 : smallest;
+}
+
+/**
+ * A closure holding more splices than its box has room for - `{ splices, capacity, text }`, or null.
+ *
+ * One fact about one box, so one sentence, from here: the budget row puts `text` in a `result.notes`
+ * entry and `validate` puts the same `text` in the plant's `warnings`. Two copies of this sentence is
+ * how a note said a box was four times full while the saved plant, `GET /api/projects/:id` and the
+ * printed plan a crew signs off all said nothing - the tab and the gate disagreeing about a box is
+ * the failure `closure-capacity.test.js` exists to prevent, one surface over.
+ *
+ * The count is the whole plant's cables at the box, not the ones on one ONT's path: a tray is a
+ * property of the box, and a box is the same box for every customer behind it. `splicesAtClosure`
+ * states the count; `spliceCapacity` is the part's, read only when the catalogue has the model.
+ * Equal is at capacity, not over it.
+ */
+function closureSpliceOverload(plant, node, registry) {
+  if (!node || node.type !== 'closure' || !node.model) return null;
+  if (!registry.has('closure', node.model)) return null;
+  const closure = registry.get('closure', node.model);
+  if (!closure.spliceCapacity) return null;
+  const splices = splicesAtClosure(node.id, listOf(plant, 'spans'), registry);
+  if (splices <= closure.spliceCapacity) return null;
+  // A box with no name of its own is still a box somebody opens; the id is what validate and the
+  // splice sheet call it, so it is what this sentence says (gh#347).
+  return {
+    splices: splices,
+    capacity: closure.spliceCapacity,
+    text: 'closure "' + (node.name || node.id) + '" would carry ' + splices +
+      ' splices, capacity ' + closure.spliceCapacity
+  };
 }
 
 function designForOnt(plant, ontId, registry, opts) {
@@ -362,20 +398,17 @@ function designForOnt(plant, ontId, registry, opts) {
   for (const node of path.nodes) {
     if (node.type === 'closure') {
       splices += 1;
-      if (node.model) {
-        const closure = registry.has('closure', node.model) ? registry.get('closure', node.model) : null;
-        // The box holds one splice per strand it joins, so the question is how many fibres pass
-        // through *this* closure - not how many splices the whole path has made by the time it
-        // arrives. A cumulative counter told the thirteenth handhole on a feeder that it carried
-        // thirteen splices when it carried twelve, and it could never see a 48-fibre cable dragged
-        // through a 12-splice box. Warnings that are wrong in both directions stop being read.
-        const inThisClosure = splicesAtClosure(node.id, path.spans, registry);
-        if (closure && closure.spliceCapacity && inThisClosure > closure.spliceCapacity) {
-          // A box with no name of its own is still a box somebody opens; the id is what validate
-          // and the splice sheet call it, so it is what this note says (gh#347).
-          notes.push('closure "' + (node.name || node.id) + '" would carry ' + inThisClosure + ' splices, capacity ' + closure.spliceCapacity);
-        }
-      }
+      // The box holds one splice per strand it joins, so the question is how many fibres pass
+      // through *this* closure - not how many splices the whole path has made by the time it
+      // arrives. A cumulative counter told the thirteenth handhole on a feeder that it carried
+      // thirteen splices when it carried twelve, and it could never see a 48-fibre cable dragged
+      // through a 12-splice box. Warnings that are wrong in both directions stop being read.
+      //
+      // Counted over the plant's cables at the box (`closureSpliceOverload`), which is also the
+      // sentence `validate` warns with: a note and a warning that count two different sets of
+      // cables would describe one box two ways.
+      const overload = closureSpliceOverload(plant, node, registry);
+      if (overload) notes.push(overload.text);
     } else if (node.type === 'splitter') {
       if (!node.model) throw new Error('splitter node "' + node.id + '" has no model');
       const part = registry.get('splitter', node.model);
@@ -1094,6 +1127,13 @@ function validate(plant, registry) {
       if (closure.ports && touching > closure.ports) {
         warnings.push('closure "' + (node.name || node.id) + '" has ' + touching + ' cables into ' + closure.ports + ' ports');
       }
+      // The other limit a box has, and the one a plant could be saved with silently: cables fit the
+      // ports and the box still holds fewer splices than the strands passing through it. The budget
+      // row has carried this sentence as `notes` since the capacity fix, but `notes` reaches no save
+      // gate and no printed page - so a 48-fibre cable dragged through a 12-splice handhole was
+      // named on a signal page and nowhere a crew reads it. Same sentence, same count.
+      const overload = closureSpliceOverload(plant, node, registry);
+      if (overload) warnings.push(overload.text);
     });
   }
 
