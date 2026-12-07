@@ -736,6 +736,15 @@ async function handle(req, res, ctx) {
       // two ways, and the strand tab can no longer show a clean ledger for a plant it cannot read.
       const shape = engine.network.listShapeProblems(project);
       if (shape.length) return fail(req, res, 400, shape.join('; '));
+      // The entry inside the list is the same fault one level down. `strandLedger` skips a span that
+      // is not an object so a hand-edited file stays openable, but this endpoint then answered the
+      // shape of a plant it could not see: `"spans": [null]` was `{rows: [], totalStrands: 0,
+      // utilisation: 0, overbooked: 0}` (the clean bill gh#501 fixed for the list itself), and one
+      // readable span beside a null was a partial tick sheet with the unmeasured cable missing and no
+      // sign of it. `/budget` refuses the same file by position with the same helper; the ledger
+      // walks `spans`, so it asks for spans - a null node is not a cable fact it states.
+      const entries = engine.network.entryShapeProblems(project, ['spans']);
+      if (entries.length) return fail(req, res, 400, entries.join('; '));
       return sendJson(req, res, 200, engine.network.strandLedger(project, registry));
     }
 
