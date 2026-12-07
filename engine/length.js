@@ -102,7 +102,14 @@ function unmeasuredWhy(measuredM) {
 
 function nonNegative(value, field, fallback) {
   if (value === undefined || value === null) return fallback;
-  if (!isNum(value) || value < 0) throw new TypeError(field + ' must be a non-negative number, got ' + value);
+  // The value is rendered as the JSON that carried it, the way a span field is (`network.showValue`):
+  // `got 3` for the text "3" describes the number 3, which the option accepts, so the quotes - the
+  // caller's actual fault - are invisible. `engine/project.js` and `engine/network.js` have rendered
+  // this rule that way since gh#438; a second reading of one rule is how a value changes shape
+  // between the edit that writes it and the bill of materials that prices it.
+  if (!isNum(value) || value < 0) {
+    throw new TypeError(field + ' must be a non-negative number, got ' + network.showValue(value));
+  }
   return value;
 }
 
@@ -230,7 +237,16 @@ function cableToBuy(opts) {
   // Before the route is read, because a typo is the cause and "routeM is required" would be the
   // symptom: a caller who sent `routeKM` has a route, just not in a unit this reads.
   designFields.assertKnownFields(optionView(o), OPTION_FIELDS, 'the cable calculation', PURCHASE_NEAR_MISS);
-  if (!isNum(o.routeM) || o.routeM < 0) throw new TypeError('routeM is required and must be a non-negative number');
+  // An absent field is named as required, and a field that was sent is named with the value that
+  // arrived: `routeM: "300"` is a route in metres sent as text, not a missing route. One sentence
+  // for both shapes ("routeM is required and must be a non-negative number") told the caller to add
+  // a field they had already sent, and left them no way to see that the quotes were the fault.
+  if (o.routeM === undefined) {
+    throw new TypeError('routeM is required - the measured route in metres, which the bill of materials prices');
+  }
+  if (!isNum(o.routeM) || o.routeM < 0) {
+    throw new TypeError('routeM must be a non-negative number of metres, got ' + network.showValue(o.routeM));
+  }
   // gh#164. `routeM: 0` is a figure the caller measured - 0 m of route is 0 m of cable, and reserves
   // are priced against it - but a *positive* route that rounds to 0.00 m is a route this answer
   // cannot express. Measured on 19269af: `cableToBuy({ routeM: 0.004 })` answered `drums: 0` with a
@@ -253,16 +269,24 @@ function cableToBuy(opts) {
   let splices = 0;
   if (Array.isArray(o.splices)) splices = o.splices.length;
   else if (isNum(o.splices)) {
-    if (!Number.isInteger(o.splices) || o.splices < 0) throw new TypeError('splices must be a non-negative integer or an array');
+    if (!Number.isInteger(o.splices) || o.splices < 0) {
+      throw new TypeError('splices must be a non-negative integer or an array, got ' + network.showValue(o.splices));
+    }
     splices = o.splices;
-  } else if (o.splices !== undefined) throw new TypeError('splices must be a number or an array');
+  } else if (o.splices !== undefined) {
+    throw new TypeError('splices must be a number or an array, got ' + network.showValue(o.splices));
+  }
 
   let closures = 0;
   if (Array.isArray(o.closures)) closures = o.closures.length;
   else if (isNum(o.closures)) {
-    if (!Number.isInteger(o.closures) || o.closures < 0) throw new TypeError('closures must be a non-negative integer or an array');
+    if (!Number.isInteger(o.closures) || o.closures < 0) {
+      throw new TypeError('closures must be a non-negative integer or an array, got ' + network.showValue(o.closures));
+    }
     closures = o.closures;
-  } else if (o.closures !== undefined) throw new TypeError('closures must be a number or an array');
+  } else if (o.closures !== undefined) {
+    throw new TypeError('closures must be a number or an array, got ' + network.showValue(o.closures));
+  }
 
   const dropReserveM = nonNegative(o.dropReserveM, 'dropReserveM', 0);
 
