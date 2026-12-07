@@ -193,6 +193,46 @@ function indexOfAny(header, names) {
     return -1;
 }
 /**
+ * Every header index whose cell folds to one of `names`.
+ *
+ * `indexOfAny` answers with the first, which is right when a header names one column per axis and
+ * wrong when it names two - see `refuseSecondAxisColumn` below.
+ */
+function aliasIndexes(header, names) {
+    const found = [];
+    for (let i = 0; i < header.length; i++) {
+        if (names.indexOf(normaliseHeader(header[i])) !== -1)
+            found.push(i);
+    }
+    return found;
+}
+/**
+ * A header that names two latitude (or two longitude) columns, refused by name.
+ *
+ * `indexOfAny` reads the FIRST match, so `lat,latitude,lon` placed every point at the `lat`
+ * column and dropped `latitude`: no `rejected` row, no note, nothing in the answer that said a
+ * column had been ignored. Measured on main at 09cbe25, a row naming 51.5 and 51.9 answered 51.5 -
+ * 44 km from what the same row also said. That is the "silently mis-parsed address list" `parseCsv`
+ * already refuses a missing header for (`assumedHeader`), one column deeper.
+ *
+ * A row carries one latitude, so the header has to name one column for it. The sentence names every
+ * candidate and its 1-based column, because "keep one" is only actionable when the file says which
+ * two words are fighting. `label` and `address` are not checked: neither places the point, so a
+ * file with both is not ambiguous.
+ */
+function refuseSecondAxisColumn(header, names, noun) {
+    const found = aliasIndexes(header, names);
+    if (found.length < 2)
+        return;
+    const named = found.map(function (i) {
+        return '"' + normaliseHeader(header[i]) + '" (column ' + (i + 1) + ')';
+    });
+    throw new Error('the CSV header names ' + found.length + ' ' + noun + ' columns - ' + named.join(', ') +
+        ' - and a row carries one ' + noun + ', so it does not say which column places the point. ' +
+        'Keeping both reads ' + named[0] + ' and drops the rest without a sentence saying so: name one ' +
+        noun + ' column.');
+}
+/**
  * Is this record a comment, or a row?
  *
  * A record is a row when it carries fields - a delimiter-separated cell - and a comment only when it
@@ -275,6 +315,12 @@ function parseCsv(text, opts) {
         lonIdx = 2;
         assumedHeader = true;
         bodyStart = 0;
+    }
+    if (!assumedHeader) {
+        // A second column for either axis is ambiguous whichever spelling it uses; the assumed header
+        // above is the synthetic `label,lat,lon` and has exactly one of each.
+        refuseSecondAxisColumn(header, exports.LAT_NAMES, 'latitude');
+        refuseSecondAxisColumn(header, exports.LON_NAMES, 'longitude');
     }
     const labelIdx = indexOfAny(header, LABEL_NAMES);
     const addressIdx = indexOfAny(header, ADDRESS_NAMES);
