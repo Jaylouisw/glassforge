@@ -181,9 +181,36 @@ const SPLICE_ENTRY_FIELDS = ['model', 'lossDb'];
 const CONNECTOR_BLOCK_FIELDS = ['count', 'model'];
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
+/**
+ * A figure rounded to the places it is reported at - or, when scaling it for that rounding would
+ * overflow the double, the figure as it arrived.
+ *
+ * `1e308 * 1000` is Infinity, and `JSON.stringify` writes Infinity as `null`: measured on main,
+ * `{"allowanceDb": 1e308}` answered `totalLossDb: null, rxPowerDbm: null, headroomDb: null` beside
+ * `verdict: "fail"` - a budget with every figure missing. Every value here arrives finite, so a
+ * finite value is what the answer carries; a sum that really overflows is refused where it is
+ * summed (`priceable`), never quoted as null. `engine/length.js` carries the same guard for the same
+ * measured defect (a 1e308 m route answered `routeM: null`).
+ */
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 2 : places);
-  return Math.round(n * f) / f;
+  const scaled = n * f;
+  if (!isFinite(scaled)) return n;
+  return Math.round(scaled) / f;
+}
+
+/**
+ * A figure the answer has to be able to print, or a refusal naming what could not be.
+ *
+ * Finite terms still sum to Infinity (two 1e308 m spans), and a launch minus a total can leave the
+ * range a double holds the other way. JSON writes either as `null`, which on this surface is a
+ * missing figure - the one silence the model refuses - rather than the verdict it looks like. The
+ * refusal carries the term and the figure it computed, so the caller can find the input that did it.
+ */
+function priceable(value, what) {
+  if (isFinite(value)) return value;
+  throw new TypeError(what + ' is beyond what this budget can price: it computes to ' + value +
+    ', and a budget that cannot print a figure is refused, not answered with null');
 }
 
 function cableAttenuation(cable, wavelength) {
@@ -485,6 +512,16 @@ function computeOdn(design, wavelength, registry) {
       db: round(segment.lossDb, 3)
     });
   });
+
+  // The terms are finite; their sum need not be. Two 1e308 m spans each charge a finite loss and the
+  // fibre total is Infinity, which the answer would carry as `null` - the silence `priceable` exists
+  // to refuse. The piece that ran away is named, not the sum it landed in.
+  priceable(fibreDb, 'the fibre loss on this path');
+  priceable(spliceLossDb, 'the splice loss on this path');
+  priceable(connectorLossDb, 'the connector loss on this path');
+  priceable(splitterLossDb, 'the splitter loss on this path');
+  priceable(thirdPartyLossDb, 'the leased-segment loss on this path');
+  priceable(fibreLengthM, 'the path length');
 
   return {
     fibreDb: fibreDb,
@@ -1150,8 +1187,10 @@ function opticalBudget(design, registry) {
   }
 
   const odnLossDb = round(odn.fibreDb + odn.spliceLossDb + odn.connectorLossDb + odn.splitterLossDb + odn.thirdPartyLossDb, 3);
-  const totalLossDb = round(odnLossDb + allowanceDb, 3);
-  const rxPowerDbm = round(txDbm - totalLossDb, 2);
+  const totalLossDb = round(priceable(odnLossDb + allowanceDb,
+    'total loss (ODN ' + odnLossDb + ' dB plus allowance ' + allowanceDb + ' dB)'), 3);
+  const rxPowerDbm = round(priceable(txDbm - totalLossDb,
+    'receive power (launch ' + txDbm + ' dBm minus total loss ' + totalLossDb + ' dB)'), 2);
 
   const rxSpec = direction === 'down'
     ? { sensitivity: ont.rxSensitivityDbm, overload: ont.rxOverloadDbm, who: 'ONT ' + ont.model }
@@ -1160,7 +1199,9 @@ function opticalBudget(design, registry) {
   // The same loss, at the other end of the transmitter's window: what the receiver sees when the
   // optic that lands in the chassis is a hot one. Only the pad uses this - see `attenuatorFor`.
   const txDbmMax = design.txDbm !== undefined ? txDbm : txSpec.max;
-  const rxPowerMaxDbm = round(txDbmMax - totalLossDb, 2);
+  const rxPowerMaxDbm = round(priceable(txDbmMax - totalLossDb,
+    'receive power at the top of the launch window (launch ' + txDbmMax + ' dBm minus total loss ' +
+    totalLossDb + ' dB)'), 2);
   const headroomDb = round(rxPowerDbm - rxSpec.sensitivity, 2);
   const budgetDb = olt.budgetDb;
   const classHeadroomDb = round(budgetDb - odnLossDb, 2);
@@ -1353,8 +1394,10 @@ function pointToPoint(design, registry) {
     : { sensitivity: headEnd.rxSensitivityDbm, overload: headEnd.rxOverloadDbm, who: 'head-end optic ' + headEnd.model };
 
   const odnLossDb = round(odn.fibreDb + odn.spliceLossDb + odn.connectorLossDb + odn.splitterLossDb + odn.thirdPartyLossDb, 3);
-  const totalLossDb = round(odnLossDb + allowanceDb, 3);
-  const rxPowerDbm = round(txDbm - totalLossDb, 2);
+  const totalLossDb = round(priceable(odnLossDb + allowanceDb,
+    'total loss (ODN ' + odnLossDb + ' dB plus allowance ' + allowanceDb + ' dB)'), 3);
+  const rxPowerDbm = round(priceable(txDbm - totalLossDb,
+    'receive power (launch ' + txDbm + ' dBm minus total loss ' + totalLossDb + ' dB)'), 2);
   // Which end launches depends on the direction, so the pair's own budget does too: upstream it is the
   // customer optic's worst-case launch into the head-end receiver. Reading the head-end launch in both
   // directions reported the downstream budget as the upstream figure - a link budgeted inside 9.8 dB
@@ -1365,7 +1408,9 @@ function pointToPoint(design, registry) {
   // What the customer (or head-end) receiver sees when the launching optic is at the top of its
   // window - the power the pad has to cover. Only the pad uses it; see `attenuatorFor`.
   const txDbmMax = design.txDbm !== undefined ? txDbm : txSpec.max;
-  const rxPowerMaxDbm = round(txDbmMax - totalLossDb, 2);
+  const rxPowerMaxDbm = round(priceable(txDbmMax - totalLossDb,
+    'receive power at the top of the launch window (launch ' + txDbmMax + ' dBm minus total loss ' +
+    totalLossDb + ' dB)'), 2);
   const headroomDb = round(rxPowerDbm - rxSpec.sensitivity, 2);
   const classHeadroomDb = round(budgetDb - odnLossDb, 2);
   const reachM = Math.min(headEnd.reachM, cpe.reachM);
