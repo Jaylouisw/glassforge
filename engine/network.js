@@ -621,7 +621,10 @@ function designForOnt(plant, ontId, registry, opts) {
     if (!root.model) throw new Error('the headend node has no model');
     if (!endNode.model) throw new Error('ont "' + ontId + '" has no model');
     if (!registry.has('transceiver', endNode.model)) {
-      throw new Error('ont "' + ontId + '" is a ' + endNode.model + ', which is not a transceiver - an active network needs optics at both ends');
+      // The model is quoted, not posed after a fixed `a` (gh#579): `is a ` + model reads
+      // `is a adtran-sdx-630` on the vowel-initial rows, and leaves the slug looking like a kind of
+      // node rather than the model the node carries. Same shape as `trace`'s `has type "x", not "y"`.
+      throw new Error('ont "' + ontId + '" has model "' + endNode.model + '", which is not a transceiver - an active network needs optics at both ends');
     }
     const design = Object.assign({}, common, {
       headEnd: { model: root.model },
@@ -1259,8 +1262,10 @@ function validate(plant, registry) {
     }) : [];
     if (ontEnds.length) {
       const first = ontEnds[0];
+      // The model is quoted for the same reason as the budget row below (gh#579), and the node is
+      // named by field: an unquoted slug after a fixed `a` reads as a kind of node.
       errors.push('an active network (headend root) needs a transceiver at the customer end, not an ONT - ' +
-        'node "' + first.id + '" is a ' + first.model +
+        'node "' + first.id + '" has model "' + first.model + '"' +
         (ontEnds.length > 1 ? ' (and ' + (ontEnds.length - 1) + ' more)' : '') +
         ', and the root type picks the budget: a head end budgets an optic pair, so the customer end is ' +
         'the optic it is patched to');

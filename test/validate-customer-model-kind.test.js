@@ -34,7 +34,9 @@ test('an active plant refuses an ONT model at the customer end, naming the node 
   assert.strictEqual(result.errors.length, 1, result.errors.join(' | '));
   const message = result.errors[0];
   assert.ok(message.indexOf('needs a transceiver at the customer end, not an ONT') !== -1, message);
-  assert.ok(message.indexOf('node "n2" is a gpon-ont-4ge') !== -1, 'the offending node and model are named: ' + message);
+  // The model is quoted, not spliced after a fixed `a` (gh#579): `is a ` + model reads
+  // `is a adtran-sdx-630` on the vowel-initial rows a planner actually meets.
+  assert.ok(message.indexOf('node "n2" has model "gpon-ont-4ge"') !== -1, 'the offending node and model are named: ' + message);
   // The reason, not only the verdict: the root type is what picks the budget, so the sentence says so.
   assert.ok(message.indexOf('a head end budgets an optic pair') !== -1, message);
 });
@@ -68,7 +70,27 @@ test('a second offending customer is a count on one sentence, not a second entry
   const result = engine.network.validate(p, registry);
   assert.strictEqual(result.ok, false);
   assert.strictEqual(result.errors.length, 1, result.errors.join(' | '));
-  assert.ok(result.errors[0].indexOf('node "n2" is a gpon-ont-4ge (and 1 more)') !== -1, result.errors[0]);
+  assert.ok(result.errors[0].indexOf('node "n2" has model "gpon-ont-4ge" (and 1 more)') !== -1, result.errors[0]);
+});
+
+test('a vowel-initial model is quoted, so no surface reads "is a adtran-sdx-630"', function () {
+  // (gh#579) The catalogue carries models that start with a vowel - `adtran-sdx-630` is an ONT row
+  // whose slug begins with one - and both sentences used to pose the slug after a fixed `a`:
+  // `node "n5" is a adtran-sdx-630`. The unquoted model also read as a kind of node rather than the
+  // model the node carries, so the fix is the shape `trace` already uses: name the field, quote it.
+  const p = plant('headend', 'sfp-plus-10g-lr-10km', 'adtran-sdx-630');
+  const result = engine.network.validate(p, registry);
+  assert.strictEqual(result.ok, false);
+  assert.strictEqual(result.errors.length, 1, result.errors.join(' | '));
+  assert.ok(result.errors[0].indexOf('node "n2" has model "adtran-sdx-630"') !== -1, result.errors[0]);
+  assert.ok(result.errors[0].indexOf('is a adtran') === -1, 'the model is spliced after a fixed article: ' + result.errors[0]);
+
+  // The budget's own sentence is the same fact, so the two surfaces cannot drift apart.
+  const budget = engine.network.allOntBudgets(p, registry, {});
+  assert.ok(budget[0].error, JSON.stringify(budget[0]));
+  assert.ok(budget[0].error.indexOf('ont "n2" has model "adtran-sdx-630", which is not a transceiver') !== -1,
+    budget[0].error);
+  assert.ok(budget[0].error.indexOf('is a adtran') === -1, 'the model is spliced after a fixed article: ' + budget[0].error);
 });
 
 test('the write gate refuses it, so the plant is never saved and priced before the budget objects', function () {
@@ -85,7 +107,8 @@ test('the write gate refuses it, so the plant is never saved and priced before t
   // The budget's own sentence is the same fact, so the two surfaces cannot drift apart: the gate says
   // it before the file is written, and the budget would have said it one row at a time afterwards.
   const budget = engine.network.allOntBudgets({ nodes: p.nodes, spans: p.spans }, registry, {});
-  assert.ok(budget[0].error && budget[0].error.indexOf('is not a transceiver') !== -1, budget[0].error);
+  assert.ok(budget[0].error && budget[0].error.indexOf('ont "n2" has model "gpon-ont-4ge", which is not a transceiver') !== -1,
+    budget[0].error);
 });
 
 done();
