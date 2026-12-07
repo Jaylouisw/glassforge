@@ -31,19 +31,51 @@ function isNum(v) {
     return typeof v === 'number' && isFinite(v);
 }
 /**
+ * A coordinate written with a decimal comma, as the number it spells, or null.
+ *
+ * This importer reads the *header* of a Spanish or Portuguese export on purpose (`direccion`,
+ * `endereco`, `latitud`, `longitud` - see `headerKey` and `test/demand-header-locale.test.js`), and
+ * the spreadsheet that writes those words writes its coordinates with a decimal comma: `38,7223`.
+ * `Number('38,7223')` is NaN, so that file answered `latitude/longitude are not numbers` - the
+ * importer refused the numbers of a file it had gone out of its way to understand, and blamed the
+ * caller's figures for a format the file chose (gh#462).
+ *
+ * The rule is deliberately narrow, because reading a comma is only safe where a comma cannot be a
+ * delimiter: a cell holds one only when the row quoted it (RFC 4180) or the delimiter is `;`/tab -
+ * `splitRow` has already cut an unquoted `51,5` into two cells, and that row is refused by shape, not
+ * reinterpreted here. So exactly one comma, digits on both sides, an optional sign, nothing else.
+ * Coordinates are never written with thousands separators (a latitude has at most three integer
+ * digits), and `51,500` read either way is 51.5 or an out-of-range 51500 - the range check after this
+ * one has the final word. A cell that is genuinely not a number (`1,2,3`, `51,5,5`, `north`) still
+ * answers null and is still refused by name.
+ */
+function decimalComma(text) {
+    const m = /^([+-]?\d+),(\d+)$/.exec(text.trim());
+    if (!m)
+        return null;
+    const n = Number(m[1] + '.' + m[2]);
+    return isFinite(n) ? n : null;
+}
+/**
  * A JSON value or cell as a finite number, or null when it is not one.
  *
  * `Number('')` is 0 - and so are `Number(null)` and `Number(' ')` - and 0,0 passes every range check.
  * Converting before testing the raw value put a blank array cell in the Gulf of Guinea, where it
  * deduped against the other blank cells into one phantom point and never reached `rejected`. The CSV
  * path already tests the raw cell; this is the same test for the other input path.
+ *
+ * One reader for both paths, including the decimal comma (gh#462): a JSON row a client converted from
+ * a pt-PT/es spreadsheet carries `'38,7223'` exactly as the CSV cell does, and the two paths reading
+ * one coordinate two ways is how a file imports and the same rows posted to the API do not.
  */
 function numberOrNull(value) {
     if (typeof value === 'number')
         return isFinite(value) ? value : null;
     if (typeof value === 'string' && value.trim() !== '') {
         const n = Number(value);
-        return isFinite(n) ? n : null;
+        if (isFinite(n))
+            return n;
+        return decimalComma(value);
     }
     return null;
 }
@@ -363,9 +395,9 @@ function parseCsv(text, opts) {
             rejected.push({ row: rowNumber, reason: 'latitude or longitude is empty', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
             continue;
         }
-        const lat = Number(rawLat);
-        const lon = Number(rawLon);
-        if (!isNum(lat) || !isNum(lon)) {
+        const lat = numberOrNull(rawLat);
+        const lon = numberOrNull(rawLon);
+        if (lat === null || lon === null) {
             rejected.push({ row: rowNumber, reason: 'latitude/longitude are not numbers', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
             continue;
         }
