@@ -25,17 +25,20 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 228, byKind: { cable: 66, splitter: 18, olt: 42, ont: 28, transceiver: 36,
+    parts: { total: 230, byKind: { cable: 66, splitter: 18, olt: 42, ont: 30, transceiver: 36,
                                   closure: 18, connector: 18, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `93507c0` on 2026-12-07, at 228 parts and 66 cables. The last move was the Zyxel OLT1408A
-shelf and its PMG3000-D20B GPON SFP ONT (gh#578, 226 → 228, the OLTs 41 → 42 and the ONTs
-27 → 28); #578 regenerated README's count line but left this block at 226 — honest at `37b978c`,
-one parts PR stale by the time it landed.
+`main` at `6a55dfe` on 2026-12-07, at 230 parts and 66 cables. The last move was the two Iskratel
+Innbox CPE rows, the G21 and the G84 (gh#583, 228 → 230, the ONTs 28 → 30); #583 regenerated
+README's count line but left this block at 228 — honest at `93507c0`, one parts PR stale by the
+time it landed.
+Before it, the Zyxel OLT1408A shelf and its PMG3000-D20B GPON SFP ONT (gh#578, 226 → 228, the
+OLTs 41 → 42 and the ONTs 27 → 28); #578 regenerated README's count line but left this block at
+226 — honest at `37b978c`, one parts PR stale by the time it landed.
 Before it, the Fiberhome AN5221-F8UPX XGS-PON ONU (gh#565, 225 → 226, the ONTs 26 → 27);
 #565 regenerated README's count line but left this block at 225 — honest at `6248f77`, one parts
 PR stale by the time it landed.
