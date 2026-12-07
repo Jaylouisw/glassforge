@@ -2189,14 +2189,15 @@ function describe(candidate) {
 function synthesise(demandInput, userOptions, registry) {
   if (!registry) throw new TypeError('synthesise needs a parts registry');
   const opts = options(userOptions, registry);
-  // Before the `{ lat, lon } is required` sentence, because the caller who wrote `lng` has sent a
-  // longitude: the guard names the key instead of demanding a coordinate that is in the body.
-  const headEndAlias = designFields.longitudeAliasProblem(opts.headEnd, 'opts.headEnd');
-  if (headEndAlias) throw new TypeError(headEndAlias);
+  // Before the `{ lat, lon } is required` sentence, because a caller who wrote `lng` or
+  // `latitude`, or sent `lat: "51.5"` the way a form posts it, has sent a coordinate: the guard
+  // names the key or the axis instead of demanding a coordinate that is in the body. An absent or
+  // null head-end is still the one "required" sentence - there is no point to measure from at all.
+  const headEndFault = designFields.requiredPointProblem(opts.headEnd, 'opts.headEnd');
+  if (headEndFault) throw new TypeError(headEndFault);
   if (!opts.headEnd || !isNum(opts.headEnd.lat) || !isNum(opts.headEnd.lon)) {
     throw new TypeError('opts.headEnd { lat, lon } is required - a design needs somewhere to start from');
   }
-  if (!geo.isCoordinate(opts.headEnd)) throw new Error('opts.headEnd is not a valid coordinate');
 
   const demand = demandModule.prepare(demandInput, {});
   const notes = [];
