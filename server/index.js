@@ -880,9 +880,16 @@ async function handle(req, res, ctx) {
     const body = await readJsonBody(req);
     let result;
     try {
-      result = Array.isArray(body.points)
-        ? engine.length.cableToBuyForRoute(body.points, body)
-        : engine.length.cableToBuy(body);
+      // `points` is the route form's own field, and the test for it is presence, not arrayness: a
+      // `points` that arrived as text (a client that stringified its route, a pasted coordinate
+      // string) was not an array, so it fell through to `routeM` and was refused as "routeM is
+      // required" - a sentence about a field the caller never meant to send, hiding that `points`
+      // was the mistake. `cableToBuyForRoute` already refuses a non-list by name; letting it see
+      // the value is what makes that sentence reachable. `null` stays "no points", the reading
+      // every optional field gets, and a valid list beside a `routeM` still measures the points.
+      result = body.points === undefined || body.points === null
+        ? engine.length.cableToBuy(body)
+        : engine.length.cableToBuyForRoute(body.points, body);
     } catch (err) {
       throw asBadRequest(err);
     }
