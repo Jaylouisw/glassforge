@@ -132,4 +132,62 @@ test('the validator renders bundles and an additional reserve by what the file h
   assert.ok(reserveText.indexOf('"five"') !== -1, reserveText);
 });
 
+
+// ------------------------------------------------------------------ a stored length, on the readers that see it
+// `add-span` quoted `lengthM` above, but the three readers that run on a *stored* file - `validate`,
+// `length.billOfMaterials` and `/bom`'s pre-scan - called every bad length "no measured length"
+// (gh#517). A form that saved "300" was then told to measure a route it had drawn, and -5 was told
+// the field was missing. One helper, one sentence, for all three.
+
+test('the validator quotes a stored text length instead of calling the route missing', function () {
+  const text = named(validateSpan({ lengthM: '300' }), 'has measured length');
+  assert.ok(text.indexOf('"300"') !== -1, text);
+  assert.strictEqual(text.indexOf('has no measured length'), -1, text);
+});
+
+test('the validator shows a stored negative length bare, and does not quote a number', function () {
+  const negative = named(validateSpan({ lengthM: -5 }), 'has measured length');
+  assert.ok(negative.indexOf('-5') !== -1, negative);
+  assert.strictEqual(negative.indexOf('"-5"'), -1, negative);
+});
+
+test('the validator still calls an absent, null or zero length missing, with no value rendered', function () {
+  // 300 m x 0.22 = 66 m is not the point here; the point is that these three states ARE the
+  // missing field, so the sentence names the remedy rather than a value nobody sent.
+  [undefined, null, 0].forEach(function (value) {
+    const error = named(validateSpan({ lengthM: value }), 'has no measured length');
+    assert.strictEqual(error.indexOf('has measured length'), -1, error);
+    assert.ok(error.indexOf('measure the route in metres') !== -1, error);
+  });
+});
+
+function bomError(patch) {
+  const project = plant();
+  project.spans = [Object.assign({
+    id: 's1', from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: 100
+  }, patch)];
+  let error = null;
+  try { engine.length.billOfMaterials(project, registry, {}); } catch (err) { error = err; }
+  assert.ok(error, 'the BOM priced a span it should have refused: ' + JSON.stringify(patch));
+  return error.message;
+}
+
+test('the BOM quotes a text length as text - the quotes are the fault, not a missing route', function () {
+  const error = bomError({ lengthM: '300' });
+  assert.ok(error.indexOf('"300"') !== -1, error);
+  assert.strictEqual(error.indexOf('has no measured length'), -1, error);
+});
+
+test('the BOM shows a negative length bare, and a non-finite one as the number it is', function () {
+  const negative = bomError({ lengthM: -5 });
+  assert.ok(negative.indexOf('-5') !== -1 && negative.indexOf('"-5"') === -1, negative);
+  const infinite = bomError({ lengthM: Infinity });
+  assert.ok(infinite.indexOf('Infinity') !== -1, infinite);
+});
+
+test('a span with no id is named by its index in the BOM sentence', function () {
+  const error = bomError({ id: undefined, lengthM: '300' });
+  assert.ok(error.indexOf('span "#0"') !== -1, error);
+});
+
 done();

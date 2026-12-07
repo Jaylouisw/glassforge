@@ -38,10 +38,14 @@ test('a span whose length is text is not counted, and neither surface invents me
   const stats = engine.network.stats(p, registry);
   assert.strictEqual(summary.routeM, 0, 'a text length is not a length: got ' + summary.routeM);
   assert.strictEqual(summary.routeM, stats.routeM, 'the summary and the plant must quote one number');
-  // The plant does not hide it either: the same two spans are named by the validator.
+  // The plant does not hide it either: the same two spans are named by the validator. This used to
+  // assert "has no measured length", which called a span holding "100" a route nobody had
+  // measured - the value the file holds was the fault and the sentence never showed it (gh#517).
+  // A text length is refused by the text, and only an absent/null/zero length is called missing.
   const check = engine.project.check(p, registry);
   assert.strictEqual(check.ok, false);
-  assert.ok(check.errors.join(' ').indexOf('span "s1" has no measured length') !== -1, check.errors.join(' | '));
+  assert.ok(check.errors.join(' ').indexOf('span "s1" has measured length "100"') !== -1, check.errors.join(' | '));
+  assert.strictEqual(check.errors.join(' ').indexOf('has no measured length'), -1, check.errors.join(' | '));
 });
 
 test('a length that is not finite is not counted, and the summary stays a finite number', function () {
