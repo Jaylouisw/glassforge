@@ -20,13 +20,17 @@ list is the authority on what exists.
 `.github/labels.yml` is **not** the list above and not the tracker's truth: it declares issue
 *category* labels (`bug`, `enhancement`, `parts`, `docs`, `ci`), which the issue templates apply and
 which none of the five triage roles map to — and it is stale besides. `gh label list` on the repo
-returns `bug` and `enhancement`, but as GitHub default labels (`Something isn't working`, `New feature or
-request`), not with the file's descriptions or colours, and it returns **no** `parts`, `docs` or `ci`
-label at all — so `part_request.yml`'s `labels: [parts]` names a label the tracker does not have, and
+returns **fourteen** labels: GitHub's own defaults (`bug` "Something isn't working", `documentation`,
+`enhancement` "New feature or request", `duplicate`, `good first issue`, `help wanted`, `invalid`,
+`question`, `wontfix` "Will not be actioned"), carrying *their* colours and descriptions rather than the
+file's, plus `accessibility` and the four triage labels GitHub does not ship (`needs-triage`,
+`needs-info`, `ready-for-agent`, `ready-for-human`) — the fifth role, `wontfix`, reuses GitHub's own. It
+returns **no** `parts`, `docs` or `ci` label at all, `documentation` being GitHub's rather than the
+file's `docs`, so `part_request.yml`'s `labels: [parts]` names a label the tracker does not have, and
 the issue is filed without it. It sits under `.github/` because that is where
 forge tooling and templates look, not because that forge is a tracker here — GitHub is the only tracker.
-The five labels above were created on GitHub when the project moved back, alongside GitHub's own
-default set (bug, documentation, enhancement, and so on), which the templates also use.
+The four new triage labels were created on GitHub through the API when the project moved back, alongside
+GitHub's own default set (bug, documentation, enhancement, and so on), which the templates also use.
 If you need to know which labels exist, ask the API, not that file.
 
 An issue is only `ready-for-agent` when it names the behaviour that is wrong, the file or module it
