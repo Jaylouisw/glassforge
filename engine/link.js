@@ -740,6 +740,22 @@ function worstVerdict(verdicts) {
 }
 
 /**
+ * How the legs were measured, in one sentence that names the count it measured.
+ *
+ * A circuit is two legs when the graph carries a protected pair, and one when it does not: a
+ * caller's `protection: "single"`, a graph with a single route, or two sites that snap to one
+ * vertex. The sentence used to say "Both legs" in every case, because it was written when the
+ * graph was parsed and nothing had been routed yet - so a one-leg answer carried "Both legs are
+ * routed along the 6-edge duct/street graph" beside `legs: 1` and its own "there is one leg and no
+ * protection" note. The count here is the one the answer reports, so the two cannot disagree.
+ */
+function linkRouteNote(stats, legCount) {
+  return (legCount > 1 ? 'Both legs are' : 'The leg is') +
+    ' routed along the ' + stats.edges + '-edge duct/street graph (' + stats.lengthKm +
+    ' km of network); no length in this result is a straight-line estimate.';
+}
+
+/**
  * A link that cannot be drawn is still a report: the sites, the method, and the one reason it failed.
  * It is never a straight line pretending to be a duct route.
  *
@@ -757,7 +773,8 @@ function worstVerdict(verdicts) {
  * answer it most needs to interpret.
  *
  * `notes` is empty: the notes this design carries describe a build ("both legs are routed along the
- * N-edge graph", "each leg is bought from the default ladder"), and none of those legs exist here. A
+ * N-edge graph" - or "the leg is", when the build has one - and "each leg is bought from the default
+ * ladder"), and none of those legs exist here. A
  * refusal describes itself in `reasons`, which names the fault and what to do about it.
  */
 function refusal(opts, context, reason, snaps) {
@@ -890,13 +907,19 @@ function design(input, registry) {
 
   let graph = null;
   let snaps = null;
+  // The slot of the sentence that says how the legs were measured. It is filled once the legs are
+  // known, not when the graph is parsed: a circuit can end up with ONE leg - `protection: "single"`,
+  // a graph with a single route, or two sites on one vertex - and "Both legs are routed along ..."
+  // beside `legs: 1` is the build half of the sentence gh#567 fixed for a refusal. The slot keeps the
+  // note first, where it read before; `-1` is "no graph, so no such sentence".
+  let graphNoteAt = -1;
   if (opts.network) {
     graph = street.buildGraph(opts.network, { joinToleranceM: opts.joinToleranceM });
     const stats = graph.stats();
     context.network = stats;
     context.routeMethod = 'street-graph (' + stats.edges + ' edges, ' + stats.lengthKm + ' km)';
-    notes.push('Both legs are routed along the ' + stats.edges + '-edge duct/street graph (' +
-      stats.lengthKm + ' km of network); no length in this result is a straight-line estimate.');
+    graphNoteAt = notes.length;
+    notes.push('');
 
     snaps = {};
     for (const key of ['a', 'b']) {
@@ -997,6 +1020,8 @@ function design(input, registry) {
     }];
     diversity = { requested: opts.protection, method: 'straight-line', disjoint: false, shared: [], sharedM: null, sharedNodes: [] };
   }
+
+  if (graphNoteAt >= 0) notes[graphNoteAt] = linkRouteNote(context.network, routedLegs.length);
 
   const spurA = graph ? snaps.a.spurM : 0;
   const spurB = graph ? snaps.b.spurM : 0;
