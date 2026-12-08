@@ -121,8 +121,20 @@ with `400` naming those keys. `plant` is the same two lists under the name the d
 `POST /api/design/synthesise` returns one and `replacePlant` takes one, so a caller who designs and
 then creates the project holds exactly this object. A `201` for a plant the create dropped read as a
 project that is saved and is empty; send the plant to `PUT /api/projects/:id` as `nodes` and
-`spans` (the whole project is validated) or one edit at a time to `/ops`. A key outside
-that list stays ignored (`notes`, a client's own bookkeeping).
+`spans` (the whole project is validated) or one edit at a time to `/ops`.
+A key outside that list stays ignored (`notes`, a client's own bookkeeping) - unless it is a
+**near miss** of one of the two fields the create reads. `nmae`, `Name` and `oltt` are one keystroke
+from `name` and `olt`, and a project built from one is a project the caller cannot see or correct on
+the next `GET`, so such a key is refused by name rather than dropped - the same matcher the budget,
+length, design and link options use (`engine/design-fields.js`'s `suggestField`):
+
+```
+$ curl -s -X POST http://127.0.0.1:8000/api/projects -d '{"nmae":"Barrio Norte"}'
+{"error":"POST /api/projects does not read the field \"nmae\" - did you mean \"name\"? A create reads \"name\" (and \"olt\", which plants the root node) and stores nothing else, so the \"nmae\" in this body would be dropped: a project created from a typo is one the caller cannot see or correct on the next GET."}
+```
+
+`{"name":"Barrio Norte","notes":"phase 1"}` still answers `201`: a key that suggests nothing is
+bookkeeping, not a typo.
 
 A `PUT` is a **merge**, not a replace: the body is merged key by key into the saved project, the result
 is validated as a whole, and only then written, so `PUT {"name":"beta"}` renames the project and keeps
