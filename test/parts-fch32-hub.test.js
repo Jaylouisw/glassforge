@@ -81,9 +81,13 @@ test('it is the largest splitter box in the catalogue', function () {
   const boxes = registry.all('closure').filter(function (c) { return c.type === 'splitter-box'; })
     .sort(function (a, b) { return b.ports - a.ports || (a.model < b.model ? -1 : 1); });
   assert.strictEqual(boxes[0].model, HUB, 'largest splitter-box by cable ports: ' + boxes[0].model);
-  // Before this row the family was one 16-drop box at 17 cable ports.
-  assert.strictEqual(boxes[1].model, 'splitter-box-16');
+  // Two 17-port boxes now - splitter-box-16 and the CommScope OTE2 that landed beside it
+  // (ote2-16-splitter-hardened, 16 hardened drops + feeder) - ordered on model name. The hub is
+  // still the only box above them, which is what this assertion is for.
+  assert.strictEqual(boxes[1].model, 'ote2-16-splitter-hardened');
+  assert.strictEqual(boxes[2].model, 'splitter-box-16');
   assert.strictEqual(boxes[1].ports, 17);
+  assert.strictEqual(boxes[2].ports, 17);
 });
 
 done();

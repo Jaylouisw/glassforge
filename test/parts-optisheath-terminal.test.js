@@ -185,7 +185,9 @@ test('the new rows are the smallest splitter boxes, so no synthesis pick moves',
     .sort(function (a, b) { return b.ports - a.ports || (a.model < b.model ? -1 : 1); });
   const models = boxes.map(function (b) { return b.model; });
   assert.strictEqual(models[0], 'fch32-compact-hub', 'largest by cable ports: ' + models[0]);
-  assert.strictEqual(models[1], 'splitter-box-16');
+  // Two 17-port boxes now: the OTE2 terminal sorts ahead of splitter-box-16 on model name.
+  assert.strictEqual(models[1], 'ote2-16-splitter-hardened');
+  assert.strictEqual(models[2], 'splitter-box-16');
   assert.ok(models.indexOf(PLAIN) !== -1 && models.indexOf(CASCADE) !== -1, 'both rows are splitter boxes');
   assert.ok(models.indexOf(PLAIN) > models.indexOf('mst-8-splitter-hardened'),
     'the 5-port terminal never displaces the 9-port one');
