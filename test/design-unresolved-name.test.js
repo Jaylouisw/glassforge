@@ -20,10 +20,14 @@ function network() {
 }
 
 function synthesise(demand) {
+  // `ratios: [8]` sat at the top level here and the engine read nothing: the search ran the default
+  // three ratios and every assertion below passed because the 1:8 candidate happens to list first.
+  // The ratio belongs to the `pon` block, and since gh#749 a top-level one is refused by name rather
+  // than ignored - which is what made this suite fail and name the bug.
   return engine.design.synthesise(demand, {
     headEnd: { lat: 0, lon: 0.002 },
     network: network(),
-    ratios: [8]
+    pon: { ratios: [8] }
   }, registry);
 }
 

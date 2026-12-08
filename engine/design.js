@@ -414,6 +414,19 @@ function options(input, registry) {
       'runs, and every metre, drum and verdict in the answer is computed on a setting the caller did ' +
       'not name, so a near miss is refused rather than skipped.'
   });
+  // ...and the guard above cannot see the other half of the same mistake: a key spelled exactly
+  // right, one level too high. `pon.maxDropM` and `active.optics` are read inside their blocks, so a
+  // top-level `maxDropM` is not a key at all, the block merges its default, and the answer looks
+  // complete. Measured on 24 houses on a 6 x 4 grid: `{ pon: { ratios: [8], maxDropM: 50 } }` is
+  // `ok: false` - the limit gives every house its own site, 24 of them, on an 8-port OLT - while
+  // `{ ratios: [8], maxDropM: 50 }` answered `ok: true` at the 500 m default; and
+  // `{ pon: { ratios: [16] } }` searched one ratio where a top-level `ratios: [16]` searched all
+  // three (gh#749). The field lists come from the defaults the search reads, so a field added to a
+  // block is covered the day it is added.
+  designFields.assertFieldsInTheirBlock(o, DESIGN_OPTION_FIELDS, [
+    { name: 'pon', fields: Object.keys(DEFAULTS.pon) },
+    { name: 'active', fields: Object.keys(DEFAULTS.active) }
+  ], 'the design');
   // A reserve is read straight into the verdict of every ONT in the design, so a value the budget
   // cannot use is refused here rather than defaulted: `marginDb: '3'` was replaced by 3 (right by
   // luck), and `marginDb: -5` passed through to every candidate - which then came back infeasible,
