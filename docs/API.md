@@ -124,10 +124,13 @@ POST   /api/projects/:id/undo      → take back the last edit
 ```
 
 A create reads `name` and `olt` only - it builds the project itself - so a body that also carries
-`nodes`, `spans`, `history`, `id`, `version`, `createdAt`, `updatedAt` or `derived` is refused with
-`400` naming those keys. A `201` for a plant the create dropped read as a project that is saved and is
-empty; send the plant to `PUT /api/projects/:id` (validated as a whole) or one edit at a time to `/ops`.
-A key that is not a project field stays ignored.
+`nodes`, `spans`, `plant`, `history`, `id`, `version`, `createdAt`, `updatedAt` or `derived` is refused
+with `400` naming those keys. `plant` is the same two lists under the name the design path uses:
+`POST /api/design/synthesise` returns one and `replacePlant` takes one, so a caller who designs and
+then creates the project holds exactly this object. A `201` for a plant the create dropped read as a
+project that is saved and is empty; send the plant to `PUT /api/projects/:id` (validated as a whole)
+or one edit at a time to `/ops`. A key outside that list stays ignored (`notes`, a client's own
+bookkeeping).
 
 A project file that does not hold a project — `null` from an interrupted save, or a JSON array from a
 tool that exported a list — is a `404` naming the file and what it holds, never a `500`:

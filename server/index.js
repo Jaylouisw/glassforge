@@ -48,8 +48,13 @@ const CONTENT_TYPES = {
  * held a create response that reads as success. The list is `engine/project.js` `createProject`'s
  * own shape plus `derived`, which a GET adds - a caller's bookkeeping key (`notes`) is not on it and
  * is still ignored.
+ *
+ * `plant` is on it beside `nodes`/`spans` because it is the engine's own name for those two lists:
+ * `replacePlant` takes one and `POST /api/design/synthesise` returns one, so a caller who designs and
+ * then creates the project holds exactly this object - which answered `201` with an empty project
+ * (gh#617).
  */
-const CREATE_UNSTORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'nodes', 'spans', 'history', 'version', 'derived'];
+const CREATE_UNSTORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'nodes', 'spans', 'history', 'version', 'derived', 'plant'];
 
 const staticCache = new Map();
 
