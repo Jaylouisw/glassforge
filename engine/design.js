@@ -588,12 +588,16 @@ function options(input, registry) {
     return (pair.headEndOptic || active.headEndOptic) + '/' + (pair.cpeOptic || active.cpeOptic);
   })));
 
+  // A present `network` the graph builder cannot read is not "no network supplied": the fallback
+  // reserved for a caller who sent no graph. See `designFields.readNetworkOption` for the measured
+  // 12% of the plant the `|| null` here used to drop (gh#803).
+  const network = designFields.readNetworkOption(o.network, 'the design');
   return {
     technology: o.technology || DEFAULTS.technology,
     routeFactor: isNum(o.routeFactor) && o.routeFactor >= 1 ? o.routeFactor : DEFAULTS.routeFactor,
     marginDb: isNum(o.marginDb) ? o.marginDb : DEFAULTS.marginDb,
     headEnd: o.headEnd,
-    network: o.network || null,
+    network: network,
     maxSnapM: isNum(o.maxSnapM) ? o.maxSnapM : DEFAULTS.maxSnapM,
     joinToleranceM: isNum(o.joinToleranceM) ? o.joinToleranceM : DEFAULTS.joinToleranceM,
     pon: pon,
