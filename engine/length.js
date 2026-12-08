@@ -555,7 +555,10 @@ function billOfMaterials(plant, registry, opts) {
         span.lengthM + ' m, so its route is beyond what this bill of materials can price: the product ' +
         'overflows to Infinity, and a purchase order cannot carry it');
     }
-    if (round(spanRouteM, 2) <= 0) {
+    // The threshold is `network.routeRoundsAwayM`, the predicate `network.validate` warns on, so the
+    // span a saved plant is warned about and the span this purchase order refuses are one figure
+    // (gh#743). The arithmetic is unchanged: `Math.round(routeM * 100) <= 0`.
+    if (network.routeRoundsAwayM(spanRouteM)) {
       const shown = round(spanRouteM, 4);
       // Marked with the span it priced: `/bom` answers 400 to a span-marked refusal instead of the
       // 500 this sentence used to arrive as, for a project the API had just saved (gh#444).
