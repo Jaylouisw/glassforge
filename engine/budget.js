@@ -1048,15 +1048,33 @@ function bandVoice(result, direction) {
   const windowModel = up
     ? (p2p ? result.cpe : result.ont)
     : (p2p ? result.headEnd : result.olt);
+  // The limit a pad is bounded by, as a noun phrase. A PON has a G.984 class and says so; a link has
+  // no class at all - its bound is the pair's own loss budget (`result.budgetDb`), the figure
+  // `pointToPoint`'s marginal verdict already names as "<n> dB this optic pair can afford" (gh#648).
+  const budget = !p2p
+    ? 'the class budget'
+    : (isNum(result.budgetDb)
+      ? "the optic pair's " + result.budgetDb + ' dB budget'
+      : "the optic pair's own budget");
   return {
     // Downstream reads as before: 'inside the overload point only at the bottom of the OLT X launch
     // window' - the ONT is the implied receiver of a PON, and naming it too would change every plan
-    // quote without adding a fact.
-    receiver: up ? (p2p ? 'the head-end optic' : 'the OLT receiver') : (p2p ? 'the customer optic' : null),
+    // quote without adding a fact. A head end's customer optic is the same implied receiver.
+    receiver: up ? (p2p ? 'the head-end optic' : 'the OLT receiver') : null,
     window: (up ? (p2p ? 'customer optic ' : 'ONT ') : (p2p ? 'head-end optic ' : 'OLT ')) + windowModel,
     stale: up
       ? (p2p ? 'every customer optic launches at ' : 'every ONT laser launches at ')
-      : 'every line card lands at '
+      : (p2p ? 'every head-end optic launches at ' : 'every line card lands at '),
+    // The nouns the rest of the sentence counts and places. An active plant's endpoints are customer
+    // optics, the one pad that serves them all sits at the head end, and the path they share is a
+    // tree or duct rather than a PON feeder. A link that cannot be padded is fixed with a different
+    // optic pair, because there is no splitter to re-split (gh#648).
+    endpoint: p2p ? 'customer optic' : 'ONT',
+    endpoints: p2p ? 'customer optics' : 'ONTs',
+    padPoint: p2p ? 'at the head end' : 'at the OLT',
+    sharedPath: p2p ? 'trunk' : 'feeder',
+    remedy: p2p ? 'a different optic pair' : 'a different split or optic',
+    budget: budget
   };
 }
 
@@ -1065,6 +1083,10 @@ function bandSentence(sum, marginDb, binds) {
   const worst = sum.worst;
   const pad = sum.pad;
   const voice = bandVoice(worst.result, sum.direction);
+  // The binding direction is the one whose pad size the order takes, so it is also the one whose
+  // budget bounds it: a link's loss budget differs per direction, and quoting the other pass's
+  // figure would name a number the pad does not have to fit inside (gh#648).
+  const bindVoice = binds ? bandVoice(binds.result, binds.direction) : null;
   const hot = sum.hot.length;
   const total = sum.budgeted.length;
   // **The reverse direction is already too loud at the floor launch.** Its row carries the pad in
@@ -1075,45 +1097,49 @@ function bandSentence(sum, marginDb, binds) {
     const shared = sum.rest === 0 && sum.bySize.size === 1;
     const need = binds.pad.fits
       ? binds.db + ' dB'
-      : binds.db + ' dB, which the margin and the class budget cannot fund';
+      : binds.db + ' dB, which the margin and ' + bindVoice.budget + ' cannot fund';
     const buy = shared
       ? (binds.pad.fits
         ? ', so one pad in this ODN serves both receivers and this plant takes the larger: ' +
           binds.db + ' dB'
-        : ', and this plant needs a different split or optic')
-      : ', and it needs ' + need + ' on the shared path, where a pad at each ONT does not reach it' +
-        (binds.pad.fits ? '' : ', and this plant needs a different split or optic');
-    return hot + ' of ' + total + ' ONT' + (total === 1 ? '' : 's') + ' ' + (hot === 1 ? 'is' : 'are') +
+        : ', and this plant needs ' + bindVoice.remedy)
+      : ', and it needs ' + need + ' on the ' + bindVoice.sharedPath +
+        ', where a pad at each ' + bindVoice.endpoint + ' does not reach it' +
+        (binds.pad.fits ? '' : ', and this plant needs ' + bindVoice.remedy);
+    return hot + ' of ' + total + ' ' + (total === 1 ? voice.endpoint : voice.endpoints) +
+      ' ' + (hot === 1 ? 'is' : 'are') +
       ' inside ' + (voice.receiver ? voice.receiver + "'s overload point" : 'the overload point') +
       ' only at the bottom of the ' + voice.window + ' launch window: worst ' + pad.overDb +
       ' dB over at the ' + pad.atTxDbm + ' dBm top, but the ' + directionWord(binds.direction) + ' direction is ' +
       'already over ' + binds.receiver + "'s overload point at the floor launch" + buy +
       (sum.noPad ? '; ' + sum.noPad + ' of them cannot be padded inside the ' + marginDb +
-        ' dB margin and the class budget, so those need a different split or optic' : '');
+        ' dB margin and ' + voice.budget + ', so those need ' + voice.remedy : '');
   }
 
-  // One pad at the OLT is only the right purchase when every ONT in the band needs the same pad. A
+  // One pad at the OLT (the head end, on an active plant) is only the right purchase when every
+  // endpoint in the band needs the same pad. A
   // pad is one size, so a band that needs a 1 dB pad on six drops and a 2 dB pad on two cannot be
   // served from the feeder: the 2 dB pad over-pads the six and spends their margin to fix the two.
   const where = sum.rest === 0 && sum.bySize.size === 1
-    ? pad.padDb + ' dB of inline pad at the OLT carries the design to full launch'
-    : 'a pad at each of the ' + hot + ' affected ONT' + (hot === 1 ? '' : 's') +
+    ? pad.padDb + ' dB of inline pad ' + voice.padPoint + ' carries the design to full launch'
+    : 'a pad at each of the ' + hot + ' affected ' + voice.endpoint + (hot === 1 ? '' : 's') +
       ' carries the design to full launch (' + sum.sizeList + ')' +
       (sum.rest === 0
         ? ', because one pad size does not serve the whole band'
-        : ', and the other ' + sum.rest + ' cannot share a pad on the feeder');
+        : ', and the other ' + sum.rest + ' cannot share a pad on the ' + voice.sharedPath);
 
-  return hot + ' of ' + total + ' ONT' + (total === 1 ? '' : 's') + ' ' + (hot === 1 ? 'is' : 'are') +
+  return hot + ' of ' + total + ' ' + (total === 1 ? voice.endpoint : voice.endpoints) +
+    ' ' + (hot === 1 ? 'is' : 'are') +
     ' inside ' + (voice.receiver ? voice.receiver + "'s overload point" : 'the overload point') +
     ' only at the bottom of the ' + voice.window + ' launch window: worst ' + pad.overDb +
     ' dB over at the ' + pad.atTxDbm + ' dBm top, ' +
     (pad.fits
       ? 'so ' + where
       : 'and the worst of them needs ' + pad.padDb + ' dB of pad against the ' + pad.maxPadDb +
-        ' dB the margin and the class budget can fund') +
+        ' dB the margin and ' + voice.budget + ' can fund') +
     ' - as it stands it holds only while ' + voice.stale + worst.result.txDbm + ' dBm' +
     (sum.noPad ? '; ' + sum.noPad + ' of them cannot be padded inside the ' + marginDb +
-      ' dB margin and the class budget, so those need a different split or optic' : '');
+      ' dB margin and ' + voice.budget + ', so those need ' + voice.remedy : '');
 }
 
 /**
@@ -1185,7 +1211,8 @@ function launchWindowNote(rows, opts) {
   // order, and a pad is ODN loss: when it is larger than the band's, it is the one this note names.
   const binds = other && other.floorPad && other.floorPad.padDb > primary.pad.padDb
     ? { pad: other.floorPad, db: other.floorPad.padDb, direction: other.direction,
-        receiver: receiverName(other.floorRow.result, other.direction) }
+        receiver: receiverName(other.floorRow.result, other.direction),
+        result: other.floorRow.result }
     : null;
 
   let text = bandSentence(primary, marginDb, binds);
