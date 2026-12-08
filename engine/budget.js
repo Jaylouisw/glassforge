@@ -1398,6 +1398,43 @@ function assertDesignKnobs(design, what) {
 }
 
 /**
+ * Refuse a **run carried on the design's envelope** - a `cable` or a length beside `olt`/`ont`
+ * instead of inside a span.
+ *
+ * A design's fibre lives in `spans: [{ cable, lengthM }]`; there is no top-level run, so these keys
+ * are not near misses of a field the budget reads (they are spelled right and complete), and the
+ * near-miss guard above leaves them alone. That silence is the defect: measured on this engine,
+ * `{"olt": {...}, "ont": {...}, "lengthM": 12000}` against `/api/design/budget` answered `200` with
+ * `odnLossDb: 0` and `"1.5 dBm at the ONT calix-803g is above its overload point - fit a 13 dB
+ * inline pad"` - the caller's 12 km of fibre dropped, and a remedy offered for a receiver with
+ * nothing in front of it. On the active side the dropped run is worse than misleading: the same
+ * 12 km on the envelope answered `ok: true, verdict: "marginal"` (headroom 4.1 dB) where the run as
+ * a span answered headroom -0.1 dB, `fail` - one number, two verdicts, and the envelope one signs a
+ * link off that does not close.
+ *
+ * `length` and `routeM` are refused with `lengthM` because they name the same mistake: a hand-built
+ * single-run design written flat. The refusal shows the shape to send, so a caller who read
+ * `lengthM` off a span and pasted it one level up is told where it belongs rather than what the
+ * receiver would do with no fibre in front of it. A key that names nothing a span carries (`notes`,
+ * a caller's bookkeeping) is still ignored.
+ */
+const RUN_FIELDS = ['cable', 'lengthM', 'length', 'routeM'];
+
+function assertRunIsOnASpan(design, what) {
+  if (typeof design !== 'object' || design === null || Array.isArray(design)) return;
+  const carried = RUN_FIELDS.filter(function (key) {
+    return Object.prototype.hasOwnProperty.call(design, key);
+  });
+  if (!carried.length) return;
+  const named = carried.map(function (key) { return '"' + key + '"'; }).join(', ');
+  throw new TypeError(what + ' reads a cable and its length on a span, not at the top level: ' + named +
+    (carried.length === 1 ? ' is a span field' : ' are span fields') +
+    ', and a design with no spans budgets no fibre - it answers ODN 0 dB and an overload refusal that ' +
+    'has nothing to do with the route. Send the run as a span: ' +
+    '{"spans": [{"cable": "g652d-loose-12", "lengthM": 12000}]}.');
+}
+
+/**
  * Refuse a **project budget** body whose key is a near miss of one the budget reads.
  *
  * The project budget is the one endpoint that takes its knobs off a hand-written body and then hands
@@ -1540,6 +1577,7 @@ function opticalBudget(design, registry) {
   if (!registry) throw new TypeError('opticalBudget needs a parts registry');
   designFields.assertKnownFields(design, PON_DESIGN_FIELDS, 'the PON budget');
   assertDesignKnobs(design, 'the PON budget');
+  assertRunIsOnASpan(design, 'the PON budget');
 
   // The pair (wavelength, direction) is checked here rather than left to the caller: a downstream
   // wavelength on an upstream verdict quotes a loss the link never sees.
@@ -1754,6 +1792,7 @@ function pointToPoint(design, registry) {
   if (!registry) throw new TypeError('pointToPoint needs a parts registry');
   designFields.assertKnownFields(design, ACTIVE_DESIGN_FIELDS, 'the active budget');
   assertDesignKnobs(design, 'the active budget');
+  assertRunIsOnASpan(design, 'the active budget');
   const headEndInput = designEnd(design, 'headEnd', 'the optic at the aggregation end', ' (the optic at the aggregation end)');
   const cpeInput = designEnd(design, 'cpe', 'the optic at the customer end', ' (the optic at the customer end)');
 
