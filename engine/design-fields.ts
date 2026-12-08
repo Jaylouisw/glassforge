@@ -561,6 +561,34 @@ export function assertCableLadder(value: unknown, isCable: (model: string) => bo
   }
 }
 
+/**
+ * Read the `network` option: absent means "no network supplied", present-but-unreadable is refused.
+ *
+ * Both design entry points normalised it with `network: o.network || null`, so every falsy value that
+ * was *present* - `""`, `0`, `false` - was answered as "no network supplied" and the plan fell back to
+ * straight-line x `routeFactor`, the one fallback the model reserves for a caller who sent no graph.
+ * Measured on the T-street fixture with six houses up the side street (gh#803): 2474 fibre-metres as
+ * `straight-line x1.2` where the same graph routed 2798.2 - 12% of the plant missing, and nothing in
+ * the answer said the graph had been dropped. The refusal was already inconsistent (`"   "` reached the
+ * KML parser, `[]` was refused as "no edges"); only the exactly-empty falsy values were silent.
+ *
+ * `undefined` and `null` are "no network supplied" and take the documented straight-line fallback. A
+ * non-empty string, an array or an object goes to `street.buildGraph`, which names the shape it cannot
+ * read and the edge that is not a coordinate. Everything else - a number, a boolean, an empty or
+ * blank string - is refused here, with the field, the value and the shapes that are accepted, because
+ * there is no reading of it that means "use the graph I sent".
+ */
+export function readNetworkOption(value: unknown, what: string): unknown {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string' && value.trim() !== '') return value;
+  if (typeof value === 'object') return value;
+  throw new TypeError(what + ' reads "network" as KML text, an array of polylines, or { edges: [...] } ' +
+    'and got ' + showValue(value) + ' (' + kindOf(value) + '). A present network that cannot be read as ' +
+    'geometry is refused rather than answered as "no network supplied": omitting the field (or passing ' +
+    'null) is the straight-line estimate, so reading ' + showValue(value) + ' as no network would quote ' +
+    'every length in the plan on a route the caller did not ask for.');
+}
+
 
 /**
  * A longitude under another name, refused while the value is still in hand.

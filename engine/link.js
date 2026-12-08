@@ -414,6 +414,10 @@ function options(input, registry) {
   // ladder is the documented fallback, and a circuit with no field names no part.
   const linkCable = partModelOption(registry, 'cable', o.cable, 'cable');
   const closureModel = o.closure === undefined || o.closure === null ? DEFAULTS.closure : o.closure;
+  // A present `network` the graph builder cannot read is refused, not read as "no network supplied":
+  // `o.network || null` answered `""`/`0`/`false` with `straight-line x1.2` although a graph was sent
+  // (gh#803; see `designFields.readNetworkOption`).
+  const network = designFields.readNetworkOption(o.network, 'the link design');
   // A crew count is whole, and this one reaches the purchase order: the BOM's `splices` is
   // `spliceEvents x splicesPerJoint` and each splice also charges 30 m of splice reserve. Three joints
   // at 2.5 splices is 7.5, which `round` answered as 8 - a splice nobody makes, quoted on a document
@@ -480,7 +484,7 @@ function options(input, registry) {
     splices: splices,
     splicesPerJoint: isNum(o.splicesPerJoint) ? o.splicesPerJoint : fibres,
     protection: protectionOf(o.protection),
-    network: o.network || null,
+    network: network,
     maxSnapM: isNum(o.maxSnapM) ? o.maxSnapM : DEFAULTS.maxSnapM,
     joinToleranceM: isNum(o.joinToleranceM) ? o.joinToleranceM : DEFAULTS.joinToleranceM,
     routeFactor: isNum(o.routeFactor) && o.routeFactor >= 1 ? o.routeFactor : DEFAULTS.routeFactor,
