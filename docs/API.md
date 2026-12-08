@@ -25,15 +25,20 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 258, byKind: { cable: 68, splitter: 23, olt: 53, ont: 36, transceiver: 37,
+    parts: { total: 261, byKind: { cable: 68, splitter: 23, olt: 53, ont: 39, transceiver: 37,
                                   closure: 20, connector: 19, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
-change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `0fcbe88` on 2026-12-08, at 258 parts and 68 cables. The last four moves landed while the
-block still read 250, so it was four parts PRs stale: the Adtran SDX 611 and SDX 614 GPON customer
+change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded at
+`f4a22e8` on 2026-12-08, at 261 parts and 68 cables.
+
+The two moves it had missed were the Calix GP4201X GigaPoint (gh#676, 258 → 259, the ONTs 36 → 37)
+and ZTE’s F601 bridge and F660 voice HGU (gh#670, 259 → 261, the ONTs 37 → 39); each regenerated
+README’s count line but left this block at 258 — honest at `6d62fb2`, two parts PRs stale by the time
+it was re-read. Before that, the block read 250 while four parts PRs had landed, so it was four parts
+PRs stale: the Adtran SDX 611 and SDX 614 GPON customer
 ends (gh#664, 256 → 258, the ONTs 34 → 36), the Nokia FX-8 GPON shelf in its class B+ and C+ roots
 (gh#658, 254 → 256, the OLTs 51 → 53), the Corning SST-Drop 1F and 2F direct-buried toneable drop
 (gh#655, 252 → 254, the cables 66 → 68) and the DZS zNID 2426A1 and 2428B1 GPON ONTs (gh#651,
