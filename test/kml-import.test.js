@@ -422,3 +422,73 @@ test('a document with no name of its own is not labelled with its first street',
   assert.strictEqual(kml.parseKml(folderNamed).name, null,
     'a Folder name is the folder\'s, not the document\'s');
 });
+
+// The reader finds structure with regexes over the raw document, and two stretches of a KML file are
+// text, not markup: an XML comment, and the body of a CDATA section (which is literal *inside* the
+// element it sits in). Measured on `main` at 7d5e11a, the document below - one real street, its
+// commented-out twin, and a NAP whose description quotes a KML example - answered three routes:
+// 111.2 m, 111.1 m and 111 m. The extra two were cable nobody drew, and the NAP's Point had been
+// replaced by a phantom LineString named after the note, so a property snapped to a street that
+// exists only in a comment.
+test('a comment and a CDATA description are text, not geometry', function () {
+  const doc = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    '<Placemark><name>Real street</name><LineString>' +
+    '<coordinates>-0.1000,51.5000 -0.1010,51.5000</coordinates></LineString></Placemark>' +
+    '<!-- <Placemark><name>Draft street</name><LineString>' +
+    '<coordinates>-0.1000,51.5000 -0.1020,51.5000</coordinates></LineString></Placemark> -->' +
+    '<Placemark><name>NAP 12</name><description><![CDATA[Example: <Placemark><name>note</name>' +
+    '<LineString><coordinates>-0.3,51.5 -0.4,51.6</coordinates></LineString></Placemark>]]>' +
+    '</description><Point><coordinates>-0.1010,51.5000</coordinates></Point></Placemark>' +
+    '</Document></kml>';
+
+  const parsed = kml.parseKml(doc);
+  const names = parsed.placemarks.map(function (p) { return p.geometry.type + ':' + p.name; });
+  assert.deepStrictEqual(names, ['LineString:Real street', 'Point:NAP 12'],
+    'a commented-out Placemark is not a placemark, and a quoted example is not the host\'s geometry; got ' +
+      JSON.stringify(names));
+  assert.strictEqual(parsed.unsupported, 0);
+
+  // The CDATA description is still the description - it is text the file wrote, and blanking the
+  // structure scan must not blank the value a caller reads.
+  assert.strictEqual(parsed.placemarks[1].description.indexOf('Example:') === 0, true,
+    'the description is still read, got ' + JSON.stringify(parsed.placemarks[1].description));
+
+  // What reaches the BOM: one route, not three. `classify` is where import metres are decided.
+  const classified = kml.classify(parsed);
+  assert.strictEqual(classified.routes.length, 1, 'one street was drawn, one street is imported');
+  assert.strictEqual(classified.points.length, 1, 'the NAP point survives its own description');
+});
+
+// The other side of the same rule: CDATA in `<coordinates>` is the value, so it must still parse.
+test('coordinates wrapped in CDATA are read, not blanked', function () {
+  const doc = '<kml><Document><Placemark><name>Wrapped</name><LineString>' +
+    '<coordinates><![CDATA[-0.1000,51.5000 -0.1010,51.5000]]></coordinates>' +
+    '</LineString></Placemark></Document></kml>';
+  const parsed = kml.parseKml(doc);
+  assert.strictEqual(parsed.placemarks.length, 1);
+  assert.strictEqual(parsed.placemarks[0].geometry.coords.length, 2);
+  // 0.001 deg of *longitude* at 51.5 N is 0.001 x 111 320 x cos(51.5) = 69.3 m - latitude would
+  // have been 111.2. The point is that two wrapped tuples were read at all.
+  assert.strictEqual(parsed.placemarks[0].lengthM, 69.2, 'a wrapped route still measures');
+});
+
+// A commented-out sketch is also what a truncation check must not read: an unclosed `<Placemark>`
+// inside a comment is not a cut file. Before the mask, `<!-- <Placemark> -->` on an otherwise whole
+// document was refused as "the file ends inside the Placemark".
+test('a commented-out unclosed Placemark does not make the file look truncated', function () {
+  const whole = '<kml><Document><!-- <Placemark><name>sketch</name> -->' +
+    '<Placemark><name>Main</name><LineString><coordinates>0,0 0,1</coordinates></LineString>' +
+    '</Placemark></Document></kml>';
+  const parsed = kml.parseKml(whole);
+  assert.strictEqual(parsed.placemarks.length, 1, 'the file is whole; the comment is not a cut');
+});
+
+// The truncation check runs on the same masked copy for the same reason: a `<Placemark>` sketched in
+// a comment is not a Placemark the file failed to close. Before this, a whole file ending in
+// `<!-- <Placemark> -->` was refused as truncated - a re-export the user could not fix.
+test('a commented-out Placemark at the end does not read as a cut file', function () {
+  const doc = '<kml><Document><Placemark><name>A</name><LineString>' +
+    '<coordinates>0,0 0,1</coordinates></LineString></Placemark>' +
+    '<!-- <Placemark><name>sketch</name> --></Document></kml>';
+  assert.strictEqual(kml.parseKml(doc).placemarks.length, 1);
+});

@@ -25,17 +25,56 @@ exports.kmzToKml = kmzToKml;
 exports.parseKmz = parseKmz;
 const zlib = require("zlib");
 const geo_1 = require("./geo");
+/**
+ * The document with the stretches that are *text* blanked to spaces, at their own length.
+ *
+ * The reader finds structure with regexes, and a regex cannot tell markup from prose: an XML comment
+ * and the body of a CDATA section are both literal text, but `<!-- <Placemark>...</Placemark> -->` is a
+ * street that exists only in a note, and a `<description>` quoting a KML example is a street that
+ * exists only in a tooltip. Measured on a survey with one real street, its commented-out twin and a
+ * NAP whose description quoted an example: three routes, 111.2 + 111.1 + 111 m, and the NAP's `Point`
+ * replaced by a phantom `LineString` named after the note - 222 m of cable nobody drew.
+ *
+ * So structure is searched on this copy and every *value* is read from the original at the same
+ * offsets, which is why blanking is per character and never per line: the two strings line up, so a
+ * `<coordinates>` wrapped in CDATA still parses (the value comes from the original) while a CDATA
+ * `<description>` stops being a street (the scan sees spaces). An unterminated comment or CDATA
+ * section swallows the rest of the document - that is what XML says it does - and the truncation check
+ * then refuses the file rather than importing the half of it that still parsed.
+ */
+function structureOf(xml) {
+    const blank = function (span) { return span.replace(/[^\r\n]/g, ' '); };
+    let out = '';
+    let at = 0;
+    const re = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g;
+    let m;
+    while ((m = re.exec(xml)) !== null) {
+        out += xml.slice(at, m.index) + blank(m[0]);
+        at = m.index + m[0].length;
+    }
+    out += xml.slice(at);
+    // Whatever opener survived the pairing is unterminated: from there on the file is text.
+    const open = out.search(/<!--|<!\[CDATA\[/);
+    return open === -1 ? out : out.slice(0, open) + blank(out.slice(open));
+}
 function escapeTag(tag) {
     return String(tag).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
-/** Every `<tag>...</tag>`, namespace prefix optional. */
+/**
+ * Every `<tag>...</tag>`, namespace prefix optional - found on the structure copy and cut from the
+ * original, so a commented-out `<Placemark>` is not one while a value inside CDATA is still its value.
+ */
 function blocks(xml, tag) {
     const t = escapeTag(tag);
     const re = new RegExp('<(?:[A-Za-z0-9_.-]+:)?' + t + '\\b[^>]*>([\\s\\S]*?)</(?:[A-Za-z0-9_.-]+:)?' + t + '>', 'gi');
+    const scan = structureOf(xml);
     const out = [];
     let m;
-    while ((m = re.exec(xml)) !== null)
-        out.push(m[1]);
+    while ((m = re.exec(scan)) !== null) {
+        // Both strings are the same length, so the body cut from the original is `m[1]`'s own span.
+        const bodyStart = m.index + m[0].indexOf('>') + 1;
+        out.push(xml.slice(bodyStart, bodyStart + m[1].length));
+    }
     return out;
 }
 function firstBlock(xml, tag) {
@@ -54,7 +93,7 @@ function firstBlock(xml, tag) {
  * (SPEC section 8 - a figure is never filled from somewhere else).
  */
 function documentHead(doc) {
-    const nested = /<(?:[A-Za-z0-9_.-]+:)?(?:Placemark|Folder|GroundOverlay|ScreenOverlay|PhotoOverlay|NetworkLink)(?=[ >/])/i.exec(doc);
+    const nested = /<(?:[A-Za-z0-9_.-]+:)?(?:Placemark|Folder|GroundOverlay|ScreenOverlay|PhotoOverlay|NetworkLink)(?=[ >/])/i.exec(structureOf(doc));
     return nested ? doc.slice(0, nested.index) : doc;
 }
 /** XML's five predefined entities. Anything else needs a DTD this importer does not read. */
@@ -245,14 +284,19 @@ function geometryOfCoords(type, read) {
  */
 function geometriesOf(xml) {
     const re = /<(?:[A-Za-z0-9_.-]+:)?(Point|LineString|LinearRing)\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?\1>/gi;
+    const scan = structureOf(xml);
     const found = [];
     const refused = [];
     let dropped = 0;
     let m;
-    while ((m = re.exec(xml)) !== null) {
+    while ((m = re.exec(scan)) !== null) {
         const tag = m[1];
         const type = tag === 'Point' ? 'Point' : tag === 'LineString' ? 'LineString' : 'Polygon';
-        const read = coordinateList(firstText(m[2], 'coordinates'));
+        // Found in the masked copy, read from the same span of the file: a `<coordinates>` wrapped in
+        // CDATA is a value, and a geometry quoted in a comment is not a geometry.
+        const bodyStart = m.index + m[0].indexOf('>') + 1;
+        const body = xml.slice(bodyStart, bodyStart + m[2].length);
+        const read = coordinateList(firstText(body, 'coordinates'));
         dropped += read.dropped;
         const geometry = geometryOfCoords(type, read);
         if (geometry === null)
@@ -274,6 +318,9 @@ function geometriesOf(xml) {
  * neither.
  */
 function unsupportedReason(body) {
+    // The tags decide, not the prose: a `<gx:Track>` quoted in a description is not why this was
+    // skipped, and naming it would send the caller hunting in the wrong element.
+    body = structureOf(body);
     if (/<gx:Track\b/i.test(body)) {
         return 'a Google Earth track (gx:Track) - this importer reads Point, LineString and polygon ' +
             'coordinates, not recorded tracks';
@@ -306,12 +353,15 @@ function unsupportedReason(body) {
  * stopped early. Both are refused rather than imported in part.
  */
 function truncationProblem(xml) {
+    // The tags are read on the structure copy, so a Placemark quoted in a comment is not evidence
+    // that the file failed to close one; the name is read from the same offset in the file.
+    const scan = structureOf(xml);
     // The last `<Placemark>` that opens: another one may follow it only by closing first, so the final
     // open tag is the only candidate for an unclosed one.
     const open = /<(?:[A-Za-z0-9_.-]+:)?Placemark\b[^>]*>/gi;
     let lastOpen = -1;
     let m;
-    while ((m = open.exec(xml)) !== null) {
+    while ((m = open.exec(scan)) !== null) {
         // `<Placemark/>` closes itself and swallows nothing.
         if (m[0].slice(-2) !== '/>')
             lastOpen = m.index;
@@ -324,7 +374,7 @@ function truncationProblem(xml) {
             'complete one. A truncated export (a download cut off, a sync that stopped) is refused rather ' +
             'than imported in part: re-export the file and import it again';
     }
-    if (!/<\/(?:[A-Za-z0-9_.-]+:)?kml\s*>/i.test(xml)) {
+    if (!/<\/(?:[A-Za-z0-9_.-]+:)?kml\s*>/i.test(scan)) {
         return 'not a complete KML document: the <kml> root is never closed by a </kml>, so the file ends inside ' +
             'the document - anything the export wrote after the cut, a route included, is not in this file, ' +
             'and a partial survey imported as complete is worse than a refused one. Re-export the file and ' +
@@ -342,7 +392,7 @@ function truncationProblem(xml) {
  */
 function parseKml(text) {
     const xml = String(text || '');
-    if (!/<(?:[A-Za-z0-9_.-]+:)?kml\b/i.test(xml)) {
+    if (!/<(?:[A-Za-z0-9_.-]+:)?kml\b/i.test(structureOf(xml))) {
         throw new Error('not a KML document: no <kml> root element');
     }
     const truncated = truncationProblem(xml);
