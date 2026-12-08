@@ -1048,13 +1048,21 @@ function metres(n) {
 
 function planSvg(project) {
   const width = 900, height = 560;
-  const transform = scene.project(engine.network.listOf(project, 'nodes'), { width: width, height: height, pad: 46 });
+  const nodes = engine.network.listOf(project, 'nodes');
+  const spans = engine.network.listOf(project, 'spans');
+  // The box is fitted to the nodes *and* the route geometry drawn through it. Fitting the nodes
+  // alone clipped a routed span wherever its bend left the nodes' own extent: two properties on one
+  // east-west line have a 0 m vertical extent, the fit takes its scale from the width, and a street
+  // 334 m north is drawn at y = -367.9 on a 560 px page - off the plan a crew measures along.
+  const transform = scene.project(nodes, {
+    width: width, height: height, pad: 46, include: scene.drawnRoutePoints(nodes, spans)
+  });
   const placed = new Map(transform.nodes.map(function (n) { return [n.id, n]; }));
   const parts = [];
 
   parts.push('<rect x="0" y="0" width="' + width + '" height="' + height + '" fill="#ffffff"/>');
 
-  for (const span of engine.network.listOf(project, 'spans')) {
+  for (const span of spans) {
     if (!span) continue;
     const a = placed.get(span.from);
     const b = placed.get(span.to);
