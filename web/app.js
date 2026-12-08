@@ -175,7 +175,13 @@
     if (!state.project) return;
 
     const width = 900, height = 560;
-    const scene = GFScene.project(state.project.nodes || [], { width: width, height: height, pad: 46 });
+    // Fit the route geometry as well as the nodes: a routed span is drawn at this scale and centre,
+    // and a bend outside the nodes' own extent used to be drawn outside the canvas (and clipped by
+    // the viewBox) - the same transform the printed plan uses, so both are fitted the same way.
+    const scene = GFScene.project(state.project.nodes || [], {
+      width: width, height: height, pad: 46,
+      include: GFScene.drawnRoutePoints(state.project.nodes || [], state.project.spans || [])
+    });
     state.lastScene = scene;
     const byId = new Map(scene.nodes.map(function (n) { return [n.id, n]; }));
 

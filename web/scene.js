@@ -54,13 +54,21 @@
    * 180 to `maxLon`, and its width is `lonDelta(minLon, maxLon)`. A raw `minLon <= lon <= maxLon`
    * test is only valid on a box that does not cross. Latitude is a plain min/max. The convention is
    * `engine/geo.ts`'s, so a box from `geo.bbox` maps onto a drawing without translation.
+   *
+   * `include` is every other point the drawing puts on the page - a routed span's street geometry,
+   * which is drawn with this box's scale but is not a node and was not in the box. It is joined into
+   * the same min/max, so a bend that leaves the nodes' extent widens the drawing instead of being
+   * drawn off the edge of it (`project`'s `include`).
    */
-  function bounds(nodes) {
+  function bounds(nodes, include) {
     // A project's JSON can hold `null` where a node belongs; the validator names that entry by
     // position, and the drawing skips it rather than throwing where a picture was asked for.
+    const extra = (include || []).filter(function (p) {
+      return !!p && typeof p.lat === 'number' && typeof p.lon === 'number' && isFinite(p.lat) && isFinite(p.lon);
+    });
     const placed = (nodes || []).filter(function (n) {
       return !!n && typeof n.lat === 'number' && typeof n.lon === 'number' && isFinite(n.lat) && isFinite(n.lon);
-    });
+    }).concat(extra);
     if (!placed.length) return null;
     let minLat = Infinity, maxLat = -Infinity;
     const lons = [];
@@ -93,13 +101,21 @@
    * not stretched: shapes on screen keep the aspect they have on the ground. Small extents (a single
    * node, or a handful at the same coordinates) fall back to a fixed metre-per-pixel scale rather
    * than dividing by zero.
+   *
+   * `opts.include` widens the box to the geometry the caller is about to draw with it, and nothing
+   * else: a routed span's street bend is drawn through `projectPoints` at this scale and centre, so
+   * a box fitted to the nodes alone put it outside the page whenever the nodes did not happen to
+   * range in that direction. Two properties on one latitude have a vertical extent of 0 m, the fit
+   * takes its scale from the width, and a street 334 m north lands at y = -367.9 on a 560 px page -
+   * clipped, on a plan a crew measures along. The nodes are still the only things projected here;
+   * `include` moves the box, not the list.
    */
   function project(nodes, opts) {
     const o = opts || {};
     const width = o.width || 800;
     const height = o.height || 480;
     const pad = o.pad === undefined ? 36 : o.pad;
-    const box = bounds(nodes);
+    const box = bounds(nodes, o.include);
     const innerW = Math.max(1, width - pad * 2);
     const innerH = Math.max(1, height - pad * 2);
 
@@ -262,9 +278,42 @@
     };
   }
 
+  /**
+   * Every point a plant is drawn through, for `project`'s `include`.
+   *
+   * A span is drawn along its `route` only when both ends are placed nodes (an unplaced node is
+   * drawn at the canvas centre, and a polyline to the centre would be a line to nowhere); a span
+   * without a route is a chord between its nodes, which the node box already covers. So this is
+   * exactly the geometry the drawing adds beyond the nodes, which is exactly what the box must fit.
+   *
+   * "Drawn along its route" is counted the way the printed plan counts it: readable coordinates,
+   * more than two of them. A three-point route with an unreadable vertex is a two-point line between
+   * the nodes, so its stray bend must not shrink the drawing to fit geometry nothing draws.
+   */
+  function drawnRoutePoints(nodes, spans) {
+    const placed = new Set();
+    for (const node of nodes || []) {
+      if (node && typeof node.lat === 'number' && typeof node.lon === 'number' &&
+          isFinite(node.lat) && isFinite(node.lon)) placed.add(node.id);
+    }
+    const out = [];
+    for (const span of spans || []) {
+      if (!span || !placed.has(span.from) || !placed.has(span.to)) continue;
+      if (!Array.isArray(span.route)) continue;
+      const readable = span.route.filter(function (point) {
+        return !!point && typeof point.lat === 'number' && typeof point.lon === 'number' &&
+          isFinite(point.lat) && isFinite(point.lon);
+      });
+      if (readable.length <= 2) continue;
+      for (const point of readable) out.push(point);
+    }
+    return out;
+  }
+
   return {
     distanceM: distanceM,
     bounds: bounds,
+    drawnRoutePoints: drawnRoutePoints,
     project: project,
     projectPoints: projectPoints,
     unproject: unproject,
