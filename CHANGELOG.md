@@ -5,8 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 Each suite count below is what `node scripts/run-tests.js` printed at that release's commit — the
 chain is 13 / 107 (0.1.0) → 16 / 141 (0.2.0) → 17 / 156 (0.3.0) → 18 / 174 (0.4.0). `main` printed
-**37 suites / 395 assertions** on 2026-11-24 at `6f46a81`; `node scripts/run-tests.js` prints the figure
-for today. A count in a section is a snapshot, never a promise.
+**283 suites / 1858 assertions** on 2026-12-08 at `6d62fb2`; `node scripts/run-tests.js` prints the figure
+for today. A count in a section is a snapshot, never a promise, and one that is easy to leave behind:
+the 37 / 395 recorded here at `6f46a81` on 2026-11-24 was accurate when it was written and wrong
+thirteen days later, because 103 of the 283 suites are now `parts-*` (8 of 37 then) and the rest
+arrived with behaviour fixes.
 
 ## [Unreleased]
 
