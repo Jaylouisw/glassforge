@@ -297,6 +297,18 @@ fifty-first edit is the one that becomes permanent. The server persists projects
   (`engine/project.js`, `add-span`): `span.lengthM is required - the measured route in metres, which
   the bill of materials prices` when the key is absent, and `span.lengthM must be a positive number
   of metres, got -5` for every value that is present and unreadable.
+- **A node or span field the model does not read is refused by name when it is a near miss of one it
+  does.** `span "s1" carries a field "bundle" this model does not read - did you mean "bundles"? A
+  field the engine ignores is a setting that never arrives, so it is refused rather than stored; a span
+  carries id, from, to, cable, lengthM, strands, splices, closures, bundles, dropReserveM, purpose,
+  route, feedsOnts, feedsSplitters.` A span holding `bundle: 3` validated clean while `/bom` bought one
+  cable of the three the caller asked for (gh#667). The two field lists live beside `validate` in
+  `engine/network.js` (`NODE_FIELDS`, `SPAN_FIELDS`), so every writer refuses the same key: `PUT`
+  answers `400 the design does not validate`, `/ops` refuses its own copy of it in its own words, and a
+  hand-edited project file is reported under `derived.errors` by `GET /api/projects/:id`. The gate is
+  narrow on purpose — a key with no suggestion (`siteNote`) is stored, because a project file may carry
+  bookkeeping the model does not read — and it guards the write, not the read: `/bom` still prices a
+  hand-edited file that holds the key. `test/validate-near-miss-field.test.js` is that gate.
 
 The rule behind all of those: a planner that invents a plausible number produces a design that fails on
 site, weeks later, where the cost is a crew and a drum of cable rather than a stack trace.

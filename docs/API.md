@@ -199,6 +199,21 @@ itself, not an error surfaced by the next `GET`:
   `lat` and `lon: null` is refused with the "a node is at both or neither" sentence; `null` on both is
   not a coordinate error.
 
+A node's or a span's **field** is held to the same rule: a key that is a near miss of one the model
+reads is refused by name, with the fields the entry does carry listed at the end of the sentence, as
+`/ops` already did for its own copy of the key:
+
+```
+$ curl -s -X PUT http://127.0.0.1:8000/api/projects/<id> -H 'Content-Type: application/json' \
+    -d '{"name":"probe","nodes":[{"id":"o1","type":"olt","model":"gpon-b-plus-8","lat":51.5,"lon":-0.1},{"id":"n1","type":"closure","model":"nap-8","lat":51.5005,"lon":-0.0998}],"spans":[{"id":"s1","from":"o1","to":"n1","cable":"g652d-loose-12","lengthM":240,"bundle":3}]}'
+HTTP 400
+{"error":"the design does not validate","errors":["span \"s1\" carries a field \"bundle\" this model does not read - did you mean \"bundles\"? A field the engine ignores is a setting that never arrives, so it is refused rather than stored; a span carries id, from, to, cable, lengthM, strands, splices, closures, bundles, dropReserveM, purpose, route, feedsOnts, feedsSplitters."]}
+```
+
+Before gh#667 the two write doors disagreed: `/ops` answered `400` for `bundle` and `PUT` stored it,
+and `/bom` bought one cable of the three the caller asked for. Only a near miss is refused — `siteNote`
+suggests nothing, so a project file keeps it.
+
 `summary.capacity` carries the OLT's limits (`ports`, `maxSplitRatio`, `splitterCascade`,
 `theoreticalMaxOnts`) and, per splitter site, `splitterPorts: [{ node, name, model, ratio,
 portsUsed, overbooked }]` — the ratio is the cassette's output count and `portsUsed` is the fibres
