@@ -120,6 +120,27 @@ test('a move-node names the key a map library sent, and half a pair for what it 
   assert.strictEqual(moved.project.nodes[0].lon, -0.11);
 });
 
+test('a move-node half a pair names the node it moves, not the operation', function () {
+  // Measured on origin/main f4a22e8 through `project.apply`: a move with a latitude and no longitude
+  // answered "move-node is placed with a latitude and no longitude". `move-node` is an operation and
+  // it is not placed anywhere; the node is `n1`, and the handler already holds it (the unknown-node
+  // check runs above). The same rule read through `update-node` says `node "n1" is placed ...`, which
+  // is the sentence docs/API.md quotes, so a caller greps one wording whichever op they drive.
+  const placed = add({ type: 'olt', model: 'gpon-c-plus-8', name: 'OLT', lat: 51.5, lon: -0.1 }).project;
+  const half = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: 51.51 }, { now: NOW });
+  assert.ok(half.error, 'a move with a latitude and no longitude was accepted');
+  assert.strictEqual(half.error.indexOf('node "n1" is placed with a latitude and no longitude'), 0, half.error);
+  assert.strictEqual(half.error.indexOf('move-node is placed'), -1, half.error);
+  const otherHalf = engine.project.apply(placed, { op: 'move-node', id: 'n1', lon: -0.11 }, { now: NOW });
+  assert.strictEqual(otherHalf.error.indexOf('node "n1" is placed with a longitude and no latitude'), 0, otherHalf.error);
+  // The labels the docs quote for the other two refusals are the op's fields and stay that way:
+  // a caller greps `move-node.lng` / `move-node.lat`, and `docs/API.md` prints them.
+  const lng = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: 51.51, lng: -0.11 }, { now: NOW });
+  assert.ok(lng.error.indexOf('move-node.lng') === 0 && lng.error.indexOf('did you mean "lon"') !== -1, lng.error);
+  const range = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: 95, lon: -0.1 }, { now: NOW });
+  assert.ok(range.error.indexOf('move-node.lat must be a number') === 0, range.error);
+});
+
 test('validate names half a pair in a stored or PUT plant, and accepts two nulls', function () {
   // The write gate is `validate` - a hand-edited file and a `PUT` body come through here, not through
   // `apply`, so the rule has to hold on the plant itself.

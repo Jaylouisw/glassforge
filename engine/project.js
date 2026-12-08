@@ -59,15 +59,26 @@ function coordinateProblem(label, value, limit) {
   return null;
 }
 
-/** `lat` and `lon` together, or neither - never one, and never a `lng` that quietly places nothing. */
-function placementProblem(input, what) {
+/**
+ * `lat` and `lon` together, or neither - never one, and never a `lng` that quietly places nothing.
+ *
+ * `what` is the label the *fields* are named by (`move-node.lng`, `node.lat`), because that is what
+ * `docs/API.md` quotes and what a caller greps. The half-pair clause needs a different noun - the
+ * thing that is placed - and it is not always the operation: `move-node` carries the op as its field
+ * prefix, so reading `what` as the subject answered "move-node is placed with a latitude and no
+ * longitude", a sentence whose subject is an operation that is not placed anywhere. `subject` is
+ * that noun, defaulting to `what` for the writers where the two really are the same (`add-node`'s
+ * "node", `update-node`'s `node "n1"`). Measured on origin/main f4a22e8 through `project.apply`.
+ */
+function placementProblem(input, what, subject) {
+  const placedAs = subject === undefined ? what : subject;
   if (input.lng !== undefined) {
     return what + '.lng is not a field this model reads - did you mean "lon"? A node is placed at lat and lon, or at neither: a longitude under another name was dropped, so the node was drawn at the centre of the canvas, not where it is';
   }
   const hasLat = input.lat !== undefined && input.lat !== null;
   const hasLon = input.lon !== undefined && input.lon !== null;
   if (hasLat !== hasLon) {
-    return what + ' is placed with ' + (hasLat ? 'a latitude and no longitude' : 'a longitude and no latitude') +
+    return placedAs + ' is placed with ' + (hasLat ? 'a latitude and no longitude' : 'a longitude and no latitude') +
       ' - lat and lon are one placement (null on both means "not on a map yet"), so a node is placed at both or neither, and half a pair is drawn at the centre of the canvas';
   }
   if (!hasLat) return null;
@@ -581,7 +592,8 @@ function apply(project, operation, opts) {
       // carries the range checks under the same `move-node.lat` label, and the coordinate check
       // after it keeps `{ lat: null, lon: null }` a refusal here, since a move is not the op that
       // unplaces a node (`update-node` is).
-      const movedFault = placementProblem({ lat: operation.lat, lon: operation.lon, lng: operation.lng }, 'move-node') ||
+      const movedFault = placementProblem({ lat: operation.lat, lon: operation.lon, lng: operation.lng }, 'move-node',
+        'node "' + node.id + '"') ||
         coordinateProblem('move-node.lat', operation.lat, LAT_LIMIT) ||
         coordinateProblem('move-node.lon', operation.lon, LON_LIMIT);
       if (movedFault) return fail(movedFault);
