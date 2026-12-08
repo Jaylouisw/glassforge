@@ -472,6 +472,41 @@ function adjacency(plant) {
 }
 
 /**
+ * One read of a plant's shape, shared by a pass that walks it once per customer.
+ *
+ * `trace` answers "the path from the root to this ONT", and every caller with more than one ONT asks
+ * it once per ONT: `/budget` for the signal page, `allOntBudgets` once per candidate (twice - down and
+ * up), and `validate`'s drop-length check. Each answer rebuilt the node map and the adjacency list
+ * from the plant's two lists, then looked every step of the path up by scanning `nodes` again - so one
+ * pass over an N-ONT estate was N walks, each O(N) to build and O(path x N) to look up. Measured on
+ * 2026-12-08, `design.synthesise` over 400 addresses and a 60 x 60 street grid took 5249 ms, with
+ * `isEntry`, `adjacency`, `trace`'s `walk` and `splicesAtClosure` the top four entries of the profile.
+ *
+ * `nodes`, `spans`, `byId` and `adjacency` are exactly what `nodeById` and `adjacency` answer, built
+ * once. Nothing on a plant changes while an index is in hand: a caller builds one, uses it for the
+ * pass, drops it, so a plant edited between passes is read fresh. `splice`/`spliceRegistry` memoise
+ * the per-box cable buckets `closureSpliceOverload` asks for, one entry per registry the index sees.
+ */
+function plantIndex(plant) {
+  const nodes = listOf(plant, 'nodes');
+  const spans = listOf(plant, 'spans');
+  // The same two loops as `adjacency`, in the same order: a duplicate id overwrites its list there
+  // (a plant `validate` refuses), and an index that reset it differently would answer a second graph.
+  const adj = new Map();
+  for (const node of nodes) if (isEntry(node)) adj.set(node.id, []);
+  for (const span of spans) {
+    if (!isEntry(span)) continue;
+    if (adj.has(span.from)) adj.get(span.from).push({ span: span, to: span.to });
+    if (adj.has(span.to)) adj.get(span.to).push({ span: span, to: span.from });
+  }
+  // `nodeById` keeps the first node with an id (`find`), so the index does too.
+  const byId = new Map();
+  for (const node of nodes) if (isEntry(node) && !byId.has(node.id)) byId.set(node.id, node);
+  return { nodes: nodes, spans: spans, byId: byId, adjacency: adj,
+    parents: null, splice: null, spliceRegistry: null };
+}
+
+/**
  * The path from the OLT to one ONT.
  *
  * Depth-first from the single OLT node, carrying the trail. A node reached twice is a cycle and the
@@ -481,7 +516,15 @@ function trace(plant, ontId) {
   if (!plant || !Array.isArray(plant.nodes) || !Array.isArray(plant.spans)) {
     throw new TypeError('trace needs a plant object with nodes and spans');
   }
-  const target = nodeById(plant, ontId);
+  return traceIndexed(plantIndex(plant), ontId);
+}
+
+/**
+ * `trace` against an index the caller already built - the same path and the same refusals, without
+ * rebuilding the plant's node map and adjacency once per ONT. See `plantIndex`.
+ */
+function traceIndexed(index, ontId) {
+  const target = index.byId.get(ontId) || null;
   if (!target) throw new Error('no node with id "' + ontId + '"');
   // Quote the types rather than splicing one into a fixed article: "is a " + "olt" reads "a olt",
   // and the server's own 400 says `has type "olt", not "ont" - /budget takes an ONT id`. Same sentence
@@ -490,42 +533,68 @@ function trace(plant, ontId) {
     throw new Error('node "' + ontId + '" has type "' + target.type + '", not "ont" - trace takes an ONT id');
   }
 
-  const roots = plant.nodes.filter(function (n) { return isEntry(n) && ROOT_TYPES.indexOf(n.type) !== -1; });
+  const roots = index.nodes.filter(function (n) { return isEntry(n) && ROOT_TYPES.indexOf(n.type) !== -1; });
   if (roots.length !== 1) {
     throw new Error('a plant needs exactly one olt (or headend) node, found ' + roots.length);
   }
   const root = roots[0];
 
-  const adj = adjacency(plant);
-  const visited = new Set();
+  // One traversal from the root answers every ONT's path on this index, so the second customer's
+  // trace costs its own depth rather than the whole tree. `walk` used to re-explore the plant for
+  // each id asked for: 400 addresses on a 60 x 60 grid spent 559 ms of a 3259 ms design in it.
+  const parents = index.parents || (index.parents = parentEdges(index, root));
   const trail = [];
-
-  function walk(id) {
-    if (visited.has(id)) return false;
-    visited.add(id);
-    if (id === ontId) return true;
-    for (const edge of adj.get(id) || []) {
-      trail.push(edge);
-      if (walk(edge.to)) return true;
-      trail.pop();
-    }
-    return false;
+  let cursorId = ontId;
+  while (cursorId !== root.id) {
+    const edge = parents.get(cursorId);
+    if (!edge) throw new Error('ont "' + ontId + '" is not connected to ' + rootNoun(root));
+    trail.push(edge);
+    cursorId = edge.from;
   }
-
-  if (!walk(root.id)) throw new Error('ont "' + ontId + '" is not connected to ' + rootNoun(root));
+  trail.reverse();
 
   const nodes = [root];
   const spans = [];
   let cursor = root.id;
   for (const edge of trail) {
     spans.push(edge.span);
-    const next = nodeById(plant, edge.to);
+    const next = index.byId.get(edge.to) || null;
     nodes.push(next);
     cursor = next.id;
   }
   if (cursor !== ontId) throw new Error('internal error: trail ended at "' + cursor + '", not "' + ontId + '"');
 
   return { nodes: nodes, spans: spans };
+}
+
+/**
+ * The path tree `trace` reads: for every node the edge it was first reached by, from one traversal.
+ *
+ * The traversal is `trace`'s own search, repeated for every node instead of stopping at one: depth
+ * first, in adjacency order, each node entered once. A DFS keeps the first path to a node it reaches,
+ * and that is the path `trace` answered for it before this map existed - so a plant that is a tree
+ * (every plant `validate` accepts) and a plant with a cycle (a file it warns about) both keep the
+ * node order and the span list they had.
+ *
+ * Iterative rather than recursive, because a long chain is a legible plant and a recursion depth of
+ * one frame per node is a stack a 10,000-node import can end.
+ */
+function parentEdges(index, root) {
+  const parents = new Map();
+  const visited = new Set([root.id]);
+  const stack = [{ id: root.id, edges: index.adjacency.get(root.id) || [], next: 0 }];
+  while (stack.length) {
+    const frame = stack[stack.length - 1];
+    if (frame.next >= frame.edges.length) { stack.pop(); continue; }
+    const edge = frame.edges[frame.next++];
+    if (visited.has(edge.to)) continue;
+    visited.add(edge.to);
+    // The edge as the trail held it: `span` and the node it leads to. `from` is the parent, which is
+    // what walking back to the root needs.
+    parents.set(edge.to, { span: edge.span, to: edge.to, from: frame.id });
+    stack.push({ id: edge.to, edges: index.adjacency.get(edge.to) || [], next: 0 });
+  }
+  return parents;
 }
 
 /**
@@ -618,29 +687,81 @@ function spanFaultNamed(plant, pathSpans, err) {
  * strand ledger counts). Reading only `fiberCount` put 24 fibres through a 12-splice handhole and
  * reported it exactly full, so the over-stuffed box the note exists to name stayed silent.
  */
+/** The cables entering one box, as the figures `spliceCountOf` reads. */
+function emptyCableBucket() {
+  return { spans: 0, cables: 0, fibres: 0, largest: 0 };
+}
+
+/**
+ * One span's cables, added to a box's bucket.
+ *
+ * A hand-edited file can hold `null` in its span list, and this is a read surface for files that
+ * never met the save gate: the budget rows (`plant-entry-shape.test.js`) and `validate` both walk it
+ * on the whole plant, so one unreadable entry is skipped here by the rule `strandLedger` and
+ * `spliceTable` already apply - it is named by whoever refuses the plant, not by a crash.
+ */
+function addSpanCables(bucket, span, registry) {
+  if (!isEntry(span)) return false;
+  const cap = spanFibreCapacity(span, registry);
+  if (cap.fiberCount === null) return false;
+  // Every cable in the bundle carries its own fibres into the tray.
+  const fibres = cap.fiberCount * cap.bundles;
+  bucket.spans += 1;
+  bucket.cables += cap.bundles;
+  bucket.fibres += fibres;
+  if (fibres > bucket.largest) bucket.largest = fibres;
+  return true;
+}
+
+/**
+ * The splices a box's bucket holds: the pairing rule, stated once.
+ *
+ * At most `fibres / 2` (every splice spends two ends) and at most `fibres - largest` (the largest
+ * cable's ends cannot splice with themselves); a box holding one span is a cable ending in pigtails,
+ * spliced at every strand it carries. Two cables give `min(a, b)`, so no through-joint moves.
+ */
+function spliceCountOf(bucket) {
+  if (!bucket || !bucket.spans) return 0;
+  // A cable that ends in the box is spliced to a pigtail at every strand it carries.
+  if (bucket.spans === 1) return bucket.fibres;
+  return Math.min(Math.floor(bucket.fibres / 2), bucket.fibres - bucket.largest);
+}
+
 function splicesAtClosure(nodeId, spans, registry) {
-  let cables = 0;
-  let total = 0;
-  let largest = 0;
+  const bucket = emptyCableBucket();
   for (const span of spans) {
-    // A hand-edited file can hold `null` in its span list, and this is a read surface for files that
-    // never met the save gate: the budget rows (`plant-entry-shape.test.js`) and now `validate` both
-    // walk it on the whole plant, so one unreadable entry is skipped here by the rule `strandLedger`
-    // and `spliceTable` already apply - it is named by whoever refuses the plant, not by a crash.
     if (!isEntry(span)) continue;
     if (span.from !== nodeId && span.to !== nodeId) continue;
-    const cap = spanFibreCapacity(span, registry);
-    if (cap.fiberCount === null) continue;
-    // Every cable in the bundle carries its own fibres into the tray.
-    const fibres = cap.fiberCount * cap.bundles;
-    cables += 1;
-    total += fibres;
-    if (fibres > largest) largest = fibres;
+    addSpanCables(bucket, span, registry);
   }
-  if (!cables) return 0;
-  // A cable that ends in the box is spliced to a pigtail at every strand it carries.
-  if (cables === 1) return total;
-  return Math.min(Math.floor(total / 2), total - largest);
+  return spliceCountOf(bucket);
+}
+
+/**
+ * Every box's cable bucket in one pass over the plant, so N budget rows cost one scan, not N.
+ *
+ * The answer is the one `splicesAtClosure` gives for the same box: `spliceCountOf` reads the bucket
+ * both paths fill, and `addSpanCables` is the only place a span's cable count and fibre count are
+ * read. A span whose two ends are the same node enters that box once, exactly as the per-node scan
+ * counts it (`from !== nodeId && to !== nodeId` is false either way).
+ */
+function spliceBucketsByClosure(index, registry) {
+  if (index.splice && index.spliceRegistry === registry) return index.splice;
+  const buckets = new Map();
+  for (const span of index.spans) {
+    if (!isEntry(span)) continue;
+    const ends = span.from === span.to ? [span.from] : [span.from, span.to];
+    for (const id of ends) {
+      // Only a node the plant actually has is a box a caller can name.
+      if (!index.adjacency.has(id)) continue;
+      let bucket = buckets.get(id);
+      if (!bucket) { bucket = emptyCableBucket(); buckets.set(id, bucket); }
+      addSpanCables(bucket, span, registry);
+    }
+  }
+  index.splice = buckets;
+  index.spliceRegistry = registry;
+  return buckets;
 }
 
 /**
@@ -657,12 +778,14 @@ function splicesAtClosure(nodeId, spans, registry) {
  * states the count; `spliceCapacity` is the part's, read only when the catalogue has the model.
  * Equal is at capacity, not over it.
  */
-function closureSpliceOverload(plant, node, registry) {
+function closureSpliceOverload(plant, node, registry, index) {
   if (!node || node.type !== 'closure' || !node.model) return null;
   if (!registry.has('closure', node.model)) return null;
   const closure = registry.get('closure', node.model);
   if (!closure.spliceCapacity) return null;
-  const splices = splicesAtClosure(node.id, listOf(plant, 'spans'), registry);
+  const splices = index
+    ? spliceCountOf(spliceBucketsByClosure(index, registry).get(node.id))
+    : splicesAtClosure(node.id, listOf(plant, 'spans'), registry);
   if (splices <= closure.spliceCapacity) return null;
   // A box with no name of its own is still a box somebody opens; the id is what validate and the
   // splice sheet call it, so it is what this sentence says (gh#347).
@@ -674,9 +797,9 @@ function closureSpliceOverload(plant, node, registry) {
   };
 }
 
-function designForOnt(plant, ontId, registry, opts) {
+function designForOnt(plant, ontId, registry, opts, index) {
   const o = opts || {};
-  const path = trace(plant, ontId);
+  const path = index ? traceIndexed(index, ontId) : trace(plant, ontId);
   // An active network has no splitter, and the budget says so instead of walking past it.
   //
   // `validate` refuses "a splitter in an active plant", but a budget is reachable from a stored project
@@ -713,7 +836,7 @@ function designForOnt(plant, ontId, registry, opts) {
       // Counted over the plant's cables at the box (`closureSpliceOverload`), which is also the
       // sentence `validate` warns with: a note and a warning that count two different sets of
       // cables would describe one box two ways.
-      const overload = closureSpliceOverload(plant, node, registry);
+      const overload = closureSpliceOverload(plant, node, registry, index);
       if (overload) notes.push(overload.text);
     } else if (node.type === 'splitter') {
       if (!node.model) throw new Error('splitter node "' + node.id + '" has no model');
@@ -725,7 +848,7 @@ function designForOnt(plant, ontId, registry, opts) {
   }
 
   const root = path.nodes[0];
-  const endNode = nodeById(plant, ontId);
+  const endNode = index ? (index.byId.get(ontId) || null) : nodeById(plant, ontId);
   const common = {
     direction: o.direction || 'down',
     wavelength: o.wavelength,
@@ -796,11 +919,11 @@ function designForOnt(plant, ontId, registry, opts) {
  * path that cannot be budgeted escaped the handler as a 500 while the list call reported the same
  * fault as an error row. Two shapes for one endpoint is a contract nobody can code against.
  */
-function budgetRow(plant, ontId, registry, opts) {
-  const node = nodeById(plant, ontId);
+function budgetRow(plant, ontId, registry, opts, index) {
+  const node = index ? (index.byId.get(ontId) || null) : nodeById(plant, ontId);
   const name = node ? (node.name === undefined ? null : node.name) : null;
   try {
-    return { ont: ontId, name: name, result: designForOnt(plant, ontId, registry, opts) };
+    return { ont: ontId, name: name, result: designForOnt(plant, ontId, registry, opts, index) };
   } catch (err) {
     return { ont: ontId, name: name, error: err.message };
   }
@@ -808,8 +931,11 @@ function budgetRow(plant, ontId, registry, opts) {
 
 /** Every ONT's budget, in one pass. This is the "signal" page of the planner. */
 function allOntBudgets(plant, registry, opts) {
-  const onts = listOf(plant, 'nodes').filter(function (n) { return isEntry(n) && n.type === 'ont'; });
-  return onts.map(function (node) { return budgetRow(plant, node.id, registry, opts); });
+  // One index for the whole pass: every row walks the same plant, and building the node map and the
+  // adjacency once is what keeps a 400-address design a design rather than 400 plant reads.
+  const index = plantIndex(plant);
+  const onts = index.nodes.filter(function (n) { return isEntry(n) && n.type === 'ont'; });
+  return onts.map(function (node) { return budgetRow(plant, node.id, registry, opts, index); });
 }
 
 /**
@@ -1620,8 +1746,10 @@ function validate(plant, registry) {
   }
 
   if (!errors.length) {
-    // Connectivity and cycles, from the OLT outward.
-    const adj = adjacency(plant);
+    // Connectivity and cycles, from the OLT outward. One index for this pass: the tree walk, the
+    // per-ONT drop check and the per-box splice count below all read the same shape.
+    const shape = plantIndex(plant);
+    const adj = shape.adjacency;
     const seen = new Set();
     // Who reached a node first, walking out from the root: an edge whose far end names this node as
     // its parent is a span *beyond* it. `trace` finds the same path one customer at a time; this map
@@ -1659,7 +1787,7 @@ function validate(plant, registry) {
       });
       if (beyond.length) errors.push(customerNotLeafProblem(node, beyond));
       try {
-        const path = trace(plant, node.id);
+        const path = traceIndexed(shape, node.id);
         const last = path.spans[path.spans.length - 1];
         const label = node.name || node.id;
         if (last && last.lengthM > 500) warnings.push('drop to "' + label + '" is ' + last.lengthM + ' m - check the run');
@@ -1703,7 +1831,7 @@ function validate(plant, registry) {
       // row has carried this sentence as `notes` since the capacity fix, but `notes` reaches no save
       // gate and no printed page - so a 48-fibre cable dragged through a 12-splice handhole was
       // named on a signal page and nowhere a crew reads it. Same sentence, same count.
-      const overload = closureSpliceOverload(plant, node, registry);
+      const overload = closureSpliceOverload(plant, node, registry, shape);
       if (overload) warnings.push(overload.text);
     });
   }
