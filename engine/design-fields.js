@@ -13,12 +13,12 @@
  * the same mistake and gets a `200`.
  *
  * The refusal is deliberately narrow: it fires on a field that is a *near miss* of one the engine
- * does read - case difference, singular/plural (`splitters`, and the `-ies` form of a `y` field), a
- * prefix (`margin` for `marginDb`), a one-letter edit
- * or a swapped adjacent pair (`marignDb` for `marginDb`) - and says which field was meant. Unrelated
- * extra keys (`name`, `notes`, a caller's own bookkeeping) are still ignored, because refusing those
- * would make the budget unusable for a caller who is not wrong. This module cannot be sure a word is a typo; it can be sure that
- * `splitter` is one.
+ * does read - case difference, a word that names the same field (`fibers` for `strands`), singular/
+ * plural (`splitters`, and the `-ies` form of a `y` field), a prefix (`margin` for `marginDb`), a
+ * one-letter edit or a swapped adjacent pair (`marignDb` for `marginDb`) - and says which field was
+ * meant. Unrelated extra keys (`name`, `notes`, a caller's own bookkeeping) are still ignored,
+ * because refusing those would make the budget unusable for a caller who is not wrong. This module
+ * cannot be sure a word is a typo; it can be sure that `splitter` is one.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.suggestField = suggestField;
@@ -81,10 +81,40 @@ function pluralIes(word, other) {
     return other === word.slice(0, -1) + 'ies';
 }
 /**
+ * Fields a caller names with another word for the same thing, keyed by the spelling they type and
+ * answered with the field the model reads.
+ *
+ * This is the one hole the orthographic rule cannot see, and the catalogue itself widens it: every
+ * cable publishes `fiberCount` and `fibersPerTube`, so `fibers` is the spelling a caller has in front
+ * of them when a span needs its strand list - and `fibers: [1, 2]` is not a one-letter slip of
+ * `strands`, so the guard left it alone. Measured over the real server on a two-node plant:
+ * `PUT /api/projects/:id` with a span carrying `fibers` answered `200` and stored the key, which no
+ * reader reads (the strand ledger and the splice sheet count `strands`, so the cable read "0 of 4
+ * used" with two strands assigned); the same key on `POST /api/projects/:id/ops` was a `400` - `add-span
+ * stores the fields of a span and nothing else, and "fibers" is not one of them` - so the two write
+ * doors described one plant two ways, the defect gh#667 closed for near misses.
+ *
+ * The list is deliberately short and its boundary is the noun, not the family: only the **plural**
+ * spellings that name the strand *list* are here. Singular `fiber`/`fibre` is left alone because on a
+ * span it is as likely a count or a glass grade as a strand list, and a caller's own key that names
+ * something else still has to pass (the rule `suggestField`'s header states). `cableModel` is the
+ * other one: every other part field in the model is called `model`, so a span's cable slug under that
+ * name is the same kind of silence - `PUT` stored it and `/bom` priced no cable for it.
+ *
+ * An entry only fires when the field it names is in the list being checked, so `fibres` on a budget
+ * design - whose field list has no `strands` - is still ignored, exactly as before.
+ */
+const SYNONYM_FIELDS = {
+    fibers: 'strands',
+    fibres: 'strands',
+    cablemodel: 'cable'
+};
+/**
  * The field the caller probably meant, or null when the key is not a near miss of any known field.
  *
  * Order of certainty: an exact case-insensitive match first (so the message can name the real
- * casing, `headEnd`), then singular/plural (both `+s` and `-ies`), then a prefix, then a trailing
+ * casing, `headEnd`), then a word that names the same field (`fibers` for `strands`, `SYNONYM_FIELDS`
+ * above), then singular/plural (both `+s` and `-ies`), then a prefix, then a trailing
  * character, then one edit
  * (a swap is one edit). The shortest candidate wins a tie, and ids break the remaining tie, so the
  * suggestion is deterministic.
@@ -104,6 +134,13 @@ function suggestField(field, known) {
     for (const candidate of known) {
         if (candidate.toLowerCase() === lower)
             return candidate;
+    }
+    const alias = SYNONYM_FIELDS[lower];
+    if (alias !== undefined) {
+        for (const candidate of known) {
+            if (candidate.toLowerCase() === alias)
+                return candidate;
+        }
     }
     const hits = [];
     for (const candidate of known) {
