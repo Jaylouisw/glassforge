@@ -119,6 +119,28 @@ function request(method, pathname, body) {
   });
 }
 
+// `request()` hands its URL to `http.request(base + pathname)`, which parses it with `new URL` and so
+// resolves a dot segment before the request leaves the client. A dot segment that must reach the
+// server as written - the case the id rule is about - goes through the options form instead: an
+// `options.path` is written to the socket verbatim.
+function rawRequest(pathname) {
+  return new Promise(function (resolve, reject) {
+    const url = new URL(base);
+    const req = http.request({ host: url.hostname, port: url.port, path: pathname, method: 'GET' }, function (res) {
+      const chunks = [];
+      res.on('data', function (c) { chunks.push(c); });
+      res.on('end', function () {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch (err) { /* the print page is HTML */ }
+        resolve({ status: res.statusCode, headers: res.headers, body: json, text: text });
+      });
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 async function main() {
   await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
   base = 'http://127.0.0.1:' + server.address().port;
@@ -132,6 +154,9 @@ async function main() {
   const missing = await request('GET', '/api/projects/missing-one');
   const wrongMethod = await request('POST', '/api/projects/' + spaced);
   const traversal = await request('GET', '/api/projects/..%5Cab');
+  const dotSegment = await rawRequest('/api/projects/.');
+  const dotDotSegment = await rawRequest('/api/projects/..');
+  const percentEncodedDot = await rawRequest('/api/projects/%252E');
   const printed = await request('GET', '/print/project/' + spaced);
   const renamed = await request('POST', '/api/projects/' + spaced + '/ops', { op: 'rename', name: 'Named' });
   // Captured before the delete below, which runs before any `test()` body does.
@@ -179,6 +204,26 @@ async function main() {
 
   test('a path is not an id: a separator is refused, not followed', function () {
     assert.strictEqual(traversal.status, 404, 'a backslash reached the store as a path: ' + traversal.text.slice(0, 200));
+  });
+
+  test('a dot segment is resolved before routing, so `.` is not an id a URL can carry', function () {
+    // `readProject('.')` and `readProject('..')` above are refused by the store, but no URL delivers
+    // either name: the parser resolves the segment before routing, so `/api/projects/.` arrives at
+    // the router as `/api/projects/`, which is not an endpoint. The API doc used to list `.` and `..`
+    // among the ids HTTP answers `invalid project id` for; it answers `no such endpoint`, and this is
+    // the pair of answers the doc now separates.
+    assert.strictEqual(dotSegment.status, 404);
+    assert.strictEqual(dotSegment.body.error, 'no such endpoint: /api/projects/',
+      'a dot segment reached the store as an id: ' + dotSegment.text.slice(0, 200));
+    // `..` resolves one level further: `/api/projects/..` is `/api/`.
+    assert.strictEqual(dotDotSegment.status, 404);
+    assert.strictEqual(dotDotSegment.body.error, 'no such endpoint: /api/',
+      '`..` did not resolve to the projects root: ' + dotDotSegment.text.slice(0, 200));
+    // Percent-encoded once the parser still resolves it, so only an encoded *twice* segment is a
+    // literal - and `%2E` is an ordinary id, answered by the store rather than by the router.
+    assert.strictEqual(percentEncodedDot.status, 404);
+    assert.strictEqual(percentEncodedDot.body.error, 'no project with id "%2E"',
+      'a double-encoded dot segment stopped being a name: ' + percentEncodedDot.text.slice(0, 200));
   });
 
   test('the end of the plan reads the file under its name', function () {
