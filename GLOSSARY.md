@@ -83,7 +83,10 @@ the feeder fibre terminates on the splitter and the fibres below it leave from n
 numbering is the cassette's ratio, not the length of the list: a 1:8 with a stocked 12-fibre cable
 off it prints `P1`–`P8` and parks the four spare fibres, because a ninth port is a port the device
 does not have — at a splitter `parked` is a fibre on the cable that terminates on nothing there
-(gh#786). Built from the same `span.strands` the strand ledger counts.
+(gh#786). Built from the same `span.strands` the strand ledger counts, and walked in **fibre order**:
+a span whose `strands` array lists `[12, 3, 1]` prints `T01-F01`, `T01-F03`, `T01-F12` and puts `P1` on
+the lowest fibre, never on the first index the array happens to hold, so the splitter and the closure
+at the two ends of one span print that cable's rows in one order (gh#791).
 
 **Splice event** — one splice on the path the light takes, which is what a budget charges: a strand
 crosses a joint once, however many strands the cable carries (SPEC §3 says a closure node is one

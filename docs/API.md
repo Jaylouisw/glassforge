@@ -796,8 +796,11 @@ how it is terminated — the strand it is spliced to at a
 closure, `parked` when it arrives on one cable and leaves on none, or `splitter input` / `splitter
 port P<n>` at a splitter, whose rows are never spliced across the split and whose ports run to the
 cassette's ratio, not to the number of strands the outgoing cable lists: a 1:8 with a stocked
-12-fibre trunk prints `P1`–`P8` and parks the four spare fibres (gh#786). The browser's own **Print → Save as PDF** is the PDF path; nothing is
-rendered into a PDF on the server and no library is loaded.
+12-fibre trunk prints `P1`–`P8` and parks the four spare fibres (gh#786). Rows and ports are in
+**fibre order**, not the order the span's `strands` array lists: `[12, 3, 1]` prints `T01-F01`,
+`T01-F03`, `T01-F12`, with `splitter port P1` on the lowest fibre, so the splitter and the closure at
+two ends of one span print the same order (gh#791). The browser's own **Print → Save as PDF** is the
+PDF path; nothing is rendered into a PDF on the server and no library is loaded.
 
 The **Checks** section opens its budget warnings with one plant-level sentence about the OLT's launch
 window, built by `budget.launchWindowNote` — the same sentence a synthesised design puts in its
