@@ -20,10 +20,11 @@ node server/index.js          # then open http://127.0.0.1:8000
 Node 18 or newer. Nothing has to be installed to run it, because it has no runtime dependencies: the
 server is Node's own `http`, `fs`, `path`, `zlib` and `crypto` (no framework); the UI is one HTML file
 and seven scripts (`app.js`, `scene.js`, `signal.js`, `auto.js`, `dom.js`, `palette.js`, `splice.js`)
-served as committed `.js` — `auto.js` is compiled in place from `auto.ts` — plus `fiber.js`, which comes
-from the engine so the canvas colours a strand from the table the budget addressed it with; and the
-engine is CommonJS. New modules are TypeScript (`engine/geo.ts`, `web/auto.ts`), compiled in place with
-the emitted `.js` committed, so a clone still starts with no build — see
+served as committed `.js` — `auto.js` and `signal.js` are compiled in place from `auto.ts` and
+`signal.ts` — plus `fiber.js`, which comes from the engine so the canvas colours a strand from the table
+the budget addressed it with; and the engine is CommonJS. New modules are TypeScript (`engine/geo.ts`,
+`web/auto.ts`, `web/signal.ts`), compiled in place with the emitted `.js` committed, so a clone still
+starts with no build — see
 [ADR 0004](docs/adr/0004-typescript-hybrid-and-no-any.md) and [Development](#development).
 
 <!-- parts:start -->
@@ -107,8 +108,8 @@ engine/     the planning model — fibre colours, parts registry, budget, length
 parts/      the catalogue, one JSON file per part (add a model = drop a file, no code change)
 server/     HTTP surface and project storage: Node's http, fs, path, zlib and crypto — no framework
 web/        the UI: index.html, app.js, scene.js, signal.js, auto.js, dom.js, palette.js, splice.js,
-            style.css — no framework and no bundler; auto.js is compiled in place from auto.ts, the rest is
-            served verbatim
+            style.css — no framework and no bundler; auto.js and signal.js are compiled in place from
+            their .ts sources, the rest is served verbatim
 test/       one suite per behaviour, discovered by scripts/run-tests.js
 docs/       SPEC.md (the model), AUTO-DESIGN.md (topology synthesis), OPTICAL.md (the numbers),
             PARTS.md, FIBRE-COLOURS.md, API.md
@@ -170,8 +171,8 @@ cannot: a control byte inside a regex, an API that does not exist on Node 18, a 
 drifted from the catalogue.
 
 `npm run build` is the gate the TypeScript modules live behind, and it is not an engine-only step: the
-compiler's includes are `engine/`, `server/`, `web/` and `scripts/`, so `web/auto.ts` and
-`scripts/repo-state.ts` are emitted by the same pass as `engine/geo.ts`. `allowJs` is off, so a new
+compiler's includes are `engine/`, `server/`, `web/` and `scripts/`, so `web/auto.ts`, `web/signal.ts`
+and `scripts/repo-state.ts` are emitted by the same pass as `engine/geo.ts`. `allowJs` is off, so a new
 module is a `.ts` file beside the legacy `.js` ones, and the compiled output is committed — CI fails when
 the committed `.js` disagrees with its source, so build before pushing and commit the emitted file.
 `any` is refused outright (`node scripts/check-no-any.js`): use `unknown` and narrow it, as
