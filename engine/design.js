@@ -130,6 +130,12 @@ function radialOrder(points, headEnd, factor) {
 }
 
 /**
+ * The keys a cost model is read through - the whole block, so the near-miss guard below and the
+ * value loop cannot drift apart.
+ */
+const COSTS_FIELDS = ['cablePerM', 'splice', 'closure', 'splitter'];
+
+/**
  * Validate the caller's cost model, because a money objective is only as good as its price list.
  *
  * The engine used to read `costs.cablePerM[line.model]` and charge 0 for a cable the caller had not
@@ -144,6 +150,20 @@ function costModel(input) {
   if (typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('costs must be an object: { cablePerM: { model: n }, splice, closure, splitter }');
   }
+  // Before a value is read, because the key is the cause and `costs.splitter is not priced` is the
+  // symptom of a price the caller never spelled. Measured on main at 591aa61, on a 12-house street
+  // with every term priced except `splitter`: `costs: { ..., splitters: 40 }` - the plural - answered
+  // `costs.closure and costs.splitter are not priced, and a design here builds them`, telling the
+  // caller to price a term they *had* priced and never naming the one keystroke that lost it; the
+  // same body with `closurs: 120` was reported as `costs.closure` unpriced. A price the caller did
+  // state is not an unsaid term, and the refusal has to say so. Every other option block is guarded
+  // this way (`pon`, `active`, the leased segment); a price list is a block too.
+  designFields.assertKnownFields(input, COSTS_FIELDS, 'the costs block', {
+    noun: 'price',
+    consequence: 'A price the money objective does not read is a term it charges as zero or refuses ' +
+      'as unpriced, so a total it ranks on is short by a figure the caller did state - and a term ' +
+      'this design does not build today would be lost in silence the day one does.'
+  });
   if (input.cablePerM === undefined) {
     throw new TypeError('costs.cablePerM is required when a cost model is supplied - cable is the term a money objective is mostly made of; omit costs to rank by fibre-metres');
   }
@@ -159,7 +179,7 @@ function costModel(input) {
     prices[model] = value;
   }
   const out = { cablePerM: prices };
-  for (const key of ['splice', 'closure', 'splitter']) {
+  for (const key of COSTS_FIELDS.slice(1)) {
     if (input[key] === undefined) continue;
     if (!isNum(input[key]) || input[key] < 0) {
       throw new TypeError('costs.' + key + ' must be a non-negative number, got ' + JSON.stringify(input[key]));
@@ -406,6 +426,32 @@ function activeOptions(input, read) {
   return block;
 }
 
+/**
+ * A list with each distinct key kept once, in the order it was first named; the repeats it dropped
+ * go into `dropped`.
+ *
+ * Used on the two option lists that are a set of searches - `pon.ratios` and `active.optics`. A
+ * list that names the same 1:8 twice built the same candidate twice: measured on 71e5b41, an eight-house
+ * estate with `pon.ratios: [8, 8]` answered 8 candidates where `[8]` answers 7, two rows reading
+ * "PON 1:8 with 1 splitter site(s)" with identical metrics. The candidate table is the list a planner
+ * picks from, so a design listed twice is a second option that does not exist - and beside
+ * `includeAllPlants` the same plant is carried twice in the answer. A value that is not a list is
+ * handed back untouched: it is refused by the block's own guard when the block is read, and an
+ * unread block is not a setting here.
+ */
+function distinctBy(list, keyOf, dropped) {
+  if (!Array.isArray(list)) return list;
+  const seen = new Set();
+  const kept = [];
+  for (const item of list) {
+    const key = keyOf(item);
+    if (seen.has(key)) { dropped.push(item); continue; }
+    seen.add(key);
+    kept.push(item);
+  }
+  return kept;
+}
+
 function options(input, registry) {
   const o = input || {};
   designFields.assertKnownFields(o, DESIGN_OPTION_FIELDS, 'the design', {
@@ -521,6 +567,27 @@ function options(input, registry) {
   if (wanted === 'auto' || wanted === 'pon') assertPonOptions(o.pon);
   if (wanted === 'auto' || wanted === 'active') assertActiveOptions(o.active);
 
+  // One search per distinct ratio or optic pair, and the repeats named in `notes` below: nothing the
+  // caller said is dropped, and a candidate table with fewer rows than the list had entries says
+  // why. The order is the caller's - a later distinct ratio does not move ahead of an earlier one -
+  // so a design that names `[8, 16]` searches exactly what it always did.
+  const repeatedRatios = [];
+  const pon = Object.assign({}, DEFAULTS.pon, o.pon || {});
+  pon.ratios = distinctBy(pon.ratios, String, repeatedRatios);
+  // A pair may leave an end to the block (`{ cpeOptic }` beside `active.headEndOptic`), so the key is
+  // the pair the search actually builds - `buildActiveTree` merges the entry over the block, and two
+  // entries that name different ends but resolve to one pair are one search.
+  const active = activeOptions(o.active, wanted === 'auto' || wanted === 'active');
+  const repeatedOptics = [];
+  if ((wanted === 'auto' || wanted === 'active') && Array.isArray(active.optics)) {
+    active.optics = distinctBy(active.optics, function (pair) {
+      return (pair.headEndOptic || active.headEndOptic) + '/' + (pair.cpeOptic || active.cpeOptic);
+    }, repeatedOptics);
+  }
+  const repeatedOpticsNamed = Array.from(new Set(repeatedOptics.map(function (pair) {
+    return (pair.headEndOptic || active.headEndOptic) + '/' + (pair.cpeOptic || active.cpeOptic);
+  })));
+
   return {
     technology: o.technology || DEFAULTS.technology,
     routeFactor: isNum(o.routeFactor) && o.routeFactor >= 1 ? o.routeFactor : DEFAULTS.routeFactor,
@@ -529,14 +596,18 @@ function options(input, registry) {
     network: o.network || null,
     maxSnapM: isNum(o.maxSnapM) ? o.maxSnapM : DEFAULTS.maxSnapM,
     joinToleranceM: isNum(o.joinToleranceM) ? o.joinToleranceM : DEFAULTS.joinToleranceM,
-    pon: Object.assign({}, DEFAULTS.pon, o.pon || {}),
-    active: activeOptions(o.active, wanted === 'auto' || wanted === 'active'),
+    pon: pon,
+    active: active,
     ladder: Array.isArray(o.ladder) && o.ladder.length ? o.ladder : DEFAULTS.ladder,
     ladderSupplied: Array.isArray(o.ladder) && o.ladder.length > 0,
     overlengthPct: isNum(o.overlengthPct) ? o.overlengthPct : DEFAULTS.overlengthPct,
     costs: costModel(o.costs),
     kmeansIterations: isNum(o.kmeansIterations) ? o.kmeansIterations : DEFAULTS.kmeansIterations,
-    includeAllPlants: o.includeAllPlants === true
+    includeAllPlants: o.includeAllPlants === true,
+    // The duplicates `options` dropped, so `synthesise` can say so in `notes` rather than answer a
+    // table shorter than the request with no explanation.
+    repeatedRatios: Array.from(new Set(repeatedRatios)),
+    repeatedOptics: repeatedOpticsNamed
   };
 }
 
@@ -2302,6 +2373,15 @@ function synthesise(demandInput, userOptions, registry) {
     // the only place the default is visible.
     notes.push('No cable ladder supplied: spans are bought from the default cable ladder ' +
       DEFAULTS.ladder.join(', ') + '.');
+  }
+  if (opts.repeatedRatios.length) {
+    notes.push('The requested split ratios repeat ' +
+      opts.repeatedRatios.map(function (ratio) { return '1:' + ratio; }).join(', ') +
+      '; a ratio is searched once, so the candidate table holds one row per distinct ratio.');
+  }
+  if (opts.repeatedOptics.length) {
+    notes.push('The requested optic pairs repeat ' + opts.repeatedOptics.join(', ') +
+      '; a pair is searched once, so the candidate table holds one row per distinct pair.');
   }
 
   const wantsPon = opts.technology === 'auto' || opts.technology === 'pon';
