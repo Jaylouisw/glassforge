@@ -594,9 +594,23 @@ function spanFaultNamed(plant, pathSpans, err) {
 /**
  * How many splices a closure on a traced path holds.
  *
- * A through-splice joins what both cable ends carry, so the tray count is the smaller of the
- * cables meeting the box, and the one cable touching it at the end of a path. That is why the last
- * handhole on a feeder fed by 12 fibres and closed by one drop holds one splice, not twelve.
+ * A splice joins two cable ends, so the count is a property of every cable in the box, not of the
+ * one the path arrives on. For the two-cable case that is the smaller of the two: the last handhole
+ * on a 12-fibre feeder closed by one drop holds one splice, not twelve.
+ *
+ * A branch is the case the "smaller cable" sentence cannot answer, and reading `min` there was a
+ * silent undercount. Measured on this engine: a 24-fibre feeder branching into two 12-fibre legs at
+ * a handhole-4 (capacity 12) validated clean and carried no budget note, while the box holds 24
+ * splices - 24 strands in, 24 out, one splice each - and reads "at capacity". The same rule put a
+ * third cable of one drop beside a 12-fibre through-joint at one splice, where the tray holds
+ * twelve.
+ *
+ * So the count is the number of pairs the box can make: at most `total / 2` (every splice spends
+ * two ends), and at most `total - largest` (the largest cable's ends cannot splice with themselves).
+ * Two cables give `min(a, b)` there, which is what this function answered before, so no through-joint
+ * moves. One cable is the dead end - it terminates in pigtails, so every strand is spliced - and is
+ * the one case the pairing rule does not describe.
+ *
  * A strand's own loss is a separate question and stays one splice per closure (see `designForOnt`).
  *
  * A span's `bundles` is how many whole cables run it, so every one of them enters the box: a
@@ -605,7 +619,9 @@ function spanFaultNamed(plant, pathSpans, err) {
  * reported it exactly full, so the over-stuffed box the note exists to name stayed silent.
  */
 function splicesAtClosure(nodeId, spans, registry) {
-  let smallest = null;
+  let cables = 0;
+  let total = 0;
+  let largest = 0;
   for (const span of spans) {
     // A hand-edited file can hold `null` in its span list, and this is a read surface for files that
     // never met the save gate: the budget rows (`plant-entry-shape.test.js`) and now `validate` both
@@ -617,9 +633,14 @@ function splicesAtClosure(nodeId, spans, registry) {
     if (cap.fiberCount === null) continue;
     // Every cable in the bundle carries its own fibres into the tray.
     const fibres = cap.fiberCount * cap.bundles;
-    if (smallest === null || fibres < smallest) smallest = fibres;
+    cables += 1;
+    total += fibres;
+    if (fibres > largest) largest = fibres;
   }
-  return smallest === null ? 0 : smallest;
+  if (!cables) return 0;
+  // A cable that ends in the box is spliced to a pigtail at every strand it carries.
+  if (cables === 1) return total;
+  return Math.min(Math.floor(total / 2), total - largest);
 }
 
 /**
