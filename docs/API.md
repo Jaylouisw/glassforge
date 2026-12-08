@@ -25,14 +25,17 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 247, byKind: { cable: 66, splitter: 23, olt: 48, ont: 32, transceiver: 37,
+    parts: { total: 250, byKind: { cable: 66, splitter: 23, olt: 51, ont: 32, transceiver: 37,
                                   closure: 20, connector: 19, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `e4e0d59` on 2026-12-08, at 247 parts and 66 cables. The last move was Corning's OptiSheath
+`main` at `0338142` on 2026-12-08, at 250 parts and 66 cables. The last move was the DZS (Zhone)
+V-Series and Velocity V2 OLTs — `dzs-v5816-bplus-16`, `dzs-v5816-cplus-16` and `dzs-v2-xgs-n2-32`
+(gh#645, 247 → 250, the OLTs 48 → 51); #645 regenerated README’s count line but left this block at
+247 — honest at `e4e0d59`, one parts PR stale by the time it landed. Before it, Corning's OptiSheath
 MultiPort Splitter Terminal, in the plain 4-port and the 4-port with expansion port (gh#638, 245 → 247,
 the closures 18 → 20); #638 regenerated README’s count line but left this block at 245 — honest at
 `fcc3fa6`, one parts PR stale by the time it landed. Before it, the SENKO XP Fit Plus SC/APC
