@@ -987,13 +987,20 @@ function capacity(plant, registry) {
     // An active network's limit is the aggregation switch's port count and its uplink budget, neither
     // of which this model carries: a transceiver is an optic, not a chassis. Say so rather than
     // inventing a ceiling of one.
+    //
+    // `splitters` is the plant's own count, not the 0 an active network "should" hold: this branch
+    // used to answer 0 whatever the plant held, while `validate` refused the same plant by name
+    // ("an active network (headend root) cannot contain a splitter"). A count is a fact about the
+    // plant handed in - the branch above (no single root) already reports `splitters.length` - and the
+    // topology contradiction is the validator's to refuse, not the count's to hide. A caller reading
+    // `derived.capacity` without running the gate was told the splitter node was not there.
     return {
       technology: 'active',
       headend: headendNode.model || null,
       ports: null,
       maxSplitRatio: null,
       onts: onts.length,
-      splitters: 0,
+      splitters: splitters.length,
       splitterCascade: 1,
       theoreticalMaxOnts: null,
       splitterPorts: [],
