@@ -399,6 +399,47 @@ export function assertChoiceField(design: unknown, field: string, allowed: reado
     showValue(value) + ' (' + kindOf(value) + '). ' + why);
 }
 
+/** How a boolean flag's refusal reads: what the flag turns on, and why a wrong type is refused. */
+export interface BooleanFieldWording {
+  /** What the flag turns on, after the field's own name. */
+  meaning?: string;
+  /** Why a value of another type is refused instead of read by truthiness. */
+  consequence?: string;
+}
+
+/**
+ * Refuse a flag whose value is not a boolean.
+ *
+ * The design envelope has exactly one true/false option - `includeAllPlants` - and it was the last
+ * one still read by truthiness (`!!o.includeAllPlants`). `!!` says every non-empty string is true, so
+ * a caller who wrote "false" (a form-encoded body, a shell-quoted `curl -d`, a template that
+ * stringifies its config) was answered the opposite setting: measured on six houses south of one head
+ * end, `"includeAllPlants": "false"` answered a plant on 9 of 9 candidates - 53,295 bytes of
+ * `candidates`, the answer for `true` - where `false` answered one (27,684). Nothing in that response
+ * said the flag had been read the other way, while every other knob on the envelope already refuses a
+ * value of the wrong type (`assertNumberField`, `assertChoiceField`, `assertCableLadder`) because a
+ * silent fallback answers a plan the caller did not ask for.
+ *
+ * Absent and `null` are "unset" and take the default, exactly as `network: null` does; a boolean is
+ * the setting. A number, a string or an object is not - reading it by coercion is what made the
+ * setting the caller wrote unknowable.
+ */
+export function assertBooleanField(design: unknown, field: string, what: string,
+  wording?: BooleanFieldWording): void {
+  if (typeof design !== 'object' || design === null || Array.isArray(design)) return;
+  const value = (design as Record<string, unknown>)[field];
+  if (value === undefined || value === null || typeof value === 'boolean') return;
+  const meaning = wording !== undefined && wording.meaning !== undefined
+    ? wording.meaning
+    : 'a true/false flag';
+  const consequence = wording !== undefined && wording.consequence !== undefined
+    ? wording.consequence
+    : 'A flag is not read by truthiness: every non-empty string is true, so a value of another type ' +
+      'answers the setting the caller did not write, and the response looks complete.';
+  throw new TypeError(what + ' reads "' + field + '" as ' + meaning + ' and got ' + showValue(value) +
+    ' (' + kindOf(value) + '). ' + consequence);
+}
+
 /**
  * A cable ladder the design cannot use is refused, not read as the default ladder.
  *
