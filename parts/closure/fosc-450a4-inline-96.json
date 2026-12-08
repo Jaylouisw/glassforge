@@ -1,0 +1,22 @@
+{
+  "kind": "closure",
+  "model": "fosc-450a4-inline-96",
+  "vendor": "CommScope",
+  "label": "FOSC 450 A4 in-line closure, 96 splices (SM12, four trays)",
+  "type": "inline",
+  "ports": 9,
+  "spliceCapacity": 96,
+  "trays": 4,
+  "sourceUrl": "https://webresources.commscope.com/download/assets/Ordering+Guide:+FOSC+450+Fiber+Optic+Splice+Closures/2329b9463bd611f0b0a3d2e4a07eb9db",
+  "notes": "THE HOLE: the FOSC 450 family is one row here - fosc-450b6-inline-144, 144 seats - and its small end was missing. A 96-fibre through-joint, g652d-loose-96 spliced straight through, had two answers before this row: fosc-400b4-inline-96, or the 450 B6 with 48 of its 144 seats empty. The 400 is a different seal: the same ordering guide that prints both families describes the FOSC 400 closures as the family 'utilizing heat shrink cable sealing rather than gel', while every FOSC 450 kit ships a re-usable compressed gel block with a compression trigger ('Gel Block with Trigger', Typical Closure Kit Contents), so a joint that is re-entered - a strand added, a leg re-routed - is a re-closed gel block on the 450 and a new heat-shrink entry seal on the 400. The body is also the smallest of the five: 19 in long by 8 in diameter and 6 lb, against the B6's 24 in by 9.8 in and 13 lb, and the guide's own one-line description of the size is 'Compact size for FTTH applications' with 4 cable entry ports against the others' 6. FIGURES are CommScope's FOSC 450 Gel-Sealed Fiber Optic Splice Closure Product Ordering Guide, Sixth Edition (2026), 'Closure Capacities and Characteristics' chart, column Type/Size A4: single splice with SM6 modules 48, with SM12 modules 96, flat-matrix ribbon 144, rollable ribbon 144; four standard trays (the chart's A4 tray cell reads 4/3/2 with the basket footnotes, and the row takes the first, 4, exactly as fosc-450b6-inline-144 reads its own 6/6/4 as 6); and 'Single Fiber Splice Capacity per Tray' SM12 = 24, so 4 x 24 = 96 and 4 x 12 = 48 add back to the published capacities rather than being assumed. The one A-size ribbon tray (order key R1, 'accommodates 12 ribbons/144 fibers') is where the 144 ribbon figure comes from. The size's own page in the same guide adds '4 cable entry ports, each with multi-cable capability' and 'Capacity of up to 8 drop cables in addition to a feed-through cable', 19 in long by 8 in diameter and 6 lb, and the kit-contents page is the only place the four-port gel block is stated outright: 'Available with six cables entry ports (450 B, BS, C or D) or four (450 A size only)'. `ports` is 9, not 4: eight drop cables plus the feed-through cable is the cable count docs/PARTS.md asks this field for, never the port count or the adapter count - the rule fosc-450b6-inline-144 follows at 17. `type` is inline because the job is a through-splice, and this is a single-ended dome like the rest of the 450 family: every cable enters through the base seal, so it is typed for the job it does, not for a tube it is not. THE ORDERED JOB is one Class B kit, FOSC450-A4-4-24-1-A1V - 4 cable attachments, an A/B/C tray with two SM12 modules (24 splices a tray) x 4 trays = 96 positions, and one ground feed-through lug, which the ordering key prints as '1 ground feed-through lug (A4 only, N/A for BS)'. The 48-splice configuration is the same dome with the -12- tray (two SM6 modules), not a smaller closure. TRAPS THAT COST A BUILD: capacity is a function of the tray ordered, not the housing - a kit with NT (no tray), 12 (SM6) or R1 (ribbon) in the tray field is this same body with a different seat count; SM12 modules are specified for SMOUV splice protection sleeves (the chart's footnote 2), so a tray stack filled with another sleeve may not seat 24; a closed 96-splice order leaves no spare seat, so a joint expected to grow belongs in the 216 or the B6; and four entries mean nine cables, so a joint that also serves eight drops is full - past that the drops belong in a NAP and this box is a through-joint only. Hand-select: not in engine/design.js's CLOSURE_LADDER, which starts at nap-8, so no auto-design moves to this row; engine/link.js names it for the inline joints it fits. These are the guide's published capacities, not a counted tray stack, and they move with the tray type and order code: replace this row with the closure and kit actually purchased before ordering, and with the as-built splice count once the joint is real.",
+  "tags": [
+    "commscope",
+    "fosc",
+    "fosc-450",
+    "inline",
+    "96f",
+    "splice-closure",
+    "gel-sealed",
+    "ftth"
+  ]
+}
