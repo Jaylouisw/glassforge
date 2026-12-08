@@ -172,10 +172,19 @@ test('a ratio the catalogue has no splitter for is refused by name, not by blami
     'plc-1x3-sca', 'a PON at a ratio with no splitter part');
   assert.ok(err instanceof TypeError, 'a TypeError, so the caller is blamed and not the estate');
   assert.ok(err.message.indexOf('1:3') !== -1, 'names the ratio it could not build: ' + err.message);
-  // The tail is the catalogue's, sorted as everything else sorts it, so the first eight rungs are
-  // the 128/16/2/32 sizes; the point is that a rung that exists is named beside the one that does not.
-  assert.ok(err.message.indexOf('plc-1x16-sca') !== -1,
+  // The tail is the catalogue's, sorted as everything else sorts it and capped at eight ids, so WHICH
+  // rung lands in it moves whenever a part is added that sorts earlier: this assertion used to pin
+  // 'plc-1x16-sca', and the four 'fs-plc-1x*-lgx-sca' cassettes - which sort before every 'p' -
+  // pushed it out of the head without any behaviour changing. The property is that a rung the
+  // catalogue DOES have is named beside the one it does not, so read the tail and ask the catalogue.
+  const tail = err.message.split('known models: ')[1] || '';
+  const named = tail.split(',').map(function (s) { return s.trim(); })
+    .filter(function (id) { return id && id !== '...'; });
+  assert.ok(named.length > 0, 'names the rungs that exist: ' + err.message);
+  assert.ok(named.some(function (id) { return registry.has('splitter', id); }),
     'names a splitter part the catalogue does have: ' + err.message);
+  assert.ok(named.indexOf('plc-1x3-sca') === -1,
+    'does not name the missing rung as one that exists: ' + err.message);
   assert.ok(err.message.indexOf('no candidate topology could be built') === 0,
     'keeps the sentence callers already match on, in front: ' + err.message);
 });
