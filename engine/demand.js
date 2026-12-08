@@ -67,15 +67,29 @@ function decimalComma(text) {
  * One reader for both paths, including the decimal comma (gh#462): a JSON row a client converted from
  * a pt-PT/es spreadsheet carries `'38,7223'` exactly as the CSV cell does, and the two paths reading
  * one coordinate two ways is how a file imports and the same rows posted to the API do not.
+ *
+ * `Number()` is not a decimal reader, so a string has to be a decimal literal before it is one:
+ * `Number('0x33')` is 51 and `Number('0o17')` is 15, which turned a cell that is not a coordinate
+ * into a plausible latitude the range check cannot refuse (gh#759). The grammar below is the one a
+ * spreadsheet writes - sign, digits, optional fraction, optional exponent - not `Number`'s leniency.
  */
+const DECIMAL_LITERAL = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
 function numberOrNull(value) {
     if (typeof value === 'number')
         return isFinite(value) ? value : null;
     if (typeof value === 'string' && value.trim() !== '') {
-        const n = Number(value);
-        if (isFinite(n))
-            return n;
-        return decimalComma(value);
+        const text = value.trim();
+        // A decimal literal, or not a figure at all: `Number()` also reads `0x33` (51), `0o17` (15) and
+        // `0b110011` (51), so a cell that is not a coordinate landed on a plausible latitude - 0x33 is a
+        // Dutch latitude, inside every range check - and the row was never reported as rejected (gh#759).
+        // This is the same rule as `Number('')` being 0: the raw text has to be the figure. A decimal
+        // exponent and a leading sign stay accepted, because a spreadsheet writes both.
+        if (DECIMAL_LITERAL.test(text)) {
+            const n = Number(text);
+            // `1e400` is a decimal literal that overflows a double: still not a coordinate.
+            return isFinite(n) ? n : null;
+        }
+        return decimalComma(text);
     }
     return null;
 }

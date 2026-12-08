@@ -126,3 +126,25 @@ test('ids are assigned in input order and the bbox covers the points', function 
   assert.strictEqual(parsed.bbox.minLat, 51.5);
   assert.strictEqual(parsed.bbox.maxLon, -0.08);
 });
+
+test('a hex, octal or binary literal is not a coordinate', function () {
+  // `Number('0x33')` is 51 - a plausible Dutch latitude, inside every range check - and
+  // `Number('0o17')` is 15, so these rows used to arrive as points (51,15) and (51,0) instead of
+  // being reported (gh#759). A decimal exponent and a sign are still figures a spreadsheet writes.
+  const csvText = ['label,lat,lon', 'Hex,0x33,0o17', 'Binary,0b110011,0', 'Octal,5.15e1,+0.10'].join(String.fromCharCode(10));
+  const csv = demand.prepare(csvText);
+  assert.strictEqual(csv.points.length, 1);
+  assert.strictEqual(csv.points[0].lat, 51.5);
+  assert.strictEqual(csv.points[0].lon, 0.1);
+  assert.deepStrictEqual(csv.rejected.map(function (r) { return r.row; }), [2, 3]);
+  assert.strictEqual(csv.rejected[0].reason, 'latitude/longitude are not numbers');
+
+  // The JSON-row path shares `numberOrNull`, so a hex cell is not a number there either.
+  const rows = demand.prepare([
+    { label: 'Hex', lat: '0x33', lon: '0' },
+    { label: 'Good', lat: '51.5', lon: '-0.1' }
+  ]);
+  assert.strictEqual(rows.points.length, 1);
+  assert.strictEqual(rows.points[0].lat, 51.5);
+  assert.deepStrictEqual(rows.rejected.map(function (r) { return r.row; }), [1]);
+});
