@@ -87,6 +87,40 @@ test('a link site placed at lat/lng names the key instead of "must be numbers"',
     'lat is a number and lng is one key away from lon: ' + err.message);
 });
 
+test('a JSON demand row placed with `latitude` is named, not called empty', function () {
+  // The mirror of the `lng` row above. A row that carries `latitude` has a latitude; the JSON shape
+  // the docs fix is `{ lat, lon }`, so the alias is refused by name rather than read as an empty
+  // coordinate and reported as "latitude or longitude is empty" - a sentence that says the value the
+  // row carries is missing, and sends the caller to send the row again.
+  const reason = reasonOf([{ label: 'Casa 8', latitude: 51.5, lon: -0.1 }]);
+  assert.ok(reason.indexOf('.latitude is not a field') !== -1, 'the refusal names the key the caller wrote: ' + reason);
+  assert.ok(reason.indexOf('did you mean "lat"') !== -1, 'and the key that places a point: ' + reason);
+  assert.strictEqual(reason.indexOf('latitude or longitude is empty'), -1,
+    'the coordinate is not empty - it is under another name: ' + reason);
+});
+
+test('`latitud` is the CSV header alias, and a JSON row keeps the header word', function () {
+  // `engine/demand` reads `latitud` as a CSV *header* alias (`LAT_NAMES`), so a row lifted from a
+  // Spanish export keeps the header's word. As a JSON key it names no `lat`, which is the same
+  // mistake as `latitude` and is refused by the same sentence.
+  const reason = reasonOf([{ label: 'Casa 9', latitud: 51.5, lon: -0.1 }]);
+  assert.ok(reason.indexOf('.latitud is not a field') !== -1, reason);
+  assert.ok(reason.indexOf('did you mean "lat"') !== -1, reason);
+  assert.strictEqual(reason.indexOf('latitude or longitude is empty'), -1, reason);
+});
+
+test('a link site placed at `latitude` names the key instead of "must be numbers"', function () {
+  // The longitude twin of this case is above; the latitude half was missing from the same loop, so
+  // `sites.a.latitude` was answered with 'sites.a.lat and .lon must be numbers' - a sentence naming
+  // a coordinate the body carries, under a spelling one key from `lat`.
+  const err = throws(function () {
+    link.design({ sites: { a: { latitude: 51.5, lon: -0.102 }, b: B }, optics: optics }, registry);
+  }, 'did you mean "lat"', 'the site alias is refused');
+  assert.ok(err.message.indexOf('sites.a.latitude') !== -1, 'the refusal names the site: ' + err.message);
+  assert.strictEqual(err.message.indexOf('must be numbers'), -1,
+    'lat is one key away from the word the caller wrote: ' + err.message);
+});
+
 test('a site that spells both keys is refused too - one placement, one spelling', function () {
   const err = throws(function () {
     link.design({ sites: { a: { lat: 51.5, lon: -0.102, lng: -0.102 }, b: B }, optics: optics }, registry);

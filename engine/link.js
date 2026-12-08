@@ -432,8 +432,14 @@ function options(input, registry) {
   };
   for (const key of ['a', 'b']) {
     // The raw object, before `siteOf` keeps only lat/lon: a site placed under `lng` has a longitude,
-    // so 'lat and .lon must be numbers' would blame a coordinate that is one key away.
-    const aliasFault = designFields.longitudeAliasProblem(sitesInput && sitesInput[key], 'sites.' + key);
+    // so 'lat and .lon must be numbers' would blame a coordinate that is one key away. The latitude
+    // half was missing here, so `sites.a.latitude` was answered by that same sentence - a latitude
+    // one key from `lat` reported as a site without coordinates. Both aliases are named, in the order
+    // `designFields.requiredPointProblem` reads them, so a link and an auto-design head-end describe
+    // one body the same way.
+    const rawSite = sitesInput && sitesInput[key];
+    const aliasFault = designFields.latitudeAliasProblem(rawSite, 'sites.' + key) ||
+      designFields.longitudeAliasProblem(rawSite, 'sites.' + key);
     if (aliasFault) throw new TypeError(aliasFault);
     const site = sites[key];
     if (!site) throw new TypeError('sites.' + key + ' { lat, lon } is required - a link has two ends');
