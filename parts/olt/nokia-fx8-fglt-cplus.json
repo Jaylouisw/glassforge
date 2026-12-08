@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "nokia-fx8-fglt-cplus",
+  "vendor": "Nokia",
+  "label": "Nokia Lightspan FX-8, FGLT-D 16-port GPON cards, class C+ optics, 128 PON ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 128,
+  "maxSplitRatio": 128,
+  "sourceUrl": "https://onestore.nokia.com/asset/f/210119/",
+  "notes": "The C+ sibling of nokia-fx8-fglt-bplus: same FX-8 shelf, same 16-port FGLT-D card, same 8 x 16 = 128 PON ports, and only the optics and the split limit differ. OPTICS ARE THE CLASS: ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, receiver minimum sensitivity -32 dBm, minimum overload -12 dBm, class C+ ODN 17..32 dB (Table V.2) - which sit field for field on gpon-c-plus-32 and nokia-fx4-fglt-cplus, and Nokia ISAM FGLT-D data sheet (CID 210119) prints 32 dB link loss budget for its C+ pluggable. PORT COUNT as on the B+ row: Lightspan Access Node FX (CID 206446; CID 206445 ANSI prints the same shelf line) gives FX-8 as 8 line-termination slots, 2 network-card slots and \"8x16 = 128 PON ports\"; FGLT-D is a 16-port card available in the FX-16/FX-8/FX-4, so a fully populated FX-8 is 128 PON ports in one chassis. 128 is a shelf capacity, not a card, and the engine reads `ports` as a total: capacity() checks 128 x 1:128 = 16384 ONTs and cannot see the eight cards. maxSplitRatio 128 is the class, the same limit gpon-c-plus-32 and the FX-4 C+ row publish. WHY THE ROW EXISTS, MEASURED ON THIS ENGINE: the Nokia GPON ladder stopped at the FX-4 (64 ports) and, more widely, CLASS B+ HAD NO ROOT ABOVE 64 PORTS ANYWHERE IN THE CATALOGUE - every other B+ row stops at 64 or below, while C+ reaches 112 on huawei-ma5800-x7-gphf-cplus. engine/design.synthesise on 200 properties at 1:2 reports 100 splitter sites and refuses the existing roots by name: \"needs 100 PON port(s) but nokia-fx4-fglt-bplus has 64\" and \"needs 100 PON port(s) but gpon-b-plus-32 has 32\" (engine/design.js:2323). This row carries that plant with no port refusal - its six remaining reasons are the 1:2 splitter's overload at about 1 km, identical on all four roots and not something a port count changes. Before it, a B+ estate of 65 to 128 splitter sites had to buy a C+ optic for its port count - 4 dB of ODN the purchased B+ pluggable does not have - or split the plant across two sites with two feeders. WHAT IT DOES NOT BUY, measured on the default PON plant (g652d-loose-12 at 20 km, plc-1x64-sca, 4 splices, 2 SC/APC matings, 1490 nm): ODN 25.90 dB (fibre 4.40 + cassette 20.50 + splices 0.40 + matings 0.60), receive -22.90 dBm at the 3 dBm launch floor, headroom 7.10 dB against the -30 dBm ONT receiver, class headroom 6.10 dB against the 32 dB budget, verdict ok - the FX-4 C+ row's four numbers, because the class decides them. The 4 dB between this row and its B+ twin is the pluggable, not the shelf. Not modelled: the same cage takes a C++ pluggable at 34 dB on the FGLT-D sheet (a third row the catalogue does not have above 16 ports), and the FGLT-D's 1:128 split and 30/60 km reach are card limits the ODN arithmetic and this class budget still have to satisfy. Class figures from the recommendation plus one vendor's shelf and card tables, not a measured card: replace the optics with the test report of the pluggable purchased and the ports with the cards fitted before construction, and confirm the shelf is the Lightspan build (NETCONF/YANG) or ISAM build (SNMP/MIB) actually being deployed - neither moves a decibel.",
+  "tags": [
+    "gpon",
+    "c+",
+    "128-port",
+    "nokia",
+    "lightspan",
+    "isam",
+    "chassis",
+    "fglt-d"
+  ]
+}
