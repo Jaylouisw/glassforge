@@ -25,17 +25,20 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 245, byKind: { cable: 66, splitter: 23, olt: 48, ont: 32, transceiver: 37,
-                                  closure: 18, connector: 19, splice: 2 } },
+    parts: { total: 247, byKind: { cable: 66, splitter: 23, olt: 48, ont: 32, transceiver: 37,
+                                  closure: 20, connector: 19, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `fcc3fa6` on 2026-12-08, at 245 parts and 66 cables. The last move was the SENKO XP Fit Plus
-SC/APC field-installable connector (gh#627, 244 → 245, the connectors 18 → 19); #627 regenerated
-README’s count line but left this block at 244 — honest at `4ca41d7`, one parts PR stale by the time it
-landed. Before it, the last three moves were the Huawei MA5801-FL04-H1 at GPON C+ and XGS-PON N2
+`main` at `e4e0d59` on 2026-12-08, at 247 parts and 66 cables. The last move was Corning's OptiSheath
+MultiPort Splitter Terminal, in the plain 4-port and the 4-port with expansion port (gh#638, 245 → 247,
+the closures 18 → 20); #638 regenerated README’s count line but left this block at 245 — honest at
+`fcc3fa6`, one parts PR stale by the time it landed. Before it, the SENKO XP Fit Plus SC/APC
+field-installable connector (gh#627, 244 → 245, the connectors 18 → 19); #627 regenerated README’s
+count line but left this block at 244 — honest at `4ca41d7`, one parts PR stale by the time it landed.
+Before that, the last three moves were the Huawei MA5801-FL04-H1 at GPON C+ and XGS-PON N2
 (gh#616, 240 → 242, the OLTs 45 → 47), the Adtran SDX 6010 (gh#621, 242 → 243, the OLTs 47 → 48)
 and the DZS/Zhone 5311XP ONT (gh#472, 243 → 244, the ONTs 31 → 32); each regenerated README’s count
 line but left this block at 240 — honest at `f2e000c`, three parts PRs stale by the time it landed.
