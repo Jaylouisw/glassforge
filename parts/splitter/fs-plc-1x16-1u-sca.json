@@ -1,0 +1,25 @@
+{
+  "kind": "splitter",
+  "model": "fs-plc-1x16-1u-sca",
+  "vendor": "FS",
+  "label": "FS PLC-116-1U-SCA 1x16 1U 19-inch rack mount, SC/APC",
+  "ratio": 16,
+  "splitLossDb": 12.04,
+  "excessLossDb": 1.76,
+  "uniformityDb": 1.2,
+  "termination": "connectorised",
+  "technology": "plc",
+  "sourceUrl": "https://resource.fs.com/mall/resource/1u-rack-mount-plc-splitter-datasheet.pdf",
+  "tags": [
+    "plc",
+    "1x16",
+    "1u",
+    "rack-mount",
+    "shelf",
+    "sc-apc",
+    "fs",
+    "connectorised",
+    "centralised-split"
+  ],
+  "notes": "FS PLC-116-1U-SCA: a 1x16 symmetrical PLC in the same 19-inch 1U metal shelf as fs-plc-1x32-1u-sca (44 x 482.6 x 250 mm, 1.73 x 19.00 x 9.84 in), sixteen SC/APC adapters on the outputs and one on the input - the centralised-split form that sits in the OLT rack or an integrated distribution cabinet rather than in the field. Figures are FS's 1U Rack Mount PLC Splitter datasheet (2025 edition) optical specifications table, 1x16 column: insertion loss <= 13.8 dB, loss uniformity <= 1.2 dB, polarization dependent loss <= 0.3 dB, wavelength dependent loss <= 0.5 dB, temperature dependent loss <= 0.5 dB, return loss >= 55 dB APC / >= 50 dB UPC, directivity >= 55 dB, maximum input power 500 mW, 1260-1650 nm, -40 to +85 C at 5-95% RH, tested to Telcordia GR-1209-CORE and GR-1221-CORE and built to RoHS 2015/863/EU. The sheet's own feature bullet quotes this column and no other - '<= 13.8 dB Low Insertion Loss and <= 0.3 dB Low Polarization Dependent Loss' - so the 1x16 rung is the one FS advertises for the package. Its ordering table prints two part numbers for that package, PLC-116-1U-SCA (this row) and PLC-132-1U-SCA; the 1x64 rung is sold from its own product page and not from this sheet, which is why fs-plc-1x64-1u-sca cites fs.com/products/31958. 13.8 dB is a MAXIMUM, not a typical, and the excess is derived by subtraction because the sheet publishes the total and not the excess: 10*log10(16) = 12.04 dB of ideal split, 13.8 - 12.04 = 1.76 dB of excess loss. CONNECTOR BASIS - the decision its 1x32 sibling makes and the opposite of the 1x64 row. The sheet does not say whether the 13.8 dB already includes the shelf's own adapters, so this row stores the printed maximum as the CHIP measure and declares termination 'connectorised'; engine/network.js then charges the two SC/APC matings itself. Do not copy the 1x64 arithmetic onto this row: subtracting an allowance from a figure that does not state it would leave the row 0.6 dB optimistic, and pessimistic is the only direction a budget may drift. If the test report of the shelf actually bought states the bare module, put 1.16 dB in excessLossDb's place (13.8 - 12.04 - 0.6) and the row stops padding. MEASURED, one fixture across the 1x16 family - OLT gpon-c-plus-8, 500 m of g652d-loose-12, the splitter, 40 m of g657a2-drop-1, ONT gpon-ont-4ge, 1490 nm: fibre 500 x 0.22 = 0.110 plus 40 x 0.22 = 0.0088, four matings 4 x 0.3 = 1.2, chip 13.8, ODN 15.1188 dB. The same glass buys no decibels from a product row: plc-1x16-sca-conn reads 15.1188 dB on that fixture, because its 12.04 + 1.76 is the same 13.8 - this row's value is that the shelf is a product with a datasheet behind it, not a saving. FS's LGX cassette (fs-plc-1x16-lgx-sca, 13.7 dB maximum) reads 15.0188, 0.1 dB better, but a cassette needs an LGX chassis or ODF subrack that the catalogue does not model, while this shelf is the 1U that slides into the OLT rack; the bare 250 um module (fs-plc-1x16-bare, 13.5 dB maximum, spliced) reads 14.3188 - 0.8 dB inside this shelf, arrives as fibre to splice and has no adapters at all. WHY THE RUNG EXISTS: the 1U family here held 1x32 and 1x64 and stopped, so a sixteen-drop centralised split - the smallest PON site that is a shelf rather than a cassette - had to be drawn on a 32-way shelf at twice the ports nobody lights, on a generic G.671 row (plc-1x16-sca and plc-1x16-sca-conn are requirements for a branching component, not products), on a cassette that needs a chassis, or on Ubiquiti's uf-splitter-16, which is a hardened NAP splitter for a street cabinet and not a rack unit. Not chosen by auto-design: engine/design.js resolves a synthesised splitter as plc-1x<ratio>-sca, so this row changes no existing design or BOM; it is for a plant drawn by hand, or a centralised split whose 16-way shelf is bought as one product. POST /api/design/budget charges no splitter termination at all (gh#552, still open), so that path answers the chip maximum alone; trust the traced figure until it lands. Replace every figure with the test report of the shelf actually purchased before pricing a build."
+}
