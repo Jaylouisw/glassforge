@@ -789,6 +789,25 @@ function marginalReasonFor(figures) {
 }
 
 /**
+ * The limit a pad is bounded by, in the words of the technology that set it.
+ *
+ * A PON has a G.984 class, and "the class budget" is the right name there. A site-to-site link has
+ * no class: its bound is the pair's own loss budget (the launching optic's minimum power minus the
+ * receiving optic's sensitivity), which the marginal verdict on the same figures already names as
+ * "the 21 dB this optic pair can afford". The band warning and the overload clause are shared by
+ * both paths, so they take the phrase; the default keeps the PON wording, which is what every
+ * earlier caller meant.
+ */
+function budgetPhrase(label) {
+  return label || "the class budget";
+}
+
+/** The same phrase for a link, in the words `pointToPoint`'s marginal verdict already uses. */
+function linkBudgetPhrase(budgetDb) {
+  return "the " + budgetDb + " dB this optic pair can afford";
+}
+
+/**
  * The three numbers a pad is bought on, from the power the receiver sees at its strongest launch.
  *
  * Overload is the one failure more power cannot fix: a long-reach optic on a short duct run receives
@@ -880,16 +899,16 @@ function launchWindowPad(rxPowerDbm, rxPowerMaxDbm, txDbmMax, rxSpec, headroomDb
  * `txDbm` is the launch the receiver is clean at and `txSpec` names the transmitter it belongs to, so
  * the sentence reads as a band of the window rather than a second fault.
  */
-function launchWindowWarning(pad, rxPowerDbm, txDbm, txSpec, rxSpec, marginDb) {
+function launchWindowWarning(pad, rxPowerDbm, txDbm, txSpec, rxSpec, marginDb, budgetLabel) {
   if (!pad) return null;
   return 'the ' + rxSpec.who + ' is inside its overload point only at the bottom of the ' + txSpec.who +
     ' launch window: ' + rxPowerDbm + ' dBm at ' + round(txDbm, 2) + ' dBm, but ' + pad.overDb +
     ' dB above ' + rxSpec.overload + ' dBm at the ' + pad.atTxDbm + ' dBm top of the window - ' +
     (pad.fits
       ? 'fit a ' + pad.padDb + ' dB inline pad (up to ' + pad.maxPadDb + ' dB still passes the ' + marginDb +
-        ' dB margin and the class budget)'
+        ' dB margin and ' + budgetPhrase(budgetLabel) + ')'
       : 'and no whole-dB pad clears it without breaking the ' + marginDb +
-        ' dB margin or the class budget, so this needs a different split or optic');
+        ' dB margin or ' + budgetPhrase(budgetLabel) + ', so this needs a different split or optic');
 }
 
 /**
@@ -1308,7 +1327,7 @@ function upstreamNote(rows, opts) {
 }
 
 /** The clause an overload reason carries, so the refusal says what to do about it. */
-function attenuatorClause(pad, marginDb) {
+function attenuatorClause(pad, marginDb, budgetLabel) {
   if (!pad) return '';
   if (!pad.fits) {
     return '; no inline pad clears the overload point without breaking the ' + marginDb +
@@ -1316,7 +1335,7 @@ function attenuatorClause(pad, marginDb) {
   }
   return '; fit a ' + pad.padDb + ' dB inline pad, which holds the receiver inside its overload point ' +
     'even at the ' + pad.atTxDbm + ' dBm top of its launch window (up to ' + pad.maxPadDb +
-    ' dB still passes the ' + marginDb + ' dB margin and the class budget)';
+    ' dB still passes the ' + marginDb + ' dB margin and ' + budgetPhrase(budgetLabel) + ')';
 }
 
 /**
@@ -1790,14 +1809,16 @@ function pointToPoint(design, registry) {
     requireFigure(headEnd, 'transceiver', 'reachM', 'the reach verdict is computed from it'),
     requireFigure(cpe, 'transceiver', 'reachM', 'the reach verdict is computed from it'));
 
+  // A site-to-site circuit has no G.984 class: the pad is bounded by the pair's own loss budget,
+  // and the sentence says so in the words the marginal verdict below already uses.
   const reasons = [];
   // A pad is ODN loss, so the same figures that decide headroom decide how much of it fits.
   const attenuator = attenuatorFor(rxPowerDbm, rxPowerMaxDbm, txDbmMax, rxSpec, headroomDb, marginDb, classHeadroomDb);
   if (attenuator) {
-    reasons.push(rxPowerDbm + ' dBm at the ' + rxSpec.who + ' is above its overload point ' + rxSpec.overload + ' dBm - too much power' + attenuatorClause(attenuator, marginDb));
+    reasons.push(rxPowerDbm + ' dBm at the ' + rxSpec.who + ' is above its overload point ' + rxSpec.overload + ' dBm - too much power' + attenuatorClause(attenuator, marginDb, linkBudgetPhrase(budgetDb)));
   }
   const launchPad = launchWindowPad(rxPowerDbm, rxPowerMaxDbm, txDbmMax, rxSpec, headroomDb, marginDb, classHeadroomDb);
-  const launchWarning = launchWindowWarning(launchPad, rxPowerDbm, txDbm, txSpec, rxSpec, marginDb);
+  const launchWarning = launchWindowWarning(launchPad, rxPowerDbm, txDbm, txSpec, rxSpec, marginDb, linkBudgetPhrase(budgetDb));
   if (launchWarning) warnings.push(launchWarning);
   if (headroomDb < marginDb) {
     reasons.push('headroom ' + headroomDb + ' dB is below the ' + marginDb + ' dB design margin (sensitivity ' + rxSpec.sensitivity + ' dBm)');
