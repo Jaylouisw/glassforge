@@ -105,6 +105,38 @@ function notJsonProblem(file, err) {
 }
 
 /** The picker row for a file that cannot be opened: named, labelled, and carrying the sentence. */
+/**
+ * The id of a stored project is the name of its file.
+ *
+ * The store is addressed by file name: `readProject(id)` opens `<id>.json`, `removeProject` deletes
+ * that file, and `/undo` has written the file's name back onto a project since it learned to undo a
+ * hand edit. A file that holds a plant but no `id` - a copy made by hand, an export that dropped the
+ * field, a merge that kept only the plant - was read as-is, and the three readers then described one
+ * file three ways. Measured over the real server against the same valid PON with its `id` line
+ * deleted:
+ *
+ *   GET  /api/projects             a row with no `id` and no `error` field: the picker has nothing
+ *                                  to open, which is the failure `projectProblem` above exists to
+ *                                  prevent;
+ *   GET  /api/projects/noid1       a project whose own `id` is missing;
+ *   POST /api/projects/noid1/ops   500 `project.id is required before saving` - a 500, which
+ *                                  docs/API.md reserves for the server breaking, for a file the
+ *                                  user can fix.
+ *
+ * The plant is not corrupt, so this is not a fault to label `(unreadable)`: the file's name is the
+ * identity every door already uses, and reading it as the project's id makes the picker, the
+ * detail, `/ops` and the printed plan agree without touching the plant. A project that states an
+ * `id` keeps it - a file is not renamed by being read.
+ */
+function withFileId(project, file) {
+  const id = project.id;
+  // Only an absent id is filled: `undefined` from a missing key, `null` from a tool that wrote one,
+  // and `''` because `writeProject` refuses it exactly as it refuses a missing one. A *different*
+  // id is left alone; a file that disagrees with its name is a separate question from this one.
+  if (id !== undefined && id !== null && id !== '') return project;
+  return Object.assign({}, project, { id: String(file).replace(/\.json$/, '') });
+}
+
 function unreadableRow(file, sentence) {
   return { id: file.replace(/\.json$/, ''), name: '(unreadable) ' + file, error: sentence };
 }
@@ -154,11 +186,14 @@ function listProjects(root) {
       if (rootProblem) throw new Error(rootProblem);
       // Readable entries only: a `null` among the nodes is a fault `validate` names by position, not
       // a node, and counting it as one plus crashing on its `.type` are the same mistake twice.
-      const nodes = listOf(parsed.nodes).filter(isEntry);
+      // The row is addressed by the id a reader will open, so a file with no `id` of its own is
+      // listed under its name - a row with no id is a project the picker cannot open.
+      const project = withFileId(parsed, file);
+      const nodes = listOf(project.nodes).filter(isEntry);
       out.push({
-        id: parsed.id,
-        name: parsed.name,
-        updatedAt: parsed.updatedAt,
+        id: project.id,
+        name: project.name,
+        updatedAt: project.updatedAt,
         nodes: nodes.length,
         spans: listOf(parsed.spans).filter(isEntry).length,
         onts: nodes.filter(function (n) { return n.type === 'ont'; }).length
@@ -196,7 +231,9 @@ function readProject(id, root) {
     err.code = 'ENOTPROJECT';
     throw err;
   }
-  return parsed;
+  // A stored project's id is its file's name (see `withFileId`): a file that holds the plant but no
+  // `id` answered `/ops` with a 500 asking for the field the file's name already supplies.
+  return withFileId(parsed, safeId(id) + '.json');
 }
 
 function writeProject(project, root) {
