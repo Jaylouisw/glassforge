@@ -48,9 +48,12 @@ Rules the engine enforces:
   materials reserves cable for them (30 m per splice and 20 m per closure by default), but the
   optical budget charges a splice only for a closure node on the path and the splice sheet has a row
   only at a node, so the cable is bought and their loss is in no verdict: draw the joint as a
-  closure node, or drop the count`. Measured on a 1200 m `g652d-loose-12` feeder into a closure:
-  the BOM buys 1236 m (1200 × 1.03) and the ODN is 0.975 dB without the count, 1286 m and the same
-  0.975 dB with one splice and one closure declared.
+  closure node, or drop the count`. Measured on a plant whose only route is a 1200 m `g652d-loose-12`
+  feeder into a closure, the ONT hanging off that closure (`gpon-c-plus-8` / `gpon-ont-4ge`): the BOM
+  buys 1236 m (1200 × 1.03) and the ODN is **0.964 dB** (fibre 1200 × 0.22 = 0.264, the closure node's
+  one splice 0.10, the OLT and ONT connectors 0.60); with one splice and one closure declared the BOM
+  buys 1286 m and the ODN is the same 0.964 dB, because the declared counts are priced and not
+  budgeted.
 - **Nodes and spans have unique ids.** The project layer generates `n1`, `n2`, `s1`, …; the API
   accepts supplied ids and refuses duplicates.
 - **A cycle or an extra span is a warning, not a refusal.** You may be mid-drawing. A *contradiction*
