@@ -368,6 +368,11 @@ function apply(project, operation, opts) {
           '), so a ' + (input.type === 'olt' ? 'OLT' : 'head-end') + ' cannot be added beside it: remove the ' +
           (existingRoot.type === 'olt' ? 'OLT' : 'head-end') + ' first');
       }
+      // A supplied id is the name every later edit addresses the node by, so an object or a list
+      // is refused here rather than stored - see `network.idProblem`. An id the caller left empty
+      // still reads as "number this one", which is what an untouched form sends.
+      const nodeIdFault = network.idProblem(input.id, 'node.id');
+      if (nodeIdFault) return fail(nodeIdFault);
       const node = {
         id: input.id || nextId(next.nodes, 'n'),
         type: input.type,
@@ -441,6 +446,10 @@ function apply(project, operation, opts) {
           (typeof input.purpose !== 'string' || !input.purpose.trim())) {
         return fail('span.purpose must be a non-empty word, got ' + showValue(input.purpose));
       }
+      // One rule for both writers: `add-span` used to store `{ id: {} }` and the span could never be
+      // removed, budgeted by name or printed without `[object Object]` - see `network.idProblem`.
+      const spanIdFault = network.idProblem(input.id, 'span.id');
+      if (spanIdFault) return fail(spanIdFault);
       const span = {
         id: input.id || nextId(next.spans, 's'),
         from: input.from,
@@ -564,7 +573,9 @@ function apply(project, operation, opts) {
       const idFault = opIdProblem(operation, 'remove-span', 'span to remove');
       if (idFault) return fail(idFault);
       const exists = next.spans.some(function (s) { return s.id === operation.id; });
-      if (!exists) return fail('unknown span "' + operation.id + '"');
+      // The node sentence's renderer, for the span list: `{ id: {} }` used to answer
+      // `unknown span "[object Object]"` - see `network.unknownSpanProblem`.
+      if (!exists) return fail(network.unknownSpanProblem(operation.id));
       next.history = snapshot(project, operation.op + ' ' + operation.id, o.now);
       next.spans = next.spans.filter(function (s) { return s.id !== operation.id; });
       next.updatedAt = nowIso(o.now);
