@@ -1,0 +1,18 @@
+{
+  "kind": "closure",
+  "model": "coyote-drop-6",
+  "vendor": "PLP",
+  "label": "COYOTE drop cable closure, 6 splices",
+  "type": "inline",
+  "ports": 2,
+  "spliceCapacity": 6,
+  "trays": 1,
+  "notes": "The joint at the bottom of the ladder: a butt splice closure for drop cable, 2 cable entries and a factory 6-count single-fusion splice tray. Figures are PLP's COYOTE Drop Cable Closure catalogue page CO-CA-1004-17, SPECIFICATIONS table: 'Splice Capacity (Maximum) - Single Fusion 6', 'Cable Ports 2', 'Cable Diameters 0.50\" (12.7 mm) or less', 'Configuration Butt', 'Application Direct Bury, Below Grade, Aerial, Pedestal', 'Ingress Protection In accordance with Telcordia GR-771-CORE, Buried, Underground, IP-68', size 305 x 89 x 76 mm. The kit contents table lists one 6 CT. splice tray for single fusion splices with six 40 mm heat-shrink protectors, which is the `trays: 1` here. Two catalogue numbers buy it: 8006876 is the encapsulant-filled closure for buried and below-grade work, 8006914 is the unfilled version for aerial or pedestal use only. Why this row exists: the smallest in-line joint in the catalogue was `mufa-inline-24` (24 splices, 4 cable entries), so a one- or two-fibre drop joint - a repair between two drops, or a spur spliced onto a drop - bought a 24-splice, four-entry dome to make two splices in, and on a strand there was nothing aerial to buy at all. Six splices is the rung below 24 that the series publishes; a 12-count block is not published for this body, so a joint of seven or more goes to the mufa. Three caveats travel with it. The closure is re-enterable but NOT re-usable (PLP's own wording): a re-entry is a new closure, so do not budget a spare tray for a future joint. The unfilled aerial kit carries no encapsulant, so a buried joint must be the 8006876 and this row's `ports`/`spliceCapacity` say nothing about which kit the crews are issued. And `ports` is the two cable entries the body has, not the drops they can serve - both in a butt configuration, which is why this row is `inline` and not a two-ended `mufa`. Replace this row with the closure actually bought, and its kit number, before ordering.",
+  "sourceUrl": "https://plp.com/ca/images/pdfs/Communications/Fiber_Networks/Coyote_Closure_Series/Coyote_Drop_Cable_Closure/COYOTE_Drop_Cable_Closure.pdf",
+  "tags": [
+    "drop",
+    "joint",
+    "aerial",
+    "butt"
+  ]
+}
