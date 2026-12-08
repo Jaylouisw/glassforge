@@ -531,7 +531,15 @@ function parseArray(rows) {
         // map library exports and a CSV *header* may use, so it is named here rather than read as a
         // missing longitude: the row used to be rejected as `latitude or longitude is empty` while the
         // value sat in the body one key away. See `longitudeAliasProblem`.
-        const aliasFault = (0, design_fields_1.longitudeAliasProblem)(rec, 'demand row ' + (i + 1));
+        //
+        // `latitude`/`latitud` is the mirror, and `LAT_NAMES` beside this function already reads both as
+        // CSV headers - so a row lifted out of a Spanish export keeps the header's word. Only the
+        // longitude half was named, so `{ label, latitude: 51.5, lon: -0.1 }` was answered
+        // `latitude or longitude is empty`: the sentence said the axis the row carries is missing.
+        // Checked first, in the order `requiredPointProblem` reads them, so the same body is described
+        // the same way by the design's head-end and by a demand row.
+        const aliasFault = (0, design_fields_1.latitudeAliasProblem)(rec, 'demand row ' + (i + 1)) ||
+            (0, design_fields_1.longitudeAliasProblem)(rec, 'demand row ' + (i + 1));
         if (aliasFault) {
             rejected.push({ row: i + 1, reason: aliasFault, text: rowText(rec) });
             return;
