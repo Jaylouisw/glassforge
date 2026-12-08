@@ -848,6 +848,12 @@ POST /api/import/kml      body: KML text, or a KMZ buffer with Content-Type: app
       skipped: [...], duplicates, droppedCoordinates, routeM, unsupported }
 ```
 
+Tuples are separated by whitespace and their fields by commas, so **a space after a comma belongs
+to the comma**: `-0.1000, 51.5000, 0` is the one tuple a `lon, lat, alt` export sent, not three
+fragments. The join stops at a tuple's three fields - `-0.1,51.5, -0.2,51.6` is two pairs that
+state no altitude, not one pair with `-0.2` for an altitude - and never takes in a bare `,`, so a
+coordinate the file really lost is still the gap below.
+
 A `lon,lat[,alt]` tuple whose longitude or latitude cell is blank, non-numeric or out of range is
 **never read as 0** — 0 is a legal longitude, so a missing cell would otherwise import as a phantom
 bend on the Greenwich meridian and a route length nobody can defend. What happens to the geometry
