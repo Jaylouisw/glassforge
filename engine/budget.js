@@ -1895,5 +1895,8 @@ module.exports = {
   upstreamNote: upstreamNote,
   opticalBudget: opticalBudget,
   pointToPoint: pointToPoint,
+  // The pair-budget phrase, so a caller outside this module (auto-design's marginal note, gh#653)
+  // names a link's bound in the same words `pointToPoint` prints rather than re-typing them.
+  linkBudgetPhrase: linkBudgetPhrase,
   computeOdn: computeOdn
 };
