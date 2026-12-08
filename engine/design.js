@@ -703,11 +703,12 @@ const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
  * 'g652d-loose-24']`: the feeder was priced on the 12-fibre drop and every candidate was then refused
  * with `g657a2-drop-12 is a 12-fibre drop cable and drop cable is the last leg, at most 300 m - ...
  * add a distribution cable at 12 fibres or more to the ladder` - advice that ladder already followed.
- * A circuit read the other way: `link.design` on the same ladder buys 480 m of drop cable with no
- * refusal at all, because a link never calls `dropClassRefusals`. The smallest distribution rung that
- * carries the fibres is the answer; only when the ladder has no distribution rung at that count does
- * the span fall back to `cableFor` and the drop rung, so `dropClassRefusals` still names the rung to
- * add instead of the caller guessing.
+ * A circuit reads the same class rule in `link.cableForFibres` rather than through
+ * `dropClassRefusals`: a link has one cable per leg and no second candidate to fall back on, so the
+ * leg is refused by name (`gh#589` - it used to buy 480 m of flat drop in silence). The smallest
+ * distribution rung that carries the fibres is the answer; only when the ladder has no distribution
+ * rung at that count does the span fall back to `cableFor` and the drop rung, so `dropClassRefusals`
+ * (a design) or that refusal (a circuit) names the rung to add instead of the caller guessing.
  */
 function cableForSpan(fibres, lengthM, ladder, registry) {
   if (lengthM <= DROP_CABLE_MAX_M) {
