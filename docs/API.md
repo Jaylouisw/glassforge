@@ -469,7 +469,9 @@ GET  /api/projects/:id/bom       → { lines: [...per span], byCable: [...per mo
 GET  /api/projects/:id/strands   → { rows: [...per span], totalStrands, totalUsed, utilisation, overbooked }
 
 POST /api/design/budget          { design: { olt, ont, spans, splitters, splices, connectors, ... } }
-POST /api/design/length          { routeM, overlengthPct?, splices?, closures?, drumM? }
+POST /api/design/length          { routeM, overlengthPct?, splices?, spliceReserveM?,
+                                   closures?, closureReserveM?, dropReserveM?, drumM?,
+                                   minimumPurchaseM? }
                                  or { points: [{lat, lon}, ...], ... }
 GET  /api/design/splitter?ratio=8 → { ratio, idealSplitLossDb }
 ```
@@ -591,6 +593,30 @@ field that was meant — `the cable calculation does not read the option "drumm"
 — on both forms of the endpoint, since the drawn route ends in the same calculation. The guard is as
 narrow here as it is on a budget: `name`, `notes` and the route form's own `points` pass through, and a
 correctly spelled option still answers.
+
+An **answer key is not an option**, and that is the one caller this endpoint meets twice: a client that
+posts a response back to the endpoint. The response is meant to be re-postable — `spliceReserveM` and
+`drumM` are echoed as rates so it can be — but eight of its keys are answers rather than options,
+and one of them, `drums`, is a single edit from the option `drumM` — which is how the calculation came to
+refuse its own figure (gh#313). So
+`overlengthM`, `spliceReserveTotalM`, `closureReserveTotalM`, `designM`, `drums`, `purchaseM`,
+`spareM` and `lines` are skipped by the near-miss search (a typo is a name the calculation never answers
+under) and checked instead: a re-sent answer whose figures agree with the input is accepted — the whole
+response can be posted back and answers `200` with the same figures — and one that disagrees is a `400`
+carrying both numbers, which is what a stale answer beside a changed `overlengthPct` needs to hear:
+
+```
+$ curl -s -X POST http://127.0.0.1:8000/api/design/length -H 'Content-Type: application/json' \
+    -d '{"routeM":5000,"drumM":2000,"overlengthPct":10,"designM":5150}'
+HTTP 400
+{"error":"an answer is not an option: the cable calculation prices 5500 m here, and the request carried 5150 m under \"designM\". A re-sent answer is accepted only where its figures agree with the input, so drop \"designM\" and let the calculation price it"}
+```
+
+Agreement is exact rather than approximate: `{"routeM":1000,"overlengthM":30.4}` is refused because the 3%
+overlength prices 30 m and a figure that merely rounds to the same number is a different request, while
+`{"routeM":1000,"overlengthM":30}` answers `200`. An answer key on its own is still not a request —
+`{"drums":3}` is `routeM is required - the measured route in metres, which the bill of materials prices`.
+`test/length-answer-round-trip.test.js` is that round trip, both ways.
 
 A budget `result` carries: `verdict` (`ok`/`marginal`/`fail`), `reasons`, `warnings` (sentences that
 do not move the verdict; the launch-window band
