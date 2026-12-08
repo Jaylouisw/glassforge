@@ -1,0 +1,25 @@
+{
+  "kind": "olt",
+  "model": "fs-gsfp-43-20c",
+  "vendor": "FS",
+  "label": "FS GSFP-43-20C GPON OLT SFP, class C+, 1 port",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 1,
+  "maxSplitRatio": 128,
+  "notes": "Datasheet figures, and the row charges the second of two receiver numbers the sheet prints. FS's GSFP-43-20C datasheet (GPON OLT SFP 1490nm-TX/1310nm-RX, 2.5G-TX/1.25G-RX, 20km, SC SMF), Optical Characteristics: mean launched power (C+) 3 to 7 dBm, TX central wavelength 1480-1500 nm on a DFB laser, receive wavelength 1290-1330 nm on an APD-TIA burst-mode receiver, Overload(C+) -12 dBm, Sensitivity(C+) -30 dBm at BER<1e-10 and -32 dBm at BER<1e-4, SC/UPC receptacle, 0-70 C commercial or -40..85 C industrial, and the features list states 'Compliant with ITU-T G.984.2 GPON OLT B+/C+/C++/D application' - the same body is ordered as GSFP-43-20B (B+) and in C++/D variants, which is why this row is the C+ column and not a separate product. THE HOLE: the catalogue's pluggable OLT rows - ascent-xgpt-p9t2r-n1c, fs-xg-sfp-52-20n2i, sfp-10g-olt20-x and the generic xg-pon-n1/n2 rows - were XG-PON and XGS-PON only, so the GPON rung of that family had one row, uf-gp-b-plus-1, and its own note ends 'a plan that genuinely needs 1:128 wants the C+ module'. There was no C+ pluggable: every class C+ root here was an 8-, 16- or 32-port card, so a one- or two-house PON, a farm or a single commercial building could not be drawn at class C+ without buying ports nobody lights. One port is one splitter site and the optics do not change with the port count, so the class verdict is gpon-c-plus-8's. FS's PON OLT SFP line had only its XG-PON row (fs-xg-sfp-52-20n2i); this is the GPON C+ sibling. WHY -32 AND NOT -30 - the distinction that decides a verdict, and the reason this row is FS's module rather than a cheaper one. The class C+ OLT receiver is -32 dBm, and it is a FEC figure: ITU-T G.984.2 Amendment 2, Appendix V, Table V.1 NOTE 1 states it assumes the GPON TC layer's optional RS(255,239) FEC at a pre-FEC BER of 1e-4 - which is exactly the sheet's -32 row. Fewer decibels than the class cannot be carried on a row labelled C+: test/parts-registry.test.js holds every OLT row to reaching its own budgetDb from the catalogue's lowest ONU launch floor, and this catalogue's lowest is 0 dBm (vsol-v2802gw), so 0 - (-32) = 32 dB reaches it and a -30 dBm receiver would read 30 and be refused - the defect gpon-c-plus-8 carried until 2026-11-24, when it was corrected from the class B+ pair to -32/-12. THE MODULE THIS ROW REFUSES, by name: Ubiquiti's UF-GP-C+ is sold as class C+ and publishes RX -30 to -12 dBm only; it meets the class's launch window and its overload point but sits 2 dB above the class's receiver figure, so the upstream pair is 0.5 - (-30) = 30.5 dB against a 32 dB budget. MEASURED, the same glass both ways - 1:128 on plc-1x128-sca, 10 km of g652d-loose-12, four fusion splices, two SC/APC matings, upstream 1310 nm: ODN 28.30 dB (23.80 split + 3.50 fibre + 0.40 splices + 0.60 matings), receive 0.5 - 28.30 = -27.80 dBm, headroom 4.20 dB on this row (marginal, and it ships) against 2.20 dB on the -30 dBm module (fail at the default 3 dB margin). The class headroom is 3.70 dB on both, so a budget that reads the class verdict alone calls the two modules interchangeable and the receiver verdict does not. DOWNSTREAM the two are the same part: class C+ launch is 3..7 dBm on either. Measured on the same 10 km 1:128 plant at 1490 nm: ODN 27.00 dB (23.80 + 2.20 + 1.00), 3.00 dB of headroom into a -27 dBm CPE, identical to gpon-c-plus-8. The module buys the launch window and the overload point, never a better downstream receiver. OVERLOAD: -12 dBm is class C+'s, 4 dB earlier than class B+'s -8, so a thin plant overdrives this module sooner than a B+ card. It cannot be overdriven inside the class: 5 - (-12) = 17 dB is class C+'s own ODN floor, so a plant at 17 dB or more is safe even at the 5 dBm top of an ONU launch window. A sub-class plant is refused with the pad named rather than passing in silence - measured on a 1:8 site 500 m from this root, ODN 11.68 dB, '-11.17 dBm at the OLT fs-gsfp-43-20c is above its overload point -12 dBm - too much power; fit a 6 dB inline pad'. CONNECTOR: the receptacle is SC/UPC while this catalogue's splitters and closures are SC/APC - a UPC plug into an APC adapter is a reflective mismatch, so patch through a UPC-to-APC adaptor lead and count its matings, or terminate the drop on the hardened row that matches the terminal. 1:128 is the ratio a 32 dB ODN supports, not a standards figure: confirm the host card's own limit. These are FS's published ranges and the Recommendation's class limits, not a measured module - replace the row with the SFP actually purchased, and with its test report on the receiver at the FEC setting the card runs, before pricing a build.",
+  "sourceUrl": "https://img-en.fs.com/file/datasheet/gsfp-43-20c-datasheet.pdf",
+  "tags": [
+    "gpon",
+    "c+",
+    "1-port",
+    "sfp",
+    "fs",
+    "pluggable"
+  ]
+}
