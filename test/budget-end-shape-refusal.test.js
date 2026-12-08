@@ -273,4 +273,66 @@ test('design: null still means no design named, so the body is read', function (
   });
 });
 
+// A knob beside `design` is not a knob the budget reads. The endpoint takes the design under
+// `design` or the body itself, and when both are present it reads the design - so a `marginDb` on
+// the envelope was silently dropped: measured on this engine, `{ "design": <15 km B+ plant>,
+// "marginDb": 40 }` answered `200` with `marginDb: 3` echoed, a reserve of 3 dB where the caller
+// asked for 40. That is the near-miss defect one level up: the key is spelled right, so the engine
+// never sees it, and the answer looks complete. `margindb` beside the design was dropped the same
+// way. The design's own field list is the list the envelope is checked against, because those are
+// the keys the caller meant to move one level in.
+const ENVELOPE_DESIGN = {
+  olt: { model: PON_MODEL }, ont: { model: ONT_MODEL },
+  spans: [{ cable: 'g652d-loose-12', lengthM: 15000 }], splitters: [{ model: 'plc-1x8-sca' }]
+};
+
+test('a knob beside the design is refused by name, not dropped for the default', function () {
+  return withBudgetServer(function (port) {
+    return budgetAnswer(port, { design: ENVELOPE_DESIGN, marginDb: 40 }).then(function (res) {
+      assert.strictEqual(res.status, 400, 'a dropped reserve is a 400, not a 200: ' +
+        JSON.stringify(res.body).slice(0, 200));
+      const message = res.body && res.body.error;
+      assert.ok(typeof message === 'string' && message.indexOf('"marginDb"') !== -1,
+        'the refusal names the field the caller sent: ' + message);
+      assert.ok(message.indexOf('inside "design"') !== -1,
+        'and says where the budget reads it: ' + message);
+      assert.strictEqual(res.body.marginDb, undefined, 'the answer is not a budget on the default');
+    });
+  });
+});
+
+test('a near miss of a design field beside the design is refused with the field it meant', function () {
+  return withBudgetServer(function (port) {
+    return budgetAnswer(port, { design: ENVELOPE_DESIGN, margindb: 40 }).then(function (res) {
+      assert.strictEqual(res.status, 400, JSON.stringify(res.body).slice(0, 200));
+      const message = res.body && res.body.error;
+      assert.ok(message.indexOf('"margindb"') !== -1, 'the typo is quoted: ' + message);
+      assert.ok(message.indexOf('did you mean "marginDb"') !== -1, message);
+    });
+  });
+});
+
+test('the same field inside the design is read, so the refusal names a real move', function () {
+  return withBudgetServer(function (port) {
+    const design = Object.assign({}, ENVELOPE_DESIGN, { marginDb: 40 });
+    return budgetAnswer(port, { design: design }).then(function (res) {
+      assert.strictEqual(res.status, 200, JSON.stringify(res.body).slice(0, 200));
+      assert.strictEqual(res.body.marginDb, 40, 'the reserve the caller spelled is the one budgeted');
+    });
+  });
+});
+
+test('a near miss of "design" itself is refused as a typo, not as a missing OLT', function () {
+  return withBudgetServer(function (port) {
+    return budgetAnswer(port, { Design: ENVELOPE_DESIGN }).then(function (res) {
+      assert.strictEqual(res.status, 400, JSON.stringify(res.body).slice(0, 200));
+      const message = res.body && res.body.error;
+      assert.ok(message.indexOf('"Design"') !== -1, 'the key that arrived is quoted: ' + message);
+      assert.ok(message.indexOf('"design"') !== -1, 'and the key the budget reads: ' + message);
+      assert.strictEqual(message.indexOf('design.olt.model is required'), -1,
+        'the OLT is right there, one level up: ' + message);
+    });
+  });
+});
+
 done();

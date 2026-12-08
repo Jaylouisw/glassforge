@@ -1464,6 +1464,88 @@ function assertProjectBudgetFields(body) {
 }
 
 /**
+ * Refuse a **design setting carried beside the design** on `/api/design/budget`.
+ *
+ * That endpoint reads a design under `design`, or reads the body itself when the key is absent - and
+ * when the key is present it reads only what is inside it. A field the budget reads, spelled right
+ * on the envelope instead, is therefore not a field the budget rejected: it is a field it never saw.
+ * Measured on this engine, a 15 km B+ design with a 1:8 splitter:
+ *
+ *   { "design": {...}, "marginDb": 40 }    200, marginDb 3 - the 40 dB reserve the caller asked for
+ *                                          dropped, and every verdict computed against 3
+ *   { "design": {...}, "margindb": 40 }    the same, so a case slip was dropped too
+ *   { "Design": {...} }                    400 `design.olt.model is required` - the design is right
+ *                                          there, under a key one capital letter off
+ *
+ * This is the defect gh#749 refused for a design's `pon`/`active` blocks ("a correctly spelled
+ * option one level high is not a setting") applied to the envelope around the design. The list a
+ * key is matched against is the design's own (`PON_DESIGN_FIELDS`): those are the names a caller
+ * means to move one level in, so a near miss of one is named with the field it meant. A key that is
+ * not near a design field (`note`, a caller's bookkeeping) is still ignored, and a body that carries
+ * no `design` at all is the design - its own guards read it.
+ *
+ * Only a design that is an object puts the envelope in play: a `design` of another shape has a
+ * larger fault, and `assertDesignObject` names that shape rather than a knob beside it.
+ */
+const DESIGN_ENVELOPE_FIELDS = ['design'];
+
+/**
+ * The value a caller carried beside `design`, short enough to put in a sentence.
+ *
+ * The value here is a whole design or a whole knob, and the request body can be 25 MiB - quoting it
+ * back is not a refusal, it is the upload again. A string is elided, an object or list is named by
+ * its kind, and a scalar is the caller's own text.
+ */
+function envelopeValue(value) {
+  if (value !== null && typeof value === 'object') {
+    return Array.isArray(value) ? 'an array' : 'an object';
+  }
+  if (typeof value === 'string' && value.length > 40) return JSON.stringify(value.slice(0, 37) + '...');
+  return showValue(value);
+}
+
+function assertDesignEnvelope(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return;
+  const carries = Object.prototype.hasOwnProperty.call(body, 'design');
+  const inner = carries ? body.design : undefined;
+  if (inner !== null && typeof inner === 'object' && !Array.isArray(inner)) {
+    for (const key of Object.keys(body)) {
+      if (key === 'design') continue;
+      const meant = PON_DESIGN_FIELDS.indexOf(key) !== -1
+        ? key
+        : designFields.suggestField(key, PON_DESIGN_FIELDS);
+      if (meant) {
+        const carried = 'the budget reads "' + meant + '" inside its "design" object, and this body ' +
+          'carries "' + key + '" beside it (' + envelopeValue(body[key]) + ')' +
+          (key === meant ? '' : ' - did you mean "' + meant + '"?');
+        throw new TypeError(carried + '. Nothing beside "design" is read, so the answer is computed ' +
+          'from the budget default instead: move "' + meant + '" inside "design", beside "olt", ' +
+          '"ont" and "spans".');
+      }
+    }
+    return;
+  }
+  // The body is read as the design, so a key that is a near miss of `design` is a whole design the
+  // budget would read as its own (absent) fields - the OLT the caller wrote is then reported missing.
+  // Only when the body does not already look like a design: a caller's own `designs` list beside a
+  // real `olt`/`ont`/`spans` is bookkeeping the budget ignores, not a misplaced envelope.
+  if (PON_DESIGN_FIELDS.some(function (field) {
+    return Object.prototype.hasOwnProperty.call(body, field);
+  })) return;
+  for (const key of Object.keys(body)) {
+    // The key itself is not a typo of itself: a `design` of another shape has a larger fault, and
+    // `assertDesignObject` names the shape rather than a knob that was spelled correctly.
+    if (key === 'design') continue;
+    if (designFields.suggestField(key, DESIGN_ENVELOPE_FIELDS) === null) continue;
+    throw new TypeError('the budget reads a design under "design", and this body carries "' + key +
+      '" instead (' + envelopeValue(body[key]) + ') - did you mean "design"? A design under another name ' +
+      'is not a design: the body is read as the design itself, and the fields inside "' + key +
+      '" sit one level too deep for it to see. ' +
+      'Send {"design": { "olt": ..., "ont": ..., "spans": ... }}.');
+  }
+}
+
+/**
  * A figure an optic part publishes, as a number this budget can charge.
  *
  * `opticalBudget` and `pointToPoint` read an OLT's, an ONT's or a transceiver's launch power,
@@ -1969,6 +2051,7 @@ module.exports = {
   assertWavelengthValue: assertWavelengthValue,
   assertPonWavelength: assertPonWavelength,
   assertProjectBudgetFields: assertProjectBudgetFields,
+  assertDesignEnvelope: assertDesignEnvelope,
   DEFAULT_MARGIN_DB: DEFAULT_MARGIN_DB,
   DEFAULT_SPLICE_MODEL: DEFAULT_SPLICE_MODEL,
   DEFAULT_CONNECTOR_MODEL: DEFAULT_CONNECTOR_MODEL,

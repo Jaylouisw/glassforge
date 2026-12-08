@@ -951,6 +951,16 @@ async function handle(req, res, ctx) {
     // `null` keeps the reading every optional field gets (`points: null`, `overlengthPct: null`):
     // not set, so the body is the design. Everything else reaches the engine, whose own guard names
     // a shape that is not an object (`assertDesignObject` in engine/budget.js).
+    // A setting beside the design is not read by it: the endpoint reads `design`, or the body when
+    // that key is absent, and nothing else. `{"design": {...}, "marginDb": 40}` used to answer 200
+    // with `marginDb: 3` echoed - a 40 dB reserve dropped, every verdict computed against 3 - and
+    // `{"Design": {...}}` blamed a missing OLT the caller had written one level up. Refused by name
+    // before the design is chosen, so the caller hears what the endpoint reads (engine/budget.js).
+    try {
+      engine.budget.assertDesignEnvelope(body);
+    } catch (err) {
+      throw asBadRequest(err);
+    }
     const design = body.design === undefined || body.design === null ? body : body.design;
     let result;
     try {
