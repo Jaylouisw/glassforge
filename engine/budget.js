@@ -156,6 +156,24 @@ const PROJECT_BUDGET_FIELDS = ['ontId', 'direction', 'wavelength', 'spliceModel'
   'marginDb', 'allowanceDb', 'txDbm'];
 
 /**
+ * The fields an end of a design is read through - and the one a span entry is.
+ *
+ * The two blocks every budget is built from were the last readers with no near-miss guard, and the
+ * slip was read as an absence: `{"olt":{"modle":"gpon-b-plus-8"}}` answered `design.olt.model is
+ * required` - a model the caller did write, reported as one they did not - and a span whose
+ * `lengthM` arrived as `lengthm` answered "a length sent as text is not a route nobody measured",
+ * which names the symptom and guesses at the cause. The silent half is worse: a span carrying both
+ * keys priced `lengthM` and dropped `lengthm` with no word, so the answer looked complete on a
+ * figure the caller had written twice and meant once.
+ *
+ * Narrow on purpose, the rule `design-fields` documents: only a near miss of a name read here is a
+ * refusal. A project span copied into a design keeps its `from`/`to`/`id`, and a caller's own
+ * `note` is still not a typo.
+ */
+const END_FIELDS = ['model'];
+const DESIGN_SPAN_FIELDS = ['cable', 'lengthM'];
+
+/**
  * The keys a leased segment is measured through at the budget, and the two a caller may carry in from
  * a link request. A near miss of one is refused, for the reason `design-fields.ts` states: a key the
  * engine does not read is not a setting, and on a segment it is the worst kind - the lease silently
@@ -554,6 +572,14 @@ function computeOdn(design, wavelength, registry) {
         showValue(span) + ' - a list entry the budget cannot read is refused rather than priced as 0 m, ' +
         'which would delete the loss it names from the ODN');
     }
+    // Before the two figures are read, for the same reason the design's own fields are: `lengthm`
+    // beside `lengthM` priced one and dropped the other without a word.
+    designFields.assertKnownFields(span, DESIGN_SPAN_FIELDS, where, {
+      noun: 'field',
+      consequence: 'A budget span is a cable model and a measured length, and both are read by those ' +
+        'names, so a near miss is refused rather than priced as a cable that went missing or a span ' +
+        'of no length - either changes the ODN without saying so.'
+    });
     if (!span.cable) throw new TypeError(where + '.cable is required');
     // gh#517's rule on the endpoint that still speaks in `design.spans[0]`: `"100"` (a JSON form
     // field that arrived as text) and `-5` (a sign slip) used to answer one sentence with no figure
@@ -969,6 +995,16 @@ function refuseEndpointLaunch(end, path) {
 function designEnd(design, field, kind, detail) {
   const end = design[field];
   const label = 'design.' + field;
+  if (end !== null && typeof end === 'object' && !Array.isArray(end)) {
+    // Before the model is read: a key this end does not read is the cause, and `.model is required`
+    // is only the symptom of one the caller spelled a keystroke off.
+    designFields.assertKnownFields(end, END_FIELDS, label, {
+      noun: 'field',
+      consequence: 'An end names the part it is by "model", and nothing else inside it is read, so a ' +
+        'near miss is refused rather than answered as an end with no model - the caller did write one, ' +
+        'and the budget would have read the absence instead.'
+    });
+  }
   if (end !== null && typeof end === 'object' && !Array.isArray(end) &&
       typeof end.model === 'string' && end.model !== '') {
     return end;
