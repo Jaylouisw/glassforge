@@ -1,0 +1,27 @@
+{
+  "kind": "ont",
+  "model": "vsol-v2802gw",
+  "vendor": "V-SOL",
+  "label": "V-SOL V2802GW XPON ONT, 1x GE + 1x FE + Wi-Fi 4 (GPON class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0,
+  "txPowerDbmMax": 4,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1,
+    "fe": 1,
+    "wifi": 1
+  },
+  "notes": "Every optical figure here is one block of V-SOL's own XPON ONT V2802GW datasheet (V3.0, vsolcn.com), 'PON interface': '1XPON port(EPON PX20+ and GPON Class B+)', SC single-mode SC/UPC connector, 'TX optical power: 0~+4dBm', 'RX sensitivity: -27dBm', 'Overload optical power: -3dBm(EPON) or -8dBm(GPON)', 'Transmission distance: 20KM', Tx 1310 nm / Rx 1490 nm. The same sheet gives the hardware: 1GE(WAN/LAN1) + 1FE + Wi-Fi 4 (IEEE 802.11b/g/n, 2T2R, up to 300 Mbps, two 5 dBi external antennas), 185 x 120 x 34 mm, 0.24 kg, <= 7 W, -10..+55 C operating, DC 12 V 1 A external adaptor.\n\nWhat kind of figures they are: the receiver and the overload are the vendor's print for one model and they coincide exactly with ITU-T G.984.2's class B+ ONU windows (-27 dBm sensitivity, -8 dBm overload), so this row banks no decibel over the class - which is the point of carrying it. The launch window is NOT the class's: V-SOL prints 0..+4 dBm where the class B+ ONU window is +0.5..+5 dBm, so the unit starts 0.5 dB below the class floor and tops out 1 dB under the ceiling. The engine's PON budget is the downstream direction, so the -27 dBm is the number a design spends; the 0.5 dB launch deficit is what an upstream budget would show, and a plan within half a decibel of its upstream margin has to budget the class figure, not this one.\n\nDual mode, and only half of it is modelled: the unit auto-adapts between EPON and GPON, and this catalogue's pon field knows gpon, xg-pon and xgs-pon only. The row is therefore the GPON half - on a GPON OLT it is an ordinary class B+ ONT - and an EPON plant cannot be named here at all rather than being modelled as a GPON one. The 20 km is V-SOL's stated transmission distance, not a class limit: like every ont row, this one carries no reachM, so a longer plant is caught by the loss budget and by nothing else.\n\nPorts: one GE and one FE on the user side plus the 2.4 GHz radio; the FE port is 100 Mbit and the port map does not price it, so a service that needs a second gigabit copper port is a different row. Replace this row with the unit actually purchased and its test report before construction, because the receiver decibel is the one number a design banks.",
+  "sourceUrl": "https://www.vsolcn.com/wp-content/uploads/2023/01/XPON-ONT-V2802GW-Datasheet-V3.0-EN.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "ont",
+    "vsol",
+    "v2802gw",
+    "wifi4",
+    "1ge"
+  ]
+}
