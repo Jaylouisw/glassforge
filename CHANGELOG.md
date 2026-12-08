@@ -33,8 +33,10 @@ and the checks, and a PNG of the drawing at a stated scale.
 - **Print / PDF and PNG controls** in the toolbar; the PNG is rasterised from the canvas SVG and
   carries the `exportPlan` label on the drawing.
 - Tests: `print-export` adds 9 assertions (scale bar, export arithmetic, splice schedule), `api-http`
-  adds 5 (the page, its escaping, an empty plant, a missing id, an unpriceable cable) and
-  `ui-dom-contract` adds 1 (the two toolbar controls are wired). The repository total is the runner's.
+  adds 4 (the page, its escaping, an empty plant, a missing id) and `ui-dom-contract` adds 1 (the
+  two toolbar controls are wired). The printed page for a span whose cable cannot be priced is driven
+  from `bom-missing-cable`, which writes that file to disk rather than through the API (gh#410). The
+  repository total is the runner's.
 - **`marginalReason` on a budget and `metrics.marginalOnts` in a design report** — a `marginal` verdict
   names the figure it is tight on (the margin slack, the class headroom, or both), the per-ONT `budgets`
   row carries the same sentence, and the plant-level warning names the ONT whose figure is tightest.
