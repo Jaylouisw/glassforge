@@ -557,10 +557,19 @@ async function handle(req, res, ctx) {
       } catch (err) {
         throw asBadRequest(err);
       }
+      // An undo with nothing left to take back is not an edit. The engine hands the project back
+      // untouched with `undone: null` (gh#573: the create is not a step), so this branch answers the
+      // project as it stands. It used to stamp `updatedAt` and rewrite the file anyway, which made the
+      // exhausted Undo button a write: the project picker sorts on `updatedAt` (store.listProjects),
+      // so a click that took nothing back moved the project to the top of the list, and the bytes on
+      // disk churned for a request that only read them.
+      if (!undone.undone) {
+        return sendJson(req, res, 200, Object.assign(withDerived(project, registry), { undone: null }));
+      }
       undone.project.id = id;
       undone.project.updatedAt = new Date().toISOString();
       store.writeProject(undone.project, ctx.dataRoot);
-      return sendJson(req, res, 200, Object.assign(withDerived(undone.project, registry), { undone: undone.undone ? undone.undone.op : null }));
+      return sendJson(req, res, 200, Object.assign(withDerived(undone.project, registry), { undone: undone.undone.op }));
     }
 
     if (action === '/budget' && method === 'POST') {
