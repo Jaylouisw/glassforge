@@ -73,6 +73,8 @@ budgets the figure you will actually get, not the worst one you would accept.
 | `lc-apc-lowloss` | LC/APC | grade B | 0.15 dB | 0.25 dB |
 | `lc-upc` | LC/UPC | grade C | 0.25 dB | 0.50 dB |
 | `lc-upc-lowloss` | LC/UPC | grade B | 0.15 dB | 0.25 dB |
+| `cs-apc` | CS/APC (VSFF duplex, 2F) | IEC 61753-1 grade C | 0.25 dB | 0.50 dB |
+| `cs-apc-lowloss` | CS/APC (VSFF duplex, 2F) | vendor low loss (SENKO), at the grade-B ceiling | 0.12 dB | 0.25 dB |
 | `e2000-apc` | E2000/APC | grade C | 0.30 dB | 0.50 dB |
 | `e2000-apc-lowloss` | E2000/APC | grade B | 0.15 dB | 0.25 dB |
 | `mpo-12-apc` | MPO-12/APC | vendor standard loss (SENKO MPO-PLUS 702/712) | 0.20 dB | 0.70 dB |
@@ -98,6 +100,27 @@ and above grade B; and sixteen-position single-mode APC has no standard-loss row
 (the datasheet prints N/A), so the catalogue carries that ferrule low-loss only. The MPO's own
 footnote qualifies every typical figure as a bench measurement against a reference jumper, and one
 dirty end-face costs a whole ferrule's paths at once where an LC pair costs one.
+
+### The VSFF duplex: CS
+
+A CS is a **Base-2 very small form factor** connector: two 1.25 mm ceramic ferrules - the ferrule an LC
+already uses - in one push-pull housing, half the width of a duplex LC, so twice the port density on a
+patch panel or an ODF. It mates with a CS and nothing else: not LC, not SC, not MPO. The two rows are
+the usual grade split, and the catalogue carries it APC only. `cs-apc` holds IEC 61753-1 grade C
+(0.25 dB mean / 0.50 dB maximum) for the same reason `lc-apc` does - the ferrule is the LC one and it
+meets the same field. `cs-apc-lowloss` is the vendor's own better row: SENKO's `DS-CS-000012` prints
+0.12 dB typical / 0.25 dB maximum in its SM Premium column, "based on master grade jumper to low loss
+random mating test", i.e. against a reference jumper, so it is the sheet's ceiling and not a field
+promise.
+
+A CS pair terminates two fibres at once, but the budget walks one path, so a duplex link is
+`connectors: { model: "cs-apc", count: 2 }` - one CS pair per end, two matings - and charges
+2 x 0.25 = 0.50 dB. A duplex port count is not a mating count: a two-fibre circuit is one CS pair
+per end - four fibre ends in two housings - and the ODN walks each path through both of them. No
+catalogue row declares a CS receptacle yet - `qsfp28-100g-dr-500m`'s datasheet specifies duplex LC/UPC
+and stays on the LC rows, and the 800G DR8 form is MPO-16 rather than two CS - so these rows are for a
+link whose module datasheet names CS. Naming a CS cord for an LC module is a BOM that does not seat,
+which is the same purchase-order argument `mpo-16-apc-lowloss` makes for DR8.
 
 ### Sealed and field-terminated ends
 
@@ -140,7 +163,8 @@ on site, and they are not grades of the rows above them:
 
 Driven with `budget.opticalBudget` on 540 m of G.652.D at 1490 nm and two matings (`connectors: 2`,
 500 m `g652d-loose-12` plus a 40 m `g657a2-drop-2` drop): ODN **0.719 dB** on `sc-apc`,
-`sc-apc-field` and `lc-apc-field` (0.6 dB of connectors), **0.519 dB** on `hardened-sc-apc` (0.4 dB),
+`sc-apc-field` and `lc-apc-field` (0.6 dB of connectors), **0.619 dB** on `cs-apc` (0.5 dB) and
+**0.359 dB** on `cs-apc-lowloss` (0.24 dB), **0.519 dB** on `hardened-sc-apc` (0.4 dB),
 **0.439 dB** on `hardened-sc-apc-optitap` (0.32 dB), **0.819 dB** on `hardened-mpo-apc` (0.7 dB) and
 **0.919 dB** on `hardened-sc-apc-field-optitap` (0.8 dB).
 Nothing defaults
