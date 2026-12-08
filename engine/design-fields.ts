@@ -65,8 +65,19 @@ function distance(a: string, b: string): number {
  * The field the caller probably meant, or null when the key is not a near miss of any known field.
  *
  * Order of certainty: an exact case-insensitive match first (so the message can name the real
- * casing, `headEnd`), then singular/plural, then a prefix, then one edit (a swap is one edit). The
- * shortest candidate wins a tie, and ids break the remaining tie, so the suggestion is deterministic.
+ * casing, `headEnd`), then singular/plural, then a prefix, then a trailing character, then one edit
+ * (a swap is one edit). The shortest candidate wins a tie, and ids break the remaining tie, so the
+ * suggestion is deterministic.
+ *
+ * The trailing-character rule exists because every other rule starts from a four-character floor, and
+ * the fields under four characters are exactly the ones that select a whole search. Measured on a
+ * 24-house 6 x 4 grid at `technology: "pon"`: `pon: { maxDropM: 50 }` is `ok: false` - 24 properties,
+ * no splitter site within 50 m - while `pont: { maxDropM: 50 }` answered `ok: true` on the 500 m
+ * default, PON 1:8, 4 sites, 4437.8 m of route. `pon: { ratios: [16] }` designs 1:16 in two sites
+ * (4023.1 m); `pont: { ratios: [16] }` designs 1:8 in four (4437.8 m). A block nothing reads is not a
+ * setting, and on this key it is a verdict reversed. A two-letter truncation (`po`) or a substitution
+ * (`pom`) of a three-letter field stays out of reach: it cannot be told from a caller's own short key,
+ * and refusing one of those would break the rule that unrelated keys pass. (gh#623)
  */
 export function suggestField(field: string, known: FieldList): string | null {
   const lower = field.toLowerCase();
@@ -81,7 +92,11 @@ export function suggestField(field: string, known: FieldList): string | null {
     // 4 is the floor where a prefix means something: `tx` is a fragment, `margin` is a word.
     const prefix = lower.length >= 4 && cl.length >= 4 && cl.indexOf(lower) === 0;
     const near = lower.length >= 4 && cl.length >= 4 && distance(lower, cl) <= 1;
-    if (plural || prefix || near) hits.push(candidate);
+    // One character on the end of a field (`pont`, `ponn`) - the prefix rule read backwards, and the
+    // only shape of one-letter slip a three-character field can be caught in. Exactly one, so
+    // `networkNotes` stays a caller's own key rather than a typo of `network`.
+    const trailing = lower.length === cl.length + 1 && lower.indexOf(cl) === 0;
+    if (plural || prefix || near || trailing) hits.push(candidate);
   }
   if (!hits.length) return null;
   hits.sort(function (a, b) {
