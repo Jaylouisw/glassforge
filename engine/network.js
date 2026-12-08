@@ -29,6 +29,25 @@ const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
 
 const NODE_TYPES = ['olt', 'headend', 'closure', 'splitter', 'ont'];
 
+/**
+ * The fields a node and a span carry: one list per entry, shared by every writer.
+ *
+ * `project.apply`'s `add-node`/`add-span` refused a field the op does not store (`span.lenghtM`), and
+ * that refusal is the right rule - a field nothing reads is a setting that never arrives, and the
+ * caller holds a 200 for a node or a span saved without it. `PUT` merges the body into the saved
+ * project and a project file is JSON somebody can edit, and neither door had the rule: a span holding
+ * `bundle: 3` (one edit from `bundles`) validated clean and `/bom` bought one cable where the caller
+ * asked for three (gh#667). The two lists live here, beside `validate`, so the writer and the gate
+ * cannot drift apart on what the model holds.
+ *
+ * The gate refuses a key that is a **near miss** of one of these (the narrow rule `designFields`
+ * documents), not every unknown key: a caller's own bookkeeping key is not a typo, and a project file
+ * may carry one without being a contradiction.
+ */
+const NODE_FIELDS = ['id', 'type', 'model', 'name', 'lat', 'lon'];
+const SPAN_FIELDS = ['id', 'from', 'to', 'cable', 'lengthM', 'strands', 'splices', 'closures',
+  'bundles', 'dropReserveM', 'purpose', 'route', 'feedsOnts', 'feedsSplitters'];
+
 // The root of the plant: a PON's OLT, or the aggregation point of an active network. Exactly one,
 // and its type decides how every path under it is budgeted.
 const ROOT_TYPES = ['olt', 'headend'];
@@ -1280,6 +1299,25 @@ function unknownTypeProblem(node) {
   return opened + ' - a node type is one of ' + NODE_TYPES.join(', ') + '.';
 }
 
+/**
+ * A field on a node or a span that is a near miss of one the model reads, or null.
+ *
+ * The sentence names the key, the field it was meant to be and the fields the entry does carry, the
+ * way `project`'s `strayFieldProblem` does for an op. Only a near miss is refused (`suggestField`);
+ * a key with no suggestion is a caller's own, and the plant may hold it.
+ */
+function unknownFieldProblem(entry, fields, what, noun) {
+  for (const key of Object.keys(entry)) {
+    if (fields.indexOf(key) !== -1) continue;
+    const suggestion = designFields.suggestField(key, fields);
+    if (suggestion === null) continue;
+    return what + ' carries a field "' + key + '" this model does not read - did you mean "' +
+      suggestion + '"? A field the engine ignores is a setting that never arrives, so it is refused ' +
+      'rather than stored; a ' + noun + ' carries ' + fields.join(', ') + '.';
+  }
+  return null;
+}
+
 /** Structural validation. Errors refuse a save; warnings are the things a planner should look at. */
 function validate(plant, registry) {
   const errors = [];
@@ -1307,6 +1345,10 @@ function validate(plant, registry) {
     // nothing can name. The gate is where both writers (`PUT` and `/ops`) meet it; see `idProblem`.
     const nodeIdFault = idProblem(node.id, 'node #' + index + ' id');
     if (nodeIdFault) { errors.push(nodeIdFault); continue; }
+    // gh#667: a near miss of a node field (`nmae`, `modle`) is a setting that never arrives - the
+    // printed plan titles the node by its id, and nothing says why. See `unknownFieldProblem`.
+    const nodeFieldFault = unknownFieldProblem(node, NODE_FIELDS, 'node "' + node.id + '"', 'node');
+    if (nodeFieldFault) errors.push(nodeFieldFault);
     if (ids.has(node.id)) errors.push('duplicate node id "' + node.id + '"');
     ids.add(node.id);
     if (NODE_TYPES.indexOf(node.type) === -1) {
@@ -1434,6 +1476,9 @@ function validate(plant, registry) {
     // The same rule, one list down: an object id would be stored, printed and never addressable.
     const spanIdFault = idProblem(span.id, 'span #' + index + ' id');
     if (spanIdFault) { errors.push(spanIdFault); continue; }
+    // gh#667: `bundle` for `bundles` is one cable in three, and the BOM prices it without a word.
+    const spanFieldFault = unknownFieldProblem(span, SPAN_FIELDS, 'span "' + span.id + '"', 'span');
+    if (spanFieldFault) errors.push(spanFieldFault);
     if (spanIds.has(span.id)) errors.push('duplicate span id "' + span.id + '"');
     spanIds.add(span.id);
     if (!ids.has(span.from)) errors.push('span "' + span.id + '" starts at ' + unknownNodeProblem(span.from));
@@ -1909,6 +1954,8 @@ function splitterPoint(node, local, idOf, depth, registry) {
 
 module.exports = {
   NODE_TYPES: NODE_TYPES,
+  NODE_FIELDS: NODE_FIELDS,
+  SPAN_FIELDS: SPAN_FIELDS,
   isEntry: isEntry,
   listOf: listOf,
   trace: trace,
