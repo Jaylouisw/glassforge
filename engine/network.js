@@ -1515,15 +1515,29 @@ function validate(plant, registry) {
     if (allowed.length) {
       if (!node.model) {
         if (node.type !== 'closure') errors.push(node.type + ' node "' + node.id + '" has no model');
-      } else if (!allowed.some(function (k) { return registry.has(k, node.model); })) {
-        // The remedy is the catalogue, not just the verdict: this sentence is what `/ops`, `PUT`,
-        // the project's own `errors` and the printed plan show, and it used to name no model at all
-        // while `registry.get` named eight for the same fact (SPEC §8). An `ont` accepts an ONT or a
-        // transceiver, so both catalogues are offered - the message already says "ont/transceiver".
-        const message = 'node "' + node.id + '" uses unknown ' + allowed.join('/') + ' model "' + node.model + '"' +
-          registry.knownModelsTail(allowed);
-        if (node.type === 'closure') warnings.push(message);
-        else errors.push(message);
+      } else {
+        // A model that arrived as an object, a list or a number used to be stringified into the
+        // lookup below: `{ model: 'gpon-c-plus-8' }` read `"[object Object]"` and
+        // `['gpon-c-plus-8']` read `"gpon-c-plus-8"` - a real model reported missing. The
+        // create's `olt` field was fixed for this; a node is the same fact on `/ops`, `PUT` and
+        // the printed plan. A closure's unknown model is a warning below, so its shape is one too.
+        const shape = partsModule.modelShape(node.model);
+        if (shape) {
+          const message = 'node "' + node.id + '" carries its model as ' + shape.clause +
+            ' - a node names its part by the model id itself, a string, so ' +
+            partsModule.modelShapeRemedy(shape);
+          if (node.type === 'closure') warnings.push(message);
+          else errors.push(message);
+        } else if (!allowed.some(function (k) { return registry.has(k, node.model); })) {
+          // The remedy is the catalogue, not just the verdict: this sentence is what `/ops`, `PUT`,
+          // the project's own `errors` and the printed plan show, and it used to name no model at
+          // all while `registry.get` named eight for the same fact (SPEC §8). An `ont` accepts an
+          // ONT or a transceiver, so both catalogues are offered - the message says "ont/transceiver".
+          const message = 'node "' + node.id + '" uses unknown ' + allowed.join('/') + ' model "' + node.model + '"' +
+            registry.knownModelsTail(allowed);
+          if (node.type === 'closure') warnings.push(message);
+          else errors.push(message);
+        }
       }
     }
     // A `splitter` key on a node is not a splitter.
@@ -1641,8 +1655,18 @@ function validate(plant, registry) {
     if (!ids.has(span.to)) errors.push('span "' + span.id + '" ends at ' + unknownNodeProblem(span.to));
     if (span.from === span.to) errors.push('span "' + span.id + '" connects a node to itself');
     if (!span.cable) errors.push('span "' + span.id + '" has no cable model');
-    else if (!registry.has('cable', span.cable)) {
-      errors.push('span "' + span.id + '" uses unknown cable model "' + span.cable + '"' + registry.knownModelsTail('cable'));
+    else {
+      // The same stringification one list down: an object cable read `"[object Object]"` and a
+      // list read the model inside it, so `['g652d-loose-12']` was reported as a cable that does
+      // not exist.
+      const shape = partsModule.modelShape(span.cable);
+      if (shape) {
+        errors.push('span "' + span.id + '" carries its cable as ' + shape.clause +
+          ' - a span names its cable by the model id itself, a string, so ' +
+          partsModule.modelShapeRemedy(shape));
+      } else if (!registry.has('cable', span.cable)) {
+        errors.push('span "' + span.id + '" uses unknown cable model "' + span.cable + '"' + registry.knownModelsTail('cable'));
+      }
     }
     const lengthFault = measuredLengthProblem(span);
     if (lengthFault) errors.push(lengthFault);

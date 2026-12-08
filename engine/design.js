@@ -32,6 +32,7 @@ const geo = require('./geo');
 const network = require('./network');
 const demandModule = require('./demand');
 const designFields = require('./design-fields');
+const partsModule = require('./parts');
 const cableClass = require('./cable-class');
 const lengthModule = require('./length');
 const street = require('./street');
@@ -213,12 +214,28 @@ function assertOptionBlock(block, name, known) {
  *                     own 1:1 site: 8 splitter sites and 557.9 m of design length on an estate whose
  *                     shared tree is 707.3 m. Fewer metres to buy, so it *won* the ranking.
  *
- * `pon.olt` and `pon.ont` are left to the registry, which refuses an unknown model by naming the ones
- * the catalogue has - that refusal is already better than anything this module could add.
+ * `pon.olt` and `pon.ont` were the two keys left to the registry, and that read was only half a
+ * refusal: an *unknown* model named the catalogue, but a model that arrived as an object read
+ * `"[object Object]"` from `registry.get` (a 400 blaming a value nobody typed) and one in a list read
+ * the model out of the list and reported it missing. Worse, `pon.ont` never reached `registry.get` at
+ * all - the object was planted as a node and every candidate came back infeasible, so the endpoint
+ * answered **200** with no winner. Both are the shape rule the plant validator now applies, refused
+ * here by the field that carries them.
  */
 function assertPonOptions(block) {
   assertOptionBlock(block, 'pon', Object.keys(DEFAULTS.pon));
   if (block === undefined) return;
+  // A part is named by its model id, a string. An object `{ model }` is how a budget names an end,
+  // not how this block names an OLT or an ONT, and a list is not a name at all.
+  for (const key of ['olt', 'ont']) {
+    const value = block[key];
+    if (value === undefined) continue;
+    const shape = partsModule.modelShape(value);
+    if (!shape) continue;
+    throw new TypeError('the design reads "pon.' + key + '" as a part model id, a string, and this is ' +
+      shape.clause + ' - ' + partsModule.modelShapeRemedy(shape) + ', not the object or list around it: ' +
+      'the block names each part by its id, as in pon: { "olt": "gpon-c-plus-8" }');
+  }
   const ratios = block.ratios;
   if (ratios !== undefined) {
     if (!Array.isArray(ratios)) {

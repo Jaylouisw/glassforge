@@ -97,6 +97,44 @@ function isInt(v) { return Number.isInteger(v); }
 function isPowerOfTwo(n) { return isPosInt(n) && (n & (n - 1)) === 0; }
 function isNonEmptyString(v) { return typeof v === 'string' && v.trim().length > 0; }
 
+/**
+ * A part model that is not a model id, read back as the value that arrived.
+ *
+ * A model is a string (`MODEL_RE`). Everything else used to be *stringified into the lookup*:
+ * `{ model: 'gpon-c-plus-8' }` read `"[object Object]"` - a value nobody typed - and
+ * `['gpon-c-plus-8']` read `"gpon-c-plus-8"`, a real model reported as one the catalogue does
+ * not have. The create's `olt` field was fixed for exactly this (see
+ * `test/api-create-olt-shape.test.js`); the plant validator, the auto-design `pon` block and
+ * `Registry.get` itself were not. Returns `null` for a non-empty string, else `{ clause, model }`:
+ * `clause` reads the value back (`an object with model "x"`, `a list holding "x"`,
+ * `a number (8)`) and `model` is the id it carries when it carries exactly one - the value the
+ * caller meant, so a refusal can send it back.
+ */
+function modelShape(value) {
+  if (typeof value === 'string') return value === '' ? { clause: 'an empty string', model: null } : null;
+  if (Array.isArray(value)) {
+    const ids = value.filter(function (v) { return typeof v === 'string' && v !== ''; });
+    return {
+      clause: 'a list' + (ids.length === 1 ? ' holding ' + JSON.stringify(ids[0]) :
+        ids.length > 1 ? ' of ' + ids.length + ' strings' : ''),
+      model: ids.length === 1 ? ids[0] : null
+    };
+  }
+  if (value !== null && typeof value === 'object') {
+    const carried = typeof value.model === 'string' && value.model !== '' ? value.model : null;
+    return { clause: 'an object' + (carried ? ' with model ' + JSON.stringify(carried) : ''), model: carried };
+  }
+  if (value === null) return { clause: 'null', model: null };
+  if (value === undefined) return { clause: 'undefined', model: null };
+  if (typeof value === 'number' && !isFinite(value)) return { clause: String(value), model: null };
+  return { clause: 'a ' + typeof value + ' (' + JSON.stringify(value) + ')', model: null };
+}
+
+/** The remedy a shape refusal ends with: the model the value carries, when it carries one. */
+function modelShapeRemedy(shape) {
+  return shape.model ? 'send ' + JSON.stringify(shape.model) : 'send the part id from the catalogue';
+}
+
 function pushIssue(list, level, field, message) {
   list.push({ level: level, field: field, message: message });
 }
@@ -347,6 +385,14 @@ class Registry {
   get(kind, model) {
     const table = this.byKind[kind];
     if (!table) throw new Error('unknown part kind "' + kind + '" - expected one of ' + KINDS.join(', '));
+    // A model is a string. A lookup with anything else stringified it into a key: `[object Object]`
+    // for an object, and the model itself for a list - the same defect the plant validator and the
+    // design's `pon` block are refused for, so the one sentence that names the fact lives here too.
+    const shape = modelShape(model);
+    if (shape) {
+      throw new Error('the ' + kind + ' model is the part id itself, a string, and this is ' + shape.clause +
+        ' - ' + modelShapeRemedy(shape) + this.knownModelsTail(kind));
+    }
     const spec = table.get(model);
     if (!spec) throw new Error('unknown ' + kind + ' model "' + model + '"' + this.knownModelsTail(kind));
     return spec;
@@ -460,6 +506,8 @@ module.exports = {
   classBudgetDb: classBudgetDb,
   splitLimitOf: splitLimitOf,
   splitLimitProblem: splitLimitProblem,
+  modelShape: modelShape,
+  modelShapeRemedy: modelShapeRemedy,
   validateSpec: validateSpec,
   Registry: Registry,
   createRegistry: createRegistry,
