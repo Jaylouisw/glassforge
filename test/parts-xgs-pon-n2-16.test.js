@@ -44,11 +44,21 @@ test('sixteen ports is the floor of the N2 rung, and the rung above it is the 32
   assert.ok(sixteen.indexOf('xgs-pon-n2-16') >= 0, 'the generic sixteen-port row: ' + sixteen.join(', '));
   assert.ok(sixteen.indexOf('adtran-sdx-6320-xgs-n2-16') >= 0, 'and the Adtran chassis beside it');
   assert.strictEqual(fits[0].ports, 16, 'sixteen ports is the smallest N2 row at twelve or more');
+  // This used to require the rung above sixteen to be xgs-pon-n2-32 by name, when it was the only N2
+  // row at thirty-two ports. The Calix E7-2 XG1601 (calix-e7-2-xg1601-xgs-n2-32) is a second 32-port N2
+  // chassis and sorts ahead of it alphabetically, so the claim that still measures something is that the
+  // next rung carries thirty-two ports and that every row on it moves no figure but ports - not which
+  // vendor wins a tie on the name.
   const next = fits.filter(function (o) { return o.ports > 16; })[0];
-  assert.strictEqual(next.model, 'xgs-pon-n2-32', 'the next rung up is the 32-port chassis');
-  assert.deepStrictEqual(next.ports, 32);
-  for (const field of CLASS_FIELDS) {
-    assert.deepStrictEqual(next[field], fits[0][field], 'the rung above moves no figure but ports: ' + field);
+  assert.deepStrictEqual(next.ports, 32, 'the next rung up carries thirty-two ports');
+  const thirtyTwo = fits.filter(function (o) { return o.ports === 32; }).map(function (o) { return o.model; });
+  assert.ok(thirtyTwo.indexOf('xgs-pon-n2-32') >= 0, 'the generic 32-port chassis: ' + thirtyTwo.join(', '));
+  assert.ok(thirtyTwo.indexOf('calix-e7-2-xg1601-xgs-n2-32') >= 0, 'and the Calix chassis beside it');
+  for (const row of fits.filter(function (o) { return o.ports === 32; })) {
+    for (const field of CLASS_FIELDS) {
+      assert.deepStrictEqual(row[field], fits[0][field],
+        'the rung above moves no figure but ports: ' + row.model + ' ' + field);
+    }
   }
 });
 
