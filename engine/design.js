@@ -885,7 +885,10 @@ function strandList(count, capacityFibres) {
  * ladder the count rises with the estate at both 1:8 and 1:32.
  *
  * Distances here are straight-line on purpose even when the runs are street-routed: grouping is a
- * coverage question, and the lengths that end up in the budget are measured by the router.
+ * coverage question, and the lengths that end up in the budget are measured by the router. That means
+ * the coverage rule is not yet the limit the caller set - a routed tree can leave a house much further
+ * from its site than the crow flies - so `terminalRuns` measures the built tree against
+ * `pon.maxDropM` afterwards and the candidate is refused by name (gh#810).
  */
 function clusterPoints(points, headEnd, ratio, maxDropM, factor, maxIterations) {
   // An empty list used to die on `points[0].lat` when the centre was copied. The pass now walks
@@ -1267,6 +1270,46 @@ function attachHeadEnd(routed, root, rootSnap) {
     rootEdges++;
   }
   routed.totalM = round(routed.totalM + rootSnap.spurM * rootEdges, 2);
+}
+
+/**
+ * How far the cable runs from a tree's root to every terminal it serves, in metres.
+ *
+ * A tree's edges are oriented parent to child (`orient`, `street.routedTree`), so one walk down it
+ * accumulates the measured length of each node, and a terminal adds its own spur - the gap from its
+ * address to the centreline, which is its drop span. This is the only place the routed length from a
+ * splitter site to a house exists: clustering measures straight line, and the plant's spans are split
+ * between distribution legs and drops, so no single span carries it. `pon.maxDropM` is a limit on that
+ * distance whenever a graph is supplied, and a site whose tree leaves a house beyond it is refused by
+ * name rather than billed as a design that meets the limit (gh#810).
+ */
+function terminalRuns(tree) {
+  const along = new Map();
+  const children = new Map();
+  for (const edge of tree.edges) {
+    const list = children.get(edge.from);
+    if (list) list.push(edge);
+    else children.set(edge.from, [edge]);
+  }
+  along.set(tree.rootId, 0);
+  const stack = [tree.rootId];
+  while (stack.length) {
+    const key = stack.pop();
+    const here = along.get(key) || 0;
+    for (const edge of children.get(key) || []) {
+      // A routed tree is a tree, but the walk does not have to trust that: a node reached twice keeps
+      // the shorter run rather than looping.
+      if (along.has(edge.to)) continue;
+      along.set(edge.to, here + edge.lengthM);
+      stack.push(edge.to);
+    }
+  }
+  const out = new Map();
+  for (const node of tree.nodes) {
+    const base = along.get(node.key) || 0;
+    for (const id of node.attachTerminals) out.set(id, base + (tree.spurs.get(id) || 0));
+  }
+  return out;
 }
 
 /**
@@ -1748,6 +1791,10 @@ function buildPon(demand, opts, registry, ratio, graph) {
   const plant = { name: 'PON 1:' + ratio, nodes: [headEndNode(opts, 'pon')], spans: [] };
   const splitterPlantId = new Map();
   const unresolved = [];
+  // Properties whose routed run from their splitter site is longer than the caller's drop limit. Only
+  // a routed tree can produce one: without a graph the length the clustering measured *is* the length
+  // the design quotes, and a cluster inside the limit is already inside it.
+  const dropOverruns = [];
   const pointById = new Map(demand.points.map(function (p) { return [p.id, p]; }));
   const sitePoints = clusters.map(function (cluster, i) {
     const centre = cluster.centre;
@@ -1792,6 +1839,13 @@ function buildPon(demand, opts, registry, ratio, graph) {
       ? streetTree(graph, sitePoint, members, opts)
       : euclidTree(sitePoint, members, factor);
     unresolved.push.apply(unresolved, tree.unresolved);
+    if (graph) {
+      for (const run of terminalRuns(tree)) {
+        if (run[1] > opts.pon.maxDropM + 1e-6) {
+          dropOverruns.push({ id: run[0], lengthM: round(run[1], 1) });
+        }
+      }
+    }
 
     emitTerminalTree(plant, tree, {
       rootPlantId: rootPlantId,
@@ -1812,6 +1866,7 @@ function buildPon(demand, opts, registry, ratio, graph) {
     label: 'PON 1:' + ratio + ' with ' + clusters.length + ' splitter site(s)',
     settings: { ratio: ratio, splitters: clusters.length, maxDropM: opts.pon.maxDropM },
     unresolved: unresolved,
+    dropOverruns: dropOverruns,
     points: demand.points
   });
 }
@@ -2048,6 +2103,22 @@ function evaluate(plant, opts, registry, meta) {
       unresolved.slice(0, 5).map(function (id) { return unresolvedName(id, names); }).join(', ') +
       (unresolved.length > 5 ? ', ...' : ''));
   }
+  // The caller's drop limit is a promise, and with a graph supplied the promise is a routed distance.
+  // Clustering measures straight line - a coverage question - so it can group two houses the streets
+  // put 800 m apart into one site; the built tree is the only place the routed distance exists, and
+  // the BOM then quietly buys the distribution cable for it. A house over the limit refuses the
+  // candidate by address, the rule the unreachable-address sentence follows, so the ranking can offer
+  // a tighter ratio instead of signing off a number the caller's limit rules out (gh#810).
+  const overruns = meta.dropOverruns || [];
+  if (overruns.length) {
+    const names = pointNames(meta.points);
+    const limit = meta.settings ? meta.settings.maxDropM : null;
+    reasons.push(overruns.length + ' drop(s) are further than pon.maxDropM ' + limit + ' m along the ' +
+      'street: ' + overruns.slice(0, 5).map(function (o) {
+        return unresolvedName(o.id, names) + ' ' + o.lengthM.toFixed(1) + ' m from its splitter site';
+      }).join(', ') + (overruns.length > 5 ? ', ...' : '') +
+      ' - the limit follows the route when a network is supplied');
+  }
   if (!structural.ok) Array.prototype.push.apply(reasons, structural.errors);
   // The plant may be built, budgeted and still wrong in a way no validator clause covers: a span
   // longer than a drop, or carrying more fibres than its cable, that the ladder answered with drop
@@ -2266,6 +2337,9 @@ function finalise(plant, opts, registry, technology, meta) {
     settings: meta.settings,
     // One address can be reported by several trees (a PON feeder and its own distribution, say).
     unresolved: Array.from(new Set(meta.unresolved || [])),
+    // A routed drop beyond `pon.maxDropM`, collected by `buildPon` off the tree it just walked. Each
+    // candidate carries its own list, because the candidate table compares them.
+    dropOverruns: meta.dropOverruns || [],
     // The prepared points, so an unresolved id can be refused by the name the planner typed. The
     // sentence used to print the importer's ordinal (`d7`), which appears nowhere a planner looks
     // (gh#355).
