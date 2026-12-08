@@ -205,6 +205,78 @@ export function assertKnownFields(design: unknown, known: FieldList, what: strin
 }
 
 /**
+ * A block a caller can name options in - `pon`, `active` - and the fields that block reads.
+ *
+ * `fields` is what the caller's own defaults object holds (`Object.keys(DEFAULTS.pon)`), so a field
+ * added to a block is covered here the day it is added, and this module keeps no second list of what
+ * `pon` means.
+ */
+export interface OptionBlock {
+  /** The block's key in the options object - `pon`, `active`. */
+  readonly name: string;
+  /** The fields that block reads, typically `Object.keys` of its defaults. */
+  readonly fields: FieldList;
+}
+
+/**
+ * A knob that belongs to a block, sent at the top level - where nothing reads it.
+ *
+ * The near-miss guard beside this one refuses a key one edit from a field the entry point reads. A
+ * key that is *spelled exactly right* and sits one level too high is the mistake it cannot see: not
+ * a typo, so no distance to measure, and not a key at all at the level it arrived on. So the design
+ * merged the block into its defaults, ran the default, and answered a complete-looking plan built
+ * from a value the caller never named. Measured on this engine, 24 houses on a 6 x 4 grid at
+ * 100 m spacing, head end at 51.4995,-0.1005:
+ *
+ *   { pon: { ratios: [8], maxDropM: 50 } }   ok: false - 24 sites, "needs 24 PON port(s) but
+ *                                            gpon-c-plus-8 has 8": the caller's own limit is what
+ *                                            tells them that OLT cannot serve this estate
+ *   { ratios: [8], maxDropM: 50 }            ok: true, PON 1:8, 3 sites, settings.maxDropM 500
+ *
+ *   { pon: { ratios: [16] } }                one candidate, PON 1:16 with 2 sites
+ *   { ratios: [16] }                         three candidates - 1:8, 1:16 and 1:32 all searched
+ *
+ * A tightened drop limit turned the caller's own refusal into a feasible, costed design, and a
+ * narrowed ratio list was widened back to the default search whose winner can be a ratio the caller
+ * excluded. Both answered `200` with nothing in the body to say so. The suite beside this guard's
+ * first version was not hypothetical: `test/design-unresolved-name.test.js` passed `ratios: [8]` at
+ * the top level, got the default search, and passed because the 1:8 candidate happens to list first.
+ *
+ * `known` is the entry point's own field list, so a key that *is* a top-level setting is never
+ * refused here even if some block spells it the same way. Only an exact (case-insensitive) match
+ * fires: a misspelt block field stays the near-miss guard's business, and a caller's own unrelated
+ * key still passes - this rule can be sure `maxDropM` was meant for `pon`, and cannot be sure
+ * `maxDrp` was.
+ */
+export function assertFieldsInTheirBlock(input: unknown, known: FieldList,
+  blocks: readonly OptionBlock[], what: string): void {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return;
+  const record = input as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    // A real top-level setting wins: the entry point reads it, so it is not in the wrong place.
+    if (known.indexOf(key) !== -1) continue;
+    const lower = key.toLowerCase();
+    for (const block of blocks) {
+      for (const field of block.fields) {
+        if (field.toLowerCase() !== lower) continue;
+        // The same casing is the common case, so it is said without quoting the key back a second
+        // time; a case slip (`MaxDropM`) is quoted, because the casing is the other half of the fix.
+        const carried = key === field
+          ? 'the same key at the top level'
+          : '"' + key + '" at the top level';
+        throw new TypeError(what + ' reads "' + field + '" inside its "' + block.name + '" block, and ' +
+          'this body carries ' + carried + ' (' + showValue(record[key]) + '), where the ' +
+          'design reads nothing: send "' + block.name + '": { "' + field + '": ... } beside the other ' +
+          'top-level options. A correctly spelled option one level high is not a setting - the default ' +
+          'runs, the answer looks complete, and nothing in it says the value the caller sent was ' +
+          'dropped - so it is refused rather than skipped. The "' + block.name + '" block reads ' +
+          block.fields.join(', ') + '.');
+      }
+    }
+  }
+}
+
+/**
  * A value said back the way the caller sent it.
  *
  * JSON.stringify is the only rendering that keeps a string a string: `String("2")` prints `2`, which
