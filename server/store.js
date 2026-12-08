@@ -11,7 +11,61 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_DATA_DIR = path.join(__dirname, '..', 'data');
-const ID_RE = /^[a-z0-9-]{4,64}$/;
+
+/**
+ * The id a project is addressed by: the name of its file, and nothing narrower than that.
+ *
+ * `withFileId` below makes one rule for the whole store - "a file is addressed by the name it
+ * already has" - but this guard was written for the ids `newId()` mints and read every other name as
+ * an attack: `[a-z0-9-]{4,64}` refused the space and capital in `Barrio Norte.json`, the name a copy
+ * makes in the Windows file manager, so the picker listed a row (`listProjects` reads the directory)
+ * that no door could open (`GET /api/projects/Barrio%20Norte` answered `404 no such endpoint`). The
+ * id is therefore any **one file name**: what has to be refused is what makes a name stop being one
+ * name - a separator, a control character, or a value that is not a name at all - not the characters
+ * a user is free to type.
+ *
+ * Refused, and why:
+ *
+ *   `/` `\` and U+0000-U+001F  a separator or a control character is a path, not a name;
+ *   `.` `..`                     the two directory entries `path.join` resolves away;
+ *   leading/trailing space or dot  Windows opens the trimmed name, so `foo.` and `foo` are one file
+ *                                on the host that wrote it and two names here - one of them a lie;
+ *   `< > : " | ? *`              characters the host refuses in a file name (a project file was made
+ *                                by a file manager, so a name it cannot make is not a project id);
+ *   `CON`, `PRN`, `COM1` ...      device names Windows reserves: `CON.json` is not a file on Windows.
+ *
+ * `#` and `%` stay: they are legal names, and a client that puts a name in a URL is expected to
+ * percent-encode it - the server decodes the path before this guard sees it.
+ */
+const ID_MAX_CHARS = 200;
+const ID_DEVICE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
+
+/**
+ * True when a name holds a control character or a path separator, either direction.
+ *
+ * Spelled as character codes rather than a regex class: a class that has to escape the forward
+ * slash and the backslash beside the control range is a line nobody can read back, and those two
+ * separators are the whole rule. A name is one path segment; a control character never was one.
+ */
+function hasControlOrSeparator(s) {
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code < 32) return true;
+    if (code === 47 || code === 92) return true;
+  }
+  return false;
+}
+
+function isProjectId(value) {
+  const s = String(value === undefined || value === null ? '' : value);
+  if (!s || s.length > ID_MAX_CHARS) return false;
+  if (hasControlOrSeparator(s)) return false;
+  if (/[<>:"|?*]/.test(s)) return false;
+  if (s === '.' || s === '..') return false;
+  if (/^[ .]/.test(s) || /[ .]$/.test(s)) return false;
+  if (ID_DEVICE.test(s)) return false;
+  return true;
+}
 
 function dataDir() {
   return process.env.GF_DATA || DEFAULT_DATA_DIR;
@@ -150,8 +204,8 @@ function unreadableRow(file, sentence) {
 }
 
 function safeId(id) {
-  const s = String(id || '');
-  if (!ID_RE.test(s)) throw new Error('invalid project id "' + s + '"');
+  const s = String(id === undefined || id === null ? '' : id);
+  if (!isProjectId(s)) throw new Error('invalid project id "' + s + '"');
   return s;
 }
 
@@ -171,6 +225,13 @@ function listProjects(root) {
   const out = [];
   for (const file of fs.readdirSync(dir)) {
     if (!file.endsWith('.json')) continue;
+    // A name no door can address is not a row. `isProjectId` refuses a separator, a control
+    // character and the names the host reserves, so the row would be a project the picker draws and
+    // every endpoint answers `no such endpoint` for - the same failure `withFileId` exists to
+    // prevent, from the other side. Such a name cannot be made on Windows (where a `:`, a `?` or
+    // `CON` never reached the disk) and is a hand edit elsewhere; the file itself is untouched, and
+    // renaming it to a name a file may have puts it back on the list.
+    if (!isProjectId(file.slice(0, -'.json'.length))) continue;
     // Read, parse, then read the value: three faults that answer three sentences. A file the
     // server cannot open at all is a disk fault, not a project whose bytes are "not JSON".
     let bytes;

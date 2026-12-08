@@ -133,12 +133,12 @@ const ENDPOINT_METHODS = [
   // and POST to it answered 404 with no Allow instead of the 405 every other part path gets.
   { pattern: /^\/api\/parts\/[A-Za-z]+\/[A-Za-z0-9._-]+$/, methods: ['GET'] },
   { pattern: /^\/api\/projects$/, methods: ['GET', 'POST'] },
-  { pattern: /^\/api\/projects\/[a-z0-9-]+$/, methods: ['GET', 'PUT', 'DELETE'] },
-  { pattern: /^\/api\/projects\/[a-z0-9-]+\/ops$/, methods: ['POST'] },
-  { pattern: /^\/api\/projects\/[a-z0-9-]+\/undo$/, methods: ['POST'] },
-  { pattern: /^\/api\/projects\/[a-z0-9-]+\/budget$/, methods: ['POST'] },
-  { pattern: /^\/api\/projects\/[a-z0-9-]+\/bom$/, methods: ['GET'] },
-  { pattern: /^\/api\/projects\/[a-z0-9-]+\/strands$/, methods: ['GET'] },
+  { pattern: /^\/api\/projects\/[^/]+$/, methods: ['GET', 'PUT', 'DELETE'] },
+  { pattern: /^\/api\/projects\/[^/]+\/ops$/, methods: ['POST'] },
+  { pattern: /^\/api\/projects\/[^/]+\/undo$/, methods: ['POST'] },
+  { pattern: /^\/api\/projects\/[^/]+\/budget$/, methods: ['POST'] },
+  { pattern: /^\/api\/projects\/[^/]+\/bom$/, methods: ['GET'] },
+  { pattern: /^\/api\/projects\/[^/]+\/strands$/, methods: ['GET'] },
   { pattern: /^\/api\/design\/synthesise$/, methods: ['POST'] },
   { pattern: /^\/api\/design\/budget$/, methods: ['POST'] },
   { pattern: /^\/api\/design\/link$/, methods: ['POST'] },
@@ -475,7 +475,13 @@ async function handle(req, res, ctx) {
     return fail(req, res, 405, 'method not allowed');
   }
 
-  const projectMatch = /^\/api\/projects\/([a-z0-9-]+)(\/[a-z]+)?$/.exec(pathname);
+  // The id is a project's file name (`store.withFileId`), so it is any single path segment - not
+  // only the lowercase slug `newId()` mints. `Barrio Norte.json` is the name a copy makes in the
+  // file manager, and `[a-z0-9-]+` answered `404 no such endpoint` for a row `GET /api/projects` had
+  // just drawn from the directory. A separator is not a name, so the segment is `[^/]+`; which
+  // single names a file may have is the store's `safeId`, which refuses the rest as `invalid
+  // project id` rather than letting the route call a real project's URL not an endpoint.
+  const projectMatch = /^\/api\/projects\/([^/]+)(\/[a-z]+)?$/.exec(pathname);
   if (projectMatch) {
     const id = projectMatch[1];
     const action = projectMatch[2] || '';
