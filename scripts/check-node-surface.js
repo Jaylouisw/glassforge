@@ -44,7 +44,18 @@ const POST_18_METHODS = [
   ['.toReversed(', 'Node 20', '.slice().reverse()'],
   ['.toSpliced(', 'Node 20', 'a copy plus splice'],
   ['.with(', 'Node 20', 'a copy plus an index assignment'],
-  ['.findLast(', 'Node 18', 'allowed - Node 18 has it (kept here to document the boundary)']
+  ['.findLast(', 'Node 18', 'allowed - Node 18 has it (kept here to document the boundary)'],
+  // The ES2024 Set methods landed in V8 12.3 / Node 22. They read like plain collection helpers, so
+  // nothing about the call site looks new - which is exactly why a table entry is the only defence
+  // (gh#729: `a.union(b)` passed every gate and would die on the Node 18 job).
+  ['.union(', 'Node 22', 'new Set([...a, ...b])'],
+  ['.intersection(', 'Node 22', 'new Set([...a].filter(function (x) { return b.has(x); }))'],
+  ['.difference(', 'Node 22', 'new Set([...a].filter(function (x) { return !b.has(x); }))'],
+  ['.symmetricDifference(', 'Node 22',
+    'new Set([...a, ...b].filter(function (x) { return a.has(x) !== b.has(x); }))'],
+  ['.isSubsetOf(', 'Node 22', '[...a].every(function (x) { return b.has(x); })'],
+  ['.isSupersetOf(', 'Node 22', '[...b].every(function (x) { return a.has(x); })'],
+  ['.isDisjointFrom(', 'Node 22', '![...a].some(function (x) { return b.has(x); })']
 ];
 
 function walk(dir, out) {
@@ -72,6 +83,28 @@ function stripComments(src) {
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
 }
 
+/**
+ * The needles one source string trips: `{ what, since, instead }` per hit, in table order.
+ *
+ * Exported so `test/node-surface-guard.test.js` can drive the scan in both directions - a needle
+ * caught, a comment naming it ignored, the documented Node 18 boundary still allowed. A table with no
+ * test is a table whose next edit is unverified (the `any` scanner learned the same lesson: #419).
+ */
+function findPost18(source) {
+  const code = stripComments(source);
+  const findings = [];
+  for (const [needle, since, instead] of POST_18) {
+    if (code.indexOf(needle) === -1) continue;
+    findings.push({ what: needle, since: since, instead: instead });
+  }
+  for (const [needle, since, instead] of POST_18_METHODS) {
+    if (since === 'Node 18') continue; // documented boundary, not a finding
+    if (code.indexOf(needle) === -1) continue;
+    findings.push({ what: needle, since: since, instead: instead });
+  }
+  return findings;
+}
+
 function main() {
   const list = process.argv.indexOf('--list') !== -1;
   const files = walk(ROOT, []).sort();
@@ -83,16 +116,8 @@ function main() {
     if (rel === 'scripts/check-node-surface.js') continue;
     let src;
     try { src = fs.readFileSync(file, 'utf8'); } catch (e) { continue; }
-    const code = stripComments(src);
-
-    for (const [needle, since, instead] of POST_18) {
-      if (code.indexOf(needle) === -1) continue;
-      findings.push({ file: rel, what: needle, since: since, instead: instead });
-    }
-    for (const [needle, since, instead] of POST_18_METHODS) {
-      if (since === 'Node 18') continue; // documented boundary, not a finding
-      if (code.indexOf(needle) === -1) continue;
-      findings.push({ file: rel, what: needle, since: since, instead: instead });
+    for (const f of findPost18(src)) {
+      findings.push({ file: rel, what: f.what, since: f.since, instead: f.instead });
     }
   }
 
@@ -123,4 +148,6 @@ function main() {
   process.exit(0);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { findPost18 };
