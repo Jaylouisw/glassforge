@@ -205,12 +205,62 @@ function splitRecords(text) {
     records.push(current);
     return records;
 }
+/**
+ * The delimiter the header is written in - counted outside quoted cells only.
+ *
+ * `headerLine.split(d)` counted every separator on the line, including the ones inside a quoted
+ * cell. A semicolon survey whose label column is a real, comma-bearing address - the shape a
+ * spreadsheet writes for `"Calle, número, piso";Latitud;Longitud` - therefore looked comma-heavy,
+ * was split on the comma, and became one mangled cell. `Latitud` and `Longitud` were no longer
+ * columns, so `parseCsv` refused a file that names both with "the CSV needs a header naming a
+ * latitude and a longitude column ... found: Calle, número, piso;Latitud" - a sentence that prints
+ * the column it says is missing. A quoted cell is one field whatever it holds (RFC 4180), so the
+ * delimiter that separates fields is the one that appears between quote-off spans, under the same
+ * `atFieldStart` rule `splitRow` and `splitRecords` already keep: a quote opens a field only at the
+ * start of the line or right after a separator (spaces between the two allowed), so an inch mark in
+ * `12" duct` is still text and does not hide the separator after it. A doubled quote inside a
+ * quoted cell is an escaped quote, not the end of the cell.
+ *
+ * The tie rule is unchanged - candidates in order, so an ordinary comma header wins a tie and a line
+ * with none of them keeps the comma default - and the count is only a count: a file whose header
+ * genuinely names no axis is still refused, because skipping quoted cells never invents a column.
+ */
 function sniffDelimiter(headerLine) {
     const candidates = [',', ';', '\t'];
+    const counts = new Map();
+    for (const d of candidates)
+        counts.set(d, 0);
+    let quoted = false;
+    let atFieldStart = true;
+    for (let i = 0; i < headerLine.length; i++) {
+        const ch = headerLine.charAt(i);
+        if (quoted) {
+            if (ch === '"' && headerLine.charAt(i + 1) === '"') {
+                i++;
+                continue;
+            }
+            if (ch === '"') {
+                quoted = false;
+                atFieldStart = false;
+            }
+            continue;
+        }
+        if (ch === '"' && atFieldStart) {
+            quoted = true;
+            continue;
+        }
+        const seen = counts.get(ch);
+        if (seen !== undefined) {
+            counts.set(ch, seen + 1);
+            atFieldStart = true;
+            continue;
+        }
+        atFieldStart = atFieldStart && (ch === ' ' || ch === '\r');
+    }
     let best = ',';
     let bestCount = -1;
     for (const d of candidates) {
-        const count = headerLine.split(d).length;
+        const count = counts.get(d) || 0;
         if (count > bestCount) {
             bestCount = count;
             best = d;
