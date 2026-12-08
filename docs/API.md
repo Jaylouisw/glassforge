@@ -25,16 +25,20 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 240, byKind: { cable: 66, splitter: 23, olt: 45, ont: 31, transceiver: 37,
+    parts: { total: 244, byKind: { cable: 66, splitter: 23, olt: 48, ont: 32, transceiver: 37,
                                   closure: 18, connector: 18, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `f2e000c` on 2026-12-08, at 240 parts and 66 cables. The last move was the Calix E7-2 XG1601
-at 32 XGS-PON ports (gh#611, 239 → 240, the OLTs 44 → 45); #611 regenerated README’s count line but left
-this block at 239 — honest at `7d5e11a`, one parts PR stale by the time it landed. Before it, the Cisco
+`main` at `764d1be` on 2026-12-08, at 244 parts and 66 cables. The last moves were the Huawei
+MA5801-FL04-H1 at GPON C+ and XGS-PON N2 (gh#616, 240 → 242, the OLTs 45 → 47), the Adtran SDX 6010
+(gh#621, 242 → 243, the OLTs 47 → 48) and the DZS/Zhone 5311XP ONT (gh#472, 243 → 244, the ONTs
+31 → 32); each regenerated README’s count line but left this block at 240 — honest at `f2e000c`, three
+parts PRs stale by the time it landed. Before those, the Calix E7-2 XG1601 at 32 XGS-PON ports
+(gh#611, 239 → 240, the OLTs 44 → 45); #611 regenerated README’s count line but left this block at
+239 — honest at `7d5e11a`, one parts PR stale by the time it landed. Before it, the Cisco
 GLC-LH-SMD (gh#605, 238 → 239, the transceivers 36 → 37); #605 regenerated README’s count line but left
 this block at 238 — honest at `a3ba7b8`, one parts PR stale by the time it landed. Before it, the FS
 bare-fibre PLC splitter family (gh#599, 233 → 238, the splitters 18 → 23); #599 regenerated README's
