@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "huawei-ma5801-fl04-h1-xgs-n2",
+  "vendor": "Huawei",
+  "label": "Huawei MA5801-FL04-H1 XGS-PON box OLT, class N2, 4 ports",
+  "pon": "xgs-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -7,
+  "budgetDb": 31,
+  "ports": 4,
+  "maxSplitRatio": 128,
+  "notes": "THE SAME BOX AS huawei-ma5801-fl04-h1-cplus: the SmartAX MA5801-FL04-H1 Product Datasheet (Issue 01, 2024-04-29) describes one 1U box with \"4 x FlexPON (GPON, XG(S)-PON, XG(S)-PON&GPON Combo)\" ports, 4 x GE/10GE upstream optical and 2 x GE/2.5GE electrical, one pluggable AC or DC power module, -40..+65 C, and a metrics table that prints \"maximum number of connected ONTs 512\". 512 / 4 = 128, so 4 ports and maxSplitRatio 128 are the sheet's own two figures divided; the sheet prints no cascade of its own, so confirm 128 on the FlexPON card actually ordered.\n\nTHE OPTICS: the XGS-PON module Huawei lists for this box, SFP+-XGS-PON-SMF-UPC-N2 (part 34061968, model OSGXGSN201), is an SFP+ with an SC/UPC receptacle, 0..70 C, 9.953 Gbit/s each way, 20 km target distance, TX 1577 nm / RX 1270 nm, minimum launch 4 dBm, maximum 7, extinction ratio 8.2 dB, receiver sensitivity -28 dBm and overload -7 dBm - ITU-T G.9807.1 class N2 field for field, the pair xgs-pon-n2-8/16/32 and sfp-10g-olt20-x carry, which is why budgetDb is 31. Measured on 20 km of g652d-loose-12 through one plc-1x64-sca with 4 fusion splices and 2 SC/APC matings: ODN 25.90 dB (4.40 of fibre at 1490 nm, 20.50 of splitter, 0.40 and 0.60 of joints), -21.90 dBm received against xgs-pon-ont-1xge's -28 dBm, so 6.10 dB of headroom and 5.10 dB of class headroom, identical to xgs-pon-n2-8 and xgs-pon-n2-16 on the same plant - the optics do not change with the port count.\n\nWHAT THE MODULE ALSO IS: the same sheet rates XG-PON on this module at -29.5 dBm sensitivity and -9 dBm overload, which is class N2 for XG-PON, so an XG-PON plant (10G down / 2.5G up) wants xg-pon-n2-* and not this row; the GPON build of the box is huawei-ma5801-fl04-h1-cplus, with a C+ module whose overload is -8 dBm. FlexPON takes one module per port, so a mixed GPON/XGS-PON plant is two rows on one shelf, never one row carrying both sets of figures. The box also lists the combo module SFP+-XGS-PON&GPON-SMF-UPC-Class C+ (part 34062610), which runs GPON and XGS-PON on one port - a catalogue row has to pick one technology, which is why neither of these two does.\n\nWHY THE ROW EXISTS: the catalogue's XGS-PON roots were 1 port (sfp-10g-olt20-x, a routed-PON SFP in a switch) or 8 and up (xgs-pon-n2-8/16/32 and the vendor cards), so a school, an MDU or a village with two to four splitter sites had to buy eight ports or a 32-port card. This is the 4-port rung the catalogue already stocks at class B+ (uf-olt-4), sourced to Huawei; measured through network.capacity, 4 x 128 = 512 ONTs, the sheet's own ceiling.\n\nCAVEATS THAT TRAVEL: the port is SC/UPC against an SC/APC catalogue, so patch through a UPC-to-APC lead and count its connector pair; 20 km is Huawei's documented distance and the note beside it allows a reach beyond 20 km only while the nearest and farthest ONTs stay within 20 km of each other - a differential-reach rule, not a loss one, so budget the span on the class; 1:128 is 23.8 dB of splitter (plc-1x128-sca: 21.07 split plus 2.73 excess) before the first metre of glass, so a 1:128 site is a short one. Replace this row with the shelf, the module and their test reports actually purchased before construction, because the budget moves with the module fitted.",
+  "sourceUrl": "https://download.discomp.cz/Huawei/Datasheets/MA5801-FL04-H1.pdf",
+  "tags": [
+    "xgs-pon",
+    "n2",
+    "4-port",
+    "box-olt",
+    "huawei",
+    "small-site",
+    "village",
+    "20km"
+  ]
+}
