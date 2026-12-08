@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "huawei-ma5801-fl04-h1-cplus",
+  "vendor": "Huawei",
+  "label": "Huawei MA5801-FL04-H1 GPON box OLT, class C+, 4 ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -8,
+  "budgetDb": 32,
+  "ports": 4,
+  "maxSplitRatio": 128,
+  "notes": "THE BOX: the MA5801-FL04-H1 is Huawei's 1U box OLT - \"applicable to buildings, villages, or other sparsely populated areas\" in its own words (SmartAX MA5801-FL04-H1 Product Datasheet, Issue 01, 2024-04-29). Four FlexPON service ports (\"4 x FlexPON (GPON, XG(S)-PON, XG(S)-PON&GPON Combo)\"), 4 x GE/10GE upstream optical plus 2 x GE/2.5GE electrical, one pluggable AC or DC power module, 442 x 220 x 43.6 mm without ears, -40..+65 C, 185 Gbit/s forwarding, xPON Type B/C protection and ERPS, MTBF about 45 years. Its metrics table also prints \"maximum number of connected ONTs 512\", and 512 / 4 = 128, so maxSplitRatio 128 is the sheet's own ONT ceiling divided by its own port count - the arithmetic zyxel-olt1408a-cplus-8 runs the other way (1024 / 8). The sheet prints no splitter cascade of its own, so confirm 128 on the FlexPON card actually ordered.\n\nTHE OPTICS ARE THE MODULE'S, AND THEY ARE THE CLASS EXCEPT AT THE LOUD END. The C+ module Huawei lists for this box, SFP-GPON-SMF-UPC-Class C+ (part 34060694, model OSX002003), is an SFP with an SC/UPC receptacle, 0..70 C, 2.488 Gbit/s down / 1.244 Gbit/s up, 60 km target distance, TX 1490 nm / RX 1310 nm, minimum launch 3 dBm, maximum 7, extinction ratio 10 dB, receiver sensitivity -32 dBm and overload -8 dBm. The launch and the sensitivity are ITU-T G.984.2 Amendment 2 Appendix V, Table V.1 class C+ field for field, which is why budgetDb is 32 and the class verdict reads like gpon-c-plus-8/16/32: measured on 12 km of g652d-loose-12 through one plc-1x32-sca with 4 fusion splices and 2 SC/APC matings, the ODN is 20.74 dB (2.64 of fibre at 1490 nm, 17.10 of splitter, 0.40 and 0.60 of joints) and this row reads -17.74 dBm received, 12.26 dB of headroom against gpon-ont-c-plus-1ge's -30 dBm and 11.26 dB of class headroom - gpon-c-plus-8 returns the same three numbers to the millibel.\n\nTHE OVERLOAD IS HUAWEI'S, NOT THE CLASS'S, AND IT IS THE MORE PERMISSIVE ONE: the module prints -8 dBm where Table V.1 prints -12 dBm, so its upstream floor is +5 - (-8) = 13 dB of ODN where the class floor is 17. Measured on a short span - 200 m of g652d-loose-12 through one plc-1x8-sca, 4 splices, 2 matings, upstream at 1310 nm, ODN 11.57 dB - this row receives -11.07 dBm and is inside its -8 dBm point, while gpon-c-plus-8 on the identical span is 0.93 dB past its -12 dBm point and is refused with \"too much power; fit a 6 dB inline pad\". That is what naming the module rather than the class buys: the same 32 dB budget with 4 dB more tolerance where a short ODN fails. A planner who needs the class figures instead should price the SFP-GPON-SMF-UPC-Class C+ Pro (part 34062607, model OSGGPC+Pro) that the same datasheet lists: standard mode 3..7 dBm, -32 dBm, -12 dBm, and an enhanced 6..10 dBm / -35 / -15 mode that needs the LNSDGPONOptRTU01 RTU loaded through the NMS - a licence key on one receiver, not a second module, which is why this row claims none of it.\n\nTRAPS THAT COST A BUILD: the port is SC/UPC while this catalogue's splitters, closures and drop cables are SC/APC, so a UPC plug into an APC adapter is a reflective mismatch - patch through a UPC-to-APC lead and count its connector pair; the 60 km is Huawei's target distance for the module, not a loss figure, and the 32 dB class binds long before it; and \"four FlexPON ports\" means four SFP cages, so the same shelf runs GPON, XG-PON or XGS-PON depending on the module fitted - an XGS-PON build of this box is huawei-ma5801-fl04-h1-xgs-n2, and the two rows' decibels must never be mixed inside one plant. Why the row exists: the catalogue's GPON C+ roots were 8 ports and up (gpon-c-plus-8/16/32 and the vendor cards), so a village box with one to four splitter sites bought ports nobody lights; the 4-port rung already exists at class B+ only (uf-olt-4). Replace this row with the shelf, the FlexPON module and their test reports actually purchased before construction, because the budget moves with the module fitted.",
+  "sourceUrl": "https://download.discomp.cz/Huawei/Datasheets/MA5801-FL04-H1.pdf",
+  "tags": [
+    "gpon",
+    "c+",
+    "4-port",
+    "box-olt",
+    "huawei",
+    "small-site",
+    "village",
+    "60km"
+  ]
+}
