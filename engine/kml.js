@@ -452,10 +452,19 @@ function keyOf(point, precision) {
  * to it, a ring drawn as two arcs, a slip road beside the main carriageway - and keying a duplicate
  * on the ends alone dropped the second line as if it were the same route exported twice. The losing
  * route never reached `street.buildGraph`, so the planner routed around a street that is on the
- * drawing and could call a property unreachable. A duplicate is the same line, vertex for vertex.
+ * drawing and could call a property unreachable. A duplicate is the same line, vertex for vertex, in
+ * either direction (gh#629).
  */
 function routeKey(coords, precision) {
-    return 'l:' + coords.map(function (point) { return keyOf(point, precision); }).join(';');
+    const forward = 'l:' + coords.map(function (point) { return keyOf(point, precision); }).join(';');
+    // Direction is not part of a line. The same alignment drawn the other way round is the same duct,
+    // and `street.Graph._sameDrawing` already compares a vertex list in both directions - so a graph
+    // built from these routes merged the reversed copy while `classify` counted it as a second street
+    // and added its length again: /api/import/kml answered 2 routes and 22 239 m for an 11 119.5 m
+    // line that /api/import/network answered as `edges: 1` (gh#629). The smaller of the two orders is
+    // the key, so either drawing names the one line and the one read first is the one kept.
+    const backward = 'l:' + coords.slice().reverse().map(function (point) { return keyOf(point, precision); }).join(';');
+    return forward <= backward ? forward : backward;
 }
 /**
  * Split placemarks into what this planner can use.
