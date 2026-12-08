@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "model": "cs-apc-lowloss",
+  "vendor": "senko",
+  "label": "CS/APC connector pair (VSFF duplex, 2F, grade B)",
+  "lossDb": 0.12,
+  "maxLossDb": 0.25,
+  "polish": "apc",
+  "notes": "THE FIGURE IS THE VENDOR'S, AND THE VENDOR SAYS WHAT IT IS. SENKO CS EZ-WAY connector data sheet DS-CS-000012-RevA-EN, Optical Data table, Singlemode/APC/SM Premium column: typical insertion loss 0.12 dB, maximum 0.25 dB, typical return loss >= 65 dB - the same table the SENKO CS Standard Connector product page prints per random mating testing IEC 61753-1, and the same 0.25 dB ceiling IEC 61753-1 grade B puts on a random-mated single-mode pair (0.12 mean / 0.25 max), which is why this row is the grade B sibling of cs-apc.\n\nThe sheet qualifies the whole table based on master grade jumper to low loss random mating test, so 0.12 dB is a bench best case against a reference jumper: a good ceiling to hold a supplier to and a poor promise about a field pair.\n\nWHAT IT IS NOT. Not IEC grade A (0.07 dB max) and not the sheet's own best column: the same table prints SM Premium Low Loss APC at 0.07 dB typical / 0.15 dB max, an orderable ferrule (type 158, the SLC ordering option) that this catalogue does not carry as a row because 0.07 dB is a target measured against a master-grade jumper and no field-installation figure for it exists - a row at 0.07 would under-predict every plant that used one. If a build is buying SLC ferrules, this row is still the honest budget: charge 0.12 and let the ferrule beat it.\n\nWHAT THE ENGINE CHARGES, AND WHAT THE ROW BUYS. One connector per fibre path; a duplex link is count 2 at 2 x 0.12 = 0.24 dB. Measured by driving budget.pointToPoint against cs-apc (0.25 dB) on the same plant: 500 m of g652d-loose-12 between two qsfp28-100g-dr-500m is 0.175 dB of fibre, 0.675 dB of ODN and 2.33 dB of headroom on the grade C row (fail - DR's 3.0 dB channel is that tight), and 0.415 dB of ODN and 2.59 dB of headroom on this one, still fail, so the CS grade does not rescue a 100GBASE-DR span that spends half its class budget on plant.\n\nA 2 km 10G-LR span reads 1.200 dB / 5.00 dB on cs-apc and 0.940 dB / 5.26 dB here, ok either way. The row is worth 0.13 dB per mating (0.26 dB over a two-end link, 1.04 dB over four panels) and it flips no verdict above: it is a purchase-order fact first and a budget fact second, exactly as mpo-16-apc-lowloss is.\n\nWHAT A CS IS. A VSFF Base-2 connector, two 1.25 mm ceramic ferrules in one push-pull housing, half the width of a duplex LC, 500 matings per TIA-568, 2.0/3.0 mm jacketed cable, ferrule 125.5 um. It mates with a CS and nothing else - not LC, not SC, not SN, not MPO - so a module whose sheet names a CS receptacle needs a CS cord.\n\nReplace these figures with the measured loss of the cords actually purchased before pricing a build: the supplier's 0.25 dB is a maximum and this 0.12 dB is a target, and neither is a contract.",
+  "sourceUrl": "https://www.senko.com/wp-content/uploads/2025/10/DS-CS-000012-RevA-EN.pdf",
+  "tags": [
+    "connector",
+    "cs",
+    "vsff",
+    "duplex",
+    "2f",
+    "high-density",
+    "low-loss",
+    "senko"
+  ]
+}
