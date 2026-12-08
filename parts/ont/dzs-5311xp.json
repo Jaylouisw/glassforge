@@ -1,0 +1,22 @@
+{
+  "kind": "ont",
+  "model": "dzs-5311xp",
+  "vendor": "DZS (Zhone)",
+  "label": "Zhone 5311XP XGS-PON SFP+ ONT (HX-5311XP)",
+  "pon": "xgs-pon",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 9,
+  "rxSensitivityDbm": -28.5,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "10ge": 1
+  },
+  "sourceUrl": "https://zhone.com/wp-content/uploads/5311XP_Datasheet.pdf",
+  "tags": [
+    "xgs-pon",
+    "sfp+",
+    "dzs",
+    "zhone"
+  ],
+  "notes": "Every optical figure is Zhone's own data sheet for the 5311XP (zhone.com, (c) 2025; the ordering table calls the orderable part HX-5311XP), read from its Transmitter and Receiver tables rather than copied from a class. Transmitter: average launched power +4.0 to +9.0 dBm, burst-mode 1270 nm DFB, extinction ratio 6 dB, SMSR 30 dB. Receiver: continuous-mode 1577 nm APD, sensitivity -28.5 dBm measured with PRBS 2^31-1 at 9.953 Gbit/s and BER <= 1e-3, input saturation (overload) -8 dBm, RSSI range -29 to -8 dBm. ITU-T G.9807.1 PMD, symmetrical 9.953 Gbit/s, SC/APC receptacle, MSA SFP+ footprint, 20 km rated reach, -40 to +85 C case, 2.5 W. What kind of figure each is: the launch window and the overload are the module's guaranteed limits; the sensitivity is the receiver table's floor at the 1e-3 pre-FEC reference. That sensitivity is the one figure here that beats the class, and it is why this row is not a rename of a row the catalogue already had. Against the class row xgs-pon-ont-1xge (G.9807.1 Table B.9.4 launch +4.0..+9.0 dBm, Table B.9.3 sensitivity -28.0 and overload -9.0): the floors differ by 0.5 dB and the ceilings by 1 dB, in opposite directions, and both are measured on this engine rather than argued. Downstream, the 0.5 dB is banked, the same way nokia-g-010g-q banks its -28 over the GPON class's -27: on 20 km of g652d-loose-12 at 1490 nm through 2 fusion splices, 2 sc-apc pairs and one plc-1x32-sca the ODN is 22.30 dB (4.40 + 0.20 + 0.60 + 17.10), the receiver sits at -18.30 dBm from the +4.0 dBm launch floor, and the headroom is 10.20 dB with 8.70 dB of class headroom inside the 31 dB N2 budget - the same plant reads 9.70 and 8.20 dB on the class row, so 0.5 dB of verdict moves with the receiver. Upstream the floor is the same +4.0 dBm, so an upstream headroom figure is identical on either row; the ceiling is where this row is 1 dB worse for the same reason it is better downstream: at the +9.0 dBm top of the launch window into a -8 dBm overload point the ODN may lose 17 dB, not the 18 dB the class row's -9 allows. Measured on 100 m of g652d-loose-12 through a plc-1x2-sca: 0.38 dBm at the receiver, 8.38 dB over this row's overload point and 9.38 dB over the class row's, so the pad the engine asks for is 12 dB here and 13 dB there; upstream on the same span the pad is 13 dB, sized at the 9 dBm ceiling, against 12 dB for adtran-sdx-630's 8 dBm ceiling. Two caveats travel with these figures. The sheet's summary line prints the receiver as -28 dBm while the receiver table prints -28.5 dBm in its minimum column, and this row carries the table because the table is the guarantee - a unit whose own test report reads -28.0 dBm is 0.5 dB short of it, so check the test report before relying on the last half decibel. And the bridge has no RJ45s: it is an ONT in an SFP+ cage (host interface 10G SFI / 1000BaseX / 2500BaseX), so the BOM must name the host device and `ports` records that cage rather than a row of LAN ports. Why the row exists: the catalogue had no DZS/Zhone part at all, and the two XGS SFP+ ONTs it did carry (adtran-sdx-630, nokia-xs-010s-q) both print -28 dBm and -9 dBm, so a design that names this unit could state neither its 0.5 dB receiver advantage nor its 1 dB tighter overload window. Nor does the 20 km rated reach enter the verdict: the engine's verdict is the ODN loss, and the reach is a label on the sheet. Replace this row with the module actually purchased and its own test report before construction."
+}
