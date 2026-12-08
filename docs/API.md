@@ -354,6 +354,22 @@ term is free — and a term a candidate never builds needs no price at all, so a
 model with no `splitter` entry answers `200` while the same body with `"technology":"pon"` is the
 `costs.splitter is not priced` refusal. See [AUTO-DESIGN.md](AUTO-DESIGN.md#why-fibre-metres-not-metres).
 
+Before a price is read, the block itself is guarded: a key that is not one of `cablePerM`, `splice`,
+`closure` and `splitter` and names one of them is a `400` naming the key that arrived and the one it
+meant, never the unpriced-term refusal above:
+
+```
+$ curl -s -X POST http://127.0.0.1:8000/api/design/synthesise -H 'Content-Type: application/json' \
+    -d '{"demand":"label,lat,lon\nCasa 1,51.5000,-0.1000\nCasa 2,51.5005,-0.0998",
+         "headEnd":{"lat":51.4985,"lon":-0.1004}, "costs":{"cablePerM":{"g652d-loose-12":2},"spliter":40}}'
+HTTP 400
+{"error":"the costs block does not read the price \"spliter\" - did you mean \"splitter\"? A price the money objective does not read is a term it charges as zero or refuses as unpriced, so a total it ranks on is short by a figure the caller did state - and a term this design does not build today would be lost in silence the day one does. Fields it reads: cablePerM, splice, closure, splitter"}
+```
+
+A key that is not a near miss — a caller's own bookkeeping entry — still passes with a `200`, because a
+price list a caller cannot annotate is not a price list. The guard runs before the missing-cable and
+missing-term refusals, so the typo is named even when the rest of the price list is also incomplete.
+
 `ladder` and `overlengthPct` are the two knobs that change what is bought rather than where it goes: the
 ladder is the cable list every span is chosen from, and `overlengthPct` (default 3) is the BOM slack quoted
 on every route. A present-but-unreadable value is a `400`, never a default, because either one silently
