@@ -269,13 +269,26 @@ beside the design: `demand` is `{ points, rejected, duplicates, droppedDuplicate
 `POST /api/import/demand` returns), with every refused row as `{ row, reason, text }` and `row` the
 1-based line of the input, header included. `duplicates` is how many points were folded into an earlier
 one at the same coordinate, and `droppedDuplicates` names each of them rather than only counting them:
-`{ row, label, address, lat, lon, keptRow, keptLabel }`, where `row`/`keptRow` are input lines (header
-line 1) and `label`/`keptLabel` are the dropped point and the one it was folded into — a count is not a
+`{ row, label, address, lat, lon, keptRow, keptLabel }`, where `row`/`keptRow` are input lines (the
+header's own line, which is 1 unless an Excel `sep=<char>` directive sits above it) and
+`label`/`keptLabel` are the dropped point and the one it was folded into — a count is not a
 name. Both shapes come back from `POST /api/import/demand` too, with `points` as the array of point rows.
 A file whose lines 3 and 4 are missing a cell still answers a design for the one point that parsed
 (`demand.points: 1`) with both refusals named; one where nothing parsed is a `400 no usable demand
 points: 2 row(s) rejected (latitude or longitude is empty)`, never an empty plant. `headEnd` is the site
 the request named, echoed unchanged.
+
+An Excel export may open with a `sep=<char>` line — the list separator its locale wrote the file
+with, `sep=;` where the reader otherwise expects a comma. It is metadata for the reader, not a row:
+the importer takes it as the delimiter and drops it, then counts rows by **file line**, so in such a
+file the header is line 2 and the first data row line 3, and a refusal still names the line a planner
+scrolls to (`row: 4` for the second data row). Only the four separators a spreadsheet writes (`,`,
+`;`, `|` and a tab) are directives, and a line that merely begins like one (`sep=;extra`) is still the
+header it appears to be, refused by the columns it names; a directive with nothing below it is a
+`400` saying the directive names the separator, not the columns. `meta.delimiter` is the
+separator the file declared or the header named (`"tab"` for a tab), `meta.header` the header's
+columns, and `meta.assumedHeader` is true only when the first line names no coordinate column and
+reads as data, in which case the columns are assumed to be `label, lat, lon`.
 
 `bbox` is the smallest box covering the points. Its longitude side crosses the antimeridian when the
 points straddle 180 deg: **`minLon > maxLon` means the box runs east from `minLon`, through 180, to
