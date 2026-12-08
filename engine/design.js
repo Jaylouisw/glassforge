@@ -1869,6 +1869,32 @@ function unresolvedName(id, names) {
   return JSON.stringify(String(label)) + ' (' + id + ')';
 }
 
+/**
+ * The nouns a candidate's report uses for the thing at the customer end.
+ *
+ * `evaluate` writes three plant-level sentences out of the budget rows - the marginal note, the tail of
+ * the failure list, and the rationale `describe` builds - and every one of them was written for a PON.
+ * An active plant has no ONT and no G.984 class, so a 9.4 km 1G-LX link was offered as "2 ONT(s)" and
+ * told that its tightest customer sat inside "1 dB of the class budget" (gh#653). A link's
+ * `classHeadroomDb` is its own launch window less its own sensitivity, which the margin verdict on the
+ * same row already used, so that clause did not only name the wrong thing - it named one figure twice.
+ * `budget.bandVoice` draws the same distinction in the band note; the nouns here are the ones it uses,
+ * so the two notes of one plan agree.
+ *
+ * `technology` is a candidate topology (`pon`, `active-tree`, `active-home-run`) or a budget row's own
+ * (`pon`, `p2p`). Anything unrecognised speaks PON, which is what every one of these sentences said
+ * before, so an unexpected string cannot change a report that used to be right.
+ */
+function endpointVoice(technology) {
+  const p2p = technology === 'p2p' || technology === 'active-tree' || technology === 'active-home-run';
+  return {
+    p2p: p2p,
+    // A stem: the caller that has a count does the pluralising, so "1 of 1 customer optic passes"
+    // and "1 of 2 customer optics pass" come from one string.
+    endpoint: p2p ? 'customer optic' : 'ONT'
+  };
+}
+
 function evaluate(plant, opts, registry, meta) {
   const structural = network.validate(plant, registry);
   const budgets = network.allOntBudgets(plant, registry, { marginDb: opts.marginDb, direction: 'down' });
@@ -1933,7 +1959,10 @@ function evaluate(plant, opts, registry, meta) {
   failures.slice(0, 5).forEach(function (f) {
     reasons.push((f.name || f.ont) + ': ' + (f.error || (f.result && f.result.reasons.join('; '))));
   });
-  if (failures.length > 5) reasons.push('and ' + (failures.length - 5) + ' more ONT(s) failing');
+  if (failures.length > 5) {
+    reasons.push('and ' + (failures.length - 5) + ' more ' + endpointVoice(meta.technology).endpoint +
+      '(s) failing');
+  }
 
   const metrics = {
     onts: onts,
@@ -2053,13 +2082,28 @@ function evaluate(plant, opts, registry, meta) {
       return cmpIds(String(a.ont), String(b.ont));
     });
     const worst = ordered[0];
+    // The row computed the verdict, so the row is asked what it is: `technology: 'p2p'` is
+    // `pointToPoint`'s own word for a link, and an active plant's customers are customer optics
+    // (gh#653).
+    const rowVoice = endpointVoice(worst.result.technology);
+    // What the verdict is measured against, in each technology's own words. A PON has a G.984 class
+    // (`parts.CLASS_BUDGET_DB`). A link has only the optic pair's own `budgetDb`, which
+    // `pointToPoint` prints as "the N dB this optic pair can afford" - and quoting a separate "class"
+    // there would describe the same figure twice, because a link's `classHeadroomDb` is derived from
+    // the launch window and sensitivity the margin verdict already divided. So the link clause is the
+    // PON clause with the figure swapped, read the same way: "1 dB of the 8 dB this optic pair can
+    // afford" leaves the same 1 dB the class clause does.
+    const ceiling = rowVoice.p2p
+      ? '1 dB of the ' + worst.result.budgetDb + ' dB this optic pair can afford'
+      : '1 dB of the class budget';
     const others = marginalOnts.length - 1;
-    marginalNote = marginalOnts.length + ' of ' + budgets.length + ' ONT' +
+    marginalNote = marginalOnts.length + ' of ' + budgets.length + ' ' + rowVoice.endpoint +
       (budgets.length === 1 ? '' : 's') + ' pass' + (marginalOnts.length === 1 ? 'es' : '') +
       ' only marginally: ' + (worst.name || worst.ont) + ' - ' + worst.result.marginalReason +
-      (others > 0 ? ' (and ' + others + ' more ONT' + (others === 1 ? '' : 's') + ' in the same band)' : '') +
+      (others > 0 ? ' (and ' + others + ' more ' + rowVoice.endpoint + (others === 1 ? '' : 's') +
+        ' in the same band)' : '') +
       '. The design still builds - marginal is not a failure - but the figure is inside 2 dB of the ' +
-      'design margin or 1 dB of the class budget, so it is a decision to make, not a clean plan';
+      'design margin or ' + ceiling + ', so it is a decision to make, not a clean plan';
   }
 
   // Keyed by node id: the two passes walk the same plant in the same order, but joining on order
@@ -2169,7 +2213,10 @@ function runsOf(plant, routeMethod) {
 
 function describe(candidate) {
   const m = candidate.metrics;
-  return candidate.label + ': ' + m.onts + ' ONT(s), ' + m.cableM + ' m of cable (' +
+  // An active plant's customers are customer optics, not ONTs (gh#653). The count is of terminal
+  // nodes and does not move with the noun.
+  const endpoint = endpointVoice(candidate.technology).endpoint;
+  return candidate.label + ': ' + m.onts + ' ' + endpoint + '(s), ' + m.cableM + ' m of cable (' +
     m.fibreMetres + ' fibre-metres), ' + m.splitters + ' splitter(s), ' + m.closures + ' closure(s)' +
     (m.worstHeadroomDb === null ? '' : ', worst headroom ' + m.worstHeadroomDb + ' dB') +
     // Said in the line that picks the design, not only in a warning under it: a candidate chosen for
