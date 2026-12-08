@@ -146,9 +146,11 @@ const UPDATE_NODE_READS = ['name', 'model', 'lat', 'lon'];
  * longitude under another name is a broken placement - `update-node` leaves `type` and `lng` to its
  * own two refusals for the same reason.
  */
-const NODE_STORES = ['id', 'type', 'model', 'name', 'lat', 'lon'];
-const SPAN_STORES = ['id', 'from', 'to', 'cable', 'lengthM', 'strands', 'splices', 'closures',
-  'bundles', 'dropReserveM', 'purpose', 'route', 'feedsOnts', 'feedsSplitters'];
+// One list per entry, defined by the validator both write doors share (`engine/network.js`): an op
+// that stored a field the gate does not read, or the reverse, would make two writers describe one
+// span two ways. gh#667 put the lists there so `/ops` and `PUT` cannot drift apart on them.
+const NODE_STORES = network.NODE_FIELDS;
+const SPAN_STORES = network.SPAN_FIELDS;
 
 function strayFieldProblem(input, op, noun, stores, answered) {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) return null;
