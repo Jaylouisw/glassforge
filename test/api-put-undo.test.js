@@ -110,6 +110,25 @@ async function main() {
     assert.strictEqual(twice.body.undone, null, 'nothing was undone, so the banner must not name an op');
   });
 
+  // An undo with nothing left to take back is not an edit. `updatedAt` is what the project picker
+  // sorts on (server/store.js), so stamping it here moves a project the caller did not change to the
+  // top of the list - and the file is rewritten for a request that only read one. The stamp is set
+  // to a value no clock will produce, so the assertion is about the write, not about two Dates that
+  // happen to differ.
+  const file = path.join(dataRoot, 'projects', id + '.json');
+  const stale = JSON.parse(fs.readFileSync(file, 'utf8'));
+  stale.updatedAt = '2000-01-01T00:00:00.000Z';
+  fs.writeFileSync(file, JSON.stringify(stale, null, 2) + String.fromCharCode(10));
+  const noop = await request('POST', '/api/projects/' + id + '/undo', {});
+  test('an undo with nothing to take back does not stamp updatedAt or rewrite the file', function () {
+    assert.strictEqual(noop.status, 200, noop.text);
+    assert.strictEqual(noop.body.undone, null, 'nothing was undone');
+    assert.strictEqual(noop.body.updatedAt, '2000-01-01T00:00:00.000Z',
+      'a request that changed nothing stamped updatedAt, and the picker sorts on it');
+    assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).updatedAt, '2000-01-01T00:00:00.000Z',
+      'the file was rewritten by an undo that took nothing back');
+  });
+
   await new Promise(function (resolve) { server.close(resolve); });
   fs.rmSync(dataRoot, { recursive: true, force: true });
   done();
