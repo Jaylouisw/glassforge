@@ -1,0 +1,28 @@
+{
+  "kind": "ont",
+  "model": "dzs-2428b1",
+  "vendor": "DZS (Zhone)",
+  "label": "Zhone 2428B1 GPON ONT, 4x GE + 2x POTS + dual-band 802.11ac (ZNID-GPON-2428B1)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "pots": 2,
+    "wifi": 1
+  },
+  "sourceUrl": "https://zhone.com/wp-content/uploads/2428B1_Datasheet.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "dzs",
+    "zhone",
+    "znid",
+    "residential",
+    "pots",
+    "wifi5"
+  ],
+  "notes": "Optically the twin of dzs-2426a1, and measured the same way: DZS/Zhone's 2428B1 datasheet (zhone.com, (c) 2025; orderable as ZNID-GPON-2428B1-NA/EU/UK/00) prints the same GPON block - 'Class B+ optics, 20km reach, max split 64', 'Maximum ODN Attenuation, +28.5 dB link budget', transmitter 1310 nm DFB +0.5 to +5 dBm, receiver 1490 nm APD/TIA -28 dBm - and the same omission, no input-power overload, so -8 dBm is the class B+ ONU figure (ITU-T G.984.2 Table A.1) and the number DZS's 2400B1 data sheet prints for the family. The measured claims therefore carry across decibel for decibel and dzs-2426a1's notes hold the arithmetic: 12.16 dB downstream and 12.55 dB upstream on a 3 km 1:8 plant, the 28.50 dB upstream envelope that spends the sheet's own 28.5 dB link budget to 0.00 dB of headroom against a 28 dB class, and the 9 dB pad a 100 m 1:2 asks for. What this row buys over its twin is the radio the BOM names: 2.4 GHz 2x2 802.11n plus a 5 GHz 3x3 802.11ac 'Wi-Fi 5' radio with downstream MU-MIMO, against the 2426A1's single 2.4 GHz radio, in the same 4x 10/100/1000 Base-T, 2x FXS RJ11 and 1x USB 2.0 fitment and a 266 x 200 x 37 mm upright case. Two figures on this sheet matter beyond the budget: the receiver is -28 dBm, 1 dB better than the class -27, and the module carries a G.985 wavelength blocking filter, which is what lets a future XGS-PON ONT share the same drop without the GPON receiver being swamped - so a plant designed on this row does not have to re-pull the drop to go 10G later, and that is the only forward-looking claim in the row. The sheet's 20 km and max split 64 are one envelope, not two independent limits: together they are 28.50 dB upstream and 0.00 dB of headroom, which the class refuses by 0.5 dB, so a design that needs both wants a C+ line card rather than a deeper margin from this ONT. Reach and loss budget are separate verdicts here as everywhere in this catalogue, and the loss budget binds first. ports records 4x GE, 2x FXS and one WiFi radio; the engine reports it without budgeting it. Replace this row with the unit actually purchased and its own test report before construction."
+}

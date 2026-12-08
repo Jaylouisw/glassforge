@@ -179,4 +179,46 @@ test('a vendor ONT row is worth exactly its receiver decibel, not its label', fu
   close(upVendor.headroomDb - upClass.headroomDb, 0.5, 0.001, 'the printed +1 dBm launch floor is 0.5 dB above the class floor');
 });
 
+test('the DZS zNID 24xx row spends the vendor sheet link budget, not the class', function () {
+  // The sheet prints 'Class B+ optics, 20km reach, max split 64' and 'Maximum ODN Attenuation, +28.5 dB
+  // link budget', and that 28.5 is the ONT's own window - launch floor 0.5 dBm minus a class B+ OLT
+  // receiver -28 - not a class figure. The headline pair spends all of it: 20 km at 0.35 dB/km is
+  // 7.00 dB, plc-1x64-sca is 18.06 split + 2.44 excess = 20.50, 4 fusion splices 0.40 and 2 SC/APC
+  // matings 0.60, so upstream 20.50 + 7.00 + 1.00 = 28.50 dB - headroom 0.00, class headroom -0.50.
+  // Downstream the same plant at 1490 nm is 20.50 + 4.40 + 1.00 = 25.90 dB: 2.10 dB inside the 28 dB
+  // class but 0.90 dB under the 3 dB margin, which is 'marginal', not 'ok'. It is an envelope, not a
+  // design, and the row's notes say so.
+  const plant = function (extra) {
+    return Object.assign({
+      olt: { model: 'gpon-b-plus-8' }, ont: { model: 'dzs-2426a1' }, wavelength: '1490',
+      spans: [{ cable: 'g652d-loose-12', lengthM: 20000 }], splitters: [{ model: 'plc-1x64-sca' }],
+      splices: 4, connectors: 2
+    }, extra || {});
+  };
+  const down = engine.budget.opticalBudget(plant(), registry);
+  close(down.odnLossDb, 25.90, 0.001, 'ODN at 1490 nm');
+  close(down.headroomDb, 3.60, 0.001, '1.5 - 25.90 = -24.40 dBm against a -28 dBm receiver');
+  close(down.classHeadroomDb, 2.10, 0.001, '28 - 25.90');
+  assert.strictEqual(down.verdict, 'marginal', 'inside the class, under the design margin');
+  const up = engine.budget.opticalBudget(plant({ wavelength: '1310', direction: 'up' }), registry);
+  close(up.odnLossDb, 28.50, 0.001, 'the sheet link budget to the last decibel');
+  close(up.headroomDb, 0.00, 0.001, '0.5 - 28.50 = -28.00 dBm against a -28 dBm OLT receiver');
+  close(up.classHeadroomDb, -0.50, 0.001, '28 - 28.50');
+  assert.strictEqual(up.verdict, 'fail', 'the sheet envelope is not a design');
+
+  // The one figure the sheet omits is the overload, and it is the figure that bites on a short span:
+  // 100 m at 1490 nm through a 1:2 is 0.022 + 0.40 + 0.60 + 3.60 = 4.62 dB, so the +5 dBm ceiling
+  // lands 8.38 dB over the -8 dBm point and the budget asks for a 9 dB pad. Both zNID rows carry the
+  // same receiver, so the second row is measured here rather than assumed to match.
+  const loud = engine.budget.opticalBudget({
+    olt: { model: 'gpon-b-plus-8' }, ont: { model: 'dzs-2428b1' }, wavelength: '1490',
+    spans: [{ cable: 'g652d-loose-12', lengthM: 100 }], splitters: [{ model: 'plc-1x2-sca' }],
+    splices: 4, connectors: 2
+  }, registry);
+  assert.ok(loud.attenuator, 'a too-loud span must report the pad, not just fail');
+  close(loud.attenuator.overDb, 8.38, 0.001, 'overload at the top of the window, rounded to 2 dp by the budget');
+  assert.strictEqual(loud.attenuator.padDb, 9, 'the pad the budget names');
+  assert.strictEqual(loud.verdict, 'fail', 'too loud is a fail');
+});
+
 done();
