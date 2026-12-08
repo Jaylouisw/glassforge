@@ -1,0 +1,26 @@
+{
+  "kind": "olt",
+  "model": "vsol-v1600g1-r-bplus-8",
+  "vendor": "V-SOL",
+  "label": "V-SOL V1600G1-R pizza-box GPON OLT, 8 PON ports, class B+ module",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 8,
+  "maxSplitRatio": 64,
+  "notes": "Two kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS: V-SOL's V1600G1-R datasheet (V1.0, vsolcn.com, July 2025) prints the GPON port as 'SFP Slots' with 'Supported PON module level Class B+, C, C+, C++, C+++, C++++' and no dBm for any module at all, so this row carries the class B+ window an OLT module is built to - ITU-T G.984.2 class B+ (Amendment 1 Appendix III): +1.5..+5 dBm mean launch, -28 dBm minimum sensitivity, -8 dBm minimum overload, 28 dB ODN - field for field what gpon-b-plus-8/16/32 carry. That is also the row's one honest caveat: the same eight cages take a C+ (32 dB), C++ (35 dB) or C+++ module, and the engine budgets the root's class and not the module's, so a plant fitted with C++ optics must name a C++ root - a C+++ or C++++ module has no loss class in this catalogue's CLASS_BUDGET_DB and cannot be a row at all.\n\nTHE CHASSIS, THE PORTS AND THE SPLIT TABLE ARE V-SOL'S: a 1U 19-inch rack box 442 x 319 x 43.6 mm, 40 W, -20..+60 C operating, 8 GPON SFP ports, uplinks 4 x GE RJ45 plus 4 x SFP(GE)/SFP+(10GE), backplane 120 Gbps, 124.992 Mpps, 'Max splitting ratio 1:128', 'Transmission Distance 20KM', PON connector SC/UPC, 9/125 um SMF, management EMS/WEB/SNMP/Telnet/CLI. The sheet prints no ONU registration ceiling of its own, so the 512 this row allows is ratio arithmetic (8 ports x 1:64) and not a subscriber figure the vendor published - the same arithmetic that reads 1024 at 1:128.\n\nTHE RATIO BANKED IS 1:64 AND NOT THE SHEET'S 1:128, and that is a loss decision, measured by driving budget.opticalBudget on this row: 12 km of g652d-loose-12 at 0.22 dB/km (2.64 dB), one plc-1x128-sca spliced (23.80 dB), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) is an ODN of 27.44 dB against the 28 dB class - 0.56 dB of class headroom and 1.06 dB of receiver headroom, refused at both the 3 dB margin and the ratio; the same 12 km on plc-1x64-sca is 24.14 dB with 4.36 dB of headroom and passes the margin. A 28 dB class that spends 23.80 of its decibels on one splitter has 4.2 dB left for fibre, joints and margin, which is not a plant, so 64 is what a B+ module serves and the printed 1:128 is the box's ceiling with a C+ or higher module - fit those and name that root.\n\nTHE CONNECTOR TRAP: the PON ports are SC/UPC while this catalogue's splitters, closures and connector rows are SC/APC, so every PON port into an SC/APC splitter needs a UPC-to-APC patch lead and the two matings cost 0.6 dB at 0.3 dB each - count them in connectors, as the uf-olt row records for its own UPC ports.\n\nReplace this row with the chassis, the PON modules and their own datasheets actually purchased before construction, because the budget moves with the optics fitted.",
+  "sourceUrl": "https://www.vsolcn.com/wp-content/uploads/2025/07/V1600G1-R-Datasheet-V1.0-EN.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "8-port",
+    "vsol",
+    "v1600g1-r",
+    "pizza-box",
+    "1u"
+  ]
+}
