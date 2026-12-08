@@ -558,6 +558,13 @@ async function handle(req, res, ctx) {
       // (engine/project.js:plantKeyProblem), the way `history` is refused below.
       const plantIssue = engine.project.plantKeyProblem(body);
       if (plantIssue) return fail(req, res, 400, plantIssue);
+      // The same rule for a *typo* of a field this merge reads, which the exact-spelling guard
+      // above cannot see: `{"nmae": "Site A"}` answered 200, did not rename the project, and wrote
+      // `nmae` into the file - a rename the caller is told happened and cannot find on the next GET.
+      // `engine/project.js:mergeFieldProblem` is the matcher every other read door uses (gh#755's
+      // fix, one door over).
+      const mergeIssue = engine.project.mergeFieldProblem(body);
+      if (mergeIssue) return fail(req, res, 400, mergeIssue);
       const candidate = Object.assign({}, project, body, { id: id });
       // `PUT` merges the body into the saved project, so any field the body carries is *written*,
       // and `history` is one nothing else validates. A client that posted its own bookkeeping
