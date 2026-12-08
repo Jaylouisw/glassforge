@@ -1,0 +1,32 @@
+{
+  "kind": "cable",
+  "model": "g657a2-universal-16",
+  "vendor": "belden",
+  "label": "Belden GUMTF16 universal indoor/outdoor tight-buffer 16F G.657.A2 LSZH",
+  "fiberCount": 16,
+  "fibersPerTube": 16,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "distribution",
+    "indoor"
+  ],
+  "drumM": 2100,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://catalog.belden.com/techdata/EN/GUMTF16_techdata.pdf",
+  "tags": [
+    "belden",
+    "universal",
+    "indoor",
+    "outdoor",
+    "building-entry",
+    "g.657.a2",
+    "16f",
+    "lszh"
+  ],
+  "notes": "Belden GUMTF16 technical data sheet (catalog.belden.com/techdata/EN/GUMTF16_techdata.pdf, revision 0.88 dated 11-12-2026): universal (indoor/outdoor) tight-buffered distribution cable, 16 fibres OS2 to ITU-T G.657.A2 in ONE unit of sixteen 0.9 mm LSZH tight buffers - the sheet prints \"1 x 16\", not the 3 x 12 / 4 x 12 subunit construction of its 36- and 48-fibre siblings - LSZH jacket 8.6 mm, 64 kg/km, waterblocking glass yarns to IEC 60794-1-22-F5, 1700 N / 570 N tensile, bend radius 172 mm installation / 86 mm operating, -5 to +50 C installation and -30 to +70 C operating and storage, IEC 60332-1-2 and IEC 60332-3-24, CPR Euroclass Dca-s1,d1,a1, 60 % minimum light transmittance, and \"Not suitable for blown installation\". Fibre colour coding is the TIA sequence blue, orange, green, brown, gray, white, red, black, yellow, violet, pink, aqua with a RINGMARK on the repeat: positions 13-16 are blue / orange / green / brown with a ring mark, which is exactly what engine/fiber.js labels at fibersPerTube 16 (T01-F13 reads \"blue with black tracer\"), so the row carries fibersPerTube 16 rather than 12 and the splice diagram names the strands the way the cable is built - one unit, sixteen addresses, no tube the cable does not have.\n\nWHY THIS RUNG EXISTS: the catalogue carried no cable at sixteen fibres at all - the counts ran 1, 2, 4, 6, 12, 24, 36, 48, 60, 72, 96, 144, 216, 288 and 432 - and cableFor answers the SMALLEST cable that fits, so a 13-16 strand building entry was bought as 24 fibres of universal cable. Measured on this engine: design.cableForSpan(13, 400, [\"g657a2-universal-24\",\"g657a2-universal-16\"], registry) reads g657a2-universal-16, and the same call with the 24 alone reads g657a2-universal-24 - eight fibres of 9.6 mm LSZH cable nobody pulls, on the rung an MDU or a small block actually sits on. Sixteen is a stocked count, not a special: Belden's own GUMT ordering table (in the WireNET fibre section) lists GUMTF16 in a 2..72 ladder, and GUXTA16 - the same 1 x 16 universal construction on G.652.D / G.657.A1 glass - sells exactly one putup, GUXTA16.002100, a 2,100 m reel.\n\nATTENUATION: the sheet publishes MAXIMA of 0.40 dB/km at 1310 nm and 0.30 dB/km at 1550 and 1625 nm. This row carries 0.35 / 0.22 / 0.21, the catalogue's typical installed row, for the reason g657a2-universal-12 records: budgeting an entry at the maxima prices every building as the worst cable ever shipped out of the factory. 1490 nm is interpolated and is NOT a citation - neither Belden nor the ITU-T/IEC documents this catalogue cites publish a 1490 nm figure for this cable, and 0.22 bridges the two published windows exactly as the G.652.D rows do. The sheet's 1625 nm window cannot be budgeted here: engine/budget.js accepts 1310, 1490 and 1550 only, so a 1625 nm request is refused by name rather than quietly read as 0.21.\n\nDRUM 2,100 m, and it is a putup rather than a guess. The techdata sheet prints no per-model part number; the delivery length comes from Belden's GUMT ordering table, whose \"Std. delivery length\" row puts 2,100 +/- 100 m against the 12-24 fibre group and 650 +/- 100 m against 36-72, and from GUXTA16.002100, the single 2,100 m reel that the same 1 x 16 universal construction is sold on. Measured (engine/length.js cableToBuy, a 300 m route, the default 3 % overlength, no splices): 309 m of design length bills ONE 2,100 m reel with 1,791 m spare - a sixteen-fibre entry buys a reel, and that is what the BOM should say rather than a silent 2,000 m fallback. A caller stocking a cut length passes drumM: 0 on the option, never on this part.\n\nMECHANICAL CONFLICT, recorded rather than resolved: Belden's GUMT ordering page prints the same 8.6 mm jacket for the 16-fibre count but 53 kg/km and 1000 N / 500 N tensile, against the techdata sheet's 64 kg/km and 1700 N / 570 N - the same disagreement g657a2-universal-36 records between the 2026 sheets and the family catalogue for the 3 x 12 construction. Neither figure is budgeted by this row (the geometry is the planner's, not the optical model's), but a pull-tension or reel-weight decision should take the supplier's current sheet, not this note.\n\nTRAPS. It is not a drop cable - \"drop\" is not in use, so isDropCable is false - and the last leg to an ONT stays g657a2-drop-*; an aerial or eaves span stays g652d-adss-*, and the sheet's own \"not suitable for blown installation\" rules it out of a blown duct. \"Indoor/Outdoor\" is an environmental suitability class plus CPR Dca, not a UV or burial rating, and nothing in the engine stops this model being named on an outdoor span the plan does not rate it for. The family's tie-break still bites: cableFor breaks ties on model id and g657a2-indoor- sorts before g657a2-universal-, so name this row INSTEAD of a same-count indoor cable, not beside it. And DEFAULT_LADDER in engine/design.js does not name it, so the row reaches a design only when the caller's ladder does - the same rule g652d-loose-72 records; the part alone does not re-rank an existing design.\n\nOne data sheet's figures for one cable, not a measured build: replace the attenuation with the as-built OTDR trace and the reel with the packaging actually purchased before pricing a build."
+}
