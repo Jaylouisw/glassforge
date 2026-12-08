@@ -1014,7 +1014,14 @@ function strandRangePhrase(capacityFibres, fiberCount, bundles) {
 }
 
 /**
- * The strand indices a span actually carries: unique, in listed order, and inside the cable.
+ * The strand indices a span actually carries: unique, in fibre order, and inside the cable.
+ *
+ * Fibre order is canonical because this list is what the splice sheet walks, and a port is numbered
+ * in the cable's own order: `bundleAddressFor` addresses F01 first, so the first tray a crew opens is
+ * strand 1 and port P1 belongs on it. The order the JSON array happens to list is an edit artefact -
+ * strands added one at a time leave `[12, 3, 1]` - and walking it numbered P1 on fibre 12 while the
+ * closure rows beside it, which sort their strand map, printed 1, 3, 12: one plant, two orders, and
+ * the splitter's ports on the wrong fibres.
  *
  * The splice sheet and the ledger both read a span's strands through this, so the sheet cannot
  * address a tube the cable does not have while the tab counts it as busy - the disagreement that had
@@ -1034,7 +1041,7 @@ function carriedStrands(span, registry) {
     seen.add(index);
     out.push(index);
   }
-  return out;
+  return out.sort(function (a, b) { return a - b; });
 }
 
 /**
