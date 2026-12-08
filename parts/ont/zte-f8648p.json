@@ -1,0 +1,26 @@
+{
+  "kind": "ont",
+  "model": "zte-f8648p",
+  "vendor": "ZTE",
+  "label": "ZTE ZXHN F8648P, XGS-PON AX6000 gateway, 1x10GE + 4xGE + Wi-Fi 6 (class N1/N2)",
+  "pon": "xgs-pon",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 9,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -9,
+  "ports": {
+    "ge": 4,
+    "10ge": 1
+  },
+  "sourceUrl": "https://www.zte.com.cn/global/product_index/smart_home_en/ont/zxhn-f8648p0/zxhn-f8648p.html",
+  "tags": [
+    "xgs-pon",
+    "zte",
+    "f8648p",
+    "gateway",
+    "wifi6",
+    "10ge",
+    "indoor"
+  ],
+  "notes": "Why this row exists: ZTE's only customer ends in this catalogue were GPON (zte-f601, zte-f6201b, zte-f660), so a ZTE XGS-PON plant - now rootable on zte-c320-gtto-xgs-n2-16 - had to end in a Nokia, a Huawei, a Calix, a Fiberhome, a DZS, an Adtran or the generic xgs-pon-ont-1xge. The F8648P is ZTE's own print for that plant, and it is the mismatch the Iskratel, Calix and Zyxel runs were each added to stop. Two kinds of figure, and the note keeps them apart. THE INTERFACES AND THE ENCLOSURE ARE ZTE'S (sourceUrl, and the ZXHN F8648P datasheet 2021Q3 it indexes): one SC/APC XGS-PON WAN port plus 1x10GE and 4xGE RJ-45, 2x FXS RJ-11, 1x USB 3.0, 4x4 802.11b/g/n/ax at 2.4 GHz and 4x4 802.11a/n/ac/ax at 5 GHz with 160 MHz, a 12 V DC 3 A adapter, 230 x 215 x 40 mm, 1.1 kg, 0-40 C operating, 5%-95% RH non-condensing, CE / Wi-Fi 6 / RoHS, EasyMesh R3, OMCI per G.988 and TR-069 per BBF TR-142. THE OPTICS ARE THE CLASS, NOT A MEASUREMENT: neither ZTE page prints a dBm for the XGS-PON port, so txPowerDbmMin/Max 4..9 dBm, rxSensitivityDbm -28 dBm and rxOverloadDbm -9 dBm are ITU-T G.9807.1's class ONU figures - the same four the generic xgs-pon-ont-1xge, nokia-xs-010s-q, nokia-xs-2426g-b, huawei-hn8255ws and calix-gp4201x carry. A class limit, and the file says so rather than dressing it as a datasheet number; if the delivered unit's own sheet prints a sensitivity, that figure replaces this one. The sheet's port rows are also worth reading before a purchase order: the user manual describes the 10G LAN port as 100M/1G/2.5G/5G/10G Base-T while the marketing sheet says \\\"1x10GE\\\", and the four LAN ports as 10/100/1000M - this row carries one 10GE and four GE, the conservative reading, because ports.10ge promises a link rate and not a ceiling. `ports` is a label the engine reports and does not budget, so the POTS, USB and Wi-Fi interfaces are recorded in the label and in this note and not in the object, the same rule huawei-hn8255ws follows. The 10GE port does not make the service 10G: the PON carries 9.95328 Gbit/s shared by the splitter ratio. MEASURED by driving budget.opticalBudget at 1490 nm: 12 km of g652d-loose-12 (12 x 0.22 = 2.64 dB), one plc-1x32-sca (15.05 + 2.05 = 17.10), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) is an ODN of 20.74 dB, the receiver at 4.0 - 20.74 = -16.74 dBm, 11.26 dB over its -28 dBm sensitivity and 10.26 dB inside the 31 dB class - ok, and identical to xgs-pon-ont-1xge to the hundredth, because no vendor figure moved. Choosing this product buys a product name, a 10GE port and four GE ports, never headroom. The 0-40 C range makes it indoor CPE: an outdoor drop needs an enclosure, and overload is the verdict a short XGS tail produces, and it is measured: 1 km of the same cable with one SC/APC mating and no splitter is 0.22 + 0.30 = 0.52 dB, so on the +7 dBm ceiling of the ZTE root this row pairs with the receiver sees +6.48 dBm - 15.48 dB above its -9 dBm overload - and the budget answers fail with a 16 dB pad, sized from the ceiling, naming the ONT. The fix is that pad, never more reach. As kind ont it is a customer end and cannot be the optic at a site-to-site link end; the link budget refuses it by name. One vendor's product sheet and datasheet, not a test report on the unit delivered: replace this row with the ONT actually purchased and confirm its receiver and overload figures before construction."
+}
