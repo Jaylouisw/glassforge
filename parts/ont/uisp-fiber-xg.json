@@ -1,0 +1,24 @@
+{
+  "kind": "ont",
+  "model": "uisp-fiber-xg",
+  "vendor": "Ubiquiti",
+  "label": "Ubiquiti UISP Fiber XG XG-PON ONU, 1x 2.5GE",
+  "pon": "xg-pon",
+  "txPowerDbmMin": 2,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -9,
+  "ports": {
+    "2.5ge": 1
+  },
+  "sourceUrl": "https://techspecs.ui.com/uisp/fiber/uisp-fiber-xg",
+  "tags": [
+    "xg-pon",
+    "ubiquiti",
+    "uisp",
+    "onu",
+    "2.5ge",
+    "poe"
+  ],
+  "notes": "THE BOX is Ubiquiti's own tech sheet (sourceUrl, techspecs.ui.com - UISP Fiber XG): (1) SC/APC ITU-G.987 XG-PON WAN port, (1) 100/1000/2500 MbE RJ45 LAN port, 9.95 Gbit/s downstream and 2.44 Gbit/s upstream, scrambled NRZ, TX 1270 nm / RX 1577 nm, 20 km physical reach, 24 V DC passive PoE in on pairs 4/5 (+) and 7/8 (-) or USB-C 5 V 3 A, 6 W maximum, 100 x 100 x 27 mm, 220 g, UV-stabilised polycarbonate, -15 to +45 C, 10-95% relative humidity non-condensing, CE / FCC / IC, NDAA compliant. None of that is budgeted by this row, it is what the box is.\n\nOPTICS, AND WHAT KIND OF FIGURE THEY ARE: the sheet prints \"Normal TX range of optical module 2 to 7 dBm\" and \"Normal RX range of optical module -9 to -27 dBm\". Those are the module's operating window, NOT an ITU-T class table: the G.987.2 ordinary ONU receiver (Table 9-3, the N1/N2a/E1/E2a column) is -28 dBm, so this ONU is 1 dB short of it and 1 dB short of the catalogue's own generic xg-pon-ont-1xge (-28 dBm), which is why the number is carried as printed rather than rounded up to the class. Ubiquiti's LED threshold table corroborates the window - \"1x orange: signal too low (< -27 dBm)\", \"1x orange + 2x white: signal too strong (>= -9 dBm)\" - so -27/-9 is the receiver, not a transcription slip.\n\nTHE ARITHMETIC THE ROW BUYS, and it is exact at the class: G.987.2 class N1 is 29 dB with the ONU launching from +2 dBm, and 2 - (-27) = 29.0 dB downstream, so this CPE uses the whole N1 budget and leaves nothing for the 3 dB design margin - measured on this engine, a 20 km span of g652d-loose-12 through one plc-1x16-sca is 18.2 dB of ODN (4.40 of fibre at 1490 nm plus 13.80 of splitter), reads -16.2 dBm, 10.8 dB of headroom and 10.8 dB of class headroom, against 11.8 dB on xg-pon-ont-1xge for the same plant - one decibel, the receiver difference, and the row's effective design limit is 26 dB rather than 29. Upstream is the other direction and the milder one: 2 - (-27.5) = 29.5 dB into the N1 card's own receiver, half a decibel of slack. At the loud end the ONU launches up to +7 dBm into an N1 card's -7 dBm overload, a 14 dB ODN floor, and the card launches up to +6 dBm into this ONU's -9 dBm, a 15 dB floor, so a short XG-PON tail fails on overload and the budget names a pad - the same trap xg-pon-ont-n2b-1xge records, in the ordinary direction.\n\nWHY THIS ROW EXISTS: every Ubiquiti part here was GPON (uf-olt, uf-olt-4, uf-gp-b-plus-1, uf-instant, uf-loco, uf-nano-g, uf-wifi, uf-splitter-4/8/16/32), and every XG-PON customer end in the catalogue was class `generic` (xg-pon-ont-1xge, xg-pon-ont-n2b-1xge) although XG-PON has vendor roots - zte-c320-gtxo-xgpon-n2-16, ascent-xgpt-p9t2r-n1c, fs-xg-sfp-52-20n2i and the class rows xg-pon-n1-16/32 and n2-16/32. A Ubiquiti XG-PON plant therefore had no Ubiquiti ONU to end on, and an XG-PON plant with a ZTE root had no vendor CPE at all; this is the first named XG-PON ONU in the catalogue.\n\nWHAT IS NOT HERE: Ubiquiti's UISP Fiber OLT XGS (UISP-FIBER-OLT-XGS, 8 XGS/XG/GPON ports and 4 SFP28) is the root this ONU belongs under, but its per-port optics live in the pluggable UACC-UF-OM-XGS module and the pages cited here publish that module's wavelengths (1577 nm TX / 1270 nm RX) and reach, not a launch power, a receiver sensitivity or an overload - so no `olt` row can be filled without inventing three figures. Root this ONU on a class row (xg-pon-n1-16/32 or xg-pon-n2-16/32) until the module's opticals are published. And the ONU is bridge/ONU only in the sheet's interface list: one LAN port, no voice or Wi-Fi.\n\nOne vendor sheet's operating window, not a measured unit: the sheet publishes no per-unit test figure, and a plant budgeted on it assumes the shipped unit is at the floor of the window. Replace the launch and receiver figures with the unit and the test report actually purchased before construction."
+}
