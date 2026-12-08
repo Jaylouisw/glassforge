@@ -1871,6 +1871,10 @@ function unresolvedName(id, names) {
 
 function evaluate(plant, opts, registry, meta) {
   const structural = network.validate(plant, registry);
+  // A plant's ends are named by its technology: a PON has ONTs and a G.984 class, an active plant
+  // has customer optics and an optic pair's own loss budget. The plant-level sentences below are
+  // shared by both, so they take their nouns here instead of assuming the PON (gh#653).
+  const p2p = String(meta.technology).indexOf('active') === 0;
   const budgets = network.allOntBudgets(plant, registry, { marginDb: opts.marginDb, direction: 'down' });
   // The other half of every link over this ODN. A PON is two links over one loss - the ONT launches
   // into the OLT receiver at 1310 nm, 0.35 dB/km, the more lossy wavelength - and the upstream
@@ -1933,7 +1937,13 @@ function evaluate(plant, opts, registry, meta) {
   failures.slice(0, 5).forEach(function (f) {
     reasons.push((f.name || f.ont) + ': ' + (f.error || (f.result && f.result.reasons.join('; '))));
   });
-  if (failures.length > 5) reasons.push('and ' + (failures.length - 5) + ' more ONT(s) failing');
+  if (failures.length > 5) {
+    const more = failures.length - 5;
+    // The PON sentence is fixed text ('ONT(s)'); an active plant names its customer optics, and a
+    // single overflow row is singular (gh#653).
+    reasons.push('and ' + more + ' more ' +
+      (p2p ? 'customer optic' + (more === 1 ? '' : 's') : 'ONT(s)') + ' failing');
+  }
 
   const metrics = {
     onts: onts,
@@ -2054,12 +2064,23 @@ function evaluate(plant, opts, registry, meta) {
     });
     const worst = ordered[0];
     const others = marginalOnts.length - 1;
-    marginalNote = marginalOnts.length + ' of ' + budgets.length + ' ONT' +
-      (budgets.length === 1 ? '' : 's') + ' pass' + (marginalOnts.length === 1 ? 'es' : '') +
+    // The nouns, and the second marginal test. A PON is held to a G.984 class; a link has none - its
+    // class headroom is the pair's own budget less the same ODN loss - so the clause names that budget
+    // in the words `pointToPoint` prints instead (gh#653). PON text must not move: it is quoted on the
+    // printed plan.
+    const unit = p2p ? 'customer optic' : 'ONT';
+    const units = unit + (budgets.length === 1 ? '' : 's');
+    const limit = p2p
+      ? (isNum(worst.result.budgetDb)
+        ? budgetModule.linkBudgetPhrase(worst.result.budgetDb)
+        : "the optic pair's own loss budget")
+      : 'the class budget';
+    marginalNote = marginalOnts.length + ' of ' + budgets.length + ' ' + units +
+      ' pass' + (marginalOnts.length === 1 ? 'es' : '') +
       ' only marginally: ' + (worst.name || worst.ont) + ' - ' + worst.result.marginalReason +
-      (others > 0 ? ' (and ' + others + ' more ONT' + (others === 1 ? '' : 's') + ' in the same band)' : '') +
+      (others > 0 ? ' (and ' + others + ' more ' + unit + (others === 1 ? '' : 's') + ' in the same band)' : '') +
       '. The design still builds - marginal is not a failure - but the figure is inside 2 dB of the ' +
-      'design margin or 1 dB of the class budget, so it is a decision to make, not a clean plan';
+      'design margin or 1 dB of ' + limit + ', so it is a decision to make, not a clean plan';
   }
 
   // Keyed by node id: the two passes walk the same plant in the same order, but joining on order
@@ -2169,7 +2190,10 @@ function runsOf(plant, routeMethod) {
 
 function describe(candidate) {
   const m = candidate.metrics;
-  return candidate.label + ': ' + m.onts + ' ONT(s), ' + m.cableM + ' m of cable (' +
+  // The ends are whatever the technology put on the plant: this is the line that picks the design, so
+  // an active plant's customers must not be counted as ONTs (gh#653). The PON words stay as they are.
+  const ends = candidate.technology === 'pon' ? 'ONT(s)' : 'customer optic(s)';
+  return candidate.label + ': ' + m.onts + ' ' + ends + ', ' + m.cableM + ' m of cable (' +
     m.fibreMetres + ' fibre-metres), ' + m.splitters + ' splitter(s), ' + m.closures + ' closure(s)' +
     (m.worstHeadroomDb === null ? '' : ', worst headroom ' + m.worstHeadroomDb + ' dB') +
     // Said in the line that picks the design, not only in a warning under it: a candidate chosen for
