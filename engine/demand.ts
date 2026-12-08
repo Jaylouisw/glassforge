@@ -393,6 +393,27 @@ function isCommentLine(line: string): boolean {
 }
 
 /**
+ * The `sep=<char>` directive Excel writes above the header on a non-default list separator.
+ *
+ * A European-locale survey saved with the semicolon separator opens with `sep=;`. That line names
+ * the file's separator, never a column, and reading it as the header refused a file whose next
+ * line named both axes - with a sentence that printed the spreadsheet's metadata as the header it
+ * insisted was there (gh#684). Returns the declared separator, or `null` when the line is not the
+ * directive.
+ *
+ * Only the exact form counts: one visible character, and one a row can be split on - `sep=;`,
+ * `sep=,`, `sep=|`. `sep=;extra` merely begins like the directive and `sep=` names no separator at
+ * all, so both stay the header and are refused by what they say rather than by columns they lack.
+ * A letter, a digit, a space or a quote is not a list separator Excel writes here.
+ */
+function sepDirective(line: string): string | null {
+  if (line.length !== 5 || line.slice(0, 4).toLowerCase() !== 'sep=') return null;
+  const declared = line.charAt(4);
+  if (/[A-Za-z0-9\s"]/.test(declared)) return null;
+  return declared;
+}
+
+/**
  * Every record with the 1-based line of the input it starts on.
  *
  * The filter below drops comments and blank records, and a *row number* is not the position among the
@@ -435,7 +456,21 @@ export function parseCsv(text: string, opts?: { delimiter?: string }): ParsedDem
 
   if (!lines.length) throw new Error('the demand list is empty');
 
-  const delimiter = o.delimiter || sniffDelimiter(lines[0].text);
+  // Excel's `sep=<char>` directive is metadata for the reader, not a row (gh#684): it names the
+  // separator the file is written in, and the header is the line below it. The line is dropped
+  // before anything is read as a header, and the surviving records keep their own line numbers, so
+  // `points[].row` stays the 1-based file line the row sits on.
+  const declared = sepDirective(lines[0].text);
+  if (declared) {
+    lines.shift();
+    if (!lines.length) {
+      throw new Error('the demand list is a "sep=' + declared + '" directive and nothing else - that ' +
+        'line names the separator the file is written in, not a column, so the header and the ' +
+        'addresses belong below it');
+    }
+  }
+
+  const delimiter = o.delimiter || declared || sniffDelimiter(lines[0].text);
   const firstRow = splitRow(lines[0].text, delimiter);
   let header: string[] = firstRow;
   let latIdx = indexOfAny(header, LAT_NAMES);
