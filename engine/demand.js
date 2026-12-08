@@ -357,6 +357,29 @@ function recordLines(records) {
     });
 }
 /**
+ * The separator an Excel `sep=<char>` directive line declares, or `null` when the first line is not one.
+ *
+ * Excel writes this line above the header when a file's list separator is not the reader's default -
+ * the `sep=;` a semicolon survey from a European locale arrives with - and it is metadata for the
+ * *reader*: it names the separator, never a column. Read as the header it made `parseCsv` refuse a
+ * file whose second line names both axes, and the refusal printed the directive as the row it insisted
+ * on (`found: sep= | `), sending the planner after a fault the file does not have.
+ *
+ * Only the four separators a spreadsheet writes are directives. A line that merely begins like one
+ * (`sep=;extra`) is not the convention, so it is left as the header it appears to be and refused by
+ * what it says - a directive is one line, one character and nothing else.
+ */
+function sepDirective(line) {
+    // Read from the untrimmed record: a tab separator is whitespace, and the row filter trims the line,
+    // so `sep=<tab>` would arrive as `sep=` and no tab-delimited export could declare itself. The
+    // trailing run is whitespace a spreadsheet may leave on the line; the separator it names is not.
+    const match = /^sep=(.)\s*$/i.exec(String(line).replace(/^\s+/, ''));
+    if (!match)
+        return null;
+    const declared = match[1];
+    return declared === ',' || declared === ';' || declared === '|' || declared === '	' ? declared : null;
+}
+/**
  * Parse CSV text.
  *
  * A header is read when it names a latitude and a longitude column. Without one, the first row is
@@ -372,12 +395,25 @@ function parseCsv(text, opts) {
     // Rows are refused by the line they sit on, not by their rank among the rows that parsed
     // (see `recordLines`).
     const lines = recordLines(records)
-        .map(function (entry) { return { line: entry.line, text: entry.text.trim() }; })
+        .map(function (entry) { return { line: entry.line, text: entry.text.trim(), raw: entry.text }; })
         .filter(function (entry) { return entry.text !== '' && !isCommentLine(entry.text); });
-    if (!lines.length)
+    // A `sep=` directive is read before the header, and then it is not a row: the delimiter it names is
+    // the one the file is written in, and the line below it is the header. The line numbers the answer
+    // reports are the file's own (`recordLines`), so the directive stays line 1 and a row keeps the line
+    // a planner scrolls to - dropping the line must not renumber the survey.
+    const directive = lines.length ? sepDirective(lines[0].raw) : null;
+    const rows = directive ? lines.slice(1) : lines;
+    if (!rows.length) {
+        if (directive) {
+            throw new Error('the CSV carries a `sep=' + (directive === '	' ? '\t' : directive) +
+                '` directive but no header or rows below it - the directive names the separator, not the columns');
+        }
         throw new Error('the demand list is empty');
-    const delimiter = o.delimiter || sniffDelimiter(lines[0].text);
-    const firstRow = splitRow(lines[0].text, delimiter);
+    }
+    // The caller's explicit option is an instruction; the directive is the file's, and is used when the
+    // caller did not give one. `||` keeps the order, and an empty-string option still reads as absent.
+    const delimiter = o.delimiter || directive || sniffDelimiter(rows[0].text);
+    const firstRow = splitRow(rows[0].text, delimiter);
     let header = firstRow;
     let latIdx = indexOfAny(header, exports.LAT_NAMES);
     let lonIdx = indexOfAny(header, exports.LON_NAMES);
@@ -409,9 +445,9 @@ function parseCsv(text, opts) {
     const addressIdx = indexOfAny(header, ADDRESS_NAMES);
     const points = [];
     const rejected = [];
-    for (let i = bodyStart; i < lines.length; i++) {
-        const row = splitRow(lines[i].text, delimiter);
-        const rowNumber = lines[i].line;
+    for (let i = bodyStart; i < rows.length; i++) {
+        const row = splitRow(rows[i].text, delimiter);
+        const rowNumber = rows[i].line;
         if (!row.length || row.every(function (c) { return c === ''; }))
             continue;
         // A row with more cells than the header states is not read from the first N.
@@ -433,7 +469,7 @@ function parseCsv(text, opts) {
             if (last + 1 > header.length) {
                 rejected.push({ row: rowNumber, reason: 'the row has ' + (last + 1) + ' cells but the header names ' +
                         header.length + ' columns - a field that contains the delimiter has to be quoted, or every ' +
-                        'figure after it is read from the wrong column', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+                        'figure after it is read from the wrong column', text: rows[i].text.replace(/\n/g, ' ').slice(0, 120) });
                 continue;
             }
         }
@@ -442,18 +478,18 @@ function parseCsv(text, opts) {
         const rawLat = row[latIdx];
         const rawLon = row[lonIdx];
         if (rawLat === '' || rawLon === '' || rawLat === undefined || rawLon === undefined) {
-            rejected.push({ row: rowNumber, reason: 'latitude or longitude is empty', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+            rejected.push({ row: rowNumber, reason: 'latitude or longitude is empty', text: rows[i].text.replace(/\n/g, ' ').slice(0, 120) });
             continue;
         }
         const lat = numberOrNull(rawLat);
         const lon = numberOrNull(rawLon);
         if (lat === null || lon === null) {
-            rejected.push({ row: rowNumber, reason: 'latitude/longitude are not numbers', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+            rejected.push({ row: rowNumber, reason: 'latitude/longitude are not numbers', text: rows[i].text.replace(/\n/g, ' ').slice(0, 120) });
             continue;
         }
         const point = { lat: lat, lon: lon };
         if (!(0, geo_1.isCoordinate)(point)) {
-            rejected.push({ row: rowNumber, reason: 'latitude/longitude out of range', text: lines[i].text.replace(/\n/g, ' ').slice(0, 120) });
+            rejected.push({ row: rowNumber, reason: 'latitude/longitude out of range', text: rows[i].text.replace(/\n/g, ' ').slice(0, 120) });
             continue;
         }
         const label = labelIdx !== -1 && row[labelIdx] ? row[labelIdx] : null;
