@@ -563,6 +563,45 @@ export function assertCableLadder(value: unknown, isCable: (model: string) => bo
 
 
 /**
+ * A `network` that is present and holds no geometry is refused, not read as "no network supplied".
+ *
+ * Both design entry points normalised the option with `network: o.network || null`, and every falsy
+ * value therefore became the straight-line fallback the model reserves for **no** network: `""`, `0`
+ * and `false` each answered a complete plan measured as `straight-line x` the route factor, with
+ * nothing in `routeMethod` or `notes` saying the graph the caller sent had been dropped. Measured on
+ * the T-street fixture in `test/street-routing.test.js` (a main road east-west, a side street north,
+ * head end at the west end, six houses up the side street):
+ *
+ *   no network         straight-line x1.2   2474.0 fibre-metres
+ *   network: ""        straight-line x1.2   2474.0
+ *   network: <graph>   street-graph         2798.2
+ *
+ * The plant was 12% short, and `POST /api/design/link` quotes an L-shaped duct the same way: 1571.81 m
+ * straight-line against 1804.16 m routed. The silence was also inconsistent - `"   "` reached the KML
+ * parser and was refused (`not a KML document`) and `[]` was refused by the graph builder - so the
+ * shape was refused whenever it was truthy and swallowed whenever it was not.
+ *
+ * The rule is the one every other option keeps: absent and `null` mean "not set" (the documented
+ * straight-line fallback), and a present value is read or refused. Geometry - KML text, a list of
+ * polylines, `{ edges: [...] }` - is left to `street.buildGraph`, whose sentences name its own shape
+ * and an empty edge list; only a value that is not geometry at all (a falsy scalar, an empty string)
+ * is refused here, so a real graph keeps its own diagnosis.
+ */
+export function assertNetworkOption(value: unknown, what: string): void {
+  if (value === undefined || value === null) return;
+  if (Array.isArray(value)) return;
+  if (typeof value === 'object') return;
+  if (typeof value === 'string' && value.trim() !== '') return;
+  throw new TypeError(what + ' reads "network" as street/duct geometry (KML text, a list of polylines, ' +
+    'or { edges: [{ coords }] }) and got ' + showValue(value) + ' (' + kindOf(value) + '). ' +
+    'That value holds no geometry, so it is refused rather than read as "no network supplied": the ' +
+    'straight-line fallback answers a complete plan on lengths nobody measured along the graph, and ' +
+    'nothing in it says the network was dropped. Send the geometry, or omit the field (or send null) ' +
+    'for a straight-line plan.');
+}
+
+
+/**
  * A longitude under another name, refused while the value is still in hand.
  *
  * `lng` is the key every map library but GeoJSON writes, and `engine/demand` already reads it as a

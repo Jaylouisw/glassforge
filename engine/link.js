@@ -403,6 +403,11 @@ function options(input, registry) {
   // auto-design endpoint has refused both shapes by name since #157; a circuit buys cable too.
   designFields.assertCableLadder(o.ladder, function (model) { return registry.has('cable', model); },
     registry.all('cable').map(function (cable) { return cable.model; }), 'the link design');
+  // The same rule for the duct graph: `o.network || null` dropped `""`, `0` and `false` and priced
+  // the legs as straight-line x routeFactor, 1571.81 m where the L-shaped duct routes 1804.16 m
+  // (gh#803). Null still means "no graph", which the notes name; a present value that is not
+  // geometry is refused by name.
+  designFields.assertNetworkOption(o.network, 'the link design');
   const connectorModel = partModelOption(registry, 'connector', o.connectorModel, 'connectorModel');
   const spliceModel = partModelOption(registry, 'splice', o.spliceModel, 'spliceModel');
   // `cable` and `closure` are parts the BOM orders, so a present value is read or refused - the

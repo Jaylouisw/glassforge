@@ -557,6 +557,12 @@ function options(input, registry) {
   // is legitimate; anything else present is refused by name, at its position (see design-fields).
   designFields.assertCableLadder(o.ladder, function (model) { return registry.has('cable', model); },
     registry.all('cable').map(function (cable) { return cable.model; }), 'the design');
+  // `network` decides *how* every length is measured, and it was the last routing knob still read
+  // with `o.network || null`: `""`, `0` and `false` each fell back to straight-line x routeFactor,
+  // so the graph was dropped and the answer said `straight-line x1.2` as if none had been sent
+  // (gh#803). Absent and null still mean "no network supplied"; a present value that is not
+  // geometry is refused, and real geometry keeps its own diagnosis in `street.buildGraph`.
+  designFields.assertNetworkOption(o.network, 'the design');
   // The nested blocks were the last unguarded options after #157, and each one fails the same way:
   // `Object.assign` replaces a shape the design cannot read instead of reporting it, so the plant is
   // built and ranked from options nobody named - see `assertPonOptions` and `assertActiveOptions`.
