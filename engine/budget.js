@@ -1486,6 +1486,25 @@ function assertRunIsOnASpan(design, what) {
 }
 
 /**
+ * Refuse a **design field carried inside a span** - the mirror of `assertRunIsOnASpan` above.
+ *
+ * A design's counts are charged once for the whole path, and a span reads a `cable` and a
+ * `lengthM` only. A *plant* span carries `splices` and `closures` per run, so a caller who lifts a
+ * span off a saved plant into `{ spans: [...] }` writes `{ cable, lengthM, splices, connectors }`,
+ * which parses, budgets and reads complete - with the loss it names missing from the verdict.
+ * Measured on this engine: 9 km between two 10G-LR optics with `"splices": 8, "connectors": 2` on
+ * the span answers ODN 3.15 dB, headroom 3.05 dB and `marginal`; the same two counts beside the
+ * design answer 4.55 dB, headroom 1.65 dB and `fail`. One glass, two verdicts, and the span-level
+ * one signs the link off.
+ *
+ * The work is `design-fields.ts`'s, so the PON and the active budget refuse it with one wording and
+ * the near-miss rules are the ones the design object already gets (`lenghtM`, `splice`).
+ */
+function assertCountsAreOnTheDesign(design, known, what) {
+  designFields.assertDesignFieldsNotOnSpans(design.spans, known, what);
+}
+
+/**
  * Refuse a **project budget** body whose key is a near miss of one the budget reads.
  *
  * The project budget is the one endpoint that takes its knobs off a hand-written body and then hands
@@ -1711,6 +1730,7 @@ function opticalBudget(design, registry) {
   designFields.assertKnownFields(design, PON_DESIGN_FIELDS, 'the PON budget');
   assertDesignKnobs(design, 'the PON budget');
   assertRunIsOnASpan(design, 'the PON budget');
+  assertCountsAreOnTheDesign(design, PON_DESIGN_FIELDS, 'the PON budget');
 
   // The pair (wavelength, direction) is checked here rather than left to the caller: a downstream
   // wavelength on an upstream verdict quotes a loss the link never sees.
@@ -1926,6 +1946,7 @@ function pointToPoint(design, registry) {
   designFields.assertKnownFields(design, ACTIVE_DESIGN_FIELDS, 'the active budget');
   assertDesignKnobs(design, 'the active budget');
   assertRunIsOnASpan(design, 'the active budget');
+  assertCountsAreOnTheDesign(design, ACTIVE_DESIGN_FIELDS, 'the active budget');
   const headEndInput = designEnd(design, 'headEnd', 'the optic at the aggregation end', ' (the optic at the aggregation end)');
   const cpeInput = designEnd(design, 'cpe', 'the optic at the customer end', ' (the optic at the customer end)');
 
