@@ -295,9 +295,14 @@
       for (const reason of result.reasons) list.appendChild(el('li', { text: reason }));
       block.appendChild(list);
     }
-    if (result.warnings && result.warnings.length) {
+    // Why this verdict: the marginal band's own sentence and every warning, from the one function
+    // that names them (`GFSignal.footnotes`). A `marginal` verdict carries `reasons: []` by
+    // definition, so asking only `warnings` left the card reading MARGINAL with nothing beside it -
+    // the engine computed `marginalReason` and the page never showed it (gh#790).
+    const notes = GFSignal.footnotes(result);
+    if (notes.length) {
       const list = el('ul', { class: 'warn' });
-      for (const warning of result.warnings) list.appendChild(el('li', { text: warning }));
+      for (const note of notes) list.appendChild(el('li', { text: note.text }));
       block.appendChild(list);
     }
     const details = el('details', {});
