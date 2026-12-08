@@ -168,6 +168,41 @@ function coordinateField(raw) {
     return isFinite(value) ? value : null;
 }
 /**
+ * The tuples of one `<coordinates>` element, with a space after a comma read as part of the comma.
+ *
+ * The KML grammar separates tuples with whitespace and their fields with commas, so whitespace that
+ * follows a comma belongs to the comma: a comma can never open a tuple, and `-0.1, 51.5` is one pair,
+ * not a broken `-0.1,` beside a stray `51.5`. Exports that print `lon, lat, alt` are common enough
+ * that the split-on-whitespace reader refused the whole line and quoted `"-0.2,"` - a tuple that
+ * looks ordinary in the file a planner is being asked to fix - so the join happens here, before a
+ * tuple is judged.
+ *
+ * The join is bounded by the tuple's own arity: a tuple has at most three fields, so
+ * `-0.1,51.5, -0.2,51.6` (a missing altitude written as a trailing comma) stays two pairs rather
+ * than reading `-0.2` as the first one's altitude. A token with no value at all - the bare `,` the
+ * gap tests write as an empty tuple - is never joined either: this repairs a space inside a tuple,
+ * and never closes a gap the file really has.
+ */
+function coordinateTokens(text) {
+    const raw = String(text || '').trim().split(/\s+/).filter(function (token) { return token !== ''; });
+    const tuples = [];
+    for (let i = 0; i < raw.length; i += 1) {
+        let tuple = raw[i];
+        // A token that carries a value and ends with a comma has an empty slot a following field fills.
+        // Only a number-shaped token continues it, and only while the tuple stays within three fields.
+        while (tuple.endsWith(',') &&
+            tuple.replace(/,/g, '') !== '' &&
+            i + 1 < raw.length &&
+            /^[0-9+\-.]/.test(raw[i + 1]) &&
+            (tuple + raw[i + 1]).split(',').length <= 3) {
+            tuple += raw[i + 1];
+            i += 1;
+        }
+        tuples.push(tuple);
+    }
+    return tuples;
+}
+/**
  * `lon,lat[,alt]` tuples separated by whitespace -> the `{ lat, lon }` points that parsed, and where
  * the tuples that did not were.
  *
@@ -184,7 +219,7 @@ function coordinateList(text) {
     let total = 0;
     let firstGood = null;
     let lastGood = null;
-    for (const tuple of String(text || '').trim().split(/\s+/)) {
+    for (const tuple of coordinateTokens(text)) {
         if (!tuple)
             continue;
         total += 1;
