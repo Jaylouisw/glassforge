@@ -25,14 +25,20 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 250, byKind: { cable: 66, splitter: 23, olt: 51, ont: 32, transceiver: 37,
+    parts: { total: 258, byKind: { cable: 68, splitter: 23, olt: 53, ont: 36, transceiver: 37,
                                   closure: 20, connector: 19, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded on
-`main` at `0338142` on 2026-12-08, at 250 parts and 66 cables. The last move was the DZS (Zhone)
+`main` at `0fcbe88` on 2026-12-08, at 258 parts and 68 cables. The last four moves landed while the
+block still read 250, so it was four parts PRs stale: the Adtran SDX 611 and SDX 614 GPON customer
+ends (gh#664, 256 → 258, the ONTs 34 → 36), the Nokia FX-8 GPON shelf in its class B+ and C+ roots
+(gh#658, 254 → 256, the OLTs 51 → 53), the Corning SST-Drop 1F and 2F direct-buried toneable drop
+(gh#655, 252 → 254, the cables 66 → 68) and the DZS zNID 2426A1 and 2428B1 GPON ONTs (gh#651,
+250 → 252, the ONTs 32 → 34); each regenerated README’s count line but left this block at 250 —
+honest at `0338142`, four parts PRs stale by the time it was re-read. Before those, the DZS (Zhone)
 V-Series and Velocity V2 OLTs — `dzs-v5816-bplus-16`, `dzs-v5816-cplus-16` and `dzs-v2-xgs-n2-32`
 (gh#645, 247 → 250, the OLTs 48 → 51); #645 regenerated README’s count line but left this block at
 247 — honest at `e4e0d59`, one parts PR stale by the time it landed. Before it, Corning's OptiSheath
