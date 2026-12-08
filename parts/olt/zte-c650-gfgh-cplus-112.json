@@ -1,0 +1,26 @@
+{
+  "kind": "olt",
+  "model": "zte-c650-gfgh-cplus-112",
+  "vendor": "ZTE",
+  "label": "ZTE ZXA10 C650, 7x GFGH 16-port GPON boards, class C+ optics, 112 PON ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 112,
+  "maxSplitRatio": 128,
+  "notes": "Two kinds of figure, kept apart, the same split zte-c320-gtgh-cplus-32 makes. THE OPTICS ARE THE CLASS: ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, receiver minimum sensitivity -32 dBm, minimum overload -12 dBm, class C+ ODN range 17..32 dB (Table V.2) - the figures gpon-c-plus-8/16/32 and zte-c320-gtgh-cplus-32 already carry; ZTE's C600/C650/C620 cards datasheet sells the 16-port GPON card in class B+, C+, C++ and D, so the class is the SFP fitted to the board, not the board. THE SLOTS AND THE PORT COUNT ARE ZTE'S: the ZXA10 C650 products datasheet gives 13 slots in total - 7 for universal line cards, 2 switch and control, 2 power, 1 clock - and 'GPON card: 16 ports per card', with access capacity printed as 112 GPON / 10G PON / Any-PON / Combo PON ports. 7 x 16 = 112 is a chassis capacity, not a 112-port card: no PON card has 112 ports, and the same reading is used by nokia-fx16-fglt-cplus (16 x 16 = 256), huawei-ma5800-x7-gphf-cplus (7 x 16 = 112) and zte-c320-gtgh-cplus-32 (2 x 16 = 32). The engine needs one `ports` number because a plant is a tree with exactly one root - network.validate refuses a second OLT - so two shelves cannot be drawn as one plant. WHY maxSplitRatio IS 128 AND NOT THE 64 ITS C320 SIBLING CARRIES: the C320 row is capped at 64 by a published shelf ceiling, 2048 GPON ONUs over 32 ports. No equivalent ONU ceiling is printed for the C650 in the products datasheet, and the cards datasheet gives the 16-port GPON card 'Splitting ratio: 1:128', so the two published factors multiply: 112 x 128 = 14336 ONTs, which is what network.capacity answers on this row. The caveat belongs to the buyer, not to this row: ZTE's TITAN product deck quotes '16/8 GPON ports, up to 1024 (1:64) FTTH subscribers' for a 16-port card, which is 7168 ONUs over seven cards - exactly half. If the shelf, its ONU licence or the operator's plan stops at 64 ONUs per port, set maxSplitRatio to 64 and this row refuses a 1:128 cascade by name instead of promising one. WHY THE RUNG EXISTS: every ZTE root in the catalogue stopped at 32 ports (zte-c320-gtgh-bplus-32, zte-c320-gtgh-cplus-32) while Nokia carries a 256-port C+ shelf and Huawei a 112-port one, so a ZTE estate past 32 splitter sites had no ZTE root at all and could only be drawn on another vendor's shelf - eight C320s is not a plant, because one plant has one root. Measured on this engine: 200 properties about 44 m apart in a line with the head end at the start, designed at 1:2, is 100 splitter sites; design.synthesise refuses zte-c320-gtgh-cplus-32 with 'needs 100 PON port(s) but zte-c320-gtgh-cplus-32 has 32' and designs the same estate on this row with no port refusal. What this row buys over huawei-ma5800-x7-gphf-cplus is the vendor identity, not a decibel: the identical estate and the identical 20 km plant answer field for field, because only `ports` differs. THE SAME PLANT, THE SAME DECIBELS: budget.opticalBudget at 1490 nm over 20 km of g652d-loose-12 (0.22 dB/km = 4.40), one 1:64 spliced PLC (18.06 split + 2.44 excess = 20.50), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) with zte-f6201b at the far end gives ODN 25.90 dB, headroom 4.10 dB against the ONT's -27 dBm receiver, class headroom 6.10 dB against the 32 dB budget and verdict 'marginal' - the numbers zte-c320-gtgh-cplus-32 answers on the same plant. Overload is the other end of the same class: the same plant cut short with a 1:2 reads above -8 dBm at the ONT and the engine asks for a pad, never more reach. CONNECTOR: ZTE's GPON SFP tables print SC/UPC (the C320 GTGH sheets print SC/PC or SC/UPC by revision) while every GPON ONT in this catalogue is SC/APC, so the frame needs SC/UPC-to-SC/APC hybrid patches; the engine charges whatever connector model the design names, never a polish mismatch. Reach is not the binding figure: the cards datasheet prints logical 60 km, physical 60 km and maximum differential 40 km for the GPON card, and the 32 dB class is spent in about 22 km of this cable before a splitter is counted. These are the recommendation's class limits plus ZTE's slot and port table, not one measured card: replace this row with the shelf, the GFGH/GFGL cards and the SFPs actually purchased before construction, because the budget moves with the optics fitted.",
+  "sourceUrl": "https://www.etd.fi/downloads/products/0/00000072/ZXA10_C600_C650_C620_Products_Datasheet.pdf",
+  "tags": [
+    "gpon",
+    "c+",
+    "112-port",
+    "zte",
+    "c650",
+    "gfgh",
+    "chassis"
+  ]
+}
