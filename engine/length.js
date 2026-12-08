@@ -364,6 +364,42 @@ function cableToBuy(opts) {
 }
 
 /**
+ * How a route point that is not `{ lat, lon }` is described in the refusal.
+ *
+ * An array has no `lat` or `lon` property, so a caller who wrote a real coordinate pair - KML orders
+ * a coordinate `lon,lat`, and GeoJSON does the same - was told the point "is not a coordinate", a
+ * sentence about the reader's lookup rather than about the value that arrived. `engine/street.js`
+ * already answers the same mistake by naming the array and the shape a point has
+ * (`a 2-value array - a point is { lat, lon }, not [lon, lat]`); one engine must not describe a route
+ * point two ways depending on which reader looked at it.
+ *
+ * The pair is named, never reordered: `[51.5, -0.1]` reads as a valid coordinate in either axis
+ * order, so a guessed swap printed as a fact would be right half the time.
+ *
+ * A point that has two numeric fields and is still not a coordinate has one thing left wrong - the
+ * range - so the sentence names it instead of sending the caller to look for a typo in a field name
+ * that is spelled correctly. `showValue` renders `"51.5"` and `51.5` differently, which is the
+ * difference between a form post and a script, and is the whole point of quoting the value.
+ */
+function pointShape(p) {
+  if (Array.isArray(p)) {
+    return (p.length ? 'a ' + p.length + '-value array' : 'an empty array') +
+      ' (a route point is { lat, lon }, not [lon, lat])';
+  }
+  if (p !== null && typeof p === 'object') {
+    const lat = p.lat;
+    const lon = p.lon;
+    const shown = 'lat ' + network.showValue(lat) + ', lon ' + network.showValue(lon);
+    const numeric = typeof lat === 'number' && isFinite(lat) &&
+      typeof lon === 'number' && isFinite(lon);
+    return numeric
+      ? shown + ' - which is off the globe: a latitude is within 90 deg and a longitude within 180'
+      : shown;
+  }
+  return p === null ? 'null' : 'a ' + typeof p;
+}
+
+/**
  * Same calculation, starting from a freshly drawn route on a map.
  *
  * A route is measured *between* coordinates, so a route that cannot be measured is not a short route
@@ -385,7 +421,9 @@ function cableToBuy(opts) {
  * and says "distanceM needs two { lat, lon } coordinates", which names an internal function, no
  * position and no file - on an imported 40-point route that is a hunt. The empty cell is the classic
  * one: `Number('')` is 0, so `{"lat":"","lon":""}` reads as a coordinate unless it is tested as a
- * raw value, and at lat 0, lon 0 it would measure a route across the Gulf of Guinea.
+ * raw value, and at lat 0, lon 0 it would measure a route across the Gulf of Guinea. The sentence
+ * names the shape that arrived (`pointShape`): a `[lon, lat]` tuple is not silently reordered, and a
+ * numeric lat outside +/-90 is named as off the globe rather than as "not a coordinate".
  */
 function cableToBuyForRoute(points, opts) {
   if (!Array.isArray(points)) {
@@ -405,10 +443,12 @@ function cableToBuyForRoute(points, opts) {
       '. A route with no measurable length is not a purchase of 0 m: draw the route, or send `routeM` directly');
   }
   for (let i = 0; i < points.length; i++) {
-    if (geo.isCoordinate(points[i])) continue;
-    throw new TypeError('route point ' + i + ' is not a { lat, lon } coordinate - got ' +
-      JSON.stringify(points[i]) + '. Every point is measured, so a point the route cannot place is ' +
-      'refused rather than skipped: skipping it would shorten the cable without shortening the plan');
+    const point = points[i];
+    if (geo.isCoordinate(point)) continue;
+    throw new TypeError('route point ' + i + ' of ' + points.length +
+      ' is not a { lat, lon } coordinate - got ' + pointShape(point) +
+      '. Every point is measured, so a point the route cannot place is refused rather than skipped: ' +
+      'skipping it would shorten the cable without shortening the plan');
   }
   const measuredM = geo.pathLengthM(points);
   // A route that measures nothing is not measured - two taps on one spot are a route the caller drew
