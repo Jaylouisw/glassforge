@@ -306,6 +306,34 @@ function measuredLengthProblem(span, fallbackLabel) {
 }
 
 /**
+ * The route a span pulls, in metres: its measured length once for every cable it runs - or `null`
+ * when either figure cannot be read (the span's own fault, which `measuredLengthProblem` and
+ * `bundlesCountProblem` already name).
+ *
+ * This is the figure `length.billOfMaterials` prices, and `routeRoundsAwayM` below is the one place
+ * the two decimal places a purchase order is quoted in are decided, so the BOM's refusal and the
+ * validator's warning cannot disagree about which spans are priceable (gh#743).
+ */
+function pulledRouteM(span) {
+  const bundles = span.bundles === undefined ? 1 : span.bundles;
+  if (!isNum(span.lengthM) || !isBundleCount(bundles)) return null;
+  const routeM = span.lengthM * bundles;
+  return isFinite(routeM) ? routeM : null;
+}
+
+/**
+ * Does a pulled route round to 0.00 m at the 2 dp a purchase order is quoted in?
+ *
+ * `Math.round(m * 100)` and not a `< 0.005` comparison, because that is the arithmetic
+ * `length.billOfMaterials` prices with: 0.005 m quotes as 0.01 m, so it is a (very small) purchase,
+ * and 0.0049 m is not. Callers pass a route their own readers have already found readable and
+ * positive, so a non-finite or absent value is simply not a route that rounds away.
+ */
+function routeRoundsAwayM(routeM) {
+  return isNum(routeM) && Math.round(routeM * 100) <= 0;
+}
+
+/**
  * A span's `purpose` outside the vocabulary, as the warning that reports it - or `null`.
  *
  * `purpose` is not decoration. The splice sheet reads `splitter-tail` to order a splitter's cables
@@ -1670,6 +1698,25 @@ function validate(plant, registry) {
     }
     const lengthFault = measuredLengthProblem(span);
     if (lengthFault) errors.push(lengthFault);
+    else {
+      // The other half of the same rule. A length that *is* measured can still pull a route the price
+      // calculation rounds away - 4 mm, or a node dropped on top of another - and this function used
+      // to answer `errors: []` for a plant whose own `/bom` and printed plan answer 400 naming the
+      // span (gh#743). A warning and not an error: the write gate accepts a positive length on purpose
+      // (a plant is often mid-draw, and test/bom-unpriceable-span-400.test.js pins that), so the
+      // disagreement is reported where it is made rather than left for the purchase order to find.
+      // The threshold is `routeRoundsAwayM`, the same predicate the BOM refuses on.
+      const pulled = pulledRouteM(span);
+      if (pulled !== null && routeRoundsAwayM(pulled)) {
+        const measured = span.bundles === undefined || span.bundles === 1
+          ? 'measures ' + showValue(pulled) + ' m'
+          : 'runs ' + span.bundles + ' cables over ' + showValue(span.lengthM) + ' m, so it pulls ' + showValue(pulled) + ' m';
+        warnings.push('span "' + span.id + '" ' + measured + ', which rounds to 0.00 m - a span this ' +
+          'short is saved, because a plant is often mid-draw, but the bill of materials and the printed ' +
+          'plan quote a route at 2 decimal places and refuse one that rounds away, so this plant cannot ' +
+          'be bought until the span measures at least 0.01 m: measure the route, or delete the span');
+      }
+    }
     if (span.lengthM > 20000) warnings.push('span "' + span.id + '" is over 20 km - is the length in metres?');
     if (!isSpanCount(span.splices)) {
       errors.push('span "' + span.id + '" has an invalid splices count ' + showValue(span.splices));
@@ -2156,6 +2203,7 @@ module.exports = {
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,
   measuredLengthProblem: measuredLengthProblem,
+  routeRoundsAwayM: routeRoundsAwayM,
   SPAN_PURPOSES: SPAN_PURPOSES,
   purposeProblem: purposeProblem,
   showValue: showValue,
