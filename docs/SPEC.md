@@ -250,6 +250,14 @@ and a value that is not a list is refused rather than read as no strands`. `PUT`
 `400 the design does not validate` and `/ops` answers `400 the edit would leave the plant invalid:`
 with that sentence.
 
+The order of the array is not an order. Every sheet Glassforge prints walks a span's strands **ascending
+by strand index** (`carriedStrands` in `engine/network.js`), so `strands: [12, 3, 1]` is the same span as
+`[1, 3, 12]`: the splitter prints `T01-F01`, `T01-F03`, `T01-F12` and a closure prints that cable's
+rows in the same order, while the splitter's ports run `P1` on the lowest fibre rather than `P1` on the
+first index the array happens to hold (gh#791). `validate` neither refuses nor warns about the order - the indices are a
+set - but a port number only means something when the sheet numbers it in the cable's own order: the
+same ascending strand index `fiber.bundleAddressFor` writes into the tray label.
+
 ## 7. Projects and undo
 
 `engine/project.js` is pure data in, pure data out: `apply(project, op)` returns a **new** project and
