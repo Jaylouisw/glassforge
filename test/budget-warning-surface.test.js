@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const { test, assert, done } = require('./harness');
 const { createServer } = require('../server/index');
+const signal = require('../web/signal');
 
 const dataRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glassforge-warn-'));
 const server = createServer({ dataRoot: dataRoot });
@@ -199,23 +200,28 @@ async function main() {
       'a marginal verdict builds; only a fail is an error on the plan');
   });
 
-  // The app's Signal tab is the other surface. It is an IIFE with no exports, so the guard here is
-  // that the card builder reads the field the engine fills - the rendering itself was verified on
-  // the real page (screenshot on the PR), which is the only proof of rendering that exists.
-  //
-  // This used to slice `renderSignal` to `renderStrands` and look for `r.warnings`. The tab learned
-  // to draw both directions (#185) and the warning list moved into `directionBlock`, the function
-  // both directions share, so the same assertion is made against the function that paints it. The
-  // old slice still passes on the file while asserting nothing, which is why it is not kept.
-  test('the Signal card reads budget warnings, not only its reasons', function () {
+  // The app's Signal tab is the other surface. The card used to read `result.warnings` itself, and
+  // only that field: a marginal verdict - `reasons: []`, and usually no warning either - was
+  // rendered as MARGINAL with nothing beside it, though the engine had put the figure it is tight on
+  // in `marginalReason` (gh#790). The field is read through `GFSignal.footnotes` now, one list for
+  // both notes, so this guard moved a level: the card must paint that list, and the list must still
+  // carry the launch-window warning this suite exists for.
+  test('the Signal card reads the launch-window warning, through the one note list', function () {
     const app = fs.readFileSync(path.join(__dirname, '..', 'web', 'app.js'), 'utf8');
     const start = app.indexOf('function directionBlock');
     assert.ok(start !== -1, 'directionBlock not found');
     const end = app.indexOf('function renderSignal');
     const card = app.slice(start, end === -1 ? app.length : end);
     assert.ok(card.length > 0, 'the Signal direction block was not found');
-    assert.ok(card.indexOf('result.warnings') !== -1,
-      'the Signal card drops result.warnings, so the launch-window warning is invisible where the verdict is read');
+    assert.ok(card.indexOf('GFSignal.footnotes(') !== -1,
+      'the Signal card builds its own note list again instead of reading GFSignal.footnotes');
+    assert.ok(card.indexOf('note.text') !== -1, 'the notes are collected but not rendered');
+    // The real payload from this plant: the blind zone's band warning is a warning, and the note
+    // list the card paints is where it arrives.
+    const notes = signal.footnotes(row.result);
+    assert.strictEqual(notes.length, 1, JSON.stringify(notes));
+    assert.strictEqual(notes[0].kind, 'warning');
+    assert.ok(/launch window/.test(notes[0].text), notes[0].text);
   });
 
   await new Promise(function (resolve) { server.close(resolve); });

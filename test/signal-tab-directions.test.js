@@ -155,6 +155,37 @@ async function main() {
     assert.strictEqual(ponOdn[1], '11.53 dB of 32 dB gpon C+');
   });
 
+  // A marginal verdict is a decision, and the card said only MARGINAL (gh#790). The engine builds
+  // marginalReason for exactly this page; the tab read warnings alone, and a marginal budget
+  // carries reasons: [] by definition and often no warning either, so the sentence never arrived.
+  const marginalId = await seed('Marginal pair', [
+    { op: 'add-node', node: { type: 'headend', model: 'qsfp28-100g-lr4-10km', name: 'DC A' } },
+    { op: 'add-node', node: { type: 'ont', model: 'qsfp28-100g-lr4-10km', name: 'DC B' } },
+    { op: 'add-span', span: { from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: 6000 } }
+  ]);
+  const marginalPayload = await request('POST', '/api/projects/' + marginalId + '/budget', {});
+  const marginal = marginalPayload.body.budgets[0].result;
+
+  test('a marginal card carries the figure it is tight on, not only the word MARGINAL', function () {
+    // 6 km x 0.35 dB/km = 2.10, plus two connectors 0.60 -> ODN 2.70 dB at 1310 nm; the LR4 pair
+    // launches at -4.3 dBm onto a -10.6 dBm sensitivity, so rx = -7.00 dBm and headroom = 3.60 dB -
+    // 0.60 dB above the 3 dB margin, inside the 2 dB band, and an active pair has no class to check.
+    assert.strictEqual(marginal.verdict, 'marginal');
+    assert.strictEqual(marginal.reasons.length, 0, 'a marginal verdict is not a failure');
+    assert.strictEqual(marginal.warnings.length, 0, 'nothing else explains it - the card said MARGINAL');
+    const notes = signal.footnotes(marginal);
+    assert.strictEqual(notes.length, 1, JSON.stringify(notes));
+    assert.strictEqual(notes[0].kind, 'marginal');
+    assert.strictEqual(notes[0].text, marginal.marginalReason);
+    assert.ok(notes[0].text.indexOf('headroom 3.6 dB is only 0.6 dB above the 3 dB design margin') !== -1,
+      notes[0].text);
+    // An ok budget notes nothing, and a fail is named by reasons on the card already - the note list
+    // is not a second copy of that list.
+    assert.strictEqual(signal.footnotes(active).length, 0, JSON.stringify(signal.footnotes(active)));
+    const failed = Object.assign({}, marginal, { verdict: 'fail', marginalReason: null, warnings: ['w'] });
+    assert.deepStrictEqual(signal.footnotes(failed), [{ kind: 'warning', text: 'w' }]);
+  });
+
   // The tab is an IIFE with no exports, so this guard is on the lines that make the fix work: the
   // second request, and the block that renders its answer. The rendering itself was checked on the
   // real page - a DOM count is not proof of rendering, and neither is a grep.
@@ -170,6 +201,8 @@ async function main() {
     assert.ok(slice.indexOf('directionBlock(card.up)') !== -1, 'the upstream block is not rendered');
     assert.ok(slice.indexOf('upError') !== -1, 'an upstream pass that fails to run is dropped in silence');
     assert.ok(app.indexOf('GFSignal.rows(') !== -1, 'the card builds its own figures again');
+    assert.ok(app.indexOf('GFSignal.footnotes(') !== -1,
+      'the card reads warnings alone again, so a marginal verdict is unexplained (gh#790)');
   });
 
   await new Promise(function (resolve) { server.close(resolve); });
