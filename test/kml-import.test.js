@@ -422,3 +422,61 @@ test('a document with no name of its own is not labelled with its first street',
   assert.strictEqual(kml.parseKml(folderNamed).name, null,
     'a Folder name is the folder\'s, not the document\'s');
 });
+
+// The reader is a regex, so it read two things a KML author never meant as markup. An XML comment is
+// not a Placemark, and a `<description>` is text - people paste a KML example into one all the time -
+// yet both were scanned as geometry: a commented-out Placemark was imported as a street (111 m of
+// cable nobody drew, snapped to by any property near it) and a quoted example turned the placemark
+// that held the note into a phantom LineString with the note's name. Measured before this fix on
+// `7d5e11a`: `parseKml` answered three placemarks for a file with one street and one NAP point.
+test('a commented-out Placemark is not a street, and a CDATA description is not geometry', function () {
+  const commented = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    '<name>Survey</name>' +
+    '<Placemark><name>Real street</name><LineString>' +
+    '<coordinates>-0.1000,51.5000 -0.1010,51.5000</coordinates></LineString></Placemark>' +
+    '<!-- <Placemark><name>Commented-out street</name><LineString>' +
+    '<coordinates>-0.2000,51.5000 -0.2010,51.5000</coordinates></LineString></Placemark> -->' +
+    '</Document></kml>';
+  const parsed = kml.parseKml(commented);
+  assert.deepStrictEqual(parsed.placemarks.map(function (p) { return p.name; }), ['Real street'],
+    'the comment is not a placemark, got: ' +
+      JSON.stringify(parsed.placemarks.map(function (p) { return p.name; })));
+  assert.strictEqual(kml.classify(parsed).routes.length, 1, 'one street was drawn, so one route is read');
+
+  // A description that quotes the KML it is describing is text. The placemark keeps the geometry the
+  // file gave it - a Point - and the quoted LineString is not an entry.
+  const quoted = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    '<Placemark><name>NAP 12</name><description><![CDATA[Copied from the survey template: ' +
+    '<Placemark><name>Copy</name><LineString>' +
+    '<coordinates>-0.3000,51.5000 -0.3010,51.5000</coordinates></LineString></Placemark>]]>' +
+    '</description><Point><coordinates>-0.1010,51.5000,0</coordinates></Point></Placemark>' +
+    '</Document></kml>';
+  const fromQuoted = kml.parseKml(quoted);
+  assert.strictEqual(fromQuoted.placemarks.length, 1, 'the quoted example is not a second geometry');
+  assert.strictEqual(fromQuoted.placemarks[0].geometry.type, 'Point', 'the placemark holds the Point it wrote');
+  const note = kml.classify(fromQuoted);
+  assert.strictEqual(note.routes.length, 0, 'the note is not a route');
+  assert.strictEqual(note.points.length, 1, 'the Point survives');
+  assert.ok(note.points[0].description.indexOf('<Placemark>') !== -1,
+    'the note is still its own literal text, got: ' + JSON.stringify(note.points[0].description));
+});
+
+// The other side of the same rule: masking the comment and CDATA spans must not mask what is inside
+// them when that is the data. KML rarely wraps `<coordinates>` in CDATA but it is legal XML, and a
+// comment after the closing root is an ordinary trailer.
+test('a CDATA-wrapped coordinate list is still read, and a trailing comment does not make a file truncated', function () {
+  const cdataCoords = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    '<Placemark><name>CDATA line</name><LineString>' +
+    '<coordinates><![CDATA[-0.1000,51.5000 -0.1010,51.5000]]></coordinates>' +
+    '</LineString></Placemark></Document></kml>';
+  const parsed = kml.parseKml(cdataCoords);
+  assert.strictEqual(parsed.placemarks.length, 1);
+  // 0.0010 deg of longitude at 51.5 N = 0.0010 x 111319.49 x cos(51.5) = 69.3 m
+  close(parsed.placemarks[0].lengthM, 69.3, 0.2, 'the CDATA list is the route, got ' + parsed.placemarks[0].lengthM + ' m');
+
+  const trailing = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    '<Placemark><name>A</name><LineString><coordinates>-0.1000,51.5000 -0.1010,51.5000</coordinates>' +
+    '</LineString></Placemark></Document></kml><!-- exported 2026-12-08 by the survey crew -->';
+  assert.strictEqual(kml.parseKml(trailing).placemarks.length, 1,
+    'a comment after the root is not a truncated document');
+});
