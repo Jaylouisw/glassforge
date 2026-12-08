@@ -71,7 +71,7 @@ requests agree — an ETag that changes every request revalidates nothing. That 
 GET    /api/projects               → { projects: [{ id, name, updatedAt, nodes, spans, onts }] }
 POST   /api/projects { name, olt? }→ 201, the new project
 GET    /api/projects/:id           → project + derived { summary, stats, errors, warnings }
-PUT    /api/projects/:id { ... }   → validate and replace (refused with 400 + errors)
+PUT    /api/projects/:id { ... }   → merge the body in, validate the whole project (400 + errors)
 DELETE /api/projects/:id
 POST   /api/projects/:id/ops       → apply one edit (below)
 POST   /api/projects/:id/undo      → take back the last edit
@@ -112,9 +112,27 @@ A create reads `name` and `olt` only - it builds the project itself - so a body 
 with `400` naming those keys. `plant` is the same two lists under the name the design path uses:
 `POST /api/design/synthesise` returns one and `replacePlant` takes one, so a caller who designs and
 then creates the project holds exactly this object. A `201` for a plant the create dropped read as a
-project that is saved and is empty; send the plant to `PUT /api/projects/:id` (validated as a whole)
-or one edit at a time to `/ops`. A key outside that list stays ignored (`notes`, a client's own
-bookkeeping).
+project that is saved and is empty; send the plant to `PUT /api/projects/:id` as `nodes` and
+`spans` (the whole project is validated) or one edit at a time to `/ops`. A key outside
+that list stays ignored (`notes`, a client's own bookkeeping).
+
+A `PUT` is a **merge**, not a replace: the body is merged key by key into the saved project, the result
+is validated as a whole, and only then written, so `PUT {"name":"beta"}` renames the project and keeps
+its plant, and a key the body omits keeps its stored value. The one key that merge would store and
+nothing would apply is `plant` — the word this API uses for a plant, and the word the create above
+sends the caller here with — so it is refused by name before the merge, in its `Plant` and `plants`
+spellings too:
+
+```
+$ curl -s -X PUT http://127.0.0.1:8000/api/projects/ab \
+    -d '{"plant":{"nodes":[{"id":"olt","type":"olt","model":"gpon-c-plus-8"}],"spans":[]}}'
+{"error":"this body carries a whole plant under \"plant\", and the write reads \"nodes\" and \"spans\" - a \"plant\" key is stored as a field nothing reads, so the plant in this request would be saved beside the one already on the project and never applied, and the PUT would answer 200 for a plant it did not save. Send { \"nodes\": [...], \"spans\": [...] } instead"}
+```
+
+That refusal is the `200` beside a plant that did not change, caught before it happens; `nodes` and
+`spans` are the same plant sent the way the write reads it, and answer `200` with the derived summary.
+Everything else a `PUT` carries — a rename, a note — is merged, and `derived` is not refused, because
+`GET` returns it and a `GET` → modify → `PUT` round trip carries it back.
 
 A project file that does not hold a project — `null` from an interrupted save, or a JSON array from a
 tool that exported a list — is a `404` naming the file and what it holds, never a `500`:
