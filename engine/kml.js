@@ -597,12 +597,49 @@ function extractEntry(buf, entry) {
         return zlib.inflateRawSync(data);
     throw new Error('unsupported compression method ' + entry.method + ' for "' + entry.name + '"');
 }
-/** Read the first `.kml` inside a KMZ byte buffer. */
+/**
+ * Is this zip entry the archive's own bookkeeping rather than a document?
+ *
+ * A KMZ compressed on a Mac - Finder's "Compress", or `zip -r estate.kmz estate/` - carries an
+ * AppleDouble companion for every file: `__MACOSX/._doc.kml`, a binary resource fork whose *name*
+ * ends in `.kml`. Picking an entry by its extension alone therefore chose the fork over the drawing.
+ * Measured on this engine, a two-entry archive (`__MACOSX/._doc.kml` + a one-street `doc.kml`):
+ * `parseKmz` threw `not a KML document: no <kml> root element`, and `POST /api/import/kml` answered
+ * that sentence as a `400` - a refusal blaming a drawing that is intact, because the bytes it read
+ * were never the drawing. The fork has no geometry a reader could use, so it is skipped by name:
+ * the `__MACOSX/` folder anywhere in the path, or a basename beginning `._` (an AppleDouble may be
+ * stored beside its file rather than under that folder).
+ */
+function archiveMetadataEntry(name) {
+    const base = name.slice(name.lastIndexOf('/') + 1);
+    return name.indexOf('__MACOSX/') === 0 || base.indexOf('._') === 0;
+}
+/**
+ * The entry that carries the KMZ's drawing, or `null` when the archive holds none.
+ *
+ * The KML convention names the main document `doc.kml` (OGC 12-007, "KMZ file contents": an archive
+ * "must contain one KML file named doc.kml"), so that entry wins when several are present - a KMZ
+ * that ships `doc.kml` beside a legend or a second overlay has one document a planner means, and
+ * central-directory order is the archive writer's business, not the drawing's. With no `doc.kml`,
+ * the first remaining `.kml` in that order is read, which is the behaviour every single-document KMZ
+ * already had. Bookkeeping entries (`archiveMetadataEntry`) are never candidates, so an archive whose
+ * only `.kml` name is an AppleDouble fork is refused as having no drawing rather than parsed as one.
+ */
+function kmlEntryOf(entries) {
+    const documents = entries.filter(function (e) {
+        return !archiveMetadataEntry(e.name) && /\.kml$/i.test(e.name);
+    });
+    if (!documents.length)
+        return null;
+    const named = documents.find(function (e) { return /^doc\.kml$/i.test(e.name); });
+    return named || documents[0];
+}
+/** Read the KMZ's drawing - `doc.kml` when the archive names one, otherwise its first `.kml`. */
 function kmzToKml(buf) {
     if (!Buffer.isBuffer(buf))
         throw new TypeError('kmzToKml needs a Buffer');
     const entries = readCentralDirectory(buf);
-    const kmlEntry = entries.find(function (e) { return /\.kml$/i.test(e.name); });
+    const kmlEntry = kmlEntryOf(entries);
     if (!kmlEntry)
         throw new Error('the KMZ contains no .kml file');
     return extractEntry(buf, kmlEntry).toString('utf8');
