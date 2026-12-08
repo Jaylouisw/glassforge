@@ -318,6 +318,18 @@ fifty-first edit is the one that becomes permanent. The server persists projects
   only when the field it names is in the list being checked (a budget design has no `strands`, so it
   still ignores `fibres`, and singular `fiber`/`fibre` passes as a count or a glass grade) (gh#678).
   `test/validate-near-miss-field.test.js` is that gate.
+- **A design field carried inside a span is refused, spelled right or not.** A design charges its
+  `splices`, `connectors`, `splitters` and `thirdParty` once for the whole path and a design span is
+  `{ cable, lengthM }`, while a **plant** span carries its own `splices` and `closures` (§5) - so a span
+  lifted out of a saved project parses, budgets and reads complete with the loss it names left out of
+  the verdict: 9 km between two 10G-LR optics with `"splices": 8` and `"connectors": 2` on the span
+  budgeted ODN 3.15 dB and `marginal`, where the same counts beside the design budget 4.55 dB and
+  `fail` (gh#784). `designFields.assertDesignFieldsNotOnSpans` (`engine/design-fields.ts`) refuses it
+  from both `opticalBudget` and `pointToPoint` with one wording - `the PON budget reads "splices" at the
+  design level, not on a span (design.spans[0] carries it as 8)` - a near miss there (`splice`) is
+  refused with the field it meant and where it belongs, and a copied plant span's bookkeeping (`id`,
+  `from`, `to`, `purpose`, `strands`, `bundles`, `closures`) is still ignored, because a closure count
+  is a cable reserve and not a figure a budget reads at either level.
 
 The rule behind all of those: a planner that invents a plausible number produces a design that fails on
 site, weeks later, where the cost is a crew and a drum of cable rather than a stack trace.
