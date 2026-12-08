@@ -40,6 +40,13 @@ function nowIso(clock) {
  * `engine/demand.js` already reads it on an imported demand list - so the edit names it instead of
  * dropping it. `PUT` and a hand-edited file reach the same half through `network.validate`; this is
  * the writer refusing it while the value is still visible.
+ *
+ * `what` is the label the range and `lng` refusals quote (`node.lat`, `move-node.lng`) - the field a
+ * caller greps for, and the one docs/API.md quotes. The half-pair clause answers a question about a
+ * *node*, so it takes an optional `subject`; `move-node` is the op whose `what` is not a node
+ * (`move-node is placed with a latitude and no longitude` claimed an operation stood somewhere,
+ * gh#687), and it passes `node "n1"` while keeping `move-node.lat` / `move-node.lng` as its labels.
+ * The subject defaults to `what`, which is already the node for `add-node` and `update-node`.
  */
 const LAT_LIMIT = 90;
 const LON_LIMIT = 180;
@@ -60,14 +67,15 @@ function coordinateProblem(label, value, limit) {
 }
 
 /** `lat` and `lon` together, or neither - never one, and never a `lng` that quietly places nothing. */
-function placementProblem(input, what) {
+function placementProblem(input, what, subject) {
+  const placed = subject === undefined ? what : subject;
   if (input.lng !== undefined) {
     return what + '.lng is not a field this model reads - did you mean "lon"? A node is placed at lat and lon, or at neither: a longitude under another name was dropped, so the node was drawn at the centre of the canvas, not where it is';
   }
   const hasLat = input.lat !== undefined && input.lat !== null;
   const hasLon = input.lon !== undefined && input.lon !== null;
   if (hasLat !== hasLon) {
-    return what + ' is placed with ' + (hasLat ? 'a latitude and no longitude' : 'a longitude and no latitude') +
+    return placed + ' is placed with ' + (hasLat ? 'a latitude and no longitude' : 'a longitude and no latitude') +
       ' - lat and lon are one placement (null on both means "not on a map yet"), so a node is placed at both or neither, and half a pair is drawn at the centre of the canvas';
   }
   if (!hasLat) return null;
@@ -581,7 +589,8 @@ function apply(project, operation, opts) {
       // carries the range checks under the same `move-node.lat` label, and the coordinate check
       // after it keeps `{ lat: null, lon: null }` a refusal here, since a move is not the op that
       // unplaces a node (`update-node` is).
-      const movedFault = placementProblem({ lat: operation.lat, lon: operation.lon, lng: operation.lng }, 'move-node') ||
+      const movedFault = placementProblem({ lat: operation.lat, lon: operation.lon, lng: operation.lng },
+        'move-node', 'node "' + node.id + '"') ||
         coordinateProblem('move-node.lat', operation.lat, LAT_LIMIT) ||
         coordinateProblem('move-node.lon', operation.lon, LON_LIMIT);
       if (movedFault) return fail(movedFault);
