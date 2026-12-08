@@ -1,0 +1,23 @@
+{
+  "kind": "splitter",
+  "model": "fs-plc-1x2-lgx-sca",
+  "vendor": "FS",
+  "label": "FS FLG-PLC1x2LGX1SCA 1x2 LGX cassette, SC/APC",
+  "ratio": 2,
+  "splitLossDb": 3.01,
+  "excessLossDb": 0.99,
+  "uniformityDb": 0.4,
+  "termination": "connectorised",
+  "technology": "plc",
+  "sourceUrl": "https://img-en.fs.com/file/datasheet/plc-lgx-box-datasheet.pdf",
+  "tags": [
+    "plc",
+    "1x2",
+    "lgx",
+    "cassette",
+    "sc-apc",
+    "fs",
+    "connectorised"
+  ],
+  "notes": "The LGX cassette half of FS's PLC range: FLG-PLC1x2LGX1SCA, a 1x2 symmetrical PLC chip in a standard LGX module with SC/APC connectors - the form that slides into a 1U rack enclosure, an ODF subrack or a splitter box. Two output ports: the row a two-house spur or a 1:2 tap names where an 8-port module would strand six ports. FS \"PLC Fiber Splitter, Standard LGX Cassette, Singlemode\" datasheet (plc-lgx-box-datasheet.pdf): one table covers 1x2, 1x4, 1x8 and 1x16 with LC/APC or SC/APC connectors, 1260-1650 nm, G.657.A1 glass, -40 to +85 C operating and storage, directivity >= 55 dB and return loss >= 55 dB. Every insertion-loss figure on that sheet is a MAXIMUM (<=), not a typical: read it as the worst cassette in the family, not as the one on your test bench. Insertion loss <= 4 dB is that maximum: the ideal split of 3.01 dB (10*log10(2)) plus 0.99 dB of excess loss, derived by subtraction because the sheet publishes the total and not the excess. Carried alongside: uniformity <= 0.4 dB, PDL <= 0.2 dB, wavelength dependent loss <= 0.3 dB. FS sells the same chip bare and spliced at a maximum of 3.8 dB (parts/splitter/fs-plc-1x2-bare.json), so this cassette's printed maximum sits 0.2 dB above the module inside it - the connector allowance, and the reason the row charges its matings rather than assuming them included. Connector basis, and the trap on this row: the LGX sheet prints one table for a cassette sold with its connectors and does not say whether the insertion loss already includes them. FS's shop figures for the same chip settle the reading - the bare 250 um module is sold at a lower maximum than the cassette that wraps it, and the difference is about one connector of allowance - so this row takes FS's printed maximum as the CHIP measure and declares termination \"connectorised\". Where that is then charged depends on the path, and the two differ today: tracing a plant counts the two SC/APC matings (engine/network.js, \"if (part.termination === connectorised) connectors += 2\"), so a project budget carries the chip maximum plus 2 x 0.3 dB from the catalogue's sc-apc row; the design budget's own splitters[] list does not charge a splitter's termination at all yet (gh#552, open), so POST /api/design/budget answers the chip maximum alone for this row. Do not raise excessLossDb to add the matings - on a traced plant they are already charged, and adding them twice is the 0.6 dB this catalogue warns about on plc-1x8-sca-conn. If the cassette's test report shows the maximum WITH its connectors mated, lower excessLossDb by 0.6 dB so the row stops padding a figure it can now state; until then the row is conservative by at most 0.6 dB on a traced plant, which is the safe direction for a budget. Why the row exists: every connectorised splitter in this catalogue until now was a generic class row (plc-1x2-sca-conn, priced off ITU-T G.671's requirement for a branching component), so a pre-terminated NAP, ODF or splitter box was drawn on a figure nobody can buy - the same argument that put the FS bare family in the catalogue. This is the counterpart of that family for a cassette that arrives with SC/APC adapters instead of a bare tail to splice. FS lists it at US$44.00. Not chosen by auto-design: engine/design.js resolves a synthesised splitter as plc-1x<ratio>-sca, so this row changes no existing design or BOM; it is for a plant drawn by hand, or for an ODF, splitter box or NAP whose cassettes arrive pre-terminated. Replace every figure with the test report of the cassette actually purchased before pricing a build."
+}
