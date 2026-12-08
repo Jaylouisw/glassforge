@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "model": "cs-apc",
+  "vendor": "senko",
+  "label": "CS/APC connector pair (VSFF duplex, 2F)",
+  "lossDb": 0.25,
+  "maxLossDb": 0.5,
+  "polish": "apc",
+  "notes": "WHAT KIND OF FIGURE EACH ONE IS. 0.25 dB typical and 0.50 dB maximum are IEC 61753-1 attenuation grade C for random-mated single-mode connectors - the class a purchased pair is held to, not a measurement of one. The row is deliberately held at grade C, exactly as lc-apc and sc-apc are, because a CS ferrule is a 1.25 mm zirconia ferrule (the same ferrule an LC uses, in a narrower housing) and mates in the field with the same dirt, polish spread and mating count; a CS pair is not safer than an LC pair because a vendor quotes a bench number.\n\nSENKO does publish that bench number, and it is better than this row: the CS data sheet Singlemode/APC/SM Premium column is 0.12 dB typical / 0.25 dB maximum - IEC grade B mean and max, which is what the sheet IEC random mating Grade B feature bullet claims - taken based on master grade jumper to low loss random mating test, i.e. against a reference jumper. That figure is cs-apc-lowloss; this row is the conservative one to budget a plant you have not measured.\n\nWHAT A CS IS, AND WHAT IT MATES WITH. A VSFF (very small form factor) Base-2 connector: two 1.25 mm ceramic ferrules in one push-pull housing, half the width of a duplex LC, so twice the port density on a patch panel or an ODF. SENKO publishes 500 matings per TIA-568, 2.0/3.0 mm jacketed cable, -40 to +75 C, ferrule 125.5 um, APC return loss >= 65 dB typical, and sells it for QSFP-DD/OSFP/SFP-DD up to 800G rates with up to 2 x CS per transceiver - the 2-fibre (or two-of-them, 4-fibre) modules, not the 8- or 16-fibre lane-bonded ones.\n\nA CS mates with a CS and nothing else: not LC, not SC, not SN, not MPO. That is the whole reason the row exists - a module whose own sheet names a CS receptacle needs a CS cord, and a BOM that names lc-apc there buys a product that does not fit, the same purchase-order argument mpo-16-apc-lowloss makes for the 800G DR8 form.\n\nWHAT THE ENGINE CHARGES. One connector per fibre path: a duplex link is connectors { model: \"cs-apc\", count: 2 } at one CS pair per end, 2 x 0.25 = 0.50 dB, because a CS pair terminates two fibres at once but the budget walks one path. Measured by driving budget.pointToPoint: 2 km of g652d-loose-12 between two sfp-plus-10g-lr-10km at 1310 nm is 0.70 dB of fibre, and with this row at each end the ODN is 1.200 dB with 5.00 dB of headroom (ok).\n\nThe same span through four patch panels (count 8) is 2.700 dB and 3.50 dB of headroom, marginal: 0.25 dB per mating is 1.04 dB across four panels, and that - not the reach - is what a grade C ferrule does to a tight link.\n\nNO ROW HERE DECLARES A CS RECEPTACLE YET. qsfp28-100g-dr-500m's own sheet specifies duplex LC/UPC and stays on the LC rows; this row is for a link whose module data sheet names CS, and naming it for a module quoting LC is how a planner ends up with cords that will not seat.\n\nReplace these figures with the measured loss of the cords actually purchased before pricing a build: a grade is a ceiling, not a test report.",
+  "sourceUrl": "https://webstore.iec.ch/en/publication/31424",
+  "tags": [
+    "connector",
+    "cs",
+    "vsff",
+    "duplex",
+    "2f",
+    "high-density",
+    "senko"
+  ]
+}
