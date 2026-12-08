@@ -31,6 +31,8 @@ interface PullSummary {
   sha: string;
   mergeable: boolean;
   draft: boolean;
+  /** Issue numbers the body/title declare it closes (`Closes #12`), parsed, not inferred. */
+  closes: number[];
   checks: CheckSummary[];
 }
 
@@ -178,6 +180,41 @@ function mergeableFor(pull: Record<string, unknown>): boolean {
   return field(detail, 'mergeable') === true;
 }
 
+/**
+ * The issue numbers a pull request claims it closes.
+ *
+ * `collect()` grouped open pulls by head commit, so two PRs opened for one issue from different
+ * commits printed no `DUPLICATE` line: on 2026-12-08 #730 (`feat/1208-1306` @ 12c2533) and #731
+ * (`fix/1208-1311` @ 1afad56) both ended `Closes #729`, both were green and mergeable, and the queue
+ * looked like two pieces of work. The loop contract already says a duplicate must be named so the
+ * later PR can be closed; this is the class it was blind to.
+ *
+ * Only a line that *starts* with a closing keyword counts - `This does not close #729` is prose, not
+ * a promise - and the list stops at the first token that is not a `#N` separated by `,`, `and`, `or`
+ * or `&`, so a trailing `and mentions #700` does not invent a second issue. Title and body are
+ * scanned: GitHub accepts either.
+ */
+const CLOSING_LINE = /^\s{0,4}(?:[-*+]\s+)?(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(.*)$/i;
+const CLOSING_LIST = /^#(\d+)(?:\s*(?:,|and|or|&)\s*#(\d+))*/i;
+
+function closingRefs(source: string): number[] {
+  const refs: number[] = [];
+  for (const line of source.split(/\r?\n/)) {
+    const match = CLOSING_LINE.exec(line);
+    if (!match) continue;
+    const rest = match[1].trim();
+    // One token at a time, stopping at the first thing that is not a reference list.
+    const first = CLOSING_LIST.exec(rest);
+    if (!first) continue;
+    const listed = first[0];
+    for (const token of listed.match(/#\d+/g) || []) {
+      const value = Number(token.slice(1));
+      if (Number.isInteger(value) && value > 0 && refs.indexOf(value) === -1) refs.push(value);
+    }
+  }
+  return refs;
+}
+
 function collect(): RepoState {
   const warnings: string[] = [];
 
@@ -212,6 +249,7 @@ function collect(): RepoState {
       sha: sha,
       mergeable: mergeable,
       draft: field(full, 'draft') === true,
+      closes: closingRefs(text(field(full, 'title')) + '\n' + text(field(full, 'body'))),
       checks: checksFor(sha)
     });
   }
@@ -237,6 +275,20 @@ function collect(): RepoState {
   const duplicates = [...bySha.entries()]
     .filter(([, numbers]) => numbers.length > 1)
     .map(([sha, numbers]) => numbers.map((n) => '#' + n).join(' and ') + ' share head commit ' + sha.slice(0, 10));
+
+  // A shared issue is the other way one change becomes two PRs, and the one a commit check cannot see.
+  const byIssue = new Map<number, number[]>();
+  for (const pull of pulls) {
+    for (const issue of pull.closes) {
+      byIssue.set(issue, [...(byIssue.get(issue) || []), pull.number]);
+    }
+  }
+  for (const [issue, numbers] of byIssue.entries()) {
+    if (numbers.length > 1) {
+      duplicates.push(numbers.slice().sort((a, b) => a - b).map((n) => '#' + n).join(' and ') +
+        ' both close #' + issue);
+    }
+  }
 
   return { repo: REPO, main: main, pulls: pulls, issues: issues, duplicates: duplicates, warnings: warnings };
 }
@@ -280,9 +332,15 @@ function main(): void {
   if (state.warnings.length) process.exitCode = 1;
 }
 
-try {
-  main();
-} catch (error: unknown) {
-  console.error('repo-state failed: ' + (error instanceof Error ? error.message : String(error)));
-  process.exit(1);
+// Only when run, not when a suite requires it: `main()` calls `gh`, so requiring this file has to be
+// free. Same shape as `scripts/check-no-any.ts`.
+if (require.main === module) {
+  try {
+    main();
+  } catch (error: unknown) {
+    console.error('repo-state failed: ' + (error instanceof Error ? error.message : String(error)));
+    process.exit(1);
+  }
 }
+
+export { closingRefs };
