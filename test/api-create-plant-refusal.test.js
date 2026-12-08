@@ -11,6 +11,15 @@
 // `engine/project.js` `createProject` builds, plus the `derived` block a GET adds) and leaves a
 // caller's own bookkeeping key alone. `PUT /api/projects/:id` is the door that stores a plant, and
 // it validates it before it lands.
+//
+// One keystroke out is the same dropped value, and the exact-spelling check above cannot see it:
+// measured over the real server, `{ nmae: 'Site A' }` answered 201 with a project named "Untitled
+// project", and `{ name, olts }` answered 201 with a plant that was never planted. A near miss of
+// `name` or `olt` is refused with the spelling it meant, through the same matcher the budget and
+// the cable calculation use (`engine/design-fields.js`). It stays narrow: `notes` is one
+// substitution from `nodes`, so the plant fields are not matched and a bookkeeping key is still
+// ignored; and the matcher's four-character floor leaves a three-letter slip of `olt` (`otl`) out
+// of reach, as it leaves `pom` out of reach for `pon`.
 const http = require('http');
 const fs = require('fs');
 const os = require('os');
@@ -76,6 +85,13 @@ async function main() {
   // The engine's own name for nodes+spans: `replacePlant` takes it and `synthesise` returns it, and
   // a create answered 201 for it while storing neither list (gh#617). One spelling over from the
   // guard above, so it is filed here rather than left to the next caller who designs then creates.
+  // The same body one keystroke out. Red before the guard: each of these answered 201 with a
+  // project that had dropped the value the caller typed.
+  const beforeTypos = await request('GET', '/api/projects');
+  const typoName = await request('POST', '/api/projects', { nmae: 'Site A' });
+  const typoOlt = await request('POST', '/api/projects', { name: 'typo-olt', olts: ['gpon-c-plus-8'] });
+  const caseSlip = await request('POST', '/api/projects', { Name: 'Site B' });
+  const afterTypos = await request('GET', '/api/projects');
   const beforePlant = await request('GET', '/api/projects');
   const plantedByPlant = await request('POST', '/api/projects', { name: 'planted-by-plant', plant: PLANT });
   const afterPlantRefusal = await request('GET', '/api/projects');
@@ -126,6 +142,40 @@ async function main() {
       'the refusal says which endpoint does store a plant: ' + message);
     assert.strictEqual(afterPlantRefusal.body.projects.length, beforePlant.body.projects.length,
       'a create refused for its `plant` wrote a project anyway');
+  });
+
+  test('a typo of "name" is refused with the spelling it meant, not saved as Untitled', function () {
+    assert.strictEqual(typoName.status, 400,
+      'POST with "nmae" answered ' + typoName.status + ' - a create reads "name", so a 201 has ' +
+      'dropped the name the caller typed and saved "Untitled project" instead');
+    const message = typoName.body && typoName.body.error;
+    assert.ok(message, 'the refusal must carry an error sentence');
+    assert.ok(message.indexOf('"nmae"') !== -1, 'the refusal names the field it received: ' + message);
+    assert.ok(message.indexOf('did you mean "name"') !== -1,
+      'the refusal names the field that was meant: ' + message);
+  });
+
+  test('a typo of "olt" is refused rather than creating a project with no root', function () {
+    assert.strictEqual(typoOlt.status, 400,
+      'POST with "olts" answered ' + typoOlt.status + ' - a 201 plants nothing and its budget ' +
+      'reads "exactly one olt or headend node is required, found 0"');
+    const message = typoOlt.body && typoOlt.body.error;
+    assert.ok(message.indexOf('"olts"') !== -1, 'the refusal names the field it received: ' + message);
+    assert.ok(message.indexOf('did you mean "olt"') !== -1,
+      'the refusal names the field that was meant: ' + message);
+  });
+
+  test('a case slip is the same near miss', function () {
+    assert.strictEqual(caseSlip.status, 400,
+      'POST with "Name" answered ' + caseSlip.status + ' - JSON field names are case-sensitive, ' +
+      'so a 201 drops the name');
+    assert.ok(caseSlip.body.error.indexOf('did you mean "name"') !== -1,
+      'the refusal names the casing that is read: ' + caseSlip.body.error);
+  });
+
+  test('a create refused for a typo writes nothing', function () {
+    assert.strictEqual(afterTypos.body.projects.length, beforeTypos.body.projects.length,
+      'a create refused for a mistyped field wrote a project anyway');
   });
 
   await new Promise(function (resolve) { server.close(resolve); });
