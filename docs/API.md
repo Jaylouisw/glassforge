@@ -84,13 +84,21 @@ id is percent-encoded in the URL, and every door that takes one opens the file t
 `/bom`, `/strands`, `/budget`, `/ops`, `/undo` and `/print/project/:id` alike.
 
 A value that is not one file name is a `404 invalid project id "<id>"`: a control character, a
-backslash, the characters Windows refuses (`< > : " | ? *`), `.` and `..`, a leading or trailing
-space or dot, a reserved device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`...`LPT9`) and a name over 200
-characters. A `/` is a path separator once the path is decoded, so `%2F` is read as a path rather than
-as part of an id; `#`, `%` and `+` are legal names and are the caller's to encode. A directory entry
-whose name breaks the same rule is not listed by `GET /api/projects` - a row every endpoint would
-refuse is not drawn - and a name that passes it with no file behind it is `404 no project with id
-"<id>"`.
+backslash, the characters Windows refuses (`< > : " | ? *`), a leading or trailing space or dot, a
+reserved device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`...`LPT9`) and a name over 200 characters. A
+`/` is a path separator once the path is decoded, so `%2F` is read as a path rather than as part of an
+id; `#`, `%` and `+` are legal names and are the caller's to encode. A directory entry whose name
+breaks the same rule is not listed by `GET /api/projects` - a row every endpoint would refuse is not
+drawn - and a name that passes it with no file behind it is `404 no project with id "<id>"`.
+
+`.` and `..` are the two names in that rule a URL cannot deliver. The store refuses both, but the URL
+parser resolves a dot segment before routing, so `/api/projects/.` arrives as `/api/projects/` and
+answers `404 no such endpoint: /api/projects/` - `..` arrives as `/api/`, and `Barrio%20Norte/.` as
+`/api/projects/Barrio%20Norte/`. `%2E` and `%2E%2E` are resolved the same way; only a double-encoded
+`%252E` survives, as the literal id `%2E`, which is an ordinary name. A dot segment is a URL to fix,
+not a project to name - it is never answered `invalid project id ".."`, which is the store's sentence
+for a caller of `readProject`, not the HTTP surface's - and `test/project-id-file-name.test.js` drives
+both answers.
 
 Measured on the real server with `Barrio Norte.json` and `ab.json` on disk:
 
