@@ -298,6 +298,42 @@ function historyProblem(project) {
   return null;
 }
 
+/**
+ * A whole plant sent under `plant` on a `PUT` - the one field the merge stores and nothing applies.
+ *
+ * `PUT /api/projects/:id` merges the caller's body into the saved project (`Object.assign({},
+ * project, body, { id })`), so a key it does not *read* is not ignored - it is **written**. Almost
+ * every key a caller could send is harmless there, but `plant` is not: it is the word this API uses
+ * for a plant (`POST /api/design/synthesise` answers `plant`, `applyToProject` swaps one in), and
+ * `POST /api/projects` refuses an unstored `plant` by name and sends the caller to *this* endpoint
+ * "to send the plant". Measured on main at 057a1fb: a `PUT {"plant": {nodes:[<one OLT>], spans:[]}}`
+ * answered `200`, left the saved two-node plant untouched, and wrote the sent plant into the project
+ * file as a key nothing reads - every later GET, `/bom`, `/budget` and `/print` then described the
+ * plant the caller thought they had replaced. A 200 beside a write that did not happen is the one
+ * answer a write gate may not give, and this is the same rule `historyProblem` applies to `history`
+ * (`{"history": "x"}` stored a string and answered 200).
+ *
+ * The rule stays narrow. `derived` is *not* refused: `GET` returns it, so a `GET -> modify -> PUT`
+ * round trip carries it back and refusing it would break that round trip. `plant` is refused in its
+ * case variants and the plural slip (`plants`), because those are the same keystroke mistake; a key
+ * that is merely bookkeeping (`notes`, `vendor`) is still ignored. The caller's own plant, sent the
+ * way the write reads it, is plain `nodes` and `spans`.
+ */
+function plantKeyProblem(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const keys = Object.keys(body);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const lower = key.toLowerCase();
+    if (lower !== 'plant' && lower !== 'plants') continue;
+    return 'this body carries a whole plant under "' + key + '", and the write reads "nodes" and ' +
+      '"spans" - a "' + key + '" key is stored as a field nothing reads, so the plant in this request ' +
+      'would be saved beside the one already on the project and never applied, and the PUT would answer ' +
+      '200 for a plant it did not save. Send { "nodes": [...], "spans": [...] } instead';
+  }
+  return null;
+}
+
 function snapshot(project, op, clock) {
   const history = (project.history || []).concat([{
     at: nowIso(clock),
@@ -765,6 +801,7 @@ module.exports = {
   recordEdit: recordEdit,
   undo: undo,
   historyProblem: historyProblem,
+  plantKeyProblem: plantKeyProblem,
   check: check,
   summary: summary,
   nextId: nextId
