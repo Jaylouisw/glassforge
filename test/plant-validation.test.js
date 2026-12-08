@@ -323,7 +323,13 @@ test('an unknown part model names the models that exist (SPEC §8)', function ()
   )).sort();
   assert.strictEqual(ontError,
     'node "n3" uses unknown ont/transceiver model "nope-9000" - known models: ' + both.slice(0, 8).join(', ') + ', ...');
-  assert.ok(ontError.indexOf('gpon-ont-1ge') !== -1, 'an ONT model is named: ' + ontError);
+  // An ONT, not only transceivers, has to appear in the window - that is the property, and it used to
+  // be asserted as `gpon-ont-1ge` by name. That name was the fifth ONT in plain string order, so the
+  // dzs-2426a1/dzs-2428b1 rows pushed it past the eight-model window and the case failed on a
+  // catalogue that is correct: gh#174's lesson, one lane later. The window still holds ONTs (four
+  // calix/adtran rows), so the property is asserted instead of the incumbent.
+  assert.ok(both.slice(0, 8).some(function (m) { return registry.has('ont', m); }),
+    'the window names ONT models as well as transceivers: ' + ontError);
 
   // A closure warns rather than errors, and the warning carries the same remedy.
   const v = base();

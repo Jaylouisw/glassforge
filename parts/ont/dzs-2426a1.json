@@ -1,0 +1,27 @@
+{
+  "kind": "ont",
+  "model": "dzs-2426a1",
+  "vendor": "DZS (Zhone)",
+  "label": "Zhone 2426A1 GPON ONT, 4x GE + 2x POTS + 2.4 GHz 802.11n (ZNID-GPON-2426A1)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "pots": 2,
+    "wifi": 1
+  },
+  "sourceUrl": "https://zhone.com/wp-content/uploads/2426A1_Datasheet.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "dzs",
+    "zhone",
+    "znid",
+    "residential",
+    "pots"
+  ],
+  "notes": "Every optical figure is DZS/Zhone's own 2426A1 datasheet (zhone.com, (c) 2025; the ordering table lists ZNID-GPON-2426A1-NA/EU/UK/00), read from its GPON block rather than copied from a class: transmitter 1310 nm DFB, +0.5 to +5 dBm; receiver 1490 nm APD/TIA, -28 dBm; 'Class B+ optics, 20km reach, max split 64'; 'Maximum ODN Attenuation, +28.5 dB link budget'; GPON Type B redundancy and an xPON co-existence filter; 1 SC/APC GPON port. What kind of figure each one is: the launch window and the sensitivity are the module's own datasheet limits, and the receiver is 1 dB better than the class - class B+ ONU is +0.5..+5 dBm against -27 dBm (ITU-T G.984.2 Table A.1) - which is the reason this is a row and not a rename of gpon-ont-b-plus-4ge. One figure is NOT on the sheet: it prints no input-power overload, so rxOverloadDbm -8 is the class B+ ONU overload from G.984.2 Table A.1 and the figure DZS's 2400B1 data sheet prints for this family ('Input power overload: -8 dBm'); a bought unit whose test report prints another number replaces it. Measured on this engine, not argued: gpon-b-plus-8, 3.0 km of g652d-loose-12, one plc-1x8-sca, 4 fusion splices and 2 SC/APC matings is 12.16 dB down (0.66 fibre + 0.40 splices + 0.60 connectors + 10.50 splitter) and 12.55 dB up (1.05 + 1.00 + 10.50), so at the B+ 1.5 dBm launch floor the ONT sees -10.66 dBm, 17.34 dB of headroom against this row's -28 and 15.84 dB of class headroom - the same plant reads 16.34 dB against gpon-ont-b-plus-4ge, which is the 1 dB of verdict this row buys. Upstream on that plant is 15.95 dB of headroom, 15.45 dB inside the class. The sheet's own envelope is where it is not generous. Its '+28.5 dB link budget' is exactly this ONT's launch floor minus a class B+ OLT receiver, 0.5 - (-28); an upstream ODN of 28.50 dB (48,571 m of g652d-loose-12 through a 1:8) reads 0.00 dB of headroom and -0.50 dB of class headroom, so the sheet's number is the module's window and the 28 dB class verdict is 0.5 dB tighter. Its headline pair is tighter still: 20 km and a 1:64 is 20.50 splitter + 7.00 fibre + 1.00 splices-and-matings = 28.50 dB upstream (measured: -28.00 dBm, 0.00 dB headroom, class -0.50, verdict fail), and downstream 25.90 dB with 3.60 dB of headroom, 2.10 dB inside the class but under the 3 dB design margin - marginal. Never read '20 km, max split 64' as a design; it spends the window to the last decibel. Overload is the figure the sheet's omission hides: 100 m through a 1:2 arrives at -3.12 dBm, 4.88 dB over the -8 point at the launch floor and 8.38 dB over at the +5 dBm ceiling, and the budget asks for a 9 dB pad - any ODN under 9.5 dB overdrives this receiver at the floor, 13 dB at the top of the window, and more reach is never the answer. Why the row exists: the catalogue's DZS/Zhone entries were the 5311XP XGS-PON SFP+ ONT and, since the V5816 GPON OLTs, no DZS GPON CPE at all, so a DZS GPON plant had a root of its own and had to end in another vendor's ONT or a generic row. Two caveats on the sheet itself: it prints 'FEC per G.989.3', which is the XG-PON TC-layer amendment and not GPON's G.984.3 - a line copied across from the XGS sheet, not a claim that this is an XGS-PON part - and the active-Ethernet variant is a separate SKU (ZNID-GE-2426A1), not this row. ports records what the box has (4x 10/100/1000 Base-T, 2x FXS RJ11, one 2.4 GHz 2x2 802.11n radio, one USB 2.0) and the engine reports it without budgeting it. Replace this row with the unit actually purchased and its own test report before construction."
+}
