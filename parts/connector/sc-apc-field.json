@@ -1,0 +1,19 @@
+{
+  "kind": "connector",
+  "model": "sc-apc-field",
+  "vendor": "senko",
+  "label": "SC/APC field-installable connector, no-epoxy / no-polish (mated pair)",
+  "polish": "apc",
+  "lossDb": 0.3,
+  "maxLossDb": 0.75,
+  "sourceUrl": "https://www.senko.com/wp-content/uploads/2024/09/DS-IP-000027-RevA-EN.pdf",
+  "tags": [
+    "field-installable",
+    "fttx",
+    "sc/apc",
+    "apc",
+    "senko",
+    "restoration"
+  ],
+  "notes": "The one connector in this catalogue that is not a factory patch cord: a pre-polished ferrule with index-matching gel whose own mechanical splice closes on the field fibre, terminated on site with a cleaver and no epoxy and no polishing (SENKO XP Fit Plus SC, the connector inside the IP-16 SC XP Fit body; Corning's UniCam is the same product class and calls its technology 'No-Epoxy/No-Polish'). Figures are SENKO's optical table for the XP Fit Plus SC single-mode APC column: 0.30 dB typical insertion loss, 0.75 dB maximum, return loss >= 60 dB. `lossDb` 0.30 is what the engine charges per mating, exactly sc-apc's charge, so selecting this row moves no existing number; `maxLossDb` 0.75 is the vendor's ceiling and is the reason the row exists. Every other APC row here is held to IEC 61753-1 random-mating grade C (0.50 dB max) or grade B (0.25 dB max), and a field-installable end is not: 0.75 dB is a third above grade C, and it is not one vendor's slip - Corning's own catalogue entry for UniCam SC APC 95-200-44 prints 'Insertion Loss, Max. 0.75 dB' (reflectance < -60 dB, -40 to +75 C, EIA/TIA 568-B.3), and its family sheet prints 0.4 dB typical for the SC APC, so the honest band across two vendors is 0.30-0.40 typical and 0.75 max, against 0.30/0.50 for the factory sc-apc pair. What that means for a budget: a path through a field-terminated end is charged the same 0.30 dB as a factory pair, but the end that misses its ceiling misses it by 0.25 dB more than any connector grade allows, and a dozen of them in one plant is a 3 dB tail the design margin is absorbing rather than the standard. Use it where the alternative is worse - a restoration, an MDU riser whose length is only known on site, a rural drop with no splicer - not as a cheap substitute for a factory assembly on a new build, and never against a hardened NAP port, which no indoor ferrule mates with. Two figures the engine does not charge and a reader must not add twice: the internal mechanical splice is inside the 0.30 dB assembly figure (SENKO's number is the terminated connector measured mated, Corning's cross-section names the 'mechanical splice with index matching gel' as part of it), so this row is ONE mating and is not also a `mechanical` splice node, and the return loss is a reflection specification the engine does not budget at all (the same treatment every connector row here gets). APC only: it does not mate with the UPC rows or an SC/UPC optic, and the gel-joined end face is the plant's most installer-dependent joint - the 0.75 dB maximum is what a good cleave meets, not what the product guarantees in a wet pedestal. Vendor figures for one connector family, not a measured install: replace both with the loss measured on the connectors you purchase and install, and prefer a fusion-pigtail (one `fusion` splice plus a factory `sc-apc` pair, 0.40 dB charged) where a splicer will be on site."
+}
