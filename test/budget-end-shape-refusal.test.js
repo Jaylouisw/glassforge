@@ -141,4 +141,136 @@ test('POST /api/design/budget answers 400 naming the model, not the server', fun
   });
 });
 
+// ---------------------------------------------------------------------------------------------
+// The envelope *around* the design is a shape too.
+//
+// The endpoint reads the design as `body.design || body`, so a `design` that is present and is not
+// an object was handed straight to `opticalBudget`, which reads `design.olt` off a string and
+// answers `design.olt.model is required` - a field the caller never wrote, pointing them at an OLT
+// inside a design that is not an object at all. Measured on main at 764d1be: `"text"`, `""`, `[]`,
+// `0` and `true` under `design` all answered that sentence, the same one a body with no OLT gets.
+//
+// A design is an object, so anything else is refused by the shape that arrived and says how to
+// send it. `null` keeps its meaning - "no design named" - and the body itself is read, exactly as
+// `overlengthPct: null` is "not set".
+
+function budgetAnswer(port, body) {
+  return new Promise(function (resolve, reject) {
+    const payload = Buffer.from(JSON.stringify(body));
+    const req = http.request({
+      host: '127.0.0.1', port: port, path: '/api/design/budget', method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': payload.length }
+    }, function (res) {
+      const chunks = [];
+      res.on('data', function (c) { chunks.push(c); });
+      res.on('end', function () {
+        let parsed = null;
+        try { parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (err) { /* not JSON */ }
+        resolve({ status: res.statusCode, body: parsed });
+      });
+    });
+    req.on('error', reject);
+    req.write(payload);
+    req.end();
+  });
+}
+
+/** Run `fn(port)` against one server on a scratch data root, then close it. */
+function withBudgetServer(fn) {
+  const dataRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glassforge-design-shape-'));
+  const server = createServer({ dataRoot: dataRoot });
+  return new Promise(function (resolve, reject) {
+    server.listen(0, '127.0.0.1', function () {
+      const port = server.address().port;
+      Promise.resolve().then(function () { return fn(port); }).then(function (value) {
+        server.close();
+        resolve(value);
+      }, function (err) {
+        server.close();
+        reject(err);
+      });
+    });
+  });
+}
+
+test('POST /api/design/budget refuses a design that is a string, naming the shape', function () {
+  return withBudgetServer(function (port) {
+    return budgetAnswer(port, { design: '{"olt":{"model":"gpon-b-plus-8"}}' }).then(function (res) {
+      assert.strictEqual(res.status, 400, 'a caller body is a 400');
+      const message = res.body && res.body.error;
+      assert.strictEqual(typeof message, 'string', 'the refusal is a sentence');
+      assert.ok(message.indexOf('a string') !== -1, 'it names what arrived: ' + message);
+      assert.strictEqual(message.indexOf('design.olt.model is required'), -1,
+        'a design that is not an object has no olt to be missing: ' + message);
+    });
+  });
+});
+
+// Every non-object is the same mistake, and each is named as the JSON that carried it: an empty
+// string is not "a string" in the sentence that tells the caller what they sent, an array is not
+// an object with no `olt`, and `0` is not a missing field either.
+test('POST /api/design/budget names the shape that arrived for a list, a number, a boolean and an empty string', function () {
+  const cases = [
+    { design: [], shape: 'an array' },
+    { design: 0, shape: 'a number' },
+    { design: true, shape: 'a boolean' },
+    { design: '', shape: 'an empty string' }
+  ];
+  return withBudgetServer(function (port) {
+    return cases.reduce(function (chain, c) {
+      return chain.then(function () {
+        return budgetAnswer(port, { design: c.design }).then(function (res) {
+          assert.strictEqual(res.status, 400, JSON.stringify(c.design) + ' is a 400');
+          const message = res.body && res.body.error;
+          assert.ok(typeof message === 'string' && message.indexOf(c.shape) !== -1,
+            JSON.stringify(c.design) + ' is refused as ' + c.shape + ': ' + message);
+          assert.strictEqual(message.indexOf('design.olt.model is required'), -1,
+            'the refusal is about the envelope, not a missing OLT: ' + message);
+        });
+      });
+    }, Promise.resolve());
+  });
+});
+
+// The engine's two entry points say the same sentence, because a direct caller meets it without
+// the endpoint in between - and the sentence a caller can act on names the field, not the function
+// it was thrown from (`opticalBudget needs a design object` named code the caller never calls).
+test('a design that is a list is refused by its shape at the active entry point too', function () {
+  const message = messageOf(function () { budget.pointToPoint([], registry); });
+  assert.ok(message.indexOf('must be a JSON object') !== -1, message);
+  assert.ok(message.indexOf('an array') !== -1, message);
+  assert.ok(message.indexOf('headEnd') !== -1, 'the remedy is the active design: ' + message);
+  assert.strictEqual(message.indexOf('needs a design object'), -1,
+    'the refusal does not name the engine\'s own function: ' + message);
+});
+
+test('a stringified design is shown back elided, so the refusal stays a sentence', function () {
+  const design = JSON.stringify({ olt: { model: PON_MODEL }, ont: { model: ONT_MODEL }, spans: [] });
+  const message = messageOf(function () { budget.opticalBudget(design, registry); });
+  assert.ok(message.indexOf('a string (') !== -1, message);
+  assert.ok(message.indexOf('...') !== -1, 'a long design is elided: ' + message);
+  assert.ok(message.length < 400, 'the refusal is not the whole design again (' + message.length + ' chars)');
+});
+
+// Narrow on purpose: with no `design` key at all the body *is* the design, and a body with no OLT
+// still answers the sentence docs/API.md quotes - the missing piece really is the model there.
+test('a body with no design key still answers the sentence the docs quote', function () {
+  return withBudgetServer(function (port) {
+    return budgetAnswer(port, {}).then(function (res) {
+      assert.strictEqual(res.status, 400);
+      assert.strictEqual(res.body && res.body.error, 'design.olt.model is required');
+    });
+  });
+});
+
+test('design: null still means no design named, so the body is read', function () {
+  return withBudgetServer(function (port) {
+    return budgetAnswer(port, { design: null }).then(function (res) {
+      assert.strictEqual(res.status, 400);
+      assert.strictEqual(res.body && res.body.error, 'design.olt.model is required',
+        'null is "not set", not a shape); the same reading overlengthPct: null gets');
+    });
+  });
+});
+
 done();

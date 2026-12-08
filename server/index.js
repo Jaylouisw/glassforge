@@ -873,9 +873,17 @@ async function handle(req, res, ctx) {
     // mistake, so it is a 400 that names the field. Letting the engine's TypeError escape said
     // "internal error" and told the caller the server was broken when their request was.
     const body = await readJsonBody(req);
+    // The design is the object under "design", or the body itself - and the choice is made by
+    // presence, not truthiness. `body.design || body` read `{"design": ""}`, `0` and `false` as
+    // "no design named" and budgeted the envelope as if it were the design, so the caller was told
+    // `design.olt.model is required` - a field they never wrote - for an empty design they did send.
+    // `null` keeps the reading every optional field gets (`points: null`, `overlengthPct: null`):
+    // not set, so the body is the design. Everything else reaches the engine, whose own guard names
+    // a shape that is not an object (`assertDesignObject` in engine/budget.js).
+    const design = body.design === undefined || body.design === null ? body : body.design;
     let result;
     try {
-      result = engine.budget.opticalBudget(body.design || body, registry);
+      result = engine.budget.opticalBudget(design, registry);
     } catch (err) {
       throw asBadRequest(err);
     }

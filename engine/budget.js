@@ -1424,6 +1424,53 @@ function assertOpticFigures(part, kind, extras) {
 }
 
 /**
+ * The design as the caller sent it, in the words a refusal can print.
+ *
+ * A design that is not a JSON object is not a design, and it is the shape a refusal has to name -
+ * `opticalBudget needs a design object` named the engine's own function, which a caller has never
+ * called and cannot send; `design.olt.model is required` (what an array got) named a field inside a
+ * design that is not an object at all. The value is shown beside its kind, and a string is elided
+ * because the common mistake here is a whole stringified design: sixty characters are enough to
+ * recognise it as the design the caller meant to send as an object.
+ */
+function designShape(design) {
+  if (design === undefined) return 'nothing';
+  if (design === null) return 'null';
+  if (Array.isArray(design)) return 'an array';
+  if (typeof design === 'string') {
+    // The empty string is its own mistake - a form cell that was never filled, or a client that
+    // cleared the field - and `a string ("")` reads as a value rather than as no value.
+    if (design === '') return 'an empty string';
+    const shown = design.length > 60 ? design.slice(0, 57) + '...' : design;
+    return 'a string (' + JSON.stringify(shown) + ')';
+  }
+  if (typeof design === 'number' || typeof design === 'boolean') {
+    return 'a ' + typeof design + ' (' + String(design) + ')';
+  }
+  return 'a ' + typeof design;
+}
+
+/**
+ * Refuse a design that is not the object the budget reads its fields off.
+ *
+ * The guard at both entry points was `!design || typeof design !== 'object'`, which let an array
+ * through - `typeof []` is `'object'` - so `POST /api/design/budget {"design": []}` was budgeted as
+ * a design with no OLT and answered `design.olt.model is required`, a field the caller never wrote,
+ * instead of naming the list it sent. The wording named the internal function for the shapes it did
+ * catch. `engine/design-fields.js` leaves a non-object to the entry point on purpose, so this is the
+ * one sentence both entry points give, and it says what to send instead.
+ *
+ * `null` is refused here rather than read as "no design named": the endpoint decides that question
+ * before it calls (`design: null` means the body is the design), so a `null` that reaches this guard
+ * is a caller who handed the engine a bare null, and "null is not a design" is the true sentence.
+ */
+function assertDesignObject(design, what, example) {
+  if (design !== null && typeof design === 'object' && !Array.isArray(design)) return;
+  throw new TypeError('design must be a JSON object - ' + what + ' reads its fields off one - and this ' +
+    'call carries ' + designShape(design) + ': send ' + example + ', not the design as text or a list of them');
+}
+
+/**
  * Run a PON budget.
  *
  * `design` (all lengths in metres):
@@ -1440,7 +1487,8 @@ function assertOpticFigures(part, kind, extras) {
  *   txDbm        launch power to budget at           (default: the transmitter's minimum)
  */
 function opticalBudget(design, registry) {
-  if (!design || typeof design !== 'object') throw new TypeError('opticalBudget needs a design object');
+  assertDesignObject(design, 'the PON budget',
+    '{ "olt": { "model": ... }, "ont": { "model": ... }, "spans": [ ... ] }');
   if (!registry) throw new TypeError('opticalBudget needs a parts registry');
   designFields.assertKnownFields(design, PON_DESIGN_FIELDS, 'the PON budget');
   assertDesignKnobs(design, 'the PON budget');
@@ -1653,7 +1701,8 @@ function refuseActiveSplitters(design) {
  * a link can be 3 dB inside its budget and still be 60 km down a 10 km optic.
  */
 function pointToPoint(design, registry) {
-  if (!design || typeof design !== 'object') throw new TypeError('pointToPoint needs a design object');
+  assertDesignObject(design, 'the active budget',
+    '{ "headEnd": { "model": ... }, "cpe": { "model": ... }, "spans": [ ... ] }');
   if (!registry) throw new TypeError('pointToPoint needs a parts registry');
   designFields.assertKnownFields(design, ACTIVE_DESIGN_FIELDS, 'the active budget');
   assertDesignKnobs(design, 'the active budget');
