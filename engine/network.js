@@ -316,6 +316,45 @@ function unknownNodeProblem(value) {
 }
 
 /**
+ * A span id a refusal could not find, rendered the way `unknownNodeProblem` renders a node's.
+ *
+ * `remove-span` built this sentence by concatenation, so it kept the bug the node sentence was fixed
+ * for (gh#591): `{ id: {} }` answered `unknown span "[object Object]"`, `[]` answered `unknown span
+ * ""` - the same words as an id the caller left empty, which has a different fix - and `5` answered
+ * `unknown span "5"`, which cannot be told from the string `"5"`. One renderer, one shape, for both
+ * halves of the plant.
+ */
+function unknownSpanProblem(value) {
+  return 'unknown span ' + showValue(value) + ' - a span is named by its id, a string such as "s1"';
+}
+
+/**
+ * An entry id that cannot name its entry - or `null` when it can.
+ *
+ * `nodes` and `spans` are addressed by `id`: `/ops` looks an entry up with `===`, the splice sheet
+ * and the strand ledger file their rows under it, and every sentence that names an entry prints it.
+ * A JSON object or an array arriving as an id is none of those things. It prints as `[object
+ * Object]` (an array as nothing at all), no `POST /ops` can address it, and a project holding two of
+ * them is not a duplicate pair, because the `Set` the validator dedupes with compares references -
+ * so two spans shared one id and `validate` answered `ok`. Driven through `PUT /api/projects/:id` on
+ * `main` at fbf2ace: a span whose id was `{}` saved and validated clean, `/bom` and `/strands`
+ * answered `"span": {}` for it, and `remove-span` answered `unknown span "[object Object]"`.
+ *
+ * Refused rather than coerced. `!id` cannot catch it (an object is truthy) and a string coercion
+ * would invent an id the caller never wrote. A primitive is left alone: `5` and `true` render as
+ * themselves and can be addressed, and whether a numeric id should be legal is a model question this
+ * rule does not answer. So an id is a primitive, and this names the one that is not.
+ */
+function idProblem(value, label) {
+  if (value === undefined || value === null || typeof value !== 'object') return null;
+  return label + ' is ' + (Array.isArray(value) ? 'a list' : 'an object (' + showValue(value) + ')') +
+    ' - an id is the string the plant gives an entry ("n1", "s2"), and this is not one: it prints ' +
+    'as [object Object] (or as nothing) wherever the entry is named, no /ops call can address it, ' +
+    'and two entries carrying two empty objects are not duplicates because a Set compares ' +
+    'references. Name the entry with a string id such as "n1" or "s1"';
+}
+
+/**
  * How a span's `strands` or `route` value is quoted back when it is not the list it has to be.
  *
  * The value may be anything a JSON body can hold, so it is rendered as JSON where that reads
@@ -1213,6 +1252,10 @@ function validate(plant, registry) {
       continue;
     }
     if (!node.id) { errors.push('node #' + index + ' has no id'); continue; }
+    // An id is how every later edit addresses the node, so an id that is not a primitive is a node
+    // nothing can name. The gate is where both writers (`PUT` and `/ops`) meet it; see `idProblem`.
+    const nodeIdFault = idProblem(node.id, 'node #' + index + ' id');
+    if (nodeIdFault) { errors.push(nodeIdFault); continue; }
     if (ids.has(node.id)) errors.push('duplicate node id "' + node.id + '"');
     ids.add(node.id);
     if (NODE_TYPES.indexOf(node.type) === -1) {
@@ -1337,6 +1380,9 @@ function validate(plant, registry) {
       continue;
     }
     if (!span.id) { errors.push('span #' + index + ' has no id'); continue; }
+    // The same rule, one list down: an object id would be stored, printed and never addressable.
+    const spanIdFault = idProblem(span.id, 'span #' + index + ' id');
+    if (spanIdFault) { errors.push(spanIdFault); continue; }
     if (spanIds.has(span.id)) errors.push('duplicate span id "' + span.id + '"');
     spanIds.add(span.id);
     if (!ids.has(span.from)) errors.push('span "' + span.id + '" starts at ' + unknownNodeProblem(span.from));
@@ -1838,6 +1884,8 @@ module.exports = {
   purposeProblem: purposeProblem,
   showValue: showValue,
   unknownNodeProblem: unknownNodeProblem,
+  unknownSpanProblem: unknownSpanProblem,
+  idProblem: idProblem,
   routeLengthM: routeLengthM,
   stats: stats
 };
