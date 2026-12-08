@@ -1149,6 +1149,12 @@ function printPage(req, res, project, registry) {
     return engine.network.isEntry(n) && (n.type === 'olt' || n.type === 'headend');
   });
   const technology = root ? (root.type === 'olt' ? 'PON' : 'active') : 'no head-end';
+  // An active plant has no ONT and no G.984 class: its ends are customer optics, and the figure its
+  // receivers are held to is the optic pair's own loss budget, which `budget.pointToPoint` prints as
+  // "the N dB this optic pair can afford". The plan is the page a crew signs off, so it speaks the
+  // plant's own language - the same defect gh#653 fixed in auto-design's report, one surface over.
+  const active = Boolean(root && root.type === 'headend');
+  const endNoun = active ? 'customer optic' : 'ONT';
 
   let bom = null, bomError = null;
   try {
@@ -1165,7 +1171,7 @@ function printPage(req, res, project, registry) {
     stats.nodes + ' node(s)',
     stats.spans + ' span(s)',
     metres(stats.routeM) + ' m of route',
-    stats.onts + ' ONT(s)'
+    stats.onts + ' ' + endNoun + '(s)'
   ].join(' \u00b7 ');
 
   const out = [];
@@ -1226,9 +1232,13 @@ function printPage(req, res, project, registry) {
     } else if (result.verdict === 'marginal') {
       // `marginal` has no sentence of its own - it is the band the engine invented because the
       // design builds but needs a decision - so the plan names the figure that put it there.
+      // A PON closes with the class it is held to; a link has none, so it names the pair's budget in
+      // the words `pointToPoint` prints. The figure is the same subtraction either way.
+      const ceiling = active && typeof result.budgetDb === 'number'
+        ? result.classHeadroomDb + ' dB left of ' + engine.budget.linkBudgetPhrase(result.budgetDb)
+        : result.classHeadroomDb + ' dB of class budget left';
       signalWarnings.push(label + ': the optical budget is marginal, not ok - headroom ' +
-        result.headroomDb + ' dB against the ' + result.marginDb + ' dB margin, ' +
-        result.classHeadroomDb + ' dB of class budget left');
+        result.headroomDb + ' dB against the ' + result.marginDb + ' dB margin, ' + ceiling);
     }
     (result.warnings || []).forEach(function (w) {
       signalWarnings.push(label + ': ' + w);
@@ -1282,7 +1292,7 @@ function printPage(req, res, project, registry) {
   if (upstreamFailures.length) {
     // The lowest ONT id, so the sentence does not depend on the order the plant was built in.
     const worst = upstreamFailures.reduce(function (a, b) { return String(b.ont) < String(a.ont) ? b : a; });
-    signalErrors.push(upstreamFailures.length + ' of ' + upstreamBudgeted.length + ' ONT' +
+    signalErrors.push(upstreamFailures.length + ' of ' + upstreamBudgeted.length + ' ' + endNoun +
       (upstreamBudgeted.length === 1 ? '' : 's') + ' ' + (upstreamFailures.length === 1 ? 'fails' : 'fail') +
       ' upstream at the ' + upstreamEnd + ' - ' + (worst.name || worst.ont) + ': ' +
       worst.result.reasons.join('; '));
@@ -1293,7 +1303,7 @@ function printPage(req, res, project, registry) {
       if (diff !== 0) return diff < 0 ? b : a;
       return String(b.ont) < String(a.ont) ? b : a;
     });
-    signalWarnings.push(upstreamMarginals.length + ' of ' + upstreamBudgeted.length + ' ONT' +
+    signalWarnings.push(upstreamMarginals.length + ' of ' + upstreamBudgeted.length + ' ' + endNoun +
       (upstreamBudgeted.length === 1 ? '' : 's') + ' ' + (upstreamMarginals.length === 1 ? 'is' : 'are') +
       ' marginal upstream - ' + (tightest.name || tightest.ont) + ': headroom ' + tightest.result.headroomDb +
       ' dB against the ' + tightest.result.marginDb + ' dB margin, ' + tightest.result.classHeadroomDb +
