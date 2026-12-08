@@ -334,6 +334,59 @@ function plantKeyProblem(body) {
   return null;
 }
 
+/**
+ * The two fields a PUT merge *reads*, and the list a near miss of one is matched against.
+ *
+ * `plantKeyProblem` refuses the one exact spelling whose value the merge could not apply and
+ * `historyProblem` refuses a `history` of the wrong shape, but neither can see a *typo* - and the
+ * merge writes every key it is given, so a typo is stored as a field nothing reads and answered
+ * `200`. Measured on main at c9107bc, against the real server:
+ *
+ *   PUT {"nmae":"Site A"}   -> 200, the project still called what it was called, "nmae" in the file
+ *   PUT {"Name":"Site B"}   -> 200, the same, because the merge reads the lower-case spelling only
+ *   PUT {"histor":[]}       -> 200, "histor" stored, no undo step recorded
+ *
+ * The caller is told the rename happened and nothing on the next GET says otherwise. That is the
+ * defect gh#755 fixed at the create door (`{"nmae": ...}` answered `201` with "Untitled project"),
+ * one door over, on a project the caller already has - where a name that did not change is harder
+ * to notice because nothing about the project looks new. The matcher is
+ * `engine/design-fields.js` `suggestField`, the same one the create, the budget, the cable
+ * calculation and the BOM use, so a case slip, a plural, a transposition and one character are the
+ * shapes it catches here too.
+ *
+ * The list is deliberately two fields. `nodes` and `spans` are the plant, and `notes` - a
+ * documented bookkeeping key - is a single substitution from `nodes`, so matching the plant fields
+ * would refuse a key the API promises to ignore; their exact spellings are still read, and a real
+ * typo of a node or span is refused by the validator that reads the lists it was sent instead of
+ * the typo. `derived` is not matched either: `GET` returns it, so a GET-modify-PUT round trip
+ * carries it back. `notes`, `vendor` and a client's own keys pass untouched.
+ */
+const MERGE_NEAR_MISS_FIELDS = ['name', 'history'];
+
+/**
+ * A near miss of a field the PUT merge reads, refused by name before anything is written.
+ *
+ * `body` is `unknown` because it arrives as API JSON. A non-object is not this guard's business -
+ * the write refuses it as a body that is not an object long before a key is read.
+ */
+function mergeFieldProblem(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const keys = Object.keys(body);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (MERGE_NEAR_MISS_FIELDS.indexOf(key) !== -1) continue;
+    const meant = designFields.suggestField(key, MERGE_NEAR_MISS_FIELDS);
+    if (meant === null) continue;
+    const quoted = MERGE_NEAR_MISS_FIELDS.map(function (field) { return '"' + field + '"'; }).join(' and ');
+    return 'the PUT merge does not read the field "' + key + '" - did you mean "' + meant + '"? A ' +
+      'merge writes every key in the body into the project file, so a near miss is stored as a ' +
+      'field nothing applies and the PUT answers 200 for an edit that did not happen. The fields ' +
+      'this write reads are ' + quoted + ', beside "nodes" and "spans" (the plant) and "derived", ' +
+      'which GET returns and a round trip carries back - send the spelling it meant.';
+  }
+  return null;
+}
+
 function snapshot(project, op, clock) {
   const history = (project.history || []).concat([{
     at: nowIso(clock),
@@ -802,6 +855,7 @@ module.exports = {
   undo: undo,
   historyProblem: historyProblem,
   plantKeyProblem: plantKeyProblem,
+  mergeFieldProblem: mergeFieldProblem,
   check: check,
   summary: summary,
   nextId: nextId
