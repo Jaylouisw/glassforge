@@ -61,13 +61,28 @@ const PON_WAVELENGTH_BY_DIRECTION = { down: ['1490', '1550'], up: ['1310'] };
  * optic's stays `pointToPoint`'s per-optic sentence, row by row.
  *
  * Absent and `null` are absent: `null` means "not set" everywhere else in this model.
+ *
+ * Only a string or a number is a wavelength. `String(raw)` read everything else as text, and a
+ * one-element list is text that looks like a window: `wavelength: [1490]` answered a full
+ * downstream budget at 1490 nm - a knob that is present and unusable, read anyway (gh#750) - while
+ * `{ nm: 1490 }` was refused as `unknown wavelength "[object Object]"`, a value nobody typed. Every
+ * other knob on the same design refuses the shape by name (`got an array (an array)` from marginDb,
+ * allowanceDb, txDbm and direction), and this reader is shared by the PON budget, a project's
+ * /budget and the active pointToPoint path, so the one silence was on three surfaces. A scalar keeps
+ * the sentence it always had: `""`, `0` and `"1550 "` are quoted as the caller wrote them.
  */
 function assertWavelengthValue(design) {
   const raw = design.wavelength;
   if (raw === undefined || raw === null) return undefined;
-  const wavelength = String(raw);
-  if (partsModule.WAVELENGTHS.indexOf(wavelength) === -1) {
-    throw new Error('unknown wavelength "' + wavelength + '" - expected one of ' + partsModule.WAVELENGTHS.join(', '));
+  const scalar = typeof raw === 'string' || typeof raw === 'number';
+  const wavelength = scalar ? String(raw) : null;
+  if (wavelength === null || partsModule.WAVELENGTHS.indexOf(wavelength) === -1) {
+    // A shape is named as a shape as well as quoted, because `[1490]` and `{ nm: 1490 }` are what
+    // the caller has to change: the number inside them is already a window.
+    const shape = Array.isArray(raw) ? 'a list' : typeof raw === 'object' ? 'an object' : 'a ' + typeof raw;
+    throw new Error('unknown wavelength ' + (scalar ? '"' + wavelength + '"' : showValue(raw)) +
+      ' - expected one of ' + partsModule.WAVELENGTHS.join(', ') +
+      (scalar ? '' : ' (that is ' + shape + ', not a wavelength: send the number itself, e.g. "wavelength": 1490)'));
   }
   return wavelength;
 }

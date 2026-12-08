@@ -69,7 +69,12 @@ async function main() {
   for (const [label, value, shown] of [
     ['an empty cell', '', '""'],
     ['a trailing space', '1550 ', '"1550 "'],
-    ['a window the catalogue does not have', '999', '"999"']
+    ['a window the catalogue does not have', '999', '"999"'],
+    // A list is not a window. `String([1310])` is "1310", so this used to answer 200 with every row
+    // budgeted at the optic's window - the same silent read `marginDb` and `direction` refuse on this
+    // very request (gh#750).
+    ['a one-element list around the window', [1310], '[1310]'],
+    ['an object around the window', { nm: 1310 }, '{"nm":1310}']
   ]) {
     const res = await request('POST', '/api/projects/' + id + '/budget', { wavelength: value });
     test('an unreadable wavelength is a 400 naming the value, once - ' + label, function () {
