@@ -1,0 +1,25 @@
+{
+  "kind": "ont",
+  "model": "calix-gp4201x",
+  "vendor": "Calix",
+  "label": "Calix GP4201X GigaPoint, XGS-PON ONT, 1x 10GE + 3x GE + 2 POTS, indoor SC/APC",
+  "pon": "xgs-pon",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 9,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -9,
+  "ports": {
+    "10ge": 1,
+    "ge": 3,
+    "pots": 2
+  },
+  "sourceUrl": "https://www.nexicomsystems.com/wp-content/uploads/2024/07/gp4201x.pdf",
+  "notes": "Every optical figure here is Calix's own print for this unit in the GP4201X datasheet (Calix 250-00442 Rev 14, 07/24; the PDF at the URL this row cites is Calix-authored and hosted by a distributor, the same arrangement calix-813g's sheet has): PON characteristics are max split 128 XGS-PON, maximum ODN attenuation XGS 29 dB, optical receiver 1577 nm -28 dBm to -9 dBm, optical transmitter 1270 nm +4 to +9 dBm, on one 9/125 um single-mode fibre with an SC/APC connector and minimum 50 dB return loss. The launch, sensitivity and overload are exactly the G.9807.1 class N2 ONU windows - the same 4..9 / -28 / -9 this catalogue already carries on nokia-xs-010x-q and xgs-pon-ont-1xge - so this row banks no decibel the class does not promise. The 29 dB ODN cap is NOT class N2's: 29 dB is class N1's top and 31 dB is N2's, so the sheet mixes an N1 attenuation figure with an N2 receiver window; Calix's optical transceiver module spec sheet pairs the XGS ONT at 29 dB against an N1 20 km optic and 31 dB against an N2 one. This row carries what the sheet prints and does not silently promote the 29 to 31. The engine does not read a per-ONT ODN cap (the class verdict is the OLT row's), and it happens to stop approving at the same place: on xgs-pon-n2-16 with 1x plc-1x64-sca, 4 splices and 2 SC/APC matings, 34 km of g652d-loose-12 is ODN 28.98 dB and `marginal`, 35 km is 29.20 dB and `fail` at 2.80 dB of headroom, because the receiver margin needs 4.0 + 28 - 3 = 29 dB - so the launch floor and Calix's printed cap agree by arithmetic, not by citation. Why the row exists: the catalogue's two Calix roots are calix-e7-2-xg1601-xgs-n2-32 (XGS-PON, class N2) and calix-e9-2-gp1611-bplus-32 (GPON, B+), and every Calix CPE row was GPON (803G, 812G, 813G), so a Calix XGS-PON plant had to terminate on another vendor's ONT or on the generic xgs-pon-ont-1xge with no product behind it - the gap adtran-sdx-611/614 closed for Adtran and zte-f601/f660 for ZTE. It is the demarcation box, not a gateway: one 100M/1G/2.5G/5G/10G BASE-T RJ-45, three 10/100/1000BASE-T RJ-45 and two RJ-11 lines (SIP, H.248, MGCP; 5 REN, 55 VAC ring), with the Wi-Fi left to a GigaSpire or GigaCenter on the LAN port, which is what Calix sells the pair for. `ports` is a label the engine reports and does not budget, and a 10G port is not a 10G service: 9.95328 Gbit/s is shared across the split, about 311 Mbit/s of average downstream per ONT behind a 1:32. Measured through budget.opticalBudget at the engine's 1490 nm PON default (the cable catalogue publishes 1310/1490/1550, not the 1577 nm this unit receives): 12 km of g652d-loose-12 is 2.64 dB, one plc-1x32-sca is 17.10 dB, 4 fusion splices 0.40 dB and 2 SC/APC matings 0.60 dB, so ODN 20.74 dB, receive 4.0 - 20.74 = -16.74 dBm, headroom 11.26 dB against -28 dBm and class headroom 31.00 - 20.74 = 10.26 dB, verdict ok. The overload floor is the failure this row produces on a short plant: 1 km with no splitter is ODN 1.22 dB and +2.78 dBm at the receiver, which the engine refuses and answers with a 15 dB inline pad, and 100 m asks for the same 15 dB - a class-legal ODN floor (16 dB for N2) is what keeps a launch at +4 dBm under -9 dBm. Indoor only: 0-40 C ambient, 8-95 % relative humidity non-condensing, 12 V DC nominal through a 2-pin adapter or an 8-pin UPS connector (8 h backup by GR-909), so an outdoor drop needs an enclosure. Order codes 100-05880 (AM power adapter) and 100-05881 (universal). Replace this row with the GP4201X actually purchased, its test report and the OLT optic it is paired with before pricing a build: the receiver decibel is the figure a design banks, and the -9 dBm overload is the figure a short one fails on.",
+  "tags": [
+    "calix",
+    "xgs-pon",
+    "gigapoint",
+    "10ge",
+    "2pots"
+  ]
+}
