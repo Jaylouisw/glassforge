@@ -168,6 +168,25 @@ test('junk is refused with a reason', function () {
   throws(function () { kml.parseKmz(storedZip('readme.txt', 'hello')); }, 'no .kml file');
 });
 
+// A download that stops mid-file is a survey that is only half there, and the regex reader cannot
+// tell: `blocks()` needs a closing tag, so a Placemark the file ends inside simply does not appear.
+// Measured before this refusal, the text below - two placemarks, the second cut off - answered one
+// route and `unsupported: 0`, so the caller imported half a drawing and the answer read as all of it.
+test('a truncated export is refused, not imported as a survey with a street missing', function () {
+  const head = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    '<Placemark><name>A</name><LineString><coordinates>-0.1,51.5 -0.2,51.6</coordinates></LineString></Placemark>';
+  const cutInside = head + '<Placemark><name>B street</name><LineString><coord';
+  const err = throws(function () { kml.parseKml(cutInside); }, 'not a complete KML document',
+    'a file cut inside a Placemark');
+  assert.ok(err.message.indexOf('"B street"') !== -1,
+    'the refusal names the Placemark that was lost, got: ' + err.message);
+  // A cut between two placemarks closes every `<Placemark>`, so nothing inside one is missing - the
+  // unclosed `<kml>` root is the evidence that the export stopped early, and the routes it never
+  // wrote are still missing from the file.
+  throws(function () { kml.parseKml(head + '</Document>'); }, '</kml>',
+    'a file cut between Placemarks');
+});
+
 test('coordinates that are not coordinates are dropped, not projected to null island', function () {
   const bad = '<kml><Document><Placemark><name>x</name><Point><coordinates>999,999</coordinates></Point></Placemark></Document></kml>';
   const parsed = kml.parseKml(bad);

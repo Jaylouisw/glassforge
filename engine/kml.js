@@ -294,6 +294,45 @@ function unsupportedReason(body) {
     return 'no Point, LineString or polygon geometry';
 }
 /**
+ * The sentence a document the file ends inside gets, or nothing when the file is whole.
+ *
+ * `blocks()` matches `<Placemark>...</Placemark>`, so a cut that leaves the closing tag off loses the
+ * whole placemark without a word: measured on a two-route survey cut inside its second placemark, the
+ * parse answered one route and `unsupported: 0` - the caller imported half a drawing and every figure
+ * read as the whole one. That is the same loss this module refuses a LineString for when it loses a
+ * bend in its middle, one level up, so the answer is the same: refuse, name what was lost, and let the
+ * caller re-export. A cut *between* two placemarks closes both, so nothing inside one is missing - but
+ * the routes the export never wrote are, and an unclosed `<kml>` root is what says the document
+ * stopped early. Both are refused rather than imported in part.
+ */
+function truncationProblem(xml) {
+    // The last `<Placemark>` that opens: another one may follow it only by closing first, so the final
+    // open tag is the only candidate for an unclosed one.
+    const open = /<(?:[A-Za-z0-9_.-]+:)?Placemark\b[^>]*>/gi;
+    let lastOpen = -1;
+    let m;
+    while ((m = open.exec(xml)) !== null) {
+        // `<Placemark/>` closes itself and swallows nothing.
+        if (m[0].slice(-2) !== '/>')
+            lastOpen = m.index;
+    }
+    if (lastOpen !== -1 && !/<\/(?:[A-Za-z0-9_.-]+:)?Placemark\s*>/i.test(xml.slice(lastOpen))) {
+        const name = firstText(xml.slice(lastOpen), 'name');
+        return 'not a complete KML document: the file ends inside the Placemark' +
+            (name ? ' "' + name + '"' : '') + ' - its closing tag is never written, so the geometry it ' +
+            'holds is missing from this import, and a survey with a street missing reads exactly like a ' +
+            'complete one. A truncated export (a download cut off, a sync that stopped) is refused rather ' +
+            'than imported in part: re-export the file and import it again';
+    }
+    if (!/<\/(?:[A-Za-z0-9_.-]+:)?kml\s*>/i.test(xml)) {
+        return 'not a complete KML document: the <kml> root is never closed by a </kml>, so the file ends inside ' +
+            'the document - anything the export wrote after the cut, a route included, is not in this file, ' +
+            'and a partial survey imported as complete is worse than a refused one. Re-export the file and ' +
+            'import it again';
+    }
+    return null;
+}
+/**
  * Parse KML text.
  * Returns `{ name, placemarks, unsupported }`. `placemarks` holds **one entry per geometry**, so a
  * Placemark with a MultiGeometry of three lines is three entries; `unsupported` counts the geometries
@@ -306,6 +345,9 @@ function parseKml(text) {
     if (!/<(?:[A-Za-z0-9_.-]+:)?kml\b/i.test(xml)) {
         throw new Error('not a KML document: no <kml> root element');
     }
+    const truncated = truncationProblem(xml);
+    if (truncated)
+        throw new Error(truncated);
     const doc = firstBlock(xml, 'Document');
     const docName = doc === null ? null : firstText(documentHead(doc), 'name');
     const placemarks = [];
