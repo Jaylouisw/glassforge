@@ -470,6 +470,22 @@ function cableToBuyForRoute(points, opts) {
  * aggregated per cable model and per drum. A span with no measured length is an error, not a zero:
  * the BOM is the number someone spends money against.
  */
+/**
+ * A span's count of splices or closures, charged once for every cable it pulls.
+ *
+ * A bundle is B cables down one route, and each cable leaves its own slack at a splice and its own
+ * coil at a closure - so the reserves the BOM prices are the span's count times the bundle. The
+ * value itself is read exactly as `cableToBuy` reads it: a list counts by its length, a whole count
+ * is itself, and anything else is handed back unchanged so that function refuses the value that
+ * actually arrived (a hand-edited `"2"` is still `got "2"`, not a silent 2). Scaling a value the BOM
+ * cannot read would turn that refusal into a number - the one reading this file does not do.
+ */
+function perCableCount(value, bundles) {
+  if (Array.isArray(value)) return value.length * bundles;
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value * bundles;
+  return value;
+}
+
 function billOfMaterials(plant, registry, opts) {
   const o = opts || {};
   // Before the plant is read, because a typo is the cause and "needs a plant with spans" would be the
@@ -555,9 +571,15 @@ function billOfMaterials(plant, registry, opts) {
       calc = cableToBuy({
         routeM: round(spanRouteM, 2),
         overlengthPct: o.overlengthPct,
-        splices: splices,
+        // The reserves are per cable as well. Charging them once bought the bundle's route twice and
+        // the second cable's 30 m per splice and 20 m per closure never: on 1,900 m of
+        // g652d-loose-12 with bundles 2, one splice and one closure the order read 3,964 m - two
+        // drums with 36 m of spare - where the two cables need 2 x (1,900 x 1.03 + 30 + 20) =
+        // 4,014 m, so it was a 2,000 m drum short. `dropReserveM` stays once: it is metres the caller
+        // adds to the span, not a per-cable term (SPEC section 5).
+        splices: perCableCount(splices, bundles),
         spliceReserveM: o.spliceReserveM,
-        closures: closures,
+        closures: perCableCount(closures, bundles),
         closureReserveM: o.closureReserveM,
         dropReserveM: span.dropReserveM,
         drumM: cable.drumM || o.drumM,
