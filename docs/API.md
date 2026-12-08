@@ -151,8 +151,24 @@ $ curl -s -X PUT http://127.0.0.1:8000/api/projects/ab \
 
 That refusal is the `200` beside a plant that did not change, caught before it happens; `nodes` and
 `spans` are the same plant sent the way the write reads it, and answer `200` with the derived summary.
-Everything else a `PUT` carries — a rename, a note — is merged, and `derived` is not refused, because
-`GET` returns it and a `GET` → modify → `PUT` round trip carries it back.
+
+A key that is a **near miss** of one of the two fields the merge reads — `name` and `history` — is
+refused by name before anything is written, not merged. The merge writes every key the body carries, so
+`{"nmae":"Site A"}` was stored as a field nothing applies and the `PUT` answered `200` for a rename
+that did not happen: the create door's defect (gh#755) one door over, on a project the caller already
+has, where a name that did not change is harder to notice (gh#761). `engine/project.js`'s
+`mergeFieldProblem` is the same `suggestField` matcher the create, the budget, the cable calculation and
+the BOM use, and it is asked before the merge:
+
+```
+$ curl -s -X PUT http://127.0.0.1:8000/api/projects/ab -d '{"nmae":"Site A"}'
+{"error":"the PUT merge does not read the field \"nmae\" - did you mean \"name\"? A merge writes every key in the body into the project file, so a near miss is stored as a field nothing applies and the PUT answers 200 for an edit that did not happen. The fields this write reads are \"name\" and \"history\", beside \"nodes\" and \"spans\" (the plant) and \"derived\", which GET returns and a round trip carries back - send the spelling it meant."}
+```
+
+`Name` and `histor` are the same refusal. The list is deliberately two fields: `notes` is one
+substitution from `nodes`, so matching the plant fields would refuse a bookkeeping key the API promises
+to keep, and a `derived` that `GET` returns still round-trips. Everything else a `PUT` carries — a
+rename spelled right, a note — is merged.
 
 A project file that does not hold a project — `null` from an interrupted save, or a JSON array from a
 tool that exported a list — is a `404` naming the file and what it holds, never a `500`:
