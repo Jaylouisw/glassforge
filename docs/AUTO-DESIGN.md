@@ -42,10 +42,11 @@ those) — and each entry in `rejected` carries its 1-based input line, reason a
 sit beside the design rather than in a second call. `duplicates` is how many points were folded into an
 earlier one at the same coordinate, and `droppedDuplicates` names each of them rather than only counting
 them: `{ row, label, address, lat, lon, keptRow, keptLabel }`, where `row` and `keptRow` are input
-lines (the header is line 1, the first data row is line 2) and `label`/`keptLabel` are the name of the
-dropped point and of the one it was folded into. A count is not a name: a geocoder that returns one
-centroid for every flat in a block leaves the customer it dropped on no page and in no answer, and
-`keptLabel` is the point that survived.
+lines (the header is line 1, the first data row is line 2 — one line lower each when the file opens
+with an Excel `sep=<char>` directive, which names `meta.delimiter` and is not counted as a row) and
+`label`/`keptLabel` are the name of the dropped point and of the one it was folded into. A count is
+not a name: a geocoder that returns one centroid for every flat in a block leaves the customer it
+dropped on no page and in no answer, and `keptLabel` is the point that survived.
 
 ```
 POST /api/design/synthesise, three data rows, two of them at 51.5000,-0.1000
