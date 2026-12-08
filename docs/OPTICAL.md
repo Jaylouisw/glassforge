@@ -80,10 +80,15 @@ budgets the figure you will actually get, not the worst one you would accept.
 | `mpo-16-apc-lowloss` | MPO-16/APC | vendor low loss; the sheet prints no standard-loss single-mode 16F row | 0.15 dB | 0.35 dB |
 | `mpo-24-apc` | MPO-24/APC | vendor standard loss | 0.25 dB | 1.00 dB |
 | `mpo-24-apc-lowloss` | MPO-24/APC | vendor low loss | 0.15 dB | 0.35 dB |
+| `sc-apc-field` | SC/APC, field-installable | vendor (SENKO XP Fit Plus, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
+| `hardened-sc-apc` | hardened SC/APC (SeeChange) | vendor, one published maximum | 0.20 dB | 0.20 dB |
+| `hardened-sc-apc-optitap` | hardened full-size SC/APC (OptiTap-compatible) | vendor typical / maximum (CommScope MST) | 0.16 dB | 0.40 dB |
+| `hardened-mpo-apc` | hardened MPO/APC (SeeChange) | vendor, one published maximum | 0.35 dB | 0.35 dB |
 
 The grade is the point of the table, not a footnote. Grade C allows 0.50 dB and grade B 0.25 dB, so a
-grade-B patch cord is a **different part**, never a tolerance on the grade-C one. The MPO rows are the
-one vendor datasheet here rather than a standard, and a standard-loss multi-fibre ferrule meets no
+grade-B patch cord is a **different part**, never a tolerance on the grade-C one. The MPO rows are vendor
+datasheets rather than standards - as are the sealed and field-terminated ends in the last four rows -
+and a standard-loss multi-fibre ferrule meets no
 IEC 61753-1 grade at all: 0.70 dB is what "standard loss" means at twelve fibres and 1.00 dB at
 twenty-four, which is why a 288-fibre trunk's purchase order should say low loss. The low-loss
 ceiling is 0.25 dB at twelve fibres (grade B) but 0.35 dB at sixteen and twenty-four, inside grade C
@@ -91,6 +96,36 @@ and above grade B; and sixteen-position single-mode APC has no standard-loss row
 (the datasheet prints N/A), so the catalogue carries that ferrule low-loss only. The MPO's own
 footnote qualifies every typical figure as a bench measurement against a reference jumper, and one
 dirty end-face costs a whole ferrule's paths at once where an LC pair costs one.
+
+### Sealed and field-terminated ends
+
+The last four rows are the ends a real FTTH drop meets, and they are not grades of the rows above them:
+
+- **`hardened-sc-apc` and `hardened-sc-apc-optitap` are sealed ports**: one hardened adapter and one
+  hardened plug, so one mating, and they mate only with a factory-terminated hardened
+  (SeeChange / OptiTap-compatible) drop assembly - never with an indoor ferrule. Neither is
+  interchangeable with an indoor `sc-apc` pair even though both are APC. Clearfield's SeeChange sheet
+  publishes only a maximum (0.2 dB), so that row charges its ceiling **and declares the same figure as
+  its own ceiling** - a made-up mean would be a number with no owner - while CommScope's MST sheets
+  print 0.16 dB typical against 0.4 dB maximum, and that row follows `sc-apc`'s convention
+  (0.3 typical / 0.5 maximum).
+- **`hardened-mpo-apc` is the multi-fibre end of the same sealed interface** - 0.35 dB, the one figure
+  the Clearfield sheet prints, and its ceiling too. It is not the unsealed `mpo-12-apc` row under a
+  different label: a sealed housing is a different part at a different loss, 0.70 dB over a two-mating
+  circuit against the unsealed row's 0.40 dB.
+- **`sc-apc-field` is the opposite of a factory assembly**: a pre-polished ferrule with index-matching
+  gel whose own mechanical splice closes on the field fibre, terminated on site with a cleaver, no
+  epoxy and no polishing. It charges **exactly `sc-apc`'s 0.30 dB**, so naming it moves no existing
+  number; what it carries is a **0.75 dB ceiling**, a third above grade C. The internal mechanical
+  splice is inside that 0.30 dB assembly figure, so the row is one mating and is not also a
+  `mechanical` splice node.
+
+Driven with `budget.opticalBudget` on 540 m of G.652.D at 1490 nm and two matings (`connectors: 2`,
+500 m `g652d-loose-12` plus a 40 m `g657a2-drop-2` drop): ODN **0.719 dB** on `sc-apc` and
+`sc-apc-field` (0.6 dB of connectors), **0.519 dB** on `hardened-sc-apc` (0.4 dB), **0.439 dB** on
+`hardened-sc-apc-optitap` (0.32 dB) and **0.819 dB** on `hardened-mpo-apc` (0.7 dB). Nothing defaults
+to any of them - `DEFAULT_CONNECTOR_MODEL` is still `sc-apc` - and each is named the way the rows
+above are: `connectorModel` on a budget, or `connectors: { model, count }`.
 
 `sc-apc` is the row used when none is named. A plant budget and a `pointToPoint` budget select one
 with `connectorModel`, or `connectors: { model, count }`; a link design (`link.design`) takes the
