@@ -4,7 +4,7 @@
 // no dome of its own: engine/link.js answered the mufa's over-capacity warning with the 96-splice B4,
 // 48 positions and 120 mm of body nobody ordered, and engine/network.js read a 48F through-joint in
 // the 24-splice mufa as over-stuffed. The FOSC 400-A4 is the rung between them, in the same published
-// table as the B4 (48 splices at two trays, 5 cable entries). This suite holds it to that table and
+// table as the B4 (48 splices at two trays, six cable entries). This suite holds it to that table and
 // to the warnings a 48-splice joint now reads.
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
@@ -13,16 +13,56 @@ const registry = engine.createRegistry();
 const network = engine.network;
 const link = engine.link;
 
-test('the FOSC 400-A4 row is 2 trays of 24 splices on 5 cable entries', function () {
+test('the FOSC 400-A4 row is 2 trays of 24 splices on 6 cable entries', function () {
   const c = registry.get('closure', 'fosc-400a4-inline-48');
   // CommScope PS-319073.2-EU (12/15), Dimensions and Capacities: A4 = 420 mm, 4 round ports
-  // (5-19 mm) + one oval port for 2 cables (10-25 mm) = 5 cable entries; trays 2/3 with single-fibre
+  // (5-19 mm) + one oval port for 2 cables (10-25 mm) = 6 cable entries; trays 2/3 with single-fibre
   // splicing capacity 48/72. 2 x 24 = 48 is the two-tray order this row carries.
+  //
+  // This assertion used to read 5, on the derivation "one oval port for 2 cables plus 4 round ports
+  // = 5 cable entries". That arithmetic counted the oval as one cable: 2 + 4 = 6, and `ports` is the
+  // number of CABLES the box takes (docs/PARTS.md, nap-8 carries 9 for 8 drops plus the feeder), not
+  // the number of physical ports. The B4 row on the same table already read 6 from the identical
+  // layout, so the catalogue disagreed with itself about one sheet.
   assert.strictEqual(c.type, 'inline');
   assert.strictEqual(c.spliceCapacity, 48, '2 trays x 24 splices');
   assert.strictEqual(c.trays, 2);
-  assert.strictEqual(c.ports, 5, 'one oval port for 2 cables plus 4 round ports');
+  assert.strictEqual(c.ports, 6, 'one oval port for 2 cables plus 4 round ports = 6 cables');
+  assert.strictEqual(c.ports, registry.get('closure', 'fosc-400b4-inline-96').ports,
+    'the A4 and the B4 carry the same port layout on the same CommScope table');
   assert.ok(c.sourceUrl && c.sourceUrl.length > 0, 'a closure row that sizes a joint names its source');
+});
+
+/** OLT -<48F>-> the joint, then `branches` 12F branches off it: the joint takes `branches + 1` cables. */
+function junction(branches) {
+  const nodes = [
+    { id: 'olt1', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT' },
+    { id: 'j1', type: 'closure', model: 'fosc-400a4-inline-48', name: 'J1' }
+  ];
+  const spans = [{ id: 's0', from: 'olt1', to: 'j1', cable: 'g652d-loose-48', lengthM: 500 }];
+  for (let i = 1; i <= branches; i++) {
+    nodes.push({ id: 'hh' + i, type: 'closure', model: 'handhole-4', name: 'HH' + i });
+    spans.push({ id: 's' + i, from: 'j1', to: 'hh' + i, cable: 'g652d-loose-12', lengthM: 100 });
+    nodes.push({ id: 'ont' + i, type: 'ont', model: 'gpon-ont-1ge', name: 'Casa ' + i });
+    spans.push({ id: 'd' + i, from: 'hh' + i, to: 'ont' + i, cable: 'g657a2-drop-1', lengthM: 30 });
+  }
+  return { name: 'Junction', nodes: nodes, spans: spans };
+}
+
+function portWarnings(plant) {
+  return network.validate(plant, registry).warnings.filter(function (w) {
+    return w.indexOf('cables into') !== -1;
+  });
+}
+
+test('a six-cable junction fits the A4, and a seventh cable is the one that is reported', function () {
+  // Six cables is the box's own capacity: the feeder passes through the 2-cable oval (in and out)
+  // and four branches take the round ports. Before the fix this read "6 cables into 5 ports" and a
+  // planner was told the box they had just bought was over-full on the one plant it is sold for.
+  assert.deepStrictEqual(portWarnings(junction(5)), [], '5 branches + 1 feeder = 6 cables');
+  const over = portWarnings(junction(6));
+  assert.strictEqual(over.length, 1, JSON.stringify(over));
+  assert.ok(over[0].indexOf('7 cables into 6 ports') !== -1, 'the seventh cable is named: ' + over[0]);
 });
 
 function inlineLadder(minSplices) {
