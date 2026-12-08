@@ -231,6 +231,36 @@ function cloneState(project) {
   };
 }
 
+/**
+ * The row a writer hands back: every top-level field the file carries, so an edit cannot delete
+ * bookkeeping it does not own - minus the `derived` cache, which every `GET` recomputes and which
+ * must never be written back stale.
+ *
+ * `PUT /api/projects/<id>` merges the body key by key, so a caller's own field (`notes`, `owner`,
+ * `phase`) is *written*; `apply`, `replacePlant` and `undo` rebuilt the row from a fixed key list,
+ * so the next edit erased it and answered 200 with nothing said (gh#795). Measured over the real
+ * server on `0d19bdb`: `PUT {"notes":"North estate, phase 2"}` -> 200, `GET` -> notes present,
+ * `POST /ops {"op":"rename"}` -> 200 and `GET` -> notes gone - and `/undo` does the same, so the
+ * Undo button was a second door that deleted it.
+ *
+ * The module already refuses this shape one layer down: `add-span` keeps `feedsOnts` and
+ * `feedsSplitters` because "`PUT` stores a span body whole, so dropping them here would make the two
+ * writers describe one plant two ways". This is the project-level half of that sentence.
+ *
+ * A writer overwrites the fields it owns (`nodes`, `spans`, `history`, `updatedAt`, and `name` on an
+ * undo) after this returns, so only the fields it does not own ride through. Key order is the file's,
+ * and a project with no extra fields comes back with the key list it had.
+ */
+const NOT_CARRIED = ['derived'];
+
+function carriedFields(project) {
+  const out = {};
+  for (const key of Object.keys(project || {})) {
+    if (NOT_CARRIED.indexOf(key) === -1) out[key] = project[key];
+  }
+  return out;
+}
+
 function createProject(name, opts) {
   const o = opts || {};
   const created = nowIso(o.now);
@@ -459,16 +489,17 @@ function apply(project, operation, opts) {
   if (!Array.isArray(project.nodes)) return { error: 'nodes must be an array' };
   if (!Array.isArray(project.spans)) return { error: 'spans must be an array' };
 
-  const next = {
-    id: project.id,
-    name: project.name,
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-    nodes: JSON.parse(JSON.stringify(project.nodes || [])),
-    spans: JSON.parse(JSON.stringify(project.spans || [])),
-    history: (project.history || []).slice(),
-    version: project.version || 1
-  };
+  // Carried first, so a field this module does not read (`notes`, `owner`) is not deleted by an edit
+  // that has nothing to do with it; the fields below are the ones this writer owns.
+  const next = carriedFields(project);
+  next.id = project.id;
+  next.name = project.name;
+  next.createdAt = project.createdAt;
+  next.updatedAt = project.updatedAt;
+  next.nodes = JSON.parse(JSON.stringify(project.nodes || []));
+  next.spans = JSON.parse(JSON.stringify(project.spans || []));
+  next.history = (project.history || []).slice();
+  next.version = project.version || 1;
 
   const fail = function (message) { return { error: message }; };
 
@@ -751,16 +782,16 @@ function replacePlant(project, plant, opts) {
   // `x[object Object]` and saved it, so an applied design could corrupt a project it was applied to.
   const historyIssue = historyProblem(project);
   if (historyIssue) return { error: historyIssue };
-  const next = {
-    id: project.id,
-    name: project.name,
-    createdAt: project.createdAt,
-    updatedAt: nowIso(o.now),
-    nodes: JSON.parse(JSON.stringify(plant.nodes)),
-    spans: JSON.parse(JSON.stringify(plant.spans)),
-    history: snapshot(project, 'replace-plant', o.now),
-    version: project.version || 1
-  };
+  // The plant is what this writer owns; the rest of the row is the caller's (gh#795).
+  const next = carriedFields(project);
+  next.id = project.id;
+  next.name = project.name;
+  next.createdAt = project.createdAt;
+  next.updatedAt = nowIso(o.now);
+  next.nodes = JSON.parse(JSON.stringify(plant.nodes));
+  next.spans = JSON.parse(JSON.stringify(plant.spans));
+  next.history = snapshot(project, 'replace-plant', o.now);
+  next.version = project.version || 1;
   return { project: next };
 }
 
@@ -804,19 +835,19 @@ function undo(project) {
   const history = (project.history || []).slice();
   if (!history.length) return { project: project, undone: null };
   const last = history.pop();
-  return {
-    project: {
-      id: project.id,
-      name: last.state.name,
-      createdAt: project.createdAt,
-      updatedAt: nowIso(),
-      nodes: last.state.nodes,
-      spans: last.state.spans,
-      history: history,
-      version: project.version || 1
-    },
-    undone: last
-  };
+  // A history entry holds `{ name, nodes, spans }` only, so an undo has no recorded value for the
+  // caller's own fields - carrying the current one is the only answer that does not delete them
+  // (gh#795). The plant and the name come from the snapshot, which is what undo restores.
+  const next = carriedFields(project);
+  next.id = project.id;
+  next.name = last.state.name;
+  next.createdAt = project.createdAt;
+  next.updatedAt = nowIso();
+  next.nodes = last.state.nodes;
+  next.spans = last.state.spans;
+  next.history = history;
+  next.version = project.version || 1;
+  return { project: next, undone: last };
 }
 
 function check(project, registry) {
