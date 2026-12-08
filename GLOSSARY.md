@@ -79,8 +79,11 @@ ranked-by-money verdict is reviewable like a budget.
 address and colour, and how it is terminated (`via`): `splice` at a closure, naming the strand on the
 other side (`splicedTo`); `parked` when it arrives and leaves on no cable; `splitter-input` and
 `splitter-port` (with a 1-based `port`) at a splitter, where nothing is joined across the split —
-the feeder fibre terminates on the splitter and the fibres below it leave from numbered ports. Built
-from the same `span.strands` the strand ledger counts.
+the feeder fibre terminates on the splitter and the fibres below it leave from numbered ports. The
+numbering is the cassette's ratio, not the length of the list: a 1:8 with a stocked 12-fibre cable
+off it prints `P1`–`P8` and parks the four spare fibres, because a ninth port is a port the device
+does not have — at a splitter `parked` is a fibre on the cable that terminates on nothing there
+(gh#786). Built from the same `span.strands` the strand ledger counts.
 
 **Splice event** — one splice on the path the light takes, which is what a budget charges: a strand
 crosses a joint once, however many strands the cable carries (SPEC §3 says a closure node is one

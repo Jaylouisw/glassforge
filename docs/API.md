@@ -794,7 +794,9 @@ engine's TIA-598 address and colour (cable-qualified, `C02/T01-F06`, on a bundle
 positions that repeat a colour print their marking, `T01-F13 blue with black tracer`), and
 how it is terminated — the strand it is spliced to at a
 closure, `parked` when it arrives on one cable and leaves on none, or `splitter input` / `splitter
-port P<n>` at a splitter, whose rows are never spliced across the split. The browser's own **Print → Save as PDF** is the PDF path; nothing is
+port P<n>` at a splitter, whose rows are never spliced across the split and whose ports run to the
+cassette's ratio, not to the number of strands the outgoing cable lists: a 1:8 with a stocked
+12-fibre trunk prints `P1`–`P8` and parks the four spare fibres (gh#786). The browser's own **Print → Save as PDF** is the PDF path; nothing is
 rendered into a PDF on the server and no library is loaded.
 
 The **Checks** section opens its budget warnings with one plant-level sentence about the OLT's launch
