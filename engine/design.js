@@ -130,6 +130,12 @@ function radialOrder(points, headEnd, factor) {
 }
 
 /**
+ * The keys a cost model is read through - the whole block, so the near-miss guard below and the
+ * value loop cannot drift apart.
+ */
+const COSTS_FIELDS = ['cablePerM', 'splice', 'closure', 'splitter'];
+
+/**
  * Validate the caller's cost model, because a money objective is only as good as its price list.
  *
  * The engine used to read `costs.cablePerM[line.model]` and charge 0 for a cable the caller had not
@@ -144,6 +150,20 @@ function costModel(input) {
   if (typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('costs must be an object: { cablePerM: { model: n }, splice, closure, splitter }');
   }
+  // Before a value is read, because the key is the cause and `costs.splitter is not priced` is the
+  // symptom of a price the caller never spelled. Measured on main at 591aa61, on a 12-house street
+  // with every term priced except `splitter`: `costs: { ..., splitters: 40 }` - the plural - answered
+  // `costs.closure and costs.splitter are not priced, and a design here builds them`, telling the
+  // caller to price a term they *had* priced and never naming the one keystroke that lost it; the
+  // same body with `closurs: 120` was reported as `costs.closure` unpriced. A price the caller did
+  // state is not an unsaid term, and the refusal has to say so. Every other option block is guarded
+  // this way (`pon`, `active`, the leased segment); a price list is a block too.
+  designFields.assertKnownFields(input, COSTS_FIELDS, 'the costs block', {
+    noun: 'price',
+    consequence: 'A price the money objective does not read is a term it charges as zero or refuses ' +
+      'as unpriced, so a total it ranks on is short by a figure the caller did state - and a term ' +
+      'this design does not build today would be lost in silence the day one does.'
+  });
   if (input.cablePerM === undefined) {
     throw new TypeError('costs.cablePerM is required when a cost model is supplied - cable is the term a money objective is mostly made of; omit costs to rank by fibre-metres');
   }
@@ -159,7 +179,7 @@ function costModel(input) {
     prices[model] = value;
   }
   const out = { cablePerM: prices };
-  for (const key of ['splice', 'closure', 'splitter']) {
+  for (const key of COSTS_FIELDS.slice(1)) {
     if (input[key] === undefined) continue;
     if (!isNum(input[key]) || input[key] < 0) {
       throw new TypeError('costs.' + key + ' must be a non-negative number, got ' + JSON.stringify(input[key]));
