@@ -125,16 +125,24 @@ function notJsonProblem(file, err) {
  *
  * The plant is not corrupt, so this is not a fault to label `(unreadable)`: the file's name is the
  * identity every door already uses, and reading it as the project's id makes the picker, the
- * detail, `/ops` and the printed plan agree without touching the plant. A project that states an
- * `id` keeps it - a file is not renamed by being read.
+ * detail, `/ops` and the printed plan agree without touching the plant.
+ *
+ * That covers a file whose `id` disagrees with its name too - a copy made by hand, a rename in the
+ * file manager, two exports of one estate. Keeping the stated id was the one state that broke the
+ * picker: measured over the real server with `copied.json` holding `"id": "original"`,
+ * `GET /api/projects` listed `original` - the row a planner clicks - while
+ * `GET /api/projects/original` answered `404 no project with id "original"`. A project on the list
+ * that cannot be opened, for a plant that is entirely valid. A file is never renamed by being read;
+ * it is addressed by the name it already has, so the name is the id.
  */
 function withFileId(project, file) {
-  const id = project.id;
-  // Only an absent id is filled: `undefined` from a missing key, `null` from a tool that wrote one,
-  // and `''` because `writeProject` refuses it exactly as it refuses a missing one. A *different*
-  // id is left alone; a file that disagrees with its name is a separate question from this one.
-  if (id !== undefined && id !== null && id !== '') return project;
-  return Object.assign({}, project, { id: String(file).replace(/\.json$/, '') });
+  const id = String(file).replace(/\.json$/, '');
+  // The same value for a file that agrees with itself, so a healthy read is not rebuilt. A stated
+  // id that differs - or a non-string one a hand edit wrote - is replaced by the name, never
+  // trusted: `writeProject` refuses an id that is not a slug, so a number or `Barrio Norte` in the
+  // bytes is a file its own `/ops` could not save under.
+  if (project.id === id) return project;
+  return Object.assign({}, project, { id: id });
 }
 
 function unreadableRow(file, sentence) {
