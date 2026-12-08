@@ -61,10 +61,12 @@ POST /api/design/synthesise, three data rows, two of them at 51.5000,-0.1000
 ## In the UI
 
 The same request is the **Auto-design** panel in `web/`: paste the list into the demand box, type the
-head-end's latitude and longitude, optionally import a street network (KML/KMZ) for the panel to send
-as `network`, and press **Design**. The result opens on the Auto tab with the winner's label, the
-`rationale` lines, the winning design's budget warnings and the candidate table. The panel's
-technology select is the endpoint's `technology`: `auto`, `pon` or `active`.
+head-end's latitude and longitude, optionally import a street network for the panel to send as
+`network` (its file picker takes `.kml`, `.kmz` and `.json` — a JSON edge list is the `{ edges }`
+shape the street-graph step below names), and press **Design**. The result opens on the Auto tab with
+the winner's label, the `rationale` lines, the winning design's budget warnings and the candidate
+table.
+The panel's technology select is the endpoint's `technology`: `auto`, `pon` or `active`.
 
 **Apply to this project** re-sends the request with `applyToProject`, so the plant replaces the open
 project's plant in one undo step. With no project open the button does nothing, because there is
