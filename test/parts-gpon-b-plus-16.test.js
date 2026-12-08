@@ -38,9 +38,18 @@ test('it is the smallest B+ card that serves a twelve-site plant', function () {
   });
   // Before this row there was no B+ card with twelve ports at all: the 8-port row stopped the design
   // and the next sixteen-port row in the catalogue was a 32 dB C+ or a 35 dB C++ card.
+  //
+  // Corrected 2026-12-08. This asserted that fits[0] was *this* row, which is a unique-winner claim
+  // and only held while one 16-port B+ row existed. dzs-v5816-bplus-16 is a DZS chassis with the
+  // same class optics in its cage, so two rows now tie on the rung and the tie breaks on model
+  // name. What the test is for is the rung, not a name: no B+ row smaller than sixteen ports
+  // serves twelve sites, and the sixteen-port class card is still in the catalogue.
   assert.ok(fits.length >= 1, 'no B+ card holds twelve PON ports');
-  assert.strictEqual(fits[0].model, 'gpon-b-plus-16', 'smallest fitting B+ card: ' + fits[0].model);
-  assert.strictEqual(fits[0].ports, 16);
+  assert.strictEqual(fits[0].ports, 16, 'smallest fitting B+ card: ' + fits[0].model + ' at ' + fits[0].ports + ' ports');
+  assert.deepStrictEqual(fits.filter(function (o) { return o.ports < 16; }), [],
+    'no B+ row below sixteen ports serves twelve sites: ' + fits.map(function (o) { return o.model + '@' + o.ports; }).join(', '));
+  assert.ok(fits.some(function (o) { return o.model === 'gpon-b-plus-16'; }),
+    'the class card this test was written for is still a fitting row');
 });
 
 // 140 addresses on a 17 x 9 grid at 0.0014/0.0021 deg steps, 1:32 -> thirteen splitter sites: 8

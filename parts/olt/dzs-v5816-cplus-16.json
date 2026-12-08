@@ -1,0 +1,28 @@
+{
+  "kind": "olt",
+  "model": "dzs-v5816-cplus-16",
+  "vendor": "DZS (Zhone)",
+  "label": "DZS V-Series V5816, 16-port GPON OLT, class C+ SFPs, 128 splits per port",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 16,
+  "maxSplitRatio": 128,
+  "notes": "THE SAME SHELF AS dzs-v5816-bplus-16 WITH C+ MODULES IN IT, and a different purchase order. DZS's data sheet (PON OLT V5808/V5816, V-Series, (c) 2021-01-07 V005) prints no dBm: it states the cage takes 'Class B+ according to ITU-T G.984.2, Class C+ according to ITU-T G.984.2' and rates the C+ fit at 'up to 30 km'. The decibels here are therefore the class - ITU-T G.984.2 Appendix V Table V.1 for C+ (+3..+7 dBm mean launch, -32 dBm minimum sensitivity, -12 dBm minimum overload, 17..32 dB ODN) - field for field what gpon-c-plus-8/16/32 carry, so the row differs from the B+ sibling in its optics, 4 dB of class and 1.5 dB of launch floor, not in its hardware.\n\nWHAT THE 4 dB BUYS, measured with budget.opticalBudget (downstream 1490 nm, one plc-1x32-sca, 4 fusion splices, 2 SC/APC matings, a PMG3000-D20B at the far end): 12 km is a 20.14 dB ODN, -17.14 dBm received, 9.86 dB of receiver headroom and 11.86 dB of class headroom, ok. 28 km is ok at 6.34 dB of headroom. 36 km is marginal at 4.58 dB, where the B+ row is already down to 3.08 dB of headroom and 2.58 dB of its class, against this row's 6.58. At 40 km the B+ row has already failed (2.20 dB of headroom against the 3 dB design margin, 1.70 dB of class left) while this row is still marginal at 3.70 dB, 0.7 dB above the margin - that 1.5 dB is the launch floor, and the 4 dB of class is the part that keeps a long plant inside its budget rather than merely audible. At 45 km this row fails too, at 2.60 dB of headroom.\n\nCAVEAT ON REACH: the sheet rates the C+ fit at 30 km and this row cannot enforce that - the engine's verdict is the ODN loss, and it reads 40 km as marginal. Treat the vendor's 30 km as the rated figure a purchase order is held to and the budget as the physics; on a 40 km route the class still has 5.70 dB left while the design margin does not.\n\nCAVEAT ON THE CLASS: this row and dzs-v5816-bplus-16 are one chassis with different SFPs. Name this one only when C+ modules are actually fitted, because the engine budgets the root's class and not the module's - a B+ SFP in this row's cage is 4 dB the plant does not have. These are the recommendation's class limits, not one measured card: replace them with the shelf, the SFPs and their own datasheets actually purchased before construction.",
+  "sourceUrl": "https://www.pulsesupply.com/images/zhone/V5808_V5816-Datasheet.pdf",
+  "tags": [
+    "gpon",
+    "c+",
+    "16-port",
+    "dzs",
+    "zhone",
+    "v5816",
+    "v-series",
+    "1u",
+    "rural"
+  ]
+}
