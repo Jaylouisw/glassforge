@@ -43,6 +43,20 @@ test('a line with unreadable vertices is not silently dropped beside a good one'
   'an all-unreadable second line');
 });
 
+test('a coordinate sent as a [lon, lat] tuple names the tuple, not two missing fields', function () {
+  // A caller who reads KML (`lon,lat`) or a GeoJSON-style coordinate and writes it into JSON sends
+  // `[-0.1000, 51.5]`. The refusal printed `(lat undefined, lon undefined)` - two facts about a value
+  // the caller never wrote, because the array has no lat or lon property - so the sentence named the
+  // reader's lookup instead of the shape that arrived. The tuple is still refused: this model reads a
+  // point as { lat, lon } and cannot guess an order for a bare pair.
+  const err = throws(function () {
+    street.buildGraph({ edges: [{ id: 'main', coords: [WEST, [-0.1000, 51.5]] }] });
+  }, 'network edge 1 of 1 "main" has a coordinate that is not { lat, lon } at point 2 of 2',
+  'a two-value array where a point belongs');
+  assert.ok(err.message.indexOf('a 2-value array') !== -1, 'the refusal names the array: ' + err.message);
+  assert.ok(err.message.indexOf('lat undefined') === -1, 'it does not invent a missing lat: ' + err.message);
+});
+
 test('a line with one coordinate is refused by name, not skipped', function () {
   throws(function () {
     street.buildGraph({ edges: [{ id: 'good', coords: [WEST, EAST] }, { id: 'stub', coords: [MID] }] });
