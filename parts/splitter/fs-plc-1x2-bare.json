@@ -1,0 +1,15 @@
+{
+  "kind": "splitter",
+  "model": "fs-plc-1x2-bare",
+  "vendor": "FS",
+  "label": "FS PLC-102-ST-25-15 1x2, steel tube, bare 250 um fibre, no connector",
+  "ratio": 2,
+  "splitLossDb": 3.01,
+  "excessLossDb": 0.79,
+  "uniformityDb": 0.4,
+  "termination": "spliced",
+  "technology": "plc",
+  "sourceUrl": "https://resource.fs.com/mall/resource/bare-fiber-plc-splitter-datasheet.pdf",
+  "tags": ["plc", "1x2", "bare-fiber", "fs"],
+  "notes": "The 1:2 member of the first splitter family in the catalogue with a purchase order behind it: FS PLC-102-ST-25-15, a steel-tube PLC with 250 um bare fibre leads (1.5 m, the -15 suffix in the P/N) and no connectors. The row exists because the fourteen plc-1x*-sca rows are generic chips priced off ITU-T G.671 - a requirement for a branching component, not a product anyone ships - so a plan naming one of them names a figure nobody can buy. This one is a module with a datasheet, a part number and a package. Insertion loss <= 3.8 dB is the sheet's MAXIMUM, not a typical, and it is what this row holds: excessLossDb is 3.8 - 3.01 = 0.79 dB, derived by subtraction because the sheet publishes the total and not the excess. The generic plc-1x2-sca row carries a typical 3.6 dB, so an ordered module is guaranteed inside a figure 0.2 dB worse than the generic typical - a 1:2 split is mostly physics and the excess is small either way. Uniformity 0.4 dB max in uniformityDb rather than folded into the loss, PDL 0.2 dB, return loss >= 55 dB, directivity >= 55 dB, wavelength dependent loss <= 0.5 dB, G.657.A1, 1260-1650 nm, -40 to +85 C. termination: spliced, because bare 250 um leads are fusion-spliced - the plant trace (engine/network.js) charges one splice on the input side, and budget.splitters charges split plus excess (3.01 + 0.79 = 3.8 dB) with no connector pair, which is what this module has. Not chosen by auto-design: engine/design.js resolves a synthesised splitter as plc-1x<ratio>-sca, so this row changes no existing design or BOM. Replace the figure with the insertion loss on the test report of the cassette actually purchased."
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "splitter",
+  "model": "fs-plc-1x16-bare",
+  "vendor": "FS",
+  "label": "FS PLC-116-ST-25-15 1x16, steel tube, bare 250 um fibre, no connector",
+  "ratio": 16,
+  "splitLossDb": 12.04,
+  "excessLossDb": 1.46,
+  "uniformityDb": 1.2,
+  "termination": "spliced",
+  "technology": "plc",
+  "sourceUrl": "https://resource.fs.com/mall/resource/bare-fiber-plc-splitter-datasheet.pdf",
+  "tags": ["plc", "1x16", "bare-fiber", "fs"],
+  "notes": "The 1:16 member of the bare-fibre family (the family's reason is in fs-plc-1x8-bare). FS PLC-116-ST-25-15: steel tube, 250 um bare leads (1.5 m), no connectors. Insertion loss <= 13.5 dB maximum, so excessLossDb is 13.5 - 12.04 = 1.46 dB, derived by subtraction. The generic plc-1x16-sca row's typical is 13.8 dB, so this part's guaranteed worst case is 0.3 dB better than the generic typical - the direction that matters for a design: the number the vendor will honour at the end of a reel is inside the number the plan already budgeted. Uniformity 1.2 dB max in uniformityDb rather than folded into the loss, PDL 0.3 dB, directivity >= 55 dB, wavelength dependent loss <= 0.5 dB, G.657.A1, 1260-1650 nm, -40 to +85 C. This is the one row in the family whose return loss is >= 50 dB rather than >= 55 dB, per the sheet's own table; the difference matters on a reflective PON, though nothing in the budget reads it. termination: spliced - bare leads are fusion-spliced, no connector pair. Engine: budget.splitters charges 12.04 + 1.46 = 13.5 dB; the plant trace charges one splice on the input side. Not selected by engine/design.js, which synthesises plc-1x<ratio>-sca. Replace with the purchased cassette's measured insertion loss."
+}
