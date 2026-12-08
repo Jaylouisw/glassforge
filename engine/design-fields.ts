@@ -277,6 +277,82 @@ export function assertFieldsInTheirBlock(input: unknown, known: FieldList,
 }
 
 /**
+ * A **design field carried inside a span** - the mirror of `assertFieldsInTheirBlock`.
+ *
+ * `assertRunIsOnASpan` in `engine/budget.js` refuses the other direction: a span's `cable` and
+ * `lengthM` sent beside `olt`/`ont`, where nothing reads them. A key that is spelled exactly right
+ * and sits one level too *deep* is the mistake neither that guard nor `assertKnownFields` can see:
+ * it is not a near miss, so there is no distance to measure, and the span reader walks a fixed
+ * `cable`/`lengthM`, so the field is simply not there.
+ *
+ * The span shape is the reason this is an everyday mistake rather than a contrived one. A **plant**
+ * span carries `splices` and `closures` per run (SPEC §5: the bill of materials reserves cable for
+ * them), and a **design** span is `{ cable, lengthM }` with the counts once for the whole path - so
+ * a caller who lifts a span off a saved plant into `{ spans: [...] }` writes a shape that parses,
+ * budgets and reads complete. Measured on this engine:
+ *
+ *   9 km between two 10G-LR optics, `"splices": 8, "connectors": 2` on the span
+ *     -> ODN 3.15 dB, headroom 3.05 dB, verdict `marginal`
+ *   the same two counts beside the design, the same 9 km
+ *     -> ODN 4.55 dB, headroom 1.65 dB, verdict `fail`
+ *
+ * One glass, two verdicts, and the span-level one signs the link off. On the PON path the same
+ * shape is 2.2 dB of ODN loss that never reaches a verdict (a B+ design of 20 km with 10 splices
+ * and 4 connectors: 6.6 dB with the counts at the design level, 4.4 dB with them on the span).
+ *
+ * Only an exact (case-insensitive) match of a design field fires for the block case, the same narrow
+ * rule `assertFieldsInTheirBlock` keeps: this guard can be sure `splices` was meant for the design
+ * and cannot be sure a caller's own `spliceCount` was. A near miss of a **span** field (`lenghtM`)
+ * is refused by name, and a near miss of a design field here (`splice` for `splices`) says where the
+ * field belongs. Everything else a span may legitimately carry - `id`, `from`, `to`, `purpose`,
+ * `strands`, `bundles` from a copied plant span - is still ignored, because `closures` and the rest
+ * are not figures this budget reads at either level and refusing them would refuse a caller who is
+ * not wrong about the loss.
+ */
+export function assertDesignFieldsNotOnSpans(spans: unknown, known: FieldList, what: string): void {
+  if (!Array.isArray(spans)) return;
+  const spanFields: FieldList = ['cable', 'lengthM'];
+  spans.forEach(function (entry: unknown, index: number): void {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return;
+    const record = entry as Record<string, unknown>;
+    const where = 'design.spans[' + index + ']';
+    for (const key of Object.keys(record)) {
+      // The two fields a design span really reads; anything else is checked below.
+      if (spanFields.indexOf(key) !== -1) continue;
+      const lower = key.toLowerCase();
+      const asSetting = known.find(function (field: string): boolean {
+        return field.toLowerCase() === lower && field !== 'spans';
+      });
+      if (asSetting !== undefined) {
+        throw new TypeError(what + ' reads "' + key + '" at the design level, not on a span (' + where +
+          ' carries it as ' + showValue(record[key]) + ') - a design\'s fibre is {"cable", "lengthM"} and ' +
+          'its splice, connector, splitter and leased counts are charged once for the whole path, so a ' +
+          'copy on the span is not read and the loss it names leaves the verdict without leaving the ' +
+          'plan: measured on this engine, 9 km between two 10G-LR optics with "splices": 8 and ' +
+          '"connectors": 2 on the span ' +
+          'answers ODN 3.15 dB and `marginal`, where the same counts beside the design answer 4.55 dB ' +
+          'and `fail`. Send it with the other design fields: {"spans": [{"cable": ..., "lengthM": ...}], "' +
+          key + '": ...}.');
+      }
+      const spanNear = suggestField(key, spanFields);
+      if (spanNear !== null) {
+        throw new TypeError(what + ' does not read the span field "' + key + '" on ' + where +
+          ' - did you mean "' + spanNear + '"? A design span is {"cable", "lengthM"}, and a misspelt ' +
+          'length is the worst kind of key: the default is not a distance, so the span it names is ' +
+          'either refused as missing or budgeted as something the caller did not write.');
+      }
+      const settingNear = suggestField(key, known);
+      if (settingNear !== null) {
+        throw new TypeError(what + ' does not read the design field "' + key + '" on ' + where +
+          ' - did you mean "' + settingNear + '", which belongs beside the other design fields rather ' +
+          'than on a span? A field the engine ignores loses the loss it names without saying so, so a ' +
+          'near miss is refused rather than skipped.');
+      }
+    }
+  });
+}
+
+/**
  * A value said back the way the caller sent it.
  *
  * JSON.stringify is the only rendering that keeps a string a string: `String("2")` prints `2`, which

@@ -2139,11 +2139,32 @@ function orderSplitterCables(node, local, idOf, depth) {
   });
 }
 
+/**
+ * One splitter's sheet: its input fibre, then one row per fibre it terminates on an output port.
+ *
+ * A port is a physical output, so the number of them is the **part's `ratio`**, not the number of
+ * strands a cable happens to list. The counter used to be `++port` on every listed output strand, so
+ * a 1:8 cassette with a stocked 12-fibre distribution cable off it (eight customers lit, four fibres
+ * spare) printed `splitter port P9` to `P12` - ports an eight-way device does not have, on the sheet a
+ * crew opens the box with. `capacity` was already right about the same plant: it counts an output per
+ * ONT below the splitter, not per listed strand ("a strand merely listed on a cable with no ONT
+ * behind it is spare, not an output in use, and costs nothing"), and reports `portsUsed: 8`.
+ *
+ * So the first `ratio` output strands take the ports - which for a coherent plant are the lit ones,
+ * in sheet order - and the rest are **parked**: a spare fibre that arrives on the cable and is
+ * terminated on nothing at this node, which is what the sheet has always said for a strand that
+ * leaves on no cable. A splitter whose model the catalogue does not have keeps the old numbering,
+ * because a missing ratio stays missing (`validate` refuses the model by name).
+ */
 function splitterPoint(node, local, idOf, depth, registry) {
   const part = node.model && registry.has('splitter', node.model) ? registry.get('splitter', node.model) : null;
   const ordered = orderSplitterCables(node, local, idOf, depth);
   const rows = [];
   let port = 0;
+  // The device's own output count. `null` when the part is absent or publishes no whole ratio, and
+  // then nothing is capped - inventing a limit for a part that states none is the one answer the
+  // missing-figure rule refuses.
+  const portLimit = part && Number.isInteger(part.ratio) && part.ratio > 0 ? part.ratio : null;
 
   for (const span of ordered) {
     const isInput = span === ordered[0];
@@ -2151,6 +2172,9 @@ function splitterPoint(node, local, idOf, depth, registry) {
     for (const index of carriedStrands(span, registry)) {
       // Same row shape as a closure: the cable the strand is in, then the tray inside that cable.
       const at = fiber.bundleAddressFor(index, cap.fiberCount, cap.bundles, tubeOptions(span, registry));
+      // Past the device's last output there is no port to name: the fibre is spare at this node.
+      const beyondPorts = !isInput && portLimit !== null && port >= portLimit;
+      if (!isInput && !beyondPorts) port += 1;
       rows.push({
         span: idOf.get(span),
         strand: index,
@@ -2162,8 +2186,8 @@ function splitterPoint(node, local, idOf, depth, registry) {
         hex: at.address.fiberColor.hex,
         marking: at.address.fiberColor.marking || null,
         colourLabel: at.address.fiberColor.label || at.address.fiberColor.name,
-        via: isInput ? 'splitter-input' : 'splitter-port',
-        port: isInput ? null : ++port,
+        via: isInput ? 'splitter-input' : beyondPorts ? 'parked' : 'splitter-port',
+        port: isInput || beyondPorts ? null : port,
         splicedTo: []
       });
     }

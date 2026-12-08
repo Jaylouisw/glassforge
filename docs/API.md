@@ -31,7 +31,7 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 285, byKind: { cable: 69, splitter: 28, olt: 60, ont: 43, transceiver: 37,
+    parts: { total: 286, byKind: { cable: 69, splitter: 29, olt: 60, ont: 43, transceiver: 37,
                                    closure: 25, connector: 21, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
@@ -315,19 +315,20 @@ one, but it is not on the wire, so a caller that wants it averages `points` from
 `network` unchanged). `applyToProject` replaces the project's plant in one operation (one undo step)
 *after* validating it; without it, the design is returned and nothing is written. Candidates that fail
 are returned with `feasible: false` and their reasons, never dropped. A candidate carries a `plant`
-only when it won, or when `includeAllPlants` is set: a request that answers **nine** candidates (the
-defaults) carries one `plant` between them, and nine with the flag (a truthy value, absent by default);
-the top-level `plant` is the winner either way. `best` is the winner's label, settings, metrics,
-`feasible` and `warnings` - not its plant - so a script that wants the plant a losing candidate would
-have built sets the flag; the design tests use it for exactly that. Every candidate carries `budgets`,
-one row per ONT (`{ ont, name, verdict, marginalReason, headroomDb, rxPowerDbm, launchWindowPad,
-upstreamVerdict, upstreamRxPowerDbm, error }`) and its own `warnings` (the array the winner's copy is
-taken from), and `metrics.marginalOnts`
-counts the ONTs that pass only marginally; the chosen design's `warnings` names the tightest one once for
-the whole plant. Both directions are budgeted: `verdict` is downstream (OLT → ONT, 1490 nm), the
-`upstream*` columns are the ONT into the OLT at 1310 nm, and `metrics.upstreamFailOnts` counts the rows
-that fail there — reported in the winner's `warnings`, but it does not move `feasible`, which is still
-the downstream verdict — see [AUTO-DESIGN.md](AUTO-DESIGN.md#reading-a-result).
+only when it won, or when `includeAllPlants` is `true`: a request that answers **nine** candidates (the
+defaults) carries one `plant` between them, and nine with the flag. It is a boolean, so absent or `null`
+means the winner alone, and a value of another type - the string `"false"` included - is a `400` naming
+the flag rather than a truthy setting; the top-level `plant` is the winner either way. `best` is the
+winner's label, settings, metrics, `feasible` and `warnings` - not its plant - so a script that wants the
+plant a losing candidate would have built sets the flag; the design tests use it for exactly that.
+Every candidate carries `budgets`, one row per ONT (`{ ont, name, verdict, marginalReason, headroomDb,
+rxPowerDbm, launchWindowPad, upstreamVerdict, upstreamRxPowerDbm, error }`) and its own `warnings` (the
+array the winner's copy is taken from), and `metrics.marginalOnts` counts the ONTs that pass only
+marginally; the chosen design's `warnings` names the tightest one once for the whole plant. Both
+directions are budgeted: `verdict` is downstream (OLT → ONT, 1490 nm), the `upstream*` columns are the
+ONT into the OLT at 1310 nm, and `metrics.upstreamFailOnts` counts the rows that fail there — reported
+in the winner's `warnings`, but it does not move `feasible`, which is still the downstream verdict —
+see [AUTO-DESIGN.md](AUTO-DESIGN.md#reading-a-result).
 With `costs`, `objective` is `cost` and every candidate's `metrics.cost` prices the drums the BOM buys
 (`purchaseM`) plus the priced splices, closures and splitters, with the terms in
 `metrics.costBreakdown: { cable, splices, closures, splitters, total }`; without `costs`, both are
