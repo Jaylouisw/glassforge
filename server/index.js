@@ -21,6 +21,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 
 const engine = require('../engine');
+const designFields = require('../engine/design-fields');
 const scene = require('../web/scene');
 const store = require('./store');
 
@@ -55,6 +56,31 @@ const CONTENT_TYPES = {
  * (gh#617).
  */
 const CREATE_UNSTORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'nodes', 'spans', 'history', 'version', 'derived', 'plant'];
+
+/**
+ * The two fields a create reads - and the list a near miss of one is matched against.
+ *
+ * The exact-spelling guard above cannot see a typo, and a typo of either field is the same
+ * dropped value one keystroke out: measured over the real server, `{"nmae": "Site A"}` answered
+ * `201` with a project named "Untitled project", and `{"name": "Site A", "otl": "<model>"}`
+ * answered `201` with no root planted at all. Both read as success to the caller, and neither can
+ * be corrected on the next GET because nothing records what was typed. `engine/design-fields.js`
+ * is the matcher every other read door uses (the budget, the cable calculation, the BOM), so the
+ * same narrow rule applies here rather than a second one: a key that is a near miss of `name` or
+ * `olt` is refused with the spelling it meant, and a caller's own bookkeeping key (`notes`) is
+ * still ignored.
+ *
+ * `nodes`, `spans` and `plant` are deliberately not on this list. `notes` is one substitution
+ * from `nodes`, and it is exactly the bookkeeping key the guard must let past - so a typo of
+ * `nodes` stays out of reach, and the exact spellings are still refused by the list above.
+ *
+ * The matcher's four-character floor is inherited too, so a three-letter slip of `olt` (`otl`,
+ * `ol`) stays out of reach - the same floor that deliberately lets `pom` pass for `pon` (gh#623)
+ * because a three-character fragment cannot be told from a caller's own short key. The shapes it
+ * does catch on `olt` are the plural (`olts`) and one character on the end (`oltt`).
+ */
+const CREATE_READ_FIELDS = ['name', 'olt'];
+const CREATE_NEAR_MISS_FIELDS = CREATE_READ_FIELDS;
 
 const staticCache = new Map();
 
@@ -406,6 +432,23 @@ async function handle(req, res, ctx) {
           unstored.map(function (key) { return '"' + key + '"'; }).join(', ') +
           ' in this body would be dropped: create the project, then send the plant to ' +
           'PUT /api/projects/<id> (validated, whole project) or a single edit to POST /api/projects/<id>/ops');
+      }
+      // A near miss of either field the create reads is the same dropped value one keystroke out,
+      // refused before the project is built. The matcher is `engine/design-fields.js`'s, not a
+      // second spelling rule, so `nmae`/`Name`/`olts` are named with what they meant, and a key
+      // that is not near either field (`notes`, a caller's own bookkeeping) passes untouched.
+      const mistyped = Object.keys(body).filter(function (key) {
+        return CREATE_NEAR_MISS_FIELDS.indexOf(key) === -1 &&
+          designFields.suggestField(key, CREATE_NEAR_MISS_FIELDS) !== null;
+      });
+      if (mistyped.length) {
+        const field = mistyped[0];
+        const meant = designFields.suggestField(field, CREATE_NEAR_MISS_FIELDS);
+        return fail(req, res, 400, 'POST /api/projects does not read the field "' + field +
+          '" - did you mean "' + meant + '"? A create reads "name" (and "olt", which plants the ' +
+          'root node) and stores nothing else, so the "' + field + '" in this body would be ' +
+          'dropped: a project created from a typo is one the caller cannot see or correct on the ' +
+          'next GET.');
       }
       // `olt` on a create is the model string itself. Everywhere else a part is named with an object
       // (`olt: { model }`, `{ type, model }`, `headEnd: { model }`), so this is the one field written
