@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "model": "lc-apc-field",
+  "vendor": "senko",
+  "label": "LC/APC field-installable connector, no-epoxy / no-polish (mated pair)",
+  "polish": "apc",
+  "lossDb": 0.3,
+  "maxLossDb": 0.75,
+  "sourceUrl": "https://www.senko.com/wp-content/uploads/2026/05/DS-LC-000023-RevA-EN.pdf",
+  "tags": [
+    "field-installable",
+    "fttx",
+    "lc/apc",
+    "apc",
+    "senko",
+    "restoration",
+    "indoor"
+  ],
+  "notes": "THE LC HALF OF THE FIELD-INSTALLABLE FAMILY. The catalogue's only do-it-on-site connector is sc-apc-field, and LC/APC is the polish an in-building riser or a distribution panel actually lands on: a two-fibre apartment drop that ends in an LC patch panel had either a factory pigtail (one fusion splice plus a factory lc-apc pair, 0.10 + 0.25 = 0.35 dB charged, and a splicer on site) or no row at all. This is the same product class SENKO sells as the XP Fit Plus LC: a pre-polished ferrule with index-matching gel and an internal mechanical grip that closes on the field fibre, terminated with a cleaver, no epoxy and no polishing, \"under two minutes\" in the sheet's own words.\n\nFIGURES, from SENKO's XP Fit Plus LC datasheet DS-LC-000023-RevA-EN (Series 951), optical data, single-mode APC column: 0.30 dB typical insertion loss and 60 dB typical return loss. The maximum is on SENKO's product page for the same part, which prints the same 0.30 dB typical against a 0.75 dB maximum for the APC column (0.50 UPC, 0.30 multimode) and >= 60 dB typical return loss. Mechanical, from the datasheet: LC interface per IEC 61754-20, simplex, 900 um coated / 2 mm / 3 mm cable, 500 matings, -40 to +75 C, 95% relative humidity, RoHS and REACH compliant, tensile per TIA/EIA 568-C.3.\n\nONE MATING, AND NOT ALSO A SPLICE. The datasheet's note 3 says the connector performance specifications include an internal mechanical splice, so the 0.30 dB is the terminated assembly measured mated, and a path through this row is ONE connector mating - do not also charge a mechanical splice node behind it, the same warning sc-apc-field carries.\n\nWHY THE CEILING IS 0.75 dB: a field termination is not a random-mated factory polish. Every factory APC row here is held to IEC 61753-1 grade C (0.50 dB maximum) or grade B (0.25 dB), and this row is a third above grade C - the same 0.30 typical / 0.75 maximum band sc-apc-field carries from the same SENKO family, and Corning's UniCam is the same product class. Against the factory LC pair this row charges 0.05 dB more per mating (0.30 against lc-apc's 0.25, so 0.2 dB over four matings), which is a smaller change than the ceiling suggests and not the point of the row: the point is the tail. An end that misses its 0.75 dB ceiling misses it by 0.25 dB more than any connector grade allows, and a dozen of them is a 3 dB tail the design margin is absorbing rather than the standard.\n\nUSE IT WHERE THE ALTERNATIVE IS WORSE - a restoration, a riser whose length is only known on site, a rural drop with no splicer within reach - not as a cheap substitute for a factory assembly on a new build. Two things it will not do: it does not mate with a hardened NAP or drop port (no indoor ferrule mates with OptiTap or an MST port), and APC does not mate with the upc optics or the lc-upc rows in this catalogue.\n\nORDERING: this revision's ordering table prints 951-191-111 (XP Fit Plus LC, single-mode UPC, 900 um) plus three multimode codes, with a -12 suffix for a 12-pack. The APC column is specified in the optical table but its order code is not printed on the sheet, so confirm the APC part number, the pack size and the boot colour with the vendor before ordering.\n\nOne vendor's figures for one connector family, not a measured install: replace both with the loss measured on the connectors you purchase and install, and prefer a fusion pigtail (one fusion splice plus a factory lc-apc pair, 0.35 dB charged) wherever a splicer will be on site."
+}
