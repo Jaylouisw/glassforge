@@ -1,0 +1,27 @@
+{
+  "kind": "olt",
+  "model": "nokia-fx8-fglt-bplus",
+  "vendor": "Nokia",
+  "label": "Nokia Lightspan FX-8, FGLT-D 16-port GPON cards, class B+ optics, 128 PON ports",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 128,
+  "maxSplitRatio": 64,
+  "sourceUrl": "https://onestore.nokia.com/asset/f/210119/",
+  "notes": "Two kinds of figure, and the note keeps them apart. THE OPTICS ARE THE CLASS, not a card measurement: ITU-T G.984.2 (03/2003) Table III.1, added by Amendment 1 (02/2006) and reprinted as Table A.1 in the 2019 edition - OLT mean launched power +1.5..+5 dBm, OLT receiver minimum sensitivity -28 dBm, minimum overload -8 dBm, 28 dB ODN - which is field for field the row gpon-b-plus-32 and the FX-4 sibling nokia-fx4-fglt-bplus already carry, and Nokia ISAM FGLT-D data sheet (CID 210119) prints the same 28 dB link loss budget for the B+ pluggable. THE PORT COUNT IS NOKIA'S: Lightspan Access Node FX data sheet (CID 206446; CID 206445, the ANSI build, prints the same shelf line) gives FX-8 as \"8 slots for line termination cards\", \"2 slots for redundant network cards\" and \"8x16 = 128 PON ports\", and the FGLT-D sheet lists the 16-port GPON card as available in the FX-16/FX-8/FX-4 with pluggable B+, C+ or C++ optics at 28, 32 or 34 dB. 8 x 16 = 128. One hundred and twenty-eight is a chassis capacity, not a 128-port card - no PON card has that many ports - and the engine reads `ports` as a total, so capacity() checks 128 x 1:64 = 8192 ONTs and cannot know how they are spread across the eight cards. maxSplitRatio 64 is the class, not the card: the FGLT-D supports a 1:128 split, but 28 dB of ODN does not reach 128 ways inside the class, which is why the FX-4 B+ row publishes the same 64 and its C+ sibling the same 128. WHY THE ROW EXISTS, MEASURED ON THIS ENGINE: the Nokia GPON ladder stopped at the FX-4 (64 ports) and, more widely, CLASS B+ HAD NO ROOT ABOVE 64 PORTS ANYWHERE IN THE CATALOGUE - every other B+ row stops at 64 or below, while C+ reaches 112 on huawei-ma5800-x7-gphf-cplus. engine/design.synthesise on 200 properties at 1:2 reports 100 splitter sites and refuses the existing roots by name: \"needs 100 PON port(s) but nokia-fx4-fglt-bplus has 64\" and \"needs 100 PON port(s) but gpon-b-plus-32 has 32\" (engine/design.js:2323). This row carries that plant with no port refusal - its six remaining reasons are the 1:2 splitter's overload at about 1 km, identical on all four roots and not something a port count changes. Before it, a B+ estate of 65 to 128 splitter sites had to buy a C+ optic for its port count - 4 dB of ODN the purchased B+ pluggable does not have - or split the plant across two sites with two feeders. WHAT IT DOES NOT BUY: capacity is not reach, and the row budgets as the class it is. On the catalogue's default PON plant (g652d-loose-12 at 20 km, plc-1x64-sca, 4 splices, 2 SC/APC matings, 1490 nm): fibre 20 km x 0.22 = 4.40 dB plus the 1:64 cassette 20.50 plus 4 splices x 0.10 = 0.40 plus 2 matings x 0.30 = 0.60, so ODN 25.90 dB; receive at the 1.5 dBm launch floor is -24.40 dBm, headroom 5.60 dB against the -30 dBm ONT receiver, class headroom 2.10 dB against the 28 dB budget, verdict ok - the same four numbers nokia-fx4-fglt-bplus returns, because the optics are the class and not the shelf. A 128-port shelf that budgets identically to a 64-port shelf is what 'port count, not a decibel' means. Limits the engine cannot see: the same cage takes a C++ pluggable (34 dB on the FGLT-D sheet) and that would be a third row, not this one; an FX-8 needs its two network-card slots occupied as well, which moves no decibel; and Nokia's GPON ONTs in this catalogue are SC/APC, so this root does not carry the Ubiquiti UPC-to-APC patch trap. Class figures from the recommendation plus one vendor's shelf and card tables, not one measured card: replace the optics with the test report of the pluggable actually purchased, and the port count with the cards actually fitted, before construction - a C+ card in the same slot is a different row (nokia-fx8-fglt-cplus), and the FX-16 at 256 ports is the rung above this one and is not a row here.",
+  "tags": [
+    "gpon",
+    "b+",
+    "128-port",
+    "nokia",
+    "lightspan",
+    "isam",
+    "chassis",
+    "fglt-d"
+  ]
+}
