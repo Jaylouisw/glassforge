@@ -1,0 +1,24 @@
+{
+  "kind": "ont",
+  "model": "adtran-sdx-611",
+  "vendor": "Adtran",
+  "label": "Adtran SDX 611 GPON SFU ONT, 1x GE (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "sourceUrl": "https://www.adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-610-series.pdf",
+  "notes": "What kind of figure: the four optical numbers are the G.984.2 class B+ ONU window, and Adtran states it twice for this unit without measuring it per box. The datasheet this row cites (SDX 610 Series, sheet 61287933F1-8A, November 2021) says Class B+ optics support in its Network Interface block and prints no digits; the SDX 611 GPON SFU ONT quick start guide prints them as four numbers - TX min power +0.5 dBm, TX max power +5.0 dBm, RSSI max sensitivity -27.0 dBm, RX overload -8.0 dBm - beside the install step that says a received level should not exceed -8 dBm and that a level between -12 and -27 dBm is acceptable. The quick-start copy consulted is a hosted transcription, https://www.manualslib.com/manual/3269164/Adtran-Sdx-611-Gpon-Sfu-Ont.html. So every decibel here is a class limit the vendor publishes for this model, not a warranty from one unit's test report: +0.5..+5.0 dBm launch, -27.0 dBm sensitivity, -8.0 dBm overload, which is exactly the class B+ ONU row gpon-ont-b-plus-4ge carries. The shell is the other half and comes from the same two documents: 1x 10/100/1000BASE-T RJ-45 (auto-negotiation or manual, MDI/MDIX), one GPON port on a single-fibre SC/APC connector at 1.244 Gbit/s upstream and 2.488 Gbit/s downstream, 12 V DC through an external adapter (the quick start lists 1287833F1..F4 by North American, UK, EU and AU adapter, 6 W maximum draw), indoor 0-40 C at 5-95 % relative humidity non-condensing - an outdoor drop needs an enclosure. Two order codes for one SKU: the datasheet's ordering block prints 1287933F1 for the 611 GPON Simple ONT and the quick-start guide prints 1287833F1..F4, so confirm which code the order carries instead of pricing the label. Why the row exists: the catalogue stocked two Adtran GPON roots (adtran-sdx-6010-cplus-16 and the GPON side of adtran-sdx-6320-xgs-n2-16) and an Adtran XGS-PON customer end (adtran-sdx-630), so an Adtran GPON design had no Adtran CPE and ended on gpon-ont-c-plus-1ge - a -30 dBm receiver that reads 3 dB further than this unit does, which is the whole difference between a vendor row and a generic one. Measured on this engine (budget.opticalBudget, adtran-sdx-6010-cplus-16 root, 8 km of g652d-loose-24 at 1490 nm = 1.76 dB, one plc-1x32-sca spliced = 15.05 split + 2.05 excess = 17.10 dB, 4 fusion splices = 0.40 dB, 2 SC/APC matings = 0.60 dB): ODN 19.86 dB, receive 3.00 - 19.86 = -16.86 dBm, headroom 10.14 dB against this row's -27 dBm, class headroom 12.14 dB inside the 32 dB C+ budget, verdict ok; the same spans on gpon-ont-c-plus-1ge read 13.14 dB of headroom, so only the CPE moved and the class verdict did not. What this row is not: a gateway - no POTS, no Wi-Fi, so a voice or wireless service needs a separate residential gateway and a BOM line for it; and it is the predecessor model, because Adtran's current SDX 600 Series sheet (updated 23 June 2026) lists 610/601q/601qv/604iw/614 and no longer lists the 611, while the SDX 610 Series sheet still describes it. The 601q that replaces it prints no power-level line on any sheet found, and a figure inferred from a sibling model is not a datasheet figure - the rule that also keeps adtran-sdx-630 alone - so no 601q row exists rather than one with an invented receiver. Check availability before specifying, then replace this row with the unit actually purchased and its test report: the receiver decibel is the one number a design banks.",
+  "tags": [
+    "adtran",
+    "sdx-611",
+    "gpon",
+    "b+",
+    "1ge",
+    "sfu"
+  ]
+}
