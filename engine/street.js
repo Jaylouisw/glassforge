@@ -179,9 +179,17 @@ function normaliseLine(line, i, total) {
   for (let k = 0; k < coords.length; k++) {
     const p = coords[k];
     if (!geo.isCoordinate(p)) {
-      const got = p && typeof p === 'object'
-        ? 'lat ' + showValue(p.lat) + ', lon ' + showValue(p.lon)
-        : (p === null ? 'null' : 'a ' + typeof p);
+      // A point is `{ lat, lon }`. An array has no `lat` or `lon` property, so the old sentence
+      // printed `lat undefined, lon undefined` for a caller who wrote a real tuple - KML orders a
+      // coordinate `lon,lat`, and a GeoJSON-style pair is the same two numbers in the wrong shape.
+      // That named the reader's lookup, not the value that arrived, and so named nothing to fix.
+      // The tuple is still refused: an order cannot be guessed from a bare pair.
+      const got = Array.isArray(p)
+        ? (p.length ? 'a ' + p.length + '-value array' : 'an empty array') +
+          ' - a point is { lat, lon }, not [lon, lat]'
+        : p && typeof p === 'object'
+          ? 'lat ' + showValue(p.lat) + ', lon ' + showValue(p.lon)
+          : (p === null ? 'null' : 'a ' + typeof p);
       throw new TypeError('network ' + where + ' has a coordinate that is not { lat, lon } at point ' +
         (k + 1) + ' of ' + coords.length + ' (' + got + ') - dropping it would join the street ' +
         'across the gap and measure a route that is not there');
