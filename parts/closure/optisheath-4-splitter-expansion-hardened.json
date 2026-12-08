@@ -1,0 +1,24 @@
+{
+  "kind": "closure",
+  "model": "optisheath-4-splitter-expansion-hardened",
+  "vendor": "Corning",
+  "label": "Corning OptiSheath MultiPort splitter terminal, 4-port 1x4 with expansion port (OptiTap, hardened)",
+  "type": "splitter-box",
+  "ports": 6,
+  "spliceCapacity": 0,
+  "trays": 0,
+  "sourceUrl": "https://www.corning.com/catalog/coc/documents/product-family-specifications/0274_NAFTA_AEN.pdf",
+  "notes": "The cascaded member of the OptiSheath family: the 4-port 1x4 terminal with an expansion port, so one more hardened adapter takes the span on to the next terminal in a daisy-chained aerial run. Same Corning Family Spec Sheet 0274_NAFTA_AEN figures as optisheath-4-splitter-hardened - 4 OptiTap single-fibre drop ports on OS2 at 0.50 dB max / 0.15 dB typical, the OptiTip multifibre stub option at 0.50 / 0.35, housing 381 x 101 x 147 mm and 1.1 kg, Telcordia GR-771-CORE, splitters to GR-1209-CORE and GR-1221-CORE, RDUP (RUS) listed, stub 10 ft to 3400 ft (reel above 350 ft) - plus the expansion adapter, which the sheet offers as a configuration rather than a figure. The row exists because a cascade span is a cable: engine/network.js counts every span touching the node, so the plain 4-port terminal reads over-ported the moment a designer routes the run through it to the next terminal. `ports` is 6: four drop adapters, one expansion adapter and the one feeder that reaches the site (an OptiTap stub tail mating the input, or a non-connectorised stub spliced in a closure). Measured on this engine (OLT - 500 m g652d-loose-12 - terminal A - 1 m - terminal B - 4 x 40 m g657a2-drop-1): 6 cables into 6 ports and silent at A, while the plain optisheath-4-splitter-hardened reads 'closure \"A\" has 6 cables into 5 ports' on the identical plant - that is the whole difference between the two rows. Five drops plus the cascade is 7 cables into 6 ports and warns, as it should. The loss story is the plain row's and is not repeated as figures here: the sheet publishes no insertion loss for the 1x4 splitter, so the splitter is its own node (plc-1x4-sca, 6.02 + 1.18 = 7.2 dB, plus one splice on its input tail) and the box charges only the 0.1 dB splice for its stub tail (0.539 dB boxed against 0.439 bare on a 540 m path with hardened-sc-apc-optitap matings). Price the drop ports with hardened-sc-apc-optitap (0.16 typical / 0.4 maximum), remembering the terminal's own OptiTap pair is 0.15 / 0.50. An unused expansion port costs nothing in the engine - five cables into six ports is silent - so a plain 4-drop site can be drawn here too; the plain row exists so the bill of materials names the box actually ordered. Hand-select: not in engine/design.js's CLOSURE_LADDER, no auto-design moves to it. One vendor's family sheet, not a measured install: replace with the terminal and splitter actually purchased before ordering.",
+  "tags": [
+    "corning",
+    "optisheath",
+    "optitap",
+    "hardened",
+    "aerial",
+    "splitter-box",
+    "1x4",
+    "expansion",
+    "cascade",
+    "ftth"
+  ]
+}
