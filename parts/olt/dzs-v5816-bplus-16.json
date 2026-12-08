@@ -1,0 +1,28 @@
+{
+  "kind": "olt",
+  "model": "dzs-v5816-bplus-16",
+  "vendor": "DZS (Zhone)",
+  "label": "DZS V-Series V5816, 16-port GPON OLT, class B+ SFPs, 128 splits per port",
+  "pon": "gpon",
+  "class": "B+",
+  "txPowerDbmMin": 1.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "budgetDb": 28,
+  "ports": 16,
+  "maxSplitRatio": 128,
+  "notes": "THE OPTICS ARE THE CLASS, NOT A MODULE TEST REPORT. DZS's own data sheet for this shelf - PON OLT V5808/V5816, V-Series, (c) DZS 2021-01-07 V005, hosted at the sourceUrl by a distributor - prints no dBm for an optic at all. It prints the compliancy, 'Class B+ according to ITU-T G.984.2, Class C+ according to ITU-T G.984.2', and the reach that follows from it, 'Transmission range up to 20 km (Class B+ SFPs), up to 30 km (Class C+ SFPs)'. So this row carries the class: ITU-T G.984.2 Appendix III industry best practice for the 2.488/1.244 Gbit/s system (+1.5..+5 dBm mean launch, -28 dBm minimum sensitivity, -8 dBm minimum overload, 28 dB ODN), which is field for field what gpon-b-plus-8/16/32 carry. The vendor's contribution is the chassis, the port count and the split limit; the decibels are the class's.\n\nTHE CHASSIS IS DZS's: 1 HU (440 x 44 x 300 mm) 19-inch unit, 16 GPON ports on the front (V5808 is the 8-port sibling on the same sheet), uplinks 4 x 1/10GBase-R SFP+ plus 4 x 1 GbE RJ-45, 168 Gbps switching, -20..+60 C, 100-240 V AC or -48/-60 V DC with a redundant supply, INAS element manager with SNMPv1/v2/v3 and G.984.4 OMCI for the ONTs. The sheet's own words for the split are 'Up to 128 termination points can be connected to each GPON port via the splitter', so maxSplitRatio is 128 and the capacity arithmetic closes: 16 ports x 128 = 2,048 subscribers, the same 2,048 the Velocity V2 sheet publishes for its 16-port GPON service card. A 1:128 is a PORT limit, not a promise the class can pay for: measured on this engine, 2 km of g652d-loose-12 at 1:128 through 4 fusion splices and 2 SC/APC matings is a 24.64 dB ODN and reads marginal with 3.36 dB of the 28 left, so a real 1:128 plant on this row is a very short one.\n\nMEASURED by driving budget.opticalBudget rather than reading the sheet - downstream at 1490 nm, one plc-1x32-sca, 4 fusion splices, 2 SC/APC matings, a Zyxel PMG3000-D20B at the far end: 12 km is a 20.14 dB ODN, -18.64 dBm received, 8.36 dB of receiver headroom and 7.86 dB of class headroom, ok. 24 km is ok at 5.72 dB of headroom. 28 km is marginal at 4.84 dB (4.34 dB of class), which is the 3 dB design margin being missed, not the class. 40 km fails at 26.30 dB of ODN with 1.70 dB of class left: B+ runs out of launch before it runs out of fibre.\n\nWHY THIS ROW EXISTS, and why 16 ports. The catalogue had no DZS/Zhone root of any kind while it shipped a DZS ONT (dzs-5311xp, XGS-PON), so a DZS plant had to be rooted on a Nokia, Adtran, Calix or Ubiquiti shelf - the vendor mix the Calix, Fiberhome and Huawei families were added to stop. And the port count is real work: a 256-house estate on a 16 x 16 grid at 0.001 deg lat/lon steps, 1:16, maxDropM 300 m, needs 20 PON ports - refused by this row by name ('needs 20 PON port(s) but dzs-v5816-bplus-16 has 16') and designed on gpon-b-plus-32 at the same class: 239,134 fibre-metres, 29,026 cable metres, 25 drums and 14.43 dB of worst receiver headroom. A 16-port shelf is the rural/low-density box this sheet is written for, and it is one site short of that estate.\n\nCAVEAT: one cage, two classes. This row and dzs-v5816-cplus-16 describe the SAME hardware and differ only in the SFP fitted - the sheet says each slot takes either class. Name this row only while B+ modules are actually fitted; fit C+ and name the C+ row, because the engine budgets the root's class and not the module's. These are the recommendation's class limits, not one measured card: replace them with the shelf, the SFPs and their own datasheets actually purchased before construction.",
+  "sourceUrl": "https://www.pulsesupply.com/images/zhone/V5808_V5816-Datasheet.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "16-port",
+    "dzs",
+    "zhone",
+    "v5816",
+    "v-series",
+    "1u",
+    "rural"
+  ]
+}

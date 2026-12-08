@@ -1,0 +1,28 @@
+{
+  "kind": "olt",
+  "model": "dzs-v2-xgs-n2-32",
+  "vendor": "DZS (Zhone)",
+  "label": "DZS Velocity V2, 2x V2-LC-NGPC16-5 combo cards in XGS-PON mode, class N2 optics, 32 PON ports",
+  "pon": "xgs-pon",
+  "class": "N2",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -7,
+  "budgetDb": 31,
+  "ports": 32,
+  "maxSplitRatio": 128,
+  "notes": "TWO KINDS OF FIGURE, kept apart. THE OPTICS ARE THE CLASS: DZS's Velocity V2 sheet and its V2-LC-NGPC16-5 line-card sheet print which classes a cage takes ('XGS-PON ITU-T G.9807.1-compliant interface, Class N1 and N2'; the orderable N2 module is XCVR-XGS-ONLY-N2-RSSI-I), not a dBm. So this row carries class N2 as ITU-T G.9807.1 Table B.9.3/B.9.4 gives it - OLT mean launch +4..+7 dBm, OLT receiver -28 dBm sensitivity and -7 dBm overload, 31 dB of ODN - field for field what xgs-pon-n2-16/32 carry. Nothing about the optics is DZS's here except the choice of module; the row adds the vendor identity and the chassis facts.\n\nTHE CHASSIS AND THE PORT COUNT ARE DZS's. Velocity V2 (V-CHASSIS-V2): 2U, 441 x 88.1 x 280 mm, two multi-service access slots plus two management/network-facing slots, -43.75 to -59.9 V DC with dual A/B redundant feeds, 15 W nominal for the chassis, -40..+65 C (DZS's own footnote drops that to +60 C once XCelerate cards are fitted). The card is the V2-LC-NGPC16-5: sixteen SFP+ combo ports configurable per port as GPON, XGS-PON, GPON+XGS-PON or 10GE Active Ethernet, two 100G QSFP28 uplinks onboard, 92 W nominal / 116 W maximum without optics, 128 splits per PON, deployable in the MXK-F219/V2, F1419/V14 and F1421/V16 chassis. Two access slots x 16 ports is 32, which is exactly the 'Max. OLT Ports 32' and 'Max. GPON/XGS-PON subscribers at 1:128: 4096' row of the Velocity portfolio table - so 32 x 128 = 4,096 is the same arithmetic DZS publishes, not an assumption. This row is the 2U box; the same card in a V16 chassis is 256 ports and is not a row here.\n\nMEASURED by driving design.synthesise: a 256-house estate on a 16 x 16 grid at 0.001 deg steps, 1:16, maxDropM 300 m, needs 20 PON ports - refused by xgs-pon-n2-16 by name ('needs 20 PON port(s) but xgs-pon-n2-16 has 16') and designed on this row with dzs-5311xp at the far end: 239,134 fibre-metres, 29,026 cable metres, 25 drums, longest run 433.4 m, worst receiver headroom 15.43 dB and best 17.85 dB. The same estate at 1:8 fails on the ONT, not on the class: '-7.71 dBm at the ONT dzs-5311xp is above its overload point -8 dBm' - class N2 assumes at least 16 dB of ODN loss, so a short high-split plant needs a 4 dB pad, not a stronger card.\n\nWHY THIS ROW EXISTS: the catalogue shipped a DZS XGS-PON ONT (dzs-5311xp) and no DZS root, so the one vendor with a 10G CPE here could not be planned as its own plant. What it adds over xgs-pon-n2-32 is the vendor identity and the purchase-order facts (2U, two slots, DC A/B feeds, combo card N2 modules); the decibels are identical on purpose, and a design run on both answers the same numbers.\n\nCAVEAT: the ports are combo ports. This row describes the 2U chassis with both cards running XGS-PON only; run the same card in GPON mode and the plant must be rooted on a GPON row instead (DZS's own card accepts class B+/C+ GPON optics), because the engine budgets one technology per root and a splitter in an active plant is refused by name. These are the recommendation's class limits and one vendor's chassis figures: replace them with the chassis, the cards and the N2 modules actually purchased before construction.",
+  "sourceUrl": "https://zhone.com/wp-content/uploads/DZS-Velocity-Portfolio-US.pdf",
+  "tags": [
+    "xgs-pon",
+    "n2",
+    "32-port",
+    "dzs",
+    "zhone",
+    "velocity",
+    "v2",
+    "combo",
+    "2u"
+  ]
+}
