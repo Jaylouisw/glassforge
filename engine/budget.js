@@ -916,6 +916,42 @@ function refuseEndpointLaunch(end, path) {
 }
 
 /**
+ * One end of a design - `olt`, `ont`, `headEnd`, `cpe` - as the object the budget reads, or a refusal
+ * that names what arrived.
+ *
+ * The ends used to be tested as `!design.olt || !design.olt.model`, which is right for an absent end
+ * and wrong for every other shape: `{ "olt": "gpon-b-plus-8" }` - a real catalogue model, and the
+ * shape auto-design's `pon` block documents (`pon: { olt: 'gpon-c-plus-8' }`) - answered
+ * `design.olt.model is required`, a field the caller never wrote, for a value that was right there.
+ * A caller moving from `POST /api/design/synthesise` to `POST /api/design/budget` had no way to read
+ * that sentence as "the batch takes the bare string, the budget takes an object".
+ *
+ * The other entry fields have named the shape since the splitter guard -
+ * `design.splitters[0] must be an object naming a splitter model, and got "plc-1x8-sca"` - so the
+ * four ends are read the same way here. An absent end, and an object that carries no model, still
+ * answer `.model is required`: there the model really is the missing piece, and docs/API.md quotes
+ * that sentence.
+ */
+function designEnd(design, field, kind, detail) {
+  const end = design[field];
+  const label = 'design.' + field;
+  if (end !== null && typeof end === 'object' && !Array.isArray(end) &&
+      typeof end.model === 'string' && end.model !== '') {
+    return end;
+  }
+  if (end === undefined || end === null || (typeof end === 'object' && !Array.isArray(end))) {
+    throw new TypeError(label + '.model is required' + (detail || ''));
+  }
+  // A value that is not an object at all: a bare model string is the one a caller has, so it is
+  // shown back with the object that carries it rather than described as a type.
+  throw new TypeError(label + ' must be an object naming ' + kind + ', and got ' + showValue(end) +
+    (typeof end === 'string' && end !== ''
+      ? ' - send { "model": ' + showValue(end) + ' }: the model is right, the end around it is missing'
+      : ' - an end of a budget is an object with the model in it, the way docs/API.md writes it'));
+}
+
+
+/**
  * The pad a row carries, whichever side of the launch window owns it.
  *
  * `attenuator` and `launchWindowPad` are mutually exclusive - one owns a receiver already too loud at
@@ -1417,14 +1453,14 @@ function opticalBudget(design, registry) {
     ? DEFAULT_WAVELENGTH[direction]
     : String(design.wavelength);
 
-  if (!design.olt || !design.olt.model) throw new TypeError('design.olt.model is required');
-  if (!design.ont || !design.ont.model) throw new TypeError('design.ont.model is required');
-  const olt = registry.get('olt', design.olt.model);
-  const ont = registry.get('ont', design.ont.model);
+  const oltInput = designEnd(design, 'olt', 'the OLT model');
+  const ontInput = designEnd(design, 'ont', 'the ONT model');
+  const olt = registry.get('olt', oltInput.model);
+  const ont = registry.get('ont', ontInput.model);
   assertOpticFigures(olt, 'olt', [['budgetDb', 'class budget', false]]);
   assertOpticFigures(ont, 'ont');
-  refuseEndpointLaunch(design.olt, 'design.olt');
-  refuseEndpointLaunch(design.ont, 'design.ont');
+  refuseEndpointLaunch(oltInput, 'design.olt');
+  refuseEndpointLaunch(ontInput, 'design.ont');
 
   if (olt.pon !== ont.pon) {
     throw new Error('the OLT is ' + olt.pon + ' and the ONT is ' + ont.pon + ' - they cannot share a PON');
@@ -1621,15 +1657,15 @@ function pointToPoint(design, registry) {
   if (!registry) throw new TypeError('pointToPoint needs a parts registry');
   designFields.assertKnownFields(design, ACTIVE_DESIGN_FIELDS, 'the active budget');
   assertDesignKnobs(design, 'the active budget');
-  if (!design.headEnd || !design.headEnd.model) throw new TypeError('design.headEnd.model is required (the optic at the aggregation end)');
-  if (!design.cpe || !design.cpe.model) throw new TypeError('design.cpe.model is required (the optic at the customer end)');
+  const headEndInput = designEnd(design, 'headEnd', 'the optic at the aggregation end', ' (the optic at the aggregation end)');
+  const cpeInput = designEnd(design, 'cpe', 'the optic at the customer end', ' (the optic at the customer end)');
 
-  const headEnd = registry.get('transceiver', design.headEnd.model);
-  const cpe = registry.get('transceiver', design.cpe.model);
+  const headEnd = registry.get('transceiver', headEndInput.model);
+  const cpe = registry.get('transceiver', cpeInput.model);
   assertOpticFigures(headEnd, 'transceiver', [['reachM', 'reach', true]]);
   assertOpticFigures(cpe, 'transceiver', [['reachM', 'reach', true]]);
-  refuseEndpointLaunch(design.headEnd, 'design.headEnd');
-  refuseEndpointLaunch(design.cpe, 'design.cpe');
+  refuseEndpointLaunch(headEndInput, 'design.headEnd');
+  refuseEndpointLaunch(cpeInput, 'design.cpe');
   // Before the rate and wavelength checks, because the topology is the larger contradiction: two LR
   // optics on different wavelengths cannot meet, but neither can meet a splitter that is not there.
   refuseActiveSplitters(design);
