@@ -15,7 +15,12 @@ just sent and reports `ECONNRESET`. Wait for the answer; do not half-close the r
 A `405` names the path and the methods it does answer, and carries them in `Allow` — `GET
 /api/design/synthesise` is refused with `405 … it answers POST`, never `404`, because the endpoint
 exists. `404` is for a path that is not an endpoint at all, and an action that is not one of a
-project's (`/api/projects/:id/nope`) is one of those. `HEAD` follows `GET`; `OPTIONS` is not answered.
+project's (`/api/projects/:id/nope`) is one of those. `HEAD` follows `GET` — the same status and
+headers with no body. `OPTIONS` is refused like any other method a path does not answer: a `405`
+carrying the same `Allow` (`OPTIONS /api/health` answers `405` with `Allow: GET, HEAD`), and an
+unknown path is still the `404` above, whatever method it is asked with. It is not a discovery
+endpoint — there is no CORS preflight to serve, because the UI and the API are one origin — so the
+probe that learns a path's method list is the `Allow` header on the `405`.
 
 The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projects under `GF_DATA`
 (default `data/`).

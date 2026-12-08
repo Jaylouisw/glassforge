@@ -49,6 +49,34 @@ async function main() {
     assert.ok(health.body.parts.total >= 30);
   });
 
+  // The method surface `docs/API.md` describes. It said `OPTIONS` "is not answered", which reads as
+  // "no reply" and sent a client author waiting for one; the server answers it exactly as it answers
+  // any other method a path does not carry - the 405 that names the path and the methods in `Allow`.
+  // Measured on main at e191dd3 (gh#725). An unknown path stays the 404 it is for every method, and
+  // `HEAD` is the other half of the sentence: `GET`'s status and headers, no body.
+  const optionsGet = await request('OPTIONS', '/api/health');
+  const optionsPost = await request('OPTIONS', '/api/design/synthesise');
+  const optionsMissing = await request('OPTIONS', '/api/nope');
+  const headHealth = await request('HEAD', '/api/health');
+  test('OPTIONS is refused with the methods the path answers, not left unanswered', function () {
+    assert.strictEqual(optionsGet.status, 405, JSON.stringify(optionsGet.body));
+    assert.strictEqual(optionsGet.headers.allow, 'GET, HEAD', optionsGet.headers.allow);
+    // 405 on OPTIONS answers "which methods does this path carry": the sentence and the header agree.
+    assert.ok(/OPTIONS/.test(optionsGet.body.error) && /it answers GET, HEAD/.test(optionsGet.body.error),
+      optionsGet.body.error);
+    assert.strictEqual(optionsPost.status, 405, JSON.stringify(optionsPost.body));
+    assert.strictEqual(optionsPost.headers.allow, 'POST', optionsPost.headers.allow);
+    assert.strictEqual(optionsMissing.status, 404,
+      'a path that is not an endpoint is a 404 whatever method it is asked with');
+  });
+  test('HEAD follows GET: the headers, not the body', function () {
+    assert.strictEqual(headHealth.status, 200);
+    assert.strictEqual(headHealth.raw.length, 0, 'HEAD carries the headers, not the body');
+    // The length HEAD advertises is the GET body's, so a client can size the download it skips.
+    assert.ok(Number(headHealth.headers['content-length']) > 0,
+      'Content-Length on HEAD: ' + headHealth.headers['content-length']);
+  });
+
   const partsA = await request('GET', '/api/parts');
   const partsB = await request('GET', '/api/parts');
   test('two consecutive catalogue requests agree on the ETag', function () {
