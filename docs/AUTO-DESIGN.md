@@ -503,6 +503,18 @@ the path the light takes).
   leg, quoting the measured length and the reach (or the receive power and the overload point).
 - A leased segment with no `lossDb`: thrown. A leased span whose loss is unknown is not a figure, and
   zero is not a default.
+- A leg bought on drop cable that measures over `DROP_CABLE_MAX_M` (300 m): thrown, and a `400` from
+  `POST /api/design/link`. Drop cable is the last leg of a PON, one cable at most 300 m (SPEC §5), and
+  a circuit is a purchase order for a duct run with no drop leg in it, so a leg that long needs a
+  distribution cable at its fibre count. Both an explicit `cable` and a `ladder` holding only drop
+  rungs reach it: on the 526.52 m south leg of `test/link-design.test.js`'s grid, `cable:
+  "g657a2-drop-12"` answers `cable "g657a2-drop-12" is drop cable, and this leg measures 526.52 m -
+  drop cable is the last leg, one cable at most 300 m (SPEC section 5), so a leg that long is a
+  distribution run: it needs a distribution cable at 2 fibres or more, and the default ladder buys
+  "g652d-loose-12" for it - name one as "cable", or put one in the "ladder"`, while
+  `ladder: ["g657a2-drop-2", "g652d-loose-12"]` designs the same pair on the loose tube. A *plant*
+  holding that span gets a `network.validate` warning instead, because a long rural drop is real
+  (SPEC §5); a circuit refuses it, because there is no drop in a duct run.
 
 ### What it does not do
 
