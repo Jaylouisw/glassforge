@@ -308,7 +308,12 @@ fifty-first edit is the one that becomes permanent. The server persists projects
   hand-edited project file is reported under `derived.errors` by `GET /api/projects/:id`. The gate is
   narrow on purpose — a key with no suggestion (`siteNote`) is stored, because a project file may carry
   bookkeeping the model does not read — and it guards the write, not the read: `/bom` still prices a
-  hand-edited file that holds the key. `test/validate-near-miss-field.test.js` is that gate.
+  hand-edited file that holds the key. A key need not be a spelling slip to be one of these:
+  `fibers`/`fibres` resolve to a span's `strands` and `cableModel` to its `cable`, because the
+  catalogue's own `fiberCount` and `fibersPerTube` teach the wrong word, and the synonym is consulted
+  only when the field it names is in the list being checked (a budget design has no `strands`, so it
+  still ignores `fibres`, and singular `fiber`/`fibre` passes as a count or a glass grade) (gh#678).
+  `test/validate-near-miss-field.test.js` is that gate.
 
 The rule behind all of those: a planner that invents a plausible number produces a design that fails on
 site, weeks later, where the cost is a crew and a drum of cable rather than a stack trace.

@@ -219,6 +219,14 @@ Before gh#667 the two write doors disagreed: `/ops` answered `400` for `bundle` 
 and `/bom` bought one cable of the three the caller asked for. Only a near miss is refused — `siteNote`
 suggests nothing, so a project file keeps it.
 
+`fibers` is the near miss the catalogue itself teaches, because every cable publishes `fiberCount` and
+`fibersPerTube`: a span carrying `fibers: [1, 2]` — or `fibres`, or `cableModel` for `cable` — is
+refused with `did you mean "strands"?` / `did you mean "cable"?` on both doors instead of being stored
+and read by nothing (a `PUT` stored it, so the strand ledger read `0 of 4 used` with two strands
+assigned). The synonym is consulted after the exact match and only when the field it names is in the
+list being checked, so a budget design, whose fields include no `strands`, still ignores `fibres`, and
+singular `fiber`/`fibre` still passes as a caller's own key (gh#678).
+
 `summary.capacity` carries the OLT's limits (`ports`, `maxSplitRatio`, `splitterCascade`,
 `theoreticalMaxOnts`) and, per splitter site, `splitterPorts: [{ node, name, model, ratio,
 portsUsed, overbooked }]` — the ratio is the cassette's output count and `portsUsed` is the fibres
@@ -593,9 +601,10 @@ HTTP 400
 {"error":"the PON budget does not read the design field \"splitter\" - did you mean \"splitters\"? A field the engine ignores loses the loss it names without saying so, so a near miss is refused rather than skipped. Fields it reads: direction, wavelength, olt, ont, spans, splices, spliceModel, connectors, connectorModel, splitters, thirdParty, allowanceDb, marginDb, txDbm"}
 ```
 
-The refusal is deliberately narrow: it fires on a case difference, a singular/plural, a prefix of a
-real field (`margin` for `marginDb`), one letter wrong, or a swapped adjacent pair (`marignDb` for
-`marginDb` — one keystroke is one edit), and names the field that was meant. Every
+The refusal is deliberately narrow: it fires on a case difference, a word that names the same field
+(`fibers` for a span's `strands`), a singular/plural, a prefix of a real field (`margin` for
+`marginDb`), one letter wrong, or a swapped adjacent pair (`marignDb` for `marginDb` — one keystroke
+is one edit), and names the field that was meant. Every
 other key is still ignored — `name`, `notes` or a caller's own bookkeeping passes through untouched,
 because a guard that refused every unknown key would refuse a caller who is not wrong.
 `budget.pointToPoint`, the **active** budget, refuses the same way against its own list (`headEnd`,

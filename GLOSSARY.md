@@ -225,8 +225,13 @@ straight line drawn to a property that has no route — is never acceptable.
 
 **Near-miss field** — a key on a budget design, a cable calculation, a link request or a stored node or
 span that the engine does not read but that names one it does:
-`splitter` for `splitters`, `margin` for `marginDb`, `headend` for `headEnd`, one letter out, or two
-letters the wrong way round (`marignDb`).
+`splitter` for `splitters`, `margin` for `marginDb`, `headend` for `headEnd`, one letter out, two
+letters the wrong way round (`marignDb`), or another word for the same field: `fibers` or `fibres`
+for a span's `strands`, `cableModel` for its `cable`, because every cable publishes `fiberCount` and
+`fibersPerTube`, so that is the spelling a caller has in front of them. The synonym fires only when
+the field it names is in the list being checked: `fibres` on a budget design, whose fields have no
+`strands`, is a caller's own key and still passes, and singular `fiber`/`fibre` stays out because on
+a span it is as likely a count or a glass grade (gh#678).
 `designFields.assertKnownFields` (`engine/design-fields.ts`) refuses it before any loss is computed
 and names the field that was meant, because a silently ignored key removes the loss it names: a 1:8
 splitter sent as `splitter` budgeted a 15 km GPON B+ ODN at 4.3 dB instead of 14.8 dB, and the
