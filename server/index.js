@@ -503,6 +503,12 @@ async function handle(req, res, ctx) {
 
     if (!action && method === 'PUT') {
       const body = await readJsonBody(req);
+      // A whole plant under `plant` is the one shape this merge would store and never apply: the
+      // body is merged key by key, so a key the write does not read is written inertly and the
+      // answer is a 200 beside a plant that did not change. Refused before the merge, by name
+      // (engine/project.js:plantKeyProblem), the way `history` is refused below.
+      const plantIssue = engine.project.plantKeyProblem(body);
+      if (plantIssue) return fail(req, res, 400, plantIssue);
       const candidate = Object.assign({}, project, body, { id: id });
       // `PUT` merges the body into the saved project, so any field the body carries is *written*,
       // and `history` is one nothing else validates. A client that posted its own bookkeeping
