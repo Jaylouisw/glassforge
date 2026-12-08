@@ -84,11 +84,12 @@ budgets the figure you will actually get, not the worst one you would accept.
 | `lc-apc-field` | LC/APC, field-installable | vendor (SENKO XP Fit Plus LC, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
 | `hardened-sc-apc` | hardened SC/APC (SeeChange) | vendor, one published maximum | 0.20 dB | 0.20 dB |
 | `hardened-sc-apc-optitap` | hardened full-size SC/APC (OptiTap-compatible) | vendor typical / maximum (CommScope MST) | 0.16 dB | 0.40 dB |
+| `hardened-sc-apc-field-optitap` | hardened full-size SC/APC (OptiTap), field-installable | vendor (Corning OptiTap field-installable, no-epoxy / no-polish) | 0.40 dB | 0.75 dB |
 | `hardened-mpo-apc` | hardened MPO/APC (SeeChange) | vendor, one published maximum | 0.35 dB | 0.35 dB |
 
 The grade is the point of the table, not a footnote. Grade C allows 0.50 dB and grade B 0.25 dB, so a
 grade-B patch cord is a **different part**, never a tolerance on the grade-C one. The MPO rows are vendor
-datasheets rather than standards - as are the sealed and field-terminated ends in the last five rows -
+datasheets rather than standards - as are the sealed and field-terminated rows at the end of the table -
 and a standard-loss multi-fibre ferrule meets no
 IEC 61753-1 grade at all: 0.70 dB is what "standard loss" means at twelve fibres and 1.00 dB at
 twenty-four, which is why a 288-fibre trunk's purchase order should say low loss. The low-loss
@@ -100,8 +101,8 @@ dirty end-face costs a whole ferrule's paths at once where an LC pair costs one.
 
 ### Sealed and field-terminated ends
 
-The last five rows are the ends a real FTTH drop meets and the ends a crew terminates on site, and they
-are not grades of the rows above them:
+The sealed and field-terminated rows are the ends a real FTTH drop meets and the ends a crew terminates
+on site, and they are not grades of the rows above them:
 
 - **`hardened-sc-apc` and `hardened-sc-apc-optitap` are sealed ports**: one hardened adapter and one
   hardened plug, so one mating, and they mate only with a factory-terminated hardened
@@ -111,6 +112,13 @@ are not grades of the rows above them:
   its own ceiling** - a made-up mean would be a number with no owner - while CommScope's MST sheets
   print 0.16 dB typical against 0.4 dB maximum, and that row follows `sc-apc`'s convention
   (0.3 typical / 0.5 maximum).
+- **`hardened-sc-apc-field-optitap` is the field half of that sealed interface** (Corning OptiTap
+  field-installable): the same hardened body, terminated on site with a cleaver and no epoxy or polish,
+  so it mates with a `hardened-sc-apc-optitap` port and with no other end. Its sheet prints 0.4 dB
+  typical against a 0.75 dB maximum - 0.24 dB a mating above the factory port's 0.16, and 0.48 dB on
+  the two-mating ONT path - which is the price of not knowing a drop's length until the trench is open.
+  One mating, and not also a `mechanical` splice node: the pre-polished ferrule's internal grip is
+  inside the 0.4 dB assembly figure, the convention `sc-apc-field` and `lc-apc-field` already carry.
 - **`hardened-mpo-apc` is the multi-fibre end of the same sealed interface** - 0.35 dB, the one figure
   the Clearfield sheet prints, and its ceiling too. It is not the unsealed `mpo-12-apc` row under a
   different label: a sealed housing is a different part at a different loss, 0.70 dB over a two-mating
@@ -133,7 +141,8 @@ are not grades of the rows above them:
 Driven with `budget.opticalBudget` on 540 m of G.652.D at 1490 nm and two matings (`connectors: 2`,
 500 m `g652d-loose-12` plus a 40 m `g657a2-drop-2` drop): ODN **0.719 dB** on `sc-apc`,
 `sc-apc-field` and `lc-apc-field` (0.6 dB of connectors), **0.519 dB** on `hardened-sc-apc` (0.4 dB),
-**0.439 dB** on `hardened-sc-apc-optitap` (0.32 dB) and **0.819 dB** on `hardened-mpo-apc` (0.7 dB).
+**0.439 dB** on `hardened-sc-apc-optitap` (0.32 dB), **0.819 dB** on `hardened-mpo-apc` (0.7 dB) and
+**0.919 dB** on `hardened-sc-apc-field-optitap` (0.8 dB).
 Nothing defaults
 to any of them - `DEFAULT_CONNECTOR_MODEL` is still `sc-apc` - and each is named the way the rows
 above are: `connectorModel` on a budget, or `connectors: { model, count }`.
