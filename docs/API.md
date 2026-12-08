@@ -326,7 +326,8 @@ POST /api/design/link
     protection?: "diverse" (default) | "single",
     direction?: "down" (default) | "up",
     thirdParty?: [{ provider, lengthM, lossDb, leg?: "a"|"b"|"both", cost?, reference? }],
-    fibres?, cable?, ladder?, connectors?, splices?, splicesPerJoint?, closure?, marginDb?,
+    connectorModel?, spliceModel?, allowanceDb?, marginDb?,
+    fibres?, cable?, ladder?, connectors?, splices?, splicesPerJoint?, closure?,
     overlengthPct?, routeFactor?, splitters? (read only to be refused), maxSnapM?, joinToleranceM? }
   → { ok, mode: "link", technology, routeMethod, network, sites, protection, legs, paths, runs,
       diversity, thirdParty, bom, verdict, upstreamVerdict, reasons, warnings, notes }
@@ -409,6 +410,21 @@ entry instead of a refusal, naming the inline closures that hold them (`closure 
 carry 48 splices, capacity 24 … fosc-600c-inline-216 (216)`), because the plant reports the same
 overrun as a note and the larger closure is a substitution, not a redesign. A leg with no interior
 joint buys no closure and is never challenged: 2 splices in a 24-splice mufa is silent.
+
+`connectorModel`, `spliceModel` and `allowanceDb` are the parts and the slack a leg's budget charges,
+and the link reads them exactly as `/api/design/budget` and a project's budget do: `connectorModel`
+(default `sc-apc`) is the part each of a leg's two connectors is priced as, `spliceModel` (default
+`fusion`) the part each splice event is charged at, and `allowanceDb` (default 0) is design slack
+**added to** the ODN loss in both directions without touching the plant. They are read, not echoed.
+Measured on a straight-line 1 Gb/s LX circuit - two sites 415.3 m apart, one leg of 498.39 m - the
+A-leg's ODN is 0.774 dB, of which `2 x sc-apc connector` is 0.6 dB, and 0.674 dB at
+`{"connectorModel":"lc-apc"}`. With `{"splices":2}` it is 0.974 dB at the default fusion splice and
+1.374 dB at `{"spliceModel":"mechanical"}` (2 x 0.3 dB against 2 x 0.1, so the two splice events cost
+0.4 dB more), and `{"allowanceDb":2}` answers `odnLossDb` 0.774 with `totalLossDb` 2.774 on the down
+row and the up row alike. A model the catalogue does not carry is a `400` naming the models that exist
+(`... and "nope" is not one - connector models: e2000-apc, ...`), and a negative allowance is refused
+in the words of what it would mean - `A negative allowance claims the circuit loses less than its own
+glass` - rather than quietly shortening the budget.
 
 `ladder` is the list of cable models a leg is bought from, and it is checked before anything is
 routed: a bare model name, or a model the cable catalogue does not have, is a `400` naming `ladder`
