@@ -87,7 +87,10 @@ function placementProblem(input, what) {
  * and `rename` says `rename needs a name`; this is the same sentence for the same mistake.
  *
  * A real id that names nothing is still the caller's target being gone, and that message keeps
- * quoting the id (`unknown node "n9"`) - the two cases are different mistakes.
+ * quoting the id (`unknown node "n9"`) - the two cases are different mistakes. The id is rendered by
+ * `network.unknownNodeProblem`, which shows the JSON that arrived: a node sent instead of its id
+ * reads `unknown node {"id":"n1"}` rather than `[object Object]`, and `[]` or `5` keeps the shape
+ * that says which mistake it is.
  */
 function opIdProblem(operation, op, action) {
   const id = operation.id;
@@ -387,8 +390,8 @@ function apply(project, operation, opts) {
       const straySpan = strayFieldProblem(input, 'add-span', 'span', SPAN_STORES);
       if (straySpan) return fail(straySpan);
       if (!input.from || !input.to) return fail('span.from and span.to are required');
-      if (!next.nodes.some(function (n) { return n.id === input.from; })) return fail('unknown node "' + input.from + '"');
-      if (!next.nodes.some(function (n) { return n.id === input.to; })) return fail('unknown node "' + input.to + '"');
+      if (!next.nodes.some(function (n) { return n.id === input.from; })) return fail(network.unknownNodeProblem(input.from));
+      if (!next.nodes.some(function (n) { return n.id === input.to; })) return fail(network.unknownNodeProblem(input.to));
       if (input.from === input.to) return fail('a span cannot start and end at the same node');
       if (!input.cable) return fail('span.cable is required');
       // A missing length and a length that is not one are two different mistakes. The old sentence
@@ -479,7 +482,7 @@ function apply(project, operation, opts) {
       const idFault = opIdProblem(operation, 'update-node', 'node to update');
       if (idFault) return fail(idFault);
       const node = next.nodes.find(function (n) { return n.id === operation.id; });
-      if (!node) return fail('unknown node "' + operation.id + '"');
+      if (!node) return fail(network.unknownNodeProblem(operation.id));
       const patchFault = patchProblem(operation);
       if (patchFault) return fail(patchFault);
       const patch = operation.patch;
@@ -525,7 +528,7 @@ function apply(project, operation, opts) {
       const idFault = opIdProblem(operation, 'move-node', 'node to move');
       if (idFault) return fail(idFault);
       const node = next.nodes.find(function (n) { return n.id === operation.id; });
-      if (!node) return fail('unknown node "' + operation.id + '"');
+      if (!node) return fail(network.unknownNodeProblem(operation.id));
       // A move is a placement too: `lat: 999` was stored and read back as an invalid latitude only
       // on the next `GET`, so the edit that made it answered 200. It is also the op a map drag
       // calls, so it meets the two shapes `add-node` and `update-node` already name - a longitude
@@ -549,7 +552,7 @@ function apply(project, operation, opts) {
       const idFault = opIdProblem(operation, 'remove-node', 'node to remove');
       if (idFault) return fail(idFault);
       const exists = next.nodes.some(function (n) { return n.id === operation.id; });
-      if (!exists) return fail('unknown node "' + operation.id + '"');
+      if (!exists) return fail(network.unknownNodeProblem(operation.id));
       next.history = snapshot(project, operation.op + ' ' + operation.id, o.now);
       next.nodes = next.nodes.filter(function (n) { return n.id !== operation.id; });
       next.spans = next.spans.filter(function (s) { return s.from !== operation.id && s.to !== operation.id; });
