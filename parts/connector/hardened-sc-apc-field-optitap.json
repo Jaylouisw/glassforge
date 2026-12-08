@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "model": "hardened-sc-apc-field-optitap",
+  "vendor": "corning",
+  "label": "Hardened full-size SC/APC (OptiTap) field-installable connector, no-epoxy / no-polish (mated pair)",
+  "polish": "apc",
+  "lossDb": 0.4,
+  "maxLossDb": 0.75,
+  "sourceUrl": "https://www.corning.com/catalog/coc/documents/product-specifications/OptiTap_SpecSheet.pdf",
+  "tags": [
+    "corning",
+    "optitap",
+    "hardened",
+    "sc-apc",
+    "field-installable",
+    "drop-port",
+    "ftth",
+    "restoration"
+  ],
+  "notes": "THE HARDENED HALF OF THE FIELD-INSTALLABLE FAMILY, and the row the catalogue could not express. hardened-sc-apc-optitap is a factory-terminated sealed port at 0.16 typical / 0.4 maximum, and its own note ends by saying it 'is not the row for a field-installed SC/APC plug'. So a drop terminated on site - the rural drop whose length is only known in the trench, the restoration after a dig-up, the MDU whose final run is cut to fit - had no figure at all, and a planner who reached for the factory row under-budgeted every field mating by 0.24 dB typical and 0.35 dB at the ceiling, per drop, on the one connector a hardened plant puts on the most paths.\n\nFIGURES, from Corning's OptiTap Field-Installable Connector family spec sheet (0430_NAFTA_AEN): 'Insertion Loss, Typical <= 0.4 dB', 'Insertion Loss, Maximum <= 0.75 dB', reflectance <= -60 dB, polish APC, technology no-epoxy / no-polish, -40 to +60 C operating, single-mode OS2, part numbers OSNP-FIOT-ROC(-Z) for ROC 900 um and OSNP-FIOT-SST(-Z) for SST-Drop. The 0.75 dB ceiling is not a grade: it is 0.25 dB above IEC 61753-1 grade C (0.50 maximum) and it is the same band sc-apc-field and lc-apc-field carry, which is the honest reading of a termination made in the field rather than on a polish line. The typical is 0.4 dB against the indoor field rows' 0.30 - the hardened body and its sealed interface are what 0.1 dB buys.\n\nONE MATING, AND NOT ALSO A SPLICE. Corning builds this on the OptiSnap pre-polished ferrule with index-matching gel and an internal mechanical grip, so the published insertion loss is the terminated assembly measured mated - one hardened adapter and one hardened plug. Do not also charge a mechanical splice node behind it, the convention sc-apc-field and lc-apc-field already carry.\n\nWHY IT MATTERS IN A BUDGET. On the fixture test/parts-hardened-field-connector.test.js measures - a 1:8 plc-1x8-sca site, 500 m feeder, 40 m drop, two matings on the ONT path - naming this row instead of the factory row is 2 x 0.24 = 0.48 dB of ODN loss on every customer, and a contract written to the ceilings holds 2 x 0.75 = 1.5 dB where the factory pair holds 2 x 0.4 = 0.8 dB. Neither number is a defect: a field termination really is worse, and the design should say so before the splices are made rather than after the OTDR trace.\n\nWHAT IT DOES NOT DO. It mates with an OptiTap-style sealed port and no other interface - not the Clearfield SeeChange row (hardened-sc-apc, a different hardened interface even though both are sealed SC/APC), not an indoor SC adapter, and APC does not mate with the UPC optics or patch cords here. Polarity, gender, keying and the loss a dirty end face adds are outside what the row or the engine models. Prefer a factory-terminated hardened drop assembly (hardened-sc-apc-optitap, 0.16 dB) wherever the length is known and a splice will be on site: this row is for the terminations that have to be made in the field, not a cheaper substitute for a factory one.\n\nOne vendor's figures for one connector family, not a measured install: replace both with the loss measured on the connectors you purchase and install before pricing a build."
+}
