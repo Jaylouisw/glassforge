@@ -492,6 +492,15 @@ function options(input, registry) {
       'got ' + o.kmeansIterations + '. The loop runs `iteration < maxIterations`, so a fraction is ' +
       'rounded up into a count nobody chose - name the passes you want (e.g. 8).');
   }
+  // The one flag on this envelope, and the only knob still read by truthiness. `!!` says every
+  // non-empty string is true, so a caller who wrote "false" - a form-encoded body, a shell-quoted
+  // `curl -d`, a template that stringifies its config - was answered the setting they turned off:
+  // measured on six houses south of one head end, `"includeAllPlants": "false"` carried a plant on
+  // 9 of 9 candidates (53,295 bytes of `candidates`, the answer for true) where `false` carried one
+  // (27,684). The flag is read as a boolean, so the value that arrives is the setting.
+  designFields.assertBooleanField(o, 'includeAllPlants', 'the design', {
+    meaning: "whether every candidate carries its plant or only the winner's"
+  });
   designFields.assertChoiceField(o, 'technology', ['auto', 'pon', 'active'], 'the design', {
     wrong: 'A technology it cannot place is refused rather than searched: "PON" is not "pon", and the ' +
       'answer to it was "no candidate topology could be built", which blames the estate for a typo.'
@@ -527,7 +536,7 @@ function options(input, registry) {
     overlengthPct: isNum(o.overlengthPct) ? o.overlengthPct : DEFAULTS.overlengthPct,
     costs: costModel(o.costs),
     kmeansIterations: isNum(o.kmeansIterations) ? o.kmeansIterations : DEFAULTS.kmeansIterations,
-    includeAllPlants: !!o.includeAllPlants
+    includeAllPlants: o.includeAllPlants === true
   };
 }
 
