@@ -30,6 +30,15 @@ exports.main = main;
  * The slash after a *member* name is division too (`obj.return / 2`), so a word reached through `.`
  * is never read as a keyword.
  *
+ * **A postfix operator ends an expression, so the slash after it divides.** TypeScript's non-null
+ * assertion and the increment operators look like the operators that begin one - `!`, `+` and `-`
+ * are in the pattern set above - but `value! / 2` and `n++ / 2` are division, and reading the slash
+ * as the start of a pattern let the pattern swallow the rest of the line: measured on this scanner,
+ * a line holding `const half = total! / 2; const a: any = 1;` answered **no hits at all**, so a
+ * file with a type in it passed the gate. A single `+` after an operand is the binary operator and
+ * not a postfix one, so `a + b / 2` is unaffected; a leading `!`, `+` or `-` still begins an
+ * expression (`const ok = !/x/.test(s)`), so its slash is still a pattern.
+ *
  * An unterminated `'...'`, `"..."` or `/.../` ends at the newline, because none of the three may span
  * one. A template literal may, so it does not. That is the difference between a scan that stops early
  * without saying so and one that reports the `any` on the line after a typo.
@@ -98,11 +107,23 @@ function findAny(source) {
     let lastChar = null;
     /** The last word in code, when it is a token in its own right (not a member name). */
     let lastWord = null;
+    /**
+     * Did the token just ended leave a complete expression behind (a word, a literal, `)` or `]`)? It
+     * is what tells a postfix `!`, `++` or `--` from the operator that begins an expression, and so a
+     * division from a pattern.
+     */
+    let lastWasOperand = false;
+    /** Was the last token a postfix operator? Then the slash after it divides, whatever `lastChar` is. */
+    let lastWasPostfix = false;
     /** Inside `[...]` of a regex literal, where `/` does not close it. */
     let regexClass = false;
     function record() {
         if (ident !== '') {
             lastWord = identAfterMember ? null : ident;
+            // A word is an operand unless it is one of the keywords an expression follows. A member name
+            // (`obj.any`) is one too, which is why `obj.return / 2` was already division.
+            lastWasOperand = identAfterMember || !REGEX_AFTER_WORD.has(ident);
+            lastWasPostfix = false;
             if (ident === 'any' && identStart !== null) {
                 hits.push({ line: line, column: identStart + 1, text: (lines[line - 1] || '').trim() });
             }
@@ -112,6 +133,8 @@ function findAny(source) {
         identAfterMember = false;
     }
     function regexAllowed() {
+        if (lastWasPostfix)
+            return false;
         if (lastChar === null)
             return true;
         if (REGEX_AFTER_PUNCT.has(lastChar))
@@ -154,6 +177,8 @@ function findAny(source) {
             if ((state === 'single' && ch === "'") || (state === 'double' && ch === '"')) {
                 state = 'code';
                 lastChar = 'x';
+                lastWasOperand = true;
+                lastWasPostfix = false;
             }
             continue;
         }
@@ -174,6 +199,8 @@ function findAny(source) {
             if (ch === '/' && !regexClass) {
                 state = 'code';
                 lastChar = 'x';
+                lastWasOperand = true;
+                lastWasPostfix = false;
                 // The flags are part of the literal: they are not an identifier beside a division.
                 while (i + 1 < source.length && /[A-Za-z]/.test(source[i + 1])) {
                     i++;
@@ -191,6 +218,8 @@ function findAny(source) {
             if (ch === '`') {
                 state = 'code';
                 lastChar = 'x';
+                lastWasOperand = true;
+                lastWasPostfix = false;
                 continue;
             }
             if (ch === '$' && next === '{') {
@@ -245,10 +274,16 @@ function findAny(source) {
             record();
             braceDepth++;
             lastChar = ch;
+            lastWasOperand = false;
+            lastWasPostfix = false;
             continue;
         }
         if (ch === '}') {
             record();
+            // A block closes a statement, not an expression, so a pattern may begin here - the choice the
+            // pattern set above already makes. A closing brace is never an operand for the division rule.
+            lastWasOperand = false;
+            lastWasPostfix = false;
             if (braceDepth === 0 && inTemplateExpr.length) {
                 const depth = inTemplateExpr.pop();
                 braceDepth = depth === undefined ? 0 : depth;
@@ -257,6 +292,31 @@ function findAny(source) {
             else if (braceDepth > 0) {
                 braceDepth--;
             }
+            lastChar = ch;
+            continue;
+        }
+        if (ch === '!') {
+            record();
+            // `value!` is TypeScript's non-null assertion and it ends an expression; `!value` begins one.
+            // Whether an operand came just before is the only way to tell them apart without a parser.
+            lastWasPostfix = lastWasOperand;
+            lastWasOperand = false;
+            lastChar = ch;
+            continue;
+        }
+        if (ch === '+' || ch === '-') {
+            record();
+            // `n++` and `n--` are postfix after an operand - the expression still ends there - while a
+            // single `+` or `-` is the binary or the unary operator and begins one.
+            if (next === ch && lastWasOperand) {
+                lastWasPostfix = true;
+                lastChar = ch;
+                i++;
+                column++;
+                continue;
+            }
+            lastWasPostfix = false;
+            lastWasOperand = false;
             lastChar = ch;
             continue;
         }
@@ -270,8 +330,13 @@ function findAny(source) {
             continue;
         }
         record();
-        if (ch !== ' ' && ch !== '\t' && ch !== '\r')
+        if (ch !== ' ' && ch !== '\t' && ch !== '\r') {
             lastChar = ch;
+            // `)` and `]` complete an expression, so the slash after either divides; any other punctuation
+            // here begins an expression or separates tokens, and cannot be a postfix operator.
+            lastWasOperand = ch === ')' || ch === ']';
+            lastWasPostfix = false;
+        }
     }
     record();
     return hits;
