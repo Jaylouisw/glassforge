@@ -1,0 +1,23 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-1g-lh-10km",
+  "vendor": "cisco",
+  "label": "Cisco GLC-LH-SMD 1000BASE-LX/LH 10 km",
+  "speedMbps": 1000,
+  "wavelengthNm": 1310,
+  "reachM": 10000,
+  "txPowerDbmMin": -9.5,
+  "txPowerDbmMax": -3,
+  "rxSensitivityDbm": -20,
+  "rxOverloadDbm": -3,
+  "polish": "upc",
+  "sourceUrl": "https://www.cisco.com/c/en/us/td/docs/interfaces_modules/transceiver_modules/installation/note/78_15160.html",
+  "notes": "Cisco SFP and SFP+ Transceiver Module Installation Notes (78-15160-07), the 1G optical table: the row shared by GLC-LH-SM, SFP-GE-L, GLC-LX-SM-RGD and GLC-LH-SMD is one optical specification - 1000BASE-LX/LH, launch -3.0 (max) to -9.5 (min) dBm, receive -3.0 (max) to -20.0 (min) dBm, 1260-1355 nm, 10 km on G.652 SMF, 6.0 dB maximum channel insertion loss on G.652 - so one row carries all four P/Ns; the -SMD suffix adds DOM and an extended temperature range, not a different laser. This is a VENDOR table, not an IEEE class, and that changes two things. First, the window: 1000BASE-LX on single mode is -11.0..-3.0 dBm launch against -19.0 dBm sensitivity (the generic sfp-1g-lx-10km row, 8.0 dB), while this module publishes a launch floor 1.5 dB higher and a receiver 1 dB more sensitive, so its stated window is 10.5 dB (-9.5 - -20.0). Two rows for two different questions - the class floor, or the part someone will actually plug in - and the engine budgets whichever the plant names. Second, and the trap: 10.5 dB is not a channel insertion-loss budget. Cisco caps channel insertion loss for this P/N at 6.0 dB on G.652, so 4.5 dB of the window is allocated to penalties, ageing and margin, not to fibre. Measured by driving budget.pointToPoint with two SC/UPC patch cords: a 10 km span is 4.10 dB of ODN (3.5 dB of fibre at 0.35 dB/km plus 0.6 dB of matings) and 6.40 dB of headroom, verdict ok - inside both numbers, because the vendor reach is 10 km. Stretch it and the row stops being cautious: a 19.7 km span still measures 7.50 dB of ODN and 3.01 dB of headroom, so the 3 dB margin passes and only reachM refuses it ('the route is 19700 m but the shorter optic reaches 10000 m') - twice the vendor reach and more than three times its 6.0 dB channel limit. Reach, not the budget, is what guards this row; never raise reachM on the strength of the 10.5 dB window. Overload equals the launch ceiling (-3.0 dBm), so at the top of the window a 0.6 dB patch run lands at -3.6 dBm, 0.6 dB under overload, while the engine budgets the floor (-10.10 dBm back-to-back) and reports no pad; an overload that exists only at the top of the window is the case gh#5 still reports as ok, so this row is not proof that a very short span is safe. Dual LC/PC, so UPC, and no APC variant of this P/N exists. One more reason not to read this as 'the Cisco SFP': the compatible-clone market sells a GLC-LH-SMD at -24 dBm sensitivity and a quoted 15 dB budget, 4 dB more than Cisco's own table, so if the build buys a clone its datasheet replaces this row rather than standing behind it. Replace with the test report of the module actually purchased before pricing a build.",
+  "tags": [
+    "1000",
+    "1310nm",
+    "10km",
+    "cisco",
+    "glc-lh-smd"
+  ]
+}
