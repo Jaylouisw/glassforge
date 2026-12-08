@@ -2,7 +2,7 @@
   "kind": "ont",
   "model": "gpon-ont-4ge",
   "vendor": "generic",
-  "label": "GPON ONT 4x GE",
+  "label": "GPON ONT class C+ 4x GE",
   "pon": "gpon",
   "txPowerDbmMin": 0.5,
   "txPowerDbmMax": 5,
@@ -11,9 +11,11 @@
   "ports": {
     "ge": 4
   },
-  "notes": "Class C+ capable ONT receiver: -30 dBm sensitivity, the extra 3 dB C+ buys against the published G.984.2 class limit, and four GE ports as the model says. Typical of the class rather than a datasheet. Replace with the ONT actually installed - the budget moves with its measured sensitivity.",
+  "notes": "Class C+ ONU per ITU-T G.984.2 (08/2019) Appendix V, Table V.1 (the appendix is industry best practice, not an integral part of the Recommendation): ONU mean launched power +0.5..+5 dBm, minimum sensitivity -30 dBm, minimum overload -8 dBm, inside class C+'s 17..32 dB ODN range. Two notes travel with those figures and both cost a build if they are dropped. NOTE 2: the -30 dBm assumes the optional RS(255,239) FEC of the GPON TC layer with current class B+ detector technology - an FTU deployed with FEC off is the class B+ -27 dBm row (gpon-ont-b-plus-4ge, gpon-ont-1ge), and 3 dB of the downstream headroom this row promises does not exist. NOTE 3: the -8 dBm overload is set common with class B+ even though -10 dBm would be sufficient here, so a short ODN saturates this receiver exactly where a B+ one saturates. WHY THE LABEL READS 'class C+' (changed 2026-12-08): this row is engine/design.js's PON default - DEFAULTS.pon.ont, beside the C+ root gpon-c-plus-8 - so it is the CPE named in every synthesised design and in the printed plan, and the old label, 'GPON ONT 4x GE', left the class invisible in the palette beside gpon-ont-b-plus-4ge. The class is the field that decides each customer's verdict, so it belongs in the name. What the 3 dB is NOT: free ODN, and not what class C+ buys. C+ is the OLT's 32 dB class budget (gpon-c-plus-8); this row's -30 dBm only lifts the per-customer receiver check, and only with FEC on. Measured through budget.opticalBudget on the default C+ plant (gpon-c-plus-8, 3.0 km of g652d-loose-24, one plc-1x8-sca, four fusion splices, two SC/APC matings, 1490 nm): ODN 12.16 dB (10.50 splitter + 0.66 fibre + 0.40 splices + 0.60 matings), receive -9.16 dBm at the card's 3 dBm launch floor, headroom 20.84 dB against this row's -30 dBm and class headroom 19.84 dB against the 32 dB budget. Where the class does bite: on a 25.90 dB ODN (20 km of g652d-loose-12, one plc-1x64-sca, four fusion splices, two SC/APC matings) this row reads 5.60 dB of receiver headroom and 'ok' while gpon-ont-b-plus-4ge reads 2.60 dB and 'fail' on the same glass - so a B+ line card must name the B+ CPE, and picking this row there approves a receiver nobody bought. Both are 2.10 dB inside the 28 dB class, which is the other verdict: a receiver margin is not a class budget. Overload is the sharp end, and it is why the default design reports a pad instead of passing in silence: at the +7 dBm top of the C+ launch window an ODN thinner than 15 dB overdrives this -8 dBm point (7 - (-8) = 15), which is 2 dB under the class' own 17 dB floor - a plant that stays inside C+ is safe at the ceiling, a thin C+ estate is not. Measured on the 12.16 dB default plant, budget.opticalBudget returns launchWindowPad { overDb: 2.84, padDb: 3, maxPadDb: 17, atTxDbm: 7 } and a warning naming gpon-ont-4ge by model. These are the Recommendation's class limits, not one measured ONT: replace the sensitivity with the CPE actually installed and confirm the OLT will run FEC before construction - the budget moves with both.",
   "sourceUrl": "https://www.itu.int/rec/T-REC-G.984.2/en",
   "tags": [
-    "gpon"
+    "gpon",
+    "c+",
+    "4ge"
   ]
 }

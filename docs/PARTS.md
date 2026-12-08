@@ -86,7 +86,7 @@ is how the -30/-8 class B+ pair above was caught still sitting here after the pa
 
 ```json
 {
-  "kind": "ont", "model": "gpon-ont-4ge", "label": "GPON ONT 4x GE",
+  "kind": "ont", "model": "gpon-ont-4ge", "label": "GPON ONT class C+ 4x GE",
   "pon": "gpon", "txPowerDbmMin": 0.5, "txPowerDbmMax": 5,
   "rxSensitivityDbm": -30, "rxOverloadDbm": -8, "ports": { "ge": 4 }
 }
