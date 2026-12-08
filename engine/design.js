@@ -1815,7 +1815,22 @@ function buildPon(demand, opts, registry, ratio, graph) {
 // ---------------------------------------------------------------- evaluation
 
 function bomOf(plant, registry, opts) {
-  const byModel = new Map();
+  // **One purchase calculation, asked for rather than repeated.** This function used to price the
+  // design's own model totals itself - `cableToBuy` on a per-model route rounded to a tenth of a
+  // metre - while `/bom`, the print page and the project budget price the *same* plant span by span
+  // through `length.billOfMaterials`. Two arithmetics for one purchase order disagree at the
+  // margins: measured on the 4 x 4 grid of `test/design-bom-agrees.test.js`, the design quoted
+  // `metrics.designM` 1028.4 where the BOM of the plant it hands back quoted 1028.3 (and on a 40-house
+  // estate, 2526.4 against 2526.27). The design length is the number a candidate is read on before it
+  // is applied, so a caller who is quoted 1028.4 and then orders 1028.3 is reading two answers to one
+  // question - and a tenth of a metre is enough to change a drum when the total lands on a boundary.
+  //
+  // The BOM is the authority because SPEC section 5 defines the purchase there, and one
+  // implementation is what #157 (splice and closure reserves, which an auto-designed span does not
+  // declare yet) has to change in one place. Only `routeM` and `fibreMetres` are this function's own:
+  // the objective is fibre-metres, which no BOM row states.
+  const bom = lengthModule.billOfMaterials(plant, registry, { overlengthPct: opts.overlengthPct });
+  const routeByModel = new Map();
   let fibreMetres = 0;
   for (const span of plant.spans) {
     const cable = registry.get('cable', span.cable);
@@ -1823,31 +1838,28 @@ function bomOf(plant, registry, opts) {
     // Cable is priced roughly with its fibre count, so the objective is fibre-metres, not metres: a
     // 24-fibre trunk is not the same purchase as a 12-fibre distribution run of the same length.
     fibreMetres += span.lengthM * bundles * cable.fiberCount;
-    const prev = byModel.get(cable.model) || { model: cable.model, label: cable.label, fiberCount: cable.fiberCount, routeM: 0, fibres: 0, drumM: cable.drumM };
-    prev.routeM = round(prev.routeM + span.lengthM * bundles, 1);
-    prev.fibres += span.strands ? span.strands.length : 0;
-    byModel.set(cable.model, prev);
+    routeByModel.set(cable.model, round((routeByModel.get(cable.model) || 0) + span.lengthM * bundles, 1));
   }
-  const lines = Array.from(byModel.values()).map(function (row) {
-    // The drum is the cable's own: 1-fibre drop ships on 1 km, trunk on 2 km. A hardcoded 2 km here
-    // bought 915 m of drop as 2000 m - a drum of a product that cable is not sold on - and charged a
-    // 2500 m run as 4000 m. Rounding stays once per model, on the aggregate.
-    const calc = lengthModule.cableToBuy({ routeM: row.routeM, overlengthPct: opts.overlengthPct, splices: 0, closures: 0, drumM: row.drumM });
+  const lines = bom.byCable.map(function (row) {
     return {
       model: row.model,
       label: row.label,
       fiberCount: row.fiberCount,
-      routeM: row.routeM,
-      designM: calc.designM,
-      drumM: calc.drumM,
-      drums: calc.drums,
-      purchaseM: calc.purchaseM,
-      spareM: calc.spareM
+      routeM: routeByModel.get(row.model) || 0,
+      designM: row.designM,
+      // The drum the span calculation actually used, resolved by the BOM: the cable's own, then the
+      // caller's, then the engine's 2000 m - so a row cannot state a reel that was not priced.
+      drumM: row.drumM,
+      drums: row.drums,
+      purchaseM: row.purchaseM,
+      spareM: row.spareM
     };
   }).sort(function (a, b) { return cmpIds(a.model, b.model); });
 
   const cableM = round(lines.reduce(function (n, l) { return n + l.routeM; }, 0), 1);
-  const designM = round(lines.reduce(function (n, l) { return n + l.designM; }, 0), 1);
+  // Two places, the precision the BOM's own rows carry, so the design's total *is* the total of the
+  // rows `/bom` answers with rather than a re-rounding of them.
+  const designM = round(lines.reduce(function (n, l) { return n + l.designM; }, 0), 2);
   return { lines: lines, cableM: cableM, designM: designM, fibreMetres: round(fibreMetres, 1) };
 }
 
