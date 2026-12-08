@@ -81,13 +81,14 @@ budgets the figure you will actually get, not the worst one you would accept.
 | `mpo-24-apc` | MPO-24/APC | vendor standard loss | 0.25 dB | 1.00 dB |
 | `mpo-24-apc-lowloss` | MPO-24/APC | vendor low loss | 0.15 dB | 0.35 dB |
 | `sc-apc-field` | SC/APC, field-installable | vendor (SENKO XP Fit Plus, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
+| `lc-apc-field` | LC/APC, field-installable | vendor (SENKO XP Fit Plus LC, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
 | `hardened-sc-apc` | hardened SC/APC (SeeChange) | vendor, one published maximum | 0.20 dB | 0.20 dB |
 | `hardened-sc-apc-optitap` | hardened full-size SC/APC (OptiTap-compatible) | vendor typical / maximum (CommScope MST) | 0.16 dB | 0.40 dB |
 | `hardened-mpo-apc` | hardened MPO/APC (SeeChange) | vendor, one published maximum | 0.35 dB | 0.35 dB |
 
 The grade is the point of the table, not a footnote. Grade C allows 0.50 dB and grade B 0.25 dB, so a
 grade-B patch cord is a **different part**, never a tolerance on the grade-C one. The MPO rows are vendor
-datasheets rather than standards - as are the sealed and field-terminated ends in the last four rows -
+datasheets rather than standards - as are the sealed and field-terminated ends in the last five rows -
 and a standard-loss multi-fibre ferrule meets no
 IEC 61753-1 grade at all: 0.70 dB is what "standard loss" means at twelve fibres and 1.00 dB at
 twenty-four, which is why a 288-fibre trunk's purchase order should say low loss. The low-loss
@@ -99,7 +100,8 @@ dirty end-face costs a whole ferrule's paths at once where an LC pair costs one.
 
 ### Sealed and field-terminated ends
 
-The last four rows are the ends a real FTTH drop meets, and they are not grades of the rows above them:
+The last five rows are the ends a real FTTH drop meets and the ends a crew terminates on site, and they
+are not grades of the rows above them:
 
 - **`hardened-sc-apc` and `hardened-sc-apc-optitap` are sealed ports**: one hardened adapter and one
   hardened plug, so one mating, and they mate only with a factory-terminated hardened
@@ -119,11 +121,20 @@ The last four rows are the ends a real FTTH drop meets, and they are not grades 
   number; what it carries is a **0.75 dB ceiling**, a third above grade C. The internal mechanical
   splice is inside that 0.30 dB assembly figure, so the row is one mating and is not also a
   `mechanical` splice node.
+- **`lc-apc-field` is that same field-installable product class in LC/APC** (SENKO XP Fit Plus
+  LC): a pre-polished ferrule with an internal mechanical splice, terminated with a cleaver and no
+  epoxy, for the polish an in-building riser or a distribution panel actually lands on. It charges
+  **exactly `sc-apc-field`'s 0.30 dB** - 0.05 dB more per mating than the factory `lc-apc` pair's 0.25,
+  so 0.2 dB over four matings - against the same **0.75 dB ceiling**, a third above grade C, and it is
+  one mating: the internal mechanical splice is inside the assembly figure, so the row is not also a
+  `mechanical` splice node. APC only, so it mates with neither a UPC row nor a UPC optic, and no indoor
+  ferrule mates with a hardened NAP or MST port.
 
 Driven with `budget.opticalBudget` on 540 m of G.652.D at 1490 nm and two matings (`connectors: 2`,
-500 m `g652d-loose-12` plus a 40 m `g657a2-drop-2` drop): ODN **0.719 dB** on `sc-apc` and
-`sc-apc-field` (0.6 dB of connectors), **0.519 dB** on `hardened-sc-apc` (0.4 dB), **0.439 dB** on
-`hardened-sc-apc-optitap` (0.32 dB) and **0.819 dB** on `hardened-mpo-apc` (0.7 dB). Nothing defaults
+500 m `g652d-loose-12` plus a 40 m `g657a2-drop-2` drop): ODN **0.719 dB** on `sc-apc`,
+`sc-apc-field` and `lc-apc-field` (0.6 dB of connectors), **0.519 dB** on `hardened-sc-apc` (0.4 dB),
+**0.439 dB** on `hardened-sc-apc-optitap` (0.32 dB) and **0.819 dB** on `hardened-mpo-apc` (0.7 dB).
+Nothing defaults
 to any of them - `DEFAULT_CONNECTOR_MODEL` is still `sc-apc` - and each is named the way the rows
 above are: `connectorModel` on a budget, or `connectors: { model, count }`.
 
