@@ -31,7 +31,7 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 286, byKind: { cable: 69, splitter: 29, olt: 60, ont: 43, transceiver: 37,
+    parts: { total: 287, byKind: { cable: 69, splitter: 30, olt: 60, ont: 43, transceiver: 37,
                                    closure: 25, connector: 21, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
@@ -594,6 +594,28 @@ it above one when the fibres a span carries do not fit the largest cable in the 
 the measured route and `designM` is what is bought for **every** cable in the bundle, so a 1.2 km span
 with `bundles: 2` prices 2.4 km of that cable. The strand page counts the same capacity: 18 strands on
 a 2 × 12 span is three-quarters full, not overbooked.
+
+**A design's span is `{ "cable", "lengthM" }`; the counts are the design's.** `splices`, `connectors`,
+`splitters` and `thirdParty` are charged once for the whole path, so one carried *inside* a span is
+refused even though it is spelled exactly right. That is the shape a span lifted out of a saved
+project has, because a **plant** span carries its own `splices` and `closures` (SPEC §5):
+
+```
+$ curl -s -X POST http://127.0.0.1:8000/api/design/budget -H 'Content-Type: application/json' \
+    -d '{"design":{"olt":{"model":"gpon-b-plus-8"},"ont":{"model":"gpon-ont-1ge"},"spans":[{"cable":"g652d-loose-12","lengthM":9000,"splices":8,"connectors":2}]}}'
+HTTP 400
+{"error":"the PON budget reads \"splices\" at the design level, not on a span (design.spans[0] carries it as 8) - a design's fibre is {\"cable\", \"lengthM\"} and its splice, connector, splitter and leased counts are charged once for the whole path, so a copy on the span is not read and the loss it names leaves the verdict without leaving the plan: measured on this engine, 9 km between two 10G-LR optics with \"splices\": 8 and \"connectors\": 2 on the span answers ODN 3.15 dB and `marginal`, where the same counts beside the design answer 4.55 dB and `fail`. Send it with the other design fields: {\"spans\": [{\"cable\": ..., \"lengthM\": ...}], \"splices\": ...}."}
+```
+
+The active path says the same in its own words (`the active budget reads ...`), and the refusal exists
+because the copy really did move a verdict while reading as an answer: with the same glass and the two
+counts on the span it budgeted ODN **3.15 dB, `marginal`**, and beside the design **4.55 dB, `fail`**
+(gh#784) - one glass, two verdicts, and the span-level one signed the link off. A plant span's other
+bookkeeping stays ignored: `id`, `from`, `to`, `purpose`, `strands`, `bundles` and `closures`, which is
+a cable reserve and not a figure a budget reads at either level. A near miss inside a span is still a
+near miss, and says where the field belongs: `the PON budget does not read the design field "splice" on
+design.spans[0] - did you mean "splices", which belongs beside the other design fields rather than on a
+span?`
 
 `/api/projects/:id/budget` hands the body to `designForOnt` as its options, and **eight** keys are what
 it reads: `ontId` narrows the answer to a single ONT, `direction` (default `down`) and `wavelength`
