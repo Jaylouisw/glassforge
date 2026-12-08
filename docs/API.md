@@ -22,102 +22,25 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 
 ## Health
 
+<!-- health:start -->
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 261, byKind: { cable: 68, splitter: 23, olt: 53, ont: 39, transceiver: 37,
-                                  closure: 20, connector: 19, splice: 2 } },
+    parts: { total: 264, byKind: { cable: 68, splitter: 23, olt: 53, ont: 39, transceiver: 37,
+                                   closure: 22, connector: 20, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
+<!-- health:end -->
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
-change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded at
-`f4a22e8` on 2026-12-08, at 261 parts and 68 cables.
+change whenever a part is added — and the block above is **generated, not hand-maintained**:
+`node scripts/count-parts.js` writes it between the markers, and `--check` (in `npm test` and in CI)
+fails when it disagrees with the catalogue. That is the same rule as README's count line, for the same
+reason: a parts PR regenerated README's line and left this block at the previous total, over and over,
+until a docs fire found it again. Never edit the numbers by hand; run the script.
 
-The two moves it had missed were the Calix GP4201X GigaPoint (gh#676, 258 → 259, the ONTs 36 → 37)
-and ZTE’s F601 bridge and F660 voice HGU (gh#670, 259 → 261, the ONTs 37 → 39); each regenerated
-README’s count line but left this block at 258 — honest at `6d62fb2`, two parts PRs stale by the time
-it was re-read. Before that, the block read 250 while four parts PRs had landed, so it was four parts
-PRs stale: the Adtran SDX 611 and SDX 614 GPON customer
-ends (gh#664, 256 → 258, the ONTs 34 → 36), the Nokia FX-8 GPON shelf in its class B+ and C+ roots
-(gh#658, 254 → 256, the OLTs 51 → 53), the Corning SST-Drop 1F and 2F direct-buried toneable drop
-(gh#655, 252 → 254, the cables 66 → 68) and the DZS zNID 2426A1 and 2428B1 GPON ONTs (gh#651,
-250 → 252, the ONTs 32 → 34); each regenerated README’s count line but left this block at 250 —
-honest at `0338142`, four parts PRs stale by the time it was re-read. Before those, the DZS (Zhone)
-V-Series and Velocity V2 OLTs — `dzs-v5816-bplus-16`, `dzs-v5816-cplus-16` and `dzs-v2-xgs-n2-32`
-(gh#645, 247 → 250, the OLTs 48 → 51); #645 regenerated README’s count line but left this block at
-247 — honest at `e4e0d59`, one parts PR stale by the time it landed. Before it, Corning's OptiSheath
-MultiPort Splitter Terminal, in the plain 4-port and the 4-port with expansion port (gh#638, 245 → 247,
-the closures 18 → 20); #638 regenerated README’s count line but left this block at 245 — honest at
-`fcc3fa6`, one parts PR stale by the time it landed. Before it, the SENKO XP Fit Plus SC/APC
-field-installable connector (gh#627, 244 → 245, the connectors 18 → 19); #627 regenerated README’s
-count line but left this block at 244 — honest at `4ca41d7`, one parts PR stale by the time it landed.
-Before that, the last three moves were the Huawei MA5801-FL04-H1 at GPON C+ and XGS-PON N2
-(gh#616, 240 → 242, the OLTs 45 → 47), the Adtran SDX 6010 (gh#621, 242 → 243, the OLTs 47 → 48)
-and the DZS/Zhone 5311XP ONT (gh#472, 243 → 244, the ONTs 31 → 32); each regenerated README’s count
-line but left this block at 240 — honest at `f2e000c`, three parts PRs stale by the time it landed.
-Before those, the Calix E7-2 XG1601 at 32 XGS-PON ports
-(gh#611, 239 → 240, the OLTs 44 → 45); #611 regenerated README’s count line but left this block at
-239 — honest at `7d5e11a`, one parts PR stale by the time it landed. Before it, the Cisco
-GLC-LH-SMD (gh#605, 238 → 239, the transceivers 36 → 37); #605 regenerated README’s count line but left
-this block at 238 — honest at `a3ba7b8`, one parts PR stale by the time it landed. Before it, the FS
-bare-fibre PLC splitter family (gh#599, 233 → 238, the splitters 18 → 23); #599 regenerated README's
-count line but left this block at 233 — honest at `fbf2ace`, one parts PR stale by the time it landed.
-Before it, the Huawei HN8255Ws XGS-PON ONT (gh#593, 232 → 233, the ONTs 30 → 31); #593 regenerated
-README's count line but left this block at 232 — honest at `cfdf54e`, one parts PR stale by the time it
-landed. Before it, the Iskratel SI3000 Lumia G8 at class B+ and C+ (gh#588, 230 → 232, the OLTs 42 → 44);
-#588 regenerated README's count line but left this block at 230 — honest at `6a55dfe`, one parts PR stale
-by the time it landed. Before it, the Iskratel Innbox G21 ONT and G84 gateway (gh#583, 228 → 230, the
-ONTs 28 → 30); #583 regenerated README's count line but left this block at 228 — honest at `93507c0`, one
-parts PR stale by the time it landed. Before it, the Zyxel OLT1408A shelf and its PMG3000-D20B GPON SFP ONT
-(gh#578, 226 → 228, the OLTs 41 → 42 and the ONTs 27 → 28); #578 regenerated README's count line
-but left this block at 226 — honest at `37b978c`, one parts PR stale by the time it landed.
-Before it, the Fiberhome AN5221-F8UPX XGS-PON ONU (gh#565, 225 → 226, the ONTs 26 → 27);
-#565 regenerated README's count line but left this block at 225 — honest at `6248f77`, one parts
-PR stale by the time it landed.
-Before it, the Fiberhome AN6001-GF16 box OLT at class C+ (gh#560, 224 → 225, the OLTs 40 → 41);
-#560 regenerated README's count line but left this block at 224 — honest at `4907ca4`, one parts
-PR stale by the time it landed. Before it, the Fiberhome AN5506-04-FA GPON ONT, the catalogue's
-first Fiberhome row (gh#556, 223 → 224, the ONTs 25 → 26); #556 regenerated README's count line
-but left this block at 223 — honest at `884e1c8`, one parts PR stale by the time it landed. Before it,
-the CommScope hardened 1x8 terminal and the port connector its sheet rates (gh#549, 221 → 223, the
-closures 17 → 18 and the connectors 17 → 18); #549 regenerated README's count line but left this
-block at 221 — honest at `025d534`, one parts PR stale by the time it landed. Before that, the two
-hardened connector rows (gh#542, 219 → 221, the connectors 15 → 17); #542 regenerated README's count
-line but left this block at 219 — honest at `c15b775`, one parts PR stale by the time it landed.
-Before that,
-the fourteen moves were the ZTE ZXA10 C320 at 16 XG-PON1 ports (gh#536, 218 → 219, the OLTs 39 → 40), the
-three Nokia FWLT-C XGS-PON roots (gh#531, 215 → 218, the OLTs 36 → 39), the
-two 800G transceiver rows (gh#523, 213 → 215, the transceivers 34 → 36), the
-400GBASE-FR8 and 400GBASE-LR8 pair (gh#516, 211 → 213, the transceivers 32 → 34), the Huawei
-MA5800-X7 112-port XGS-PON root (gh#510, 210 → 211, the OLTs 35 → 36), the Nokia GPON SFP ONT pair
-(gh#503, 208 → 210, the ONTs 23 → 25), the Huawei MA5800-X7 at class C++ (gh#499,
-207 → 208, the OLTs 34 → 35), the Adtran SDX 6320 XGS-PON root (gh#493, 206 → 207, the OLTs 33 → 34),
-the Calix E9-2 GPON root (gh#488, 205 → 206, the OLTs 32 → 33), the ZTE ZXA10 C320 (gh#483, 203 → 205,
-the OLTs 30 → 32), the Huawei MA5800-X7 C+ root (gh#476, 202 → 203, the OLTs 29 → 30), the three Calix
-GPON CPE rows (gh#466, 199 → 202, the ONTs 20 → 23), the Nokia Lightspan FX-4 roots (gh#460, 197 → 199,
-the OLTs 27 → 29) and the Adtran SDX 630 XGS-PON ONT (gh#455, 196 → 197, the ONTs 19 → 20).
-Before those, the Huawei GPON CPE family (gh#448, 194 → 196, the ONTs 17 → 19), the ResiLink flat-drop
-family (gh#442, 192 → 194, the cables 64 → 66), the ZTE ZXHN GPON gateway (gh#436, 191 → 192, the
-ONTs 16 → 17), the universal 96 and 144 F rungs (gh#423,
-189 → 191, the cables 62 → 64), the universal 72 F rung (gh#417, 188 → 189, 61 → 62), the universal
-36 and 48 F rungs (gh#413, 186 → 188, 59 → 61), the universal indoor/outdoor cable (gh#396,
-184 → 186, 57 → 59) and the 36 F indoor rung (gh#401, 183 → 184).
-Before those, the 36 F ribbon rung (gh#369, 182 → 183), the 216 F and 288 F armoured rungs (gh#387,
-180 → 182) and the 96 F and 144 F armoured rungs (gh#383, 178 → 180).
-Before those, the two one-port XG-PON SFP+ roots (gh#333, 175 → 177, the OLTs 25 → 27), the 12 F
-ribbon rung (gh#358) and the armoured family's 36, 60 and 72 F rungs (gh#354) had taken it from 171
-and 46 to 175 and 50.
-The snapshot records the catalogue that is on `main` when the PR lands, never the count a queued parts
-PR is expected to reach — an earlier revision of this paragraph predicted that the two XG-PON roots
-"would take it to 177 and 27 OLTs", and both figures were long superseded by the time anyone re-read
-them.
-The snapshot is illustrative and will drift as the catalogue grows.
-The authorities are the endpoint itself and `node scripts/count-parts.js`, whose `--check` mode
-keeps README's copy of that line honest — it does not read this block, so a stale snapshot here is
-invisible to CI. A part PR that moves the total therefore re-records this block in the same PR
-(CONTRIBUTING.md, *Adding a part*, step 4). Re-record it with the command below, never by editing
-the numbers by hand.
+`projects` and `uptimeS` belong to the running process, not to the catalogue, and are illustrative
+only — a fresh server answers `projects: 0, uptimeS: 0`. To see the live body:
 
 ```
 GF_DATA=/tmp/gf-port node server/index.js &

@@ -58,8 +58,8 @@ exists solely as `.ts` is silently skipped. The reasoning and the pitfalls are i
 
 ## Documentation is part of the change
 
-- Counts come from the code: `node scripts/count-parts.js` renders the catalogue line in the README,
-  and `--check` fails the build when it drifts.
+- Counts come from the code: `node scripts/count-parts.js` renders the catalogue line in the README
+  and the `parts` block in `docs/API.md`, and `--check` fails the build when either drifts.
 - A claim about behaviour gets checked by driving the engine, not by reading it. If `docs/SPEC.md`
   says a design is refused, there is a test that refuses it.
 - URLs point at the canonical repository. `node scripts/check-canonical-urls.js` enforces it.
@@ -85,9 +85,9 @@ Never merge red, and never silence a check.
    without it — an optic's launch power and sensitivity are datasheet figures exactly as a cable's
    attenuation is.
 3. `node scripts/audit-parts.js` to see what the validator thinks.
-4. `node scripts/count-parts.js` to update the README counts, and if the total moved, re-record
-   `docs/API.md`'s `/api/health` snapshot from the running server — `--check` only guards the README
-   line, so the API block is yours to keep honest.
+4. `node scripts/count-parts.js` to update the README counts and `docs/API.md`'s `/api/health` block
+   in one move — both are generated from the catalogue, and `--check` (in `npm test` and CI) refuses a
+   stale one. Never edit either figure by hand.
 5. One PR per vendor or per part family, with the datasheet figures quoted in `notes`.
 
 ## Reporting a bug
