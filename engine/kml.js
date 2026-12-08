@@ -38,6 +38,43 @@ function blocks(xml, tag) {
         out.push(m[1]);
     return out;
 }
+/**
+ * Every `<tag>...</tag>` as an inner span, namespace prefix optional.
+ *
+ * `blocks()` answers the text; the parser needs the *offsets* as well, because the structural scan
+ * runs on a masked copy of the document (see `maskMarkup`) and the values are read from the original
+ * at the same positions. The two strings have equal length, so one span indexes both.
+ */
+function blockSpans(xml, tag) {
+    const t = escapeTag(tag);
+    const re = new RegExp('<(?:[A-Za-z0-9_.-]+:)?' + t + '\\b[^>]*>([\\s\\S]*?)</(?:[A-Za-z0-9_.-]+:)?' + t + '>', 'gi');
+    const out = [];
+    let m;
+    while ((m = re.exec(xml)) !== null) {
+        out.push({ start: m.index + m[0].indexOf('>') + 1, end: m.index + m[0].lastIndexOf('<') });
+    }
+    return out;
+}
+/**
+ * The document with its comments and CDATA *content* blanked: same length, same offsets.
+ *
+ * The reader is a regex, so a commented-out Placemark read as a live one, and a `<description>` that
+ * quotes a KML example - the ordinary way one is documented - read as a second geometry. Measured
+ * on 7d5e11a: a file holding one street and one NAP point, with a copy of the street commented out,
+ * answered three placemarks and 111 m of cable nobody drew; a description quoting a one-placemark
+ * example replaced its own Point with a phantom LineString named after the note.
+ *
+ * A comment is not markup at all, and CDATA is literal text inside the element that holds it. Both
+ * are blanked for the *structural* scans only - where a `<Placemark>`, `<LineString>` or `</kml>`
+ * may sit - while every value is read from the original string at the same offsets, so a
+ * `<coordinates>` the file wrapped in CDATA is still read and a CDATA `<description>` stops being a
+ * street. An unterminated comment or CDATA runs to the end of the text, which is what XML would say,
+ * and leaves the root check to refuse the document.
+ */
+function maskMarkup(xml) {
+    const span = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA[\s\S]*?(?:\]\]>|$)/g;
+    return xml.replace(span, function (whole) { return ' '.repeat(whole.length); });
+}
 function firstBlock(xml, tag) {
     const all = blocks(xml, tag);
     return all.length ? all[0] : null;
@@ -243,16 +280,19 @@ function geometryOfCoords(type, read) {
  * entry per ring; the hole is a boundary the file drew, and hiding it would be the same silence
  * this change removes.
  */
-function geometriesOf(xml) {
+function geometriesOf(scan, xml) {
     const re = /<(?:[A-Za-z0-9_.-]+:)?(Point|LineString|LinearRing)\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?\1>/gi;
     const found = [];
     const refused = [];
     let dropped = 0;
     let m;
-    while ((m = re.exec(xml)) !== null) {
+    while ((m = re.exec(scan)) !== null) {
         const tag = m[1];
         const type = tag === 'Point' ? 'Point' : tag === 'LineString' ? 'LineString' : 'Polygon';
-        const read = coordinateList(firstText(m[2], 'coordinates'));
+        // Tag positions come from the masked scan (a `<LineString>` inside a description is text);
+        // the coordinate text comes from the original at those offsets (a CDATA list is still data).
+        const inner = xml.slice(m.index + m[0].indexOf('>') + 1, m.index + m[0].lastIndexOf('<'));
+        const read = coordinateList(firstText(inner, 'coordinates'));
         dropped += read.dropped;
         const geometry = geometryOfCoords(type, read);
         if (geometry === null)
@@ -305,18 +345,18 @@ function unsupportedReason(body) {
  * the routes the export never wrote are, and an unclosed `<kml>` root is what says the document
  * stopped early. Both are refused rather than imported in part.
  */
-function truncationProblem(xml) {
+function truncationProblem(scan, xml) {
     // The last `<Placemark>` that opens: another one may follow it only by closing first, so the final
     // open tag is the only candidate for an unclosed one.
     const open = /<(?:[A-Za-z0-9_.-]+:)?Placemark\b[^>]*>/gi;
     let lastOpen = -1;
     let m;
-    while ((m = open.exec(xml)) !== null) {
+    while ((m = open.exec(scan)) !== null) {
         // `<Placemark/>` closes itself and swallows nothing.
         if (m[0].slice(-2) !== '/>')
             lastOpen = m.index;
     }
-    if (lastOpen !== -1 && !/<\/(?:[A-Za-z0-9_.-]+:)?Placemark\s*>/i.test(xml.slice(lastOpen))) {
+    if (lastOpen !== -1 && !/<\/(?:[A-Za-z0-9_.-]+:)?Placemark\s*>/i.test(scan.slice(lastOpen))) {
         const name = firstText(xml.slice(lastOpen), 'name');
         return 'not a complete KML document: the file ends inside the Placemark' +
             (name ? ' "' + name + '"' : '') + ' - its closing tag is never written, so the geometry it ' +
@@ -324,7 +364,7 @@ function truncationProblem(xml) {
             'complete one. A truncated export (a download cut off, a sync that stopped) is refused rather ' +
             'than imported in part: re-export the file and import it again';
     }
-    if (!/<\/(?:[A-Za-z0-9_.-]+:)?kml\s*>/i.test(xml)) {
+    if (!/<\/(?:[A-Za-z0-9_.-]+:)?kml\s*>/i.test(scan)) {
         return 'not a complete KML document: the <kml> root is never closed by a </kml>, so the file ends inside ' +
             'the document - anything the export wrote after the cut, a route included, is not in this file, ' +
             'and a partial survey imported as complete is worse than a refused one. Re-export the file and ' +
@@ -342,22 +382,30 @@ function truncationProblem(xml) {
  */
 function parseKml(text) {
     const xml = String(text || '');
-    if (!/<(?:[A-Za-z0-9_.-]+:)?kml\b/i.test(xml)) {
+    // `scan` is the same string with comments and CDATA content blanked: structure is found there,
+    // every value is read from `xml` at the same offsets (gh#612).
+    const scan = maskMarkup(xml);
+    if (!/<(?:[A-Za-z0-9_.-]+:)?kml\b/i.test(scan)) {
         throw new Error('not a KML document: no <kml> root element');
     }
-    const truncated = truncationProblem(xml);
+    const truncated = truncationProblem(scan, xml);
     if (truncated)
         throw new Error(truncated);
-    const doc = firstBlock(xml, 'Document');
-    const docName = doc === null ? null : firstText(documentHead(doc), 'name');
+    const docSpan = blockSpans(scan, 'Document')[0];
+    const doc = docSpan === undefined ? null : xml.slice(docSpan.start, docSpan.end);
+    const docScan = docSpan === undefined ? null : scan.slice(docSpan.start, docSpan.end);
+    const docHead = docScan === null ? null : documentHead(docScan);
+    const docName = doc === null || docHead === null ? null : firstText(doc.slice(0, docHead.length), 'name');
     const placemarks = [];
     // Named, not only counted: `unsupported` is what a caller sees, and a count with no name left a
     // user with three dropped tracks and no way to find out which three.
     const unsupportedPlacemarks = [];
     let unsupported = 0;
     let droppedCoordinates = 0;
-    for (const body of blocks(xml, 'Placemark')) {
-        const read = geometriesOf(body);
+    for (const span of blockSpans(scan, 'Placemark')) {
+        const body = xml.slice(span.start, span.end);
+        const bodyScan = scan.slice(span.start, span.end);
+        const read = geometriesOf(bodyScan, body);
         droppedCoordinates += read.dropped;
         const geometries = read.geometries;
         const name = firstText(body, 'name');
@@ -372,7 +420,7 @@ function parseKml(text) {
         if (!geometries.length) {
             if (!read.refused.length) {
                 unsupported++;
-                unsupportedPlacemarks.push({ name: name || null, reason: unsupportedReason(body) });
+                unsupportedPlacemarks.push({ name: name || null, reason: unsupportedReason(bodyScan) });
             }
             continue;
         }
