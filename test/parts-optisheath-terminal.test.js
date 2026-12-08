@@ -18,15 +18,16 @@ const network = engine.network;
 
 const PLAIN = 'optisheath-4-splitter-hardened';
 const CASCADE = 'optisheath-4-splitter-expansion-hardened';
+const EIGHT = 'optisheath-8-splitter-hardened';
 
 // OLT - 500 m feeder - terminal - ... - terminal, each with N x 40 m drops. A second terminal hangs
 // off a 1 m cascade span, so the upstream box carries the cascade and its own drops.
-function terminalPlant(drops, boxes) {
+function terminalPlant(drops, boxes, boxModel) {
   const nodes = [{ id: 'n0', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT' }];
   const spans = [];
   let prev = 'n0';
   for (let i = 0; i < boxes; i++) {
-    nodes.push({ id: 'b' + i, type: 'closure', model: boxes > 1 ? CASCADE : PLAIN, name: 'T' + i });
+    nodes.push({ id: 'b' + i, type: 'closure', model: boxModel || (boxes > 1 ? CASCADE : PLAIN), name: 'T' + i });
     spans.push({ id: 'f' + i, from: prev, to: 'b' + i, cable: 'g652d-loose-12', lengthM: i === 0 ? 500 : 1 });
     prev = 'b' + i;
   }
@@ -82,7 +83,8 @@ function budget(withSplitter, withBox) {
 }
 
 test('both rows validate as hand-placed splitter boxes with no splice tray', function () {
-  const pairs = [[PLAIN, 5, 'the plain 4-port'], [CASCADE, 6, 'the 4-port with expansion']];
+  const pairs = [[PLAIN, 5, 'the plain 4-port'], [CASCADE, 6, 'the 4-port with expansion'],
+    [EIGHT, 9, 'the 8-port']];
   for (const pair of pairs) {
     const row = registry.get('closure', pair[0]);
     const check = parts.validateSpec(row);
@@ -101,6 +103,8 @@ test('both rows validate as hand-placed splitter boxes with no splice tray', fun
   // Four drops plus the feeder, and one more adapter on the expansion variant.
   assert.strictEqual(registry.get('closure', PLAIN).ports, 4 + 1);
   assert.strictEqual(registry.get('closure', CASCADE).ports, 4 + 1 + 1);
+  // Eight drop adapters plus the one feeder - the sheet's third configuration, and no expansion port.
+  assert.strictEqual(registry.get('closure', EIGHT).ports, 8 + 1);
 });
 
 test('four drops plus the stub is five cables and silent; the fifth drop is over', function () {
@@ -111,6 +115,26 @@ test('four drops plus the stub is five cables and silent; the fifth drop is over
   assert.ok(over.ok, 'over-ported is a warning, not an error');
   assert.deepStrictEqual(over.warnings, ['closure "T0" has 6 cables into 5 ports'],
     'the box and both counts are named');
+});
+
+test('eight drops plus the feeder is nine cables with the 8-port; the ninth drop is over', function () {
+  const full = network.validate(terminalPlant(8, 1, EIGHT), registry);
+  assert.ok(full.ok, 'full load validates: ' + full.errors.join('; '));
+  assert.deepStrictEqual(full.warnings, [], '8 drops + 1 feeder = 9 cables into 9 ports');
+  const over = network.validate(terminalPlant(9, 1, EIGHT), registry);
+  assert.ok(over.ok, 'over-ported is a warning, not an error');
+  assert.deepStrictEqual(over.warnings, ['closure \"T0\" has 10 cables into 9 ports'],
+    'the box and both counts are named');
+});
+
+test('the 8-port is offered without an expansion port, so a cascade through it is over-ported', function () {
+  // The family sheet lists the expansion option on the 4-port only. Eight drops plus the cascade and
+  // the feeder is ten cables into nine ports, so the upstream site of a cascade is the 4-port
+  // expansion row, not this one with a spare adapter.
+  const cascade = network.validate(terminalPlant(8, 2, EIGHT), registry);
+  assert.ok(cascade.ok, 'a warning, not a refusal');
+  assert.deepStrictEqual(cascade.warnings, ['closure \"T0\" has 10 cables into 9 ports'],
+    'eight drops + cascade + feeder = 10 cables into 9 ports');
 });
 
 test('a cascade span needs the expansion row: the plain box has five ports, not six', function () {
@@ -166,6 +190,10 @@ test('the new rows are the smallest splitter boxes, so no synthesis pick moves',
   assert.ok(models.indexOf(PLAIN) > models.indexOf('mst-8-splitter-hardened'),
     'the 5-port terminal never displaces the 9-port one');
   assert.ok(models.indexOf(CASCADE) < models.indexOf(PLAIN), 'the 6-port expansion box sorts above the 5-port');
+  // The 8-port carries the same nine cables as the MST and sorts after it on model name.
+  assert.ok(models.indexOf(EIGHT) > models.indexOf('mst-8-splitter-hardened'),
+    'the Corning 8-port sits beside the CommScope 8-drop box, never above it');
+  assert.ok(models.indexOf(EIGHT) < models.indexOf(CASCADE), 'the 9-port sorts above the 6-port');
 });
 
 done();
