@@ -1,0 +1,28 @@
+{
+  "kind": "olt",
+  "model": "nokia-fx16-fglt-cplus",
+  "vendor": "Nokia",
+  "label": "Nokia Lightspan FX-16, FGLT-D 16-port GPON cards, class C+ optics, 256 PON ports",
+  "pon": "gpon",
+  "class": "C+",
+  "txPowerDbmMin": 3,
+  "txPowerDbmMax": 7,
+  "rxSensitivityDbm": -32,
+  "rxOverloadDbm": -12,
+  "budgetDb": 32,
+  "ports": 256,
+  "maxSplitRatio": 128,
+  "sourceUrl": "https://onestore.nokia.com/asset/f/210119/",
+  "notes": "The C+ sibling of nokia-fx16-fglt-bplus: same FX-16 shelf, same 16-port FGLT-D card, same 16 x 16 = 256 PON ports, and only the optics and the split limit differ. THE OPTICS ARE THE CLASS: ITU-T G.984.2 Amendment 2 (03/2008) Appendix V, Table V.1 - OLT mean launched power +3..+7 dBm, receiver minimum sensitivity -32 dBm, minimum overload -12 dBm, class C+ ODN 17..32 dB (Table V.2) - the figures gpon-c-plus-8/16/32, nokia-fx4-fglt-cplus and nokia-fx8-fglt-cplus already carry, and the FGLT-D data sheet prints 32 dB link loss budget for its C+ pluggable. THE PORT COUNT IS NOKIA'S: Lightspan Access Node FX data sheet (CID 206446) gives FX-16 as \"16 slots for line termination cards\", \"2 slots for redundant network cards\" and \"16x16 = 256 PON ports\", and Nokia's ISAM FGLT-D data sheet (CID 210119) lists the 16-port GPON line card as available in the FX-16/FX-8/FX-4 with pluggable B+, C+ or C++ optics, \"allowing 28dB, 32dB or 34dB optical loss budget, respectively\". 16 x 16 = 256. Two hundred and fifty-six is a chassis capacity, not a card - no PON card has that many ports - and the engine reads `ports` as a total, so capacity() checks 256 x 64 = 16384 ONTs (measured on this row: theoreticalMaxOnts 16384) and cannot know how they are spread across the sixteen cards. maxSplitRatio 128 is the class, the same limit its FX-4 and FX-8 C+ siblings publish. WHY THE ROW EXISTS, MEASURED ON THIS ENGINE: before it the largest B+ root anywhere in the catalogue was the FX-8 at 128 ports and the largest C+ root Huawei's 112 (huawei-ma5800-x7-gphf-cplus), so a plant past 128 splitter sites had no B+ root at all and one past 112 no C+ root. engine/design.synthesise on 300 properties in a 13 km line at about 44 m spacing, ratio [2], maxDropM 500, head-end at the line start, reports 150 splitter sites and refuses those roots by name - \"needs 150 PON port(s) but nokia-fx8-fglt-bplus has 128\" on the B+ side and \"needs 150 PON port(s) but huawei-ma5800-x7-gphf-cplus has 112\" on the C+ side, seven reasons each - while the same estate on this row carries the plant with no port refusal. Its six remaining reasons are the 1:2 splitter's overload at about 1 km, the same six every root of this class answers, and not something a port count changes. WHAT IT DOES NOT BUY, measured on the same default PON plant (g652d-loose-12 at 20 km, plc-1x64-sca, 4 splices, 2 SC/APC matings, 1490 nm, gpon-ont-4ge): ODN 25.90 dB (fibre 4.40 + cassette 20.50 + splices 0.40 + matings 0.60), receive at the +3 dBm launch floor -22.90 dBm, headroom 7.10 dB against the -30 dBm ONT, class headroom 6.10 dB against the 32 dB budget, verdict ok - nokia-fx8-fglt-cplus's four numbers to the hundredth. The 4 dB over the B+ twin is bought by the pluggable, and the shelf is the same purchase. NOT MODELLED: the FGLT-D's C++ pluggable is 34 dB on the card sheet, 1 dB inside the 35 dB G.984.2 C++ class - the module-versus-class problem gh#230 is open on, so there is no C++ row from this card; 1:128 is a budget statement rather than a recommendation (plc-1x128-sca costs 21.07 + 2.73 = 23.80 dB, leaving 8.20 dB of a 32 dB class for every metre, splice and mating, and measured over 2 km with 4 splices and 2 matings that is 0.44 + 23.80 + 0.40 + 0.60 = 25.24 dB, class headroom 6.76 dB); and a second shelf is a second root, which a plant cannot have. Class figures from the recommendation plus one vendor's shelf and card tables, not a measured card: replace the optics with the test report of the pluggable actually purchased and the ports with the cards actually fitted before construction, and confirm the deployed build (Lightspan NETCONF/YANG or ISAM SNMP/MIB) - neither moves a decibel.",
+  "tags": [
+    "gpon",
+    "c+",
+    "256-port",
+    "nokia",
+    "lightspan",
+    "isam",
+    "fx-16",
+    "fglt-d",
+    "chassis"
+  ]
+}

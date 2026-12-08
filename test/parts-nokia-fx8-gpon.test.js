@@ -58,12 +58,20 @@ test('the C+ row is the same card and shelf, and only the class and the split li
   assert.deepStrictEqual(check.warnings, [], 'budgetDb is the published class figure, not a variant');
 });
 
-test('128 ports is 8 slots x 16 card ports, and the only class B+ rung above 64', function () {
+test('128 ports is 8 slots x 16 card ports, and no B+ rung repeats another capacity', function () {
   const rows = registry.all('olt');
   assert.strictEqual(registry.get('olt', BPLUS).ports, 8 * 16, 'the arithmetic the shelf sheet prints');
+  // This assertion used to read 'one B+ root above 64 ports, not a duplicate rung' - 128 was the only
+  // one when it was written. nokia-fx16-fglt-bplus added a second rung on purpose (16 slots x 16 = 256,
+  // test/parts-nokia-fx16-gpon.test.js), so the claim that still has teeth is the one below it: every
+  // B+ rung above 64 sells a different capacity, and the list is exact so a third rung cannot slip in
+  // without this assertion being edited on purpose.
   const bplusBig = rows.filter(function (r) { return r.pon === 'gpon' && r.class === 'B+' && r.ports > 64; });
-  assert.strictEqual(bplusBig.length, 1, 'one B+ root above 64 ports, not a duplicate rung');
-  assert.strictEqual(bplusBig[0].model, BPLUS);
+  assert.deepStrictEqual(bplusBig.map(function (r) { return r.ports; }).sort(function (a, b) { return a - b; }),
+    [128, 256], 'the B+ rungs above 64 ports: one per capacity, nothing duplicated');
+  bplusBig.forEach(function (r) {
+    assert.strictEqual(r.ports % 16, 0, r.model + ' is a whole number of 16-port cards');
+  });
   // The C+ ladder this row joins: the FX-4 at 64 and the Huawei X7 at 112 were its neighbours.
   assert.ok(registry.get('olt', 'nokia-fx4-fglt-bplus').ports === 64);
   assert.ok(rows.some(function (r) { return r.model === 'huawei-ma5800-x7-gphf-cplus' && r.ports === 112; }));
