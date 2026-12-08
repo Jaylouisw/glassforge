@@ -480,3 +480,28 @@ test('a CDATA-wrapped coordinate list is still read, and a trailing comment does
   assert.strictEqual(kml.parseKml(trailing).placemarks.length, 1,
     'a comment after the root is not a truncated document');
 });
+
+test('a street drawn in reverse is the same street, not a second route quoted twice', function () {
+  // One alignment, exported twice, the second time drawn the other way round. `street.buildGraph`
+  // already knows this is one duct - `Graph._sameDrawing` compares the vertex list in both
+  // directions - so the graph the import builds has ONE edge. `classify` keyed its duplicate on the
+  // vertex order alone, kept both routes and counted the length twice: `/api/import/kml` answered
+  // 2 routes and 262 m of street for a 131 m line while `/api/import/network` over the same
+  // bytes answered `edges: 1`. A duplicate is the line, vertex for vertex, and a direction is not
+  // part of a line: a one-way pair is one duct here, because `Graph.addEdge` stores each edge both
+  // ways (gh#629).
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+    '<Placemark><name>Feeder</name><LineString><coordinates>' +
+    '-0.1000,51.5000,0 -0.1010,51.5010,0</coordinates></LineString></Placemark>' +
+    '<Placemark><name>Feeder, drawn the other way</name><LineString><coordinates>' +
+    '-0.1010,51.5010,0 -0.1000,51.5000,0</coordinates></LineString></Placemark>' +
+    '</Document></kml>';
+  const result = kml.classify(kml.parseKml(xml));
+  assert.strictEqual(result.routes.length, 1, 'the reversed drawing is not a second street');
+  assert.strictEqual(result.duplicates, 1);
+  // 0.001 deg of latitude and longitude at 51.5 N: hypot(111.19, 69.30) = 131.0 m, counted once.
+  close(result.routeM, 131.0, 0.2, 'the length is quoted once, got ' + result.routeM + ' m');
+  // The import and the routing graph are the same bytes, so they must agree on how many streets it holds.
+  assert.strictEqual(street.buildGraph(xml).stats().edges, 1, 'the graph already merges the reversed copy');
+});
