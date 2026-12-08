@@ -1,0 +1,27 @@
+{
+  "kind": "ont",
+  "model": "zte-f660",
+  "vendor": "ZTE",
+  "label": "ZTE ZXHN F660, GPON 4x GE + 2 POTS + 802.11b/g/n HGU (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "pots": 2,
+    "wifi": 1
+  },
+  "sourceUrl": "https://www.normann-engineering.com/products/product_pdf/fttx_systems/zte/ZTE%20F660.pdf",
+  "notes": "All four optical numbers are ZTE's prints on the 'ZXHN F660 Datasheet' page titled 'ZTE Multi-Service Access Solution' ('Copyright ZTE. All rights reserved'), not class limits: GPON optical port 1 x SC/APC, 1290-1310 nm transmit and 1490 nm receive, 2.488 Gbit/s down / 1.244 Gbit/s up, 'Transmitting Optical Power: 0.5~5dBm', 'Receiving Sensitivity: Data: Better than -28dBm', 'Overload Optical Power: -8 dBm', link distance 0-20 km. Read the sensitivity the conservative way: 'better than -28' is a floor, so the row carries -28 and a unit that measures -29 banks nothing here. The user side is the same sheet: 4 x 10/100/1000Base-T, 2 x POTS (SIP/H.248/MGCP, G.711/G.722/G.723/G.729, T.30/T.38), one 802.11b/g/n 2.4 GHz interface with WPS, one USB 2.0 host port, 12 V DC, desktop/cabinet/wall mounting, optional 3 Ah/6 Ah battery, and L3 with NAT, DHCP and DNS relay. THIS IS THE VOICE SIBLING of zte-f6201b: that row is a Wi-Fi 6 data gateway with no RJ-11 at all, so a ZTE plant selling a phone line had no ZTE CPE to name, and the note on that row says so. It is also 1 dB better at the receiver than f6201b's -27 dBm print and the same as zte-f601's -28, so on a 10 km 1:64 B+ estate (measured with budget.opticalBudget: 2.20 dB of g652d-loose-12 fibre at 1490 nm, one plc-1x64-sca spliced, 4 fusion splices at 0.40 and 2 SC/APC matings at 0.60) this row clears the engine's marginal band where f6201b sits inside it - see zte-f601 for the arithmetic, since the two rows carry the same receiver. Overload: 5 dBm launch into a -8 dBm saturation point is 13 dB of ODN, the class B+ floor, so a short spur or a bare patch field overdrives the unit and the budget's attenuator verdict sizes the pad; a pad is ODN loss and works both ways, and more reach is never the fix for an overload. WHAT IS NOT MODELLED: the engine reads `ports` as a label only, so the 2 POTS lines and the Wi-Fi radio are a BOM line for the services team rather than a budget input, and the 20 km link distance is ZTE's claim with no reach check on an `ont` row. A SECOND COPY of the same sheet (xcombg.com, 'ZXHN-F660.pdf') prints the same decibels and a different enclosure - 220 x 44 x 160 mm, 380 g, <10 W against this copy's 199 mm x 150 mm x 35 mm, 0.7 kg, 11 W - so the mechanics disagree between printings while the optics do not; confirm the hardware version before ordering an enclosure. Replace this row with the F660 actually purchased and its test report, because the receiver figure is what the design banks and a different build of the same model number can print -27.",
+  "tags": [
+    "gpon",
+    "b+",
+    "zte",
+    "4ge",
+    "pots",
+    "wifi",
+    "hgu"
+  ]
+}

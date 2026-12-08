@@ -1,0 +1,24 @@
+{
+  "kind": "ont",
+  "model": "zte-f601",
+  "vendor": "ZTE",
+  "label": "ZTE ZXHN F601, GPON 1x GE bridge ONT (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "sourceUrl": "https://drinia.tech/wp-content/uploads/2022/10/ZTE-ZXHN-F601-Datasheet.pdf",
+  "notes": "WHAT KIND OF FIGURE EACH NUMBER IS. Three of the four come from ZTE's own sheet - 'ZXHN F601 Datasheet', 'Copyright ZTE. All rights reserved', a one-page print carried by distributors: GPON optical port 1 x SC/UPC or SC/APC, 1290-1330 nm transmit and 1480-1500 nm receive, 2.488 Gbit/s down / 1.244 Gbit/s up, 'Receiving Sensitivity: -28dBm', 'Transmitting Optical Power: 0.5~5dBm', transmission distance 0-20 km, 1 x 10/100/1000Base-T, 8 T-CONTs and 32 GEM ports, OMCI plus local web management, Internet and IPTV but no POTS and no Wi-Fi. Receiver sensitivity -28 dBm and launch 0.5..5 dBm are VENDOR PRINTS for this model, not class limits, and they read 1 dB better at the receiver than G.984.2's class B+ ONU window of -27 dBm (launch is the class floor exactly, +0.5..+5.0 dBm). The fourth number, the -8 dBm overload, is NOT on this sheet: it is G.984.2's class B+ ONU minimum overload, carried because an `ont` row needs one and it is the figure every B+ unit in this catalogue uses, and it is labelled a class figure so nobody quotes it as ZTE's. THE 1 dB IS THE POINT OF THE ROW: the catalogue's other ZTE customer end, zte-f6201b, prints -27 dBm, and measured on this engine with a gpon-b-plus-8 root over 10 km of g652d-loose-12 at 1490 nm (2.20 dB), one plc-1x64-sca spliced (18.06 split + 2.44 excess = 20.50 dB), 4 fusion splices (0.40) and 2 SC/APC matings (0.60) - ODN 23.70 dB, receive 1.50 - 23.70 = -22.20 dBm - this row reads 5.80 dB of headroom and f6201b reads 4.80 dB, which is inside the engine's marginal band (margin 3 + 2 = 5) and is reported 'marginal' against this row's 'ok'. The class verdict does not move - 28 - 23.70 = 4.30 dB on both rows - because the class is set by the OLT end and only the CPE receiver changed. Same plant, same class verdict, 1 dB of CPE receiver apart. Two figures are recorded rather than enforced: the 0-20 km distance is ZTE's stated transmission distance and the engine models no reach on an `ont` row at all, so a longer spur is caught only by the loss budget; and the sensitivity is a nominal print for the model number, so a later hardware revision may publish -27 or -29 - replace this row with the unit actually purchased and its test report before pricing a build, because the receiver decibel is the one number a design banks. OVERLOAD TRAP: 5 dBm launch into a -8 dBm saturation point is 13 dB of ODN - the class B+ floor - so a bare patch field or a very short spur overdrives this unit, and the budget's attenuator verdict names the pad; a pad is ODN loss and serves both directions, so more reach is never the answer. THE ENCLOSURE HAS BEEN PRINTED THREE WAYS and none of them is the purchase order: this copy of the sheet says 90 x 70 x 25 mm, <6 W and SC/UPC or SC/APC; a second copy of the same ZTE sheet (ztegpon.cz, carried over http) says 110 x 90 x 53 mm, <3 W and SC/APC; ZTE's own product page for the F601 says 100 x 80 x 26 mm, 12 VDC 1.0 A, <220 g. The decibels agree across all three and the mechanicals do not, so confirm the hardware version before ordering an enclosure or a mounting bracket. WHY THE ROW EXISTS: the catalogue stocked three ZTE shelves (zte-c320-gtgh-cplus-32, zte-c320-gtxo-xgpon-n2-16 and the C300/C320 GPON roots) and exactly one ZTE customer end, the Wi-Fi 6 F6201B gateway, so a ZTE plant selling a plain Ethernet service had to terminate on another vendor's CPE or on the generic -30 dBm gpon-ont-4ge, a receiver 2 dB further than this unit reads. zte-f660 is the voice-and-Wi-Fi sibling added in the same pass; the F670L is not a row here because ZTE's sheet for it prints interfaces and no optical figures at all, and a figure inferred from a sibling model is not a datasheet figure.",
+  "tags": [
+    "gpon",
+    "b+",
+    "zte",
+    "1ge",
+    "sfu",
+    "bridge"
+  ]
+}
