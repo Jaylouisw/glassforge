@@ -1,0 +1,15 @@
+{
+  "kind": "splitter",
+  "model": "fs-plc-1x32-bare",
+  "vendor": "FS",
+  "label": "FS PLC-132-ST-25-15 1x32, steel tube, bare 250 um fibre, no connector",
+  "ratio": 32,
+  "splitLossDb": 15.05,
+  "excessLossDb": 1.55,
+  "uniformityDb": 1.5,
+  "termination": "spliced",
+  "technology": "plc",
+  "sourceUrl": "https://resource.fs.com/mall/resource/bare-fiber-plc-splitter-datasheet.pdf",
+  "tags": ["plc", "1x32", "bare-fiber", "fs"],
+  "notes": "The 1:32 member of the bare-fibre family, and the deepest ratio the sheet publishes in the steel-tube package (the family's reason is in fs-plc-1x8-bare). FS PLC-132-ST-25-15: steel tube, 250 um bare leads (1.5 m), no connectors. Insertion loss <= 16.6 dB maximum, so excessLossDb is 16.6 - 15.05 = 1.55 dB, derived by subtraction. The generic plc-1x32-sca row's typical is 17.1 dB, so this part's guaranteed worst case is 0.5 dB better than the generic typical - the widest gap in the family, and the one that can decide a verdict: on a GPON B+ plant 0.5 dB is often the space between a fail and a marginal. Uniformity 1.5 dB max in uniformityDb rather than folded into the loss, PDL 0.3 dB, return loss >= 55 dB, directivity >= 55 dB, wavelength dependent loss <= 0.5 dB, G.657.A1, 1260-1650 nm, -40 to +85 C, 300 mW maximum input power. termination: spliced - bare 250 um leads, no connector pair; the plant trace charges one splice on the input side and budget.splitters charges 15.05 + 1.55 = 16.6 dB. Not chosen by engine/design.js, which synthesises plc-1x<ratio>-sca. Replace the figure with the purchased cassette's measured insertion loss."
+}

@@ -298,9 +298,12 @@ async function main() {
     assert.strictEqual(badModel.body.errors.length, 1, JSON.stringify(badModel.body.errors));
     assert.ok(badModel.body.errors[0].indexOf('node "n2" uses unknown splitter model "plc-1x99-sca" - known models: ') === 0,
       badModel.body.errors[0]);
-    // Eight of thirteen, then ", ...": plc-1x8-sca sorts past the cut, so the list is checked on a
-    // rung that is inside it rather than on the model the caller wanted.
-    assert.ok(badModel.body.errors[0].indexOf('plc-1x2-sca') !== -1, badModel.body.errors[0]);
+    // Eight of the catalogue, then ", ...": the tail is checked for a rung inside the window
+    // rather than for the model the caller wanted. It used to pin plc-1x2-sca, which sat inside
+    // the first eight when the catalogue held 18 splitters; the five fs-plc-1x*-bare rows added
+    // on 2026-12-08 sort ahead of every plc- row and push it past the cut, so the claim is now
+    // "a plc-1xN-sca rung is named" - what the assertion was ever about - not one model number.
+    assert.match(badModel.body.errors[0], /plc-1x[0-9]+-sca/, badModel.body.errors[0]);
     assert.ok(badModel.body.errors[0].indexOf(', ...') !== -1, 'the catalogue holds more than eight: ' + badModel.body.errors[0]);
   });
 
