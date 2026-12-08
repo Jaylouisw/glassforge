@@ -72,6 +72,36 @@ POST   /api/projects/:id/ops       → apply one edit (below)
 POST   /api/projects/:id/undo      → take back the last edit
 ```
 
+`:id` is the project's **file name** without its `.json`, and that is the only rule: the store
+addresses a project by the name of the file it lives in, so a plant a copy in the file manager saved
+as `Barrio Norte.json` is `/api/projects/Barrio%20Norte`, and a two-letter name is a project too. The
+id is percent-encoded in the URL, and every door that takes one opens the file the picker drew -
+`/bom`, `/strands`, `/budget`, `/ops`, `/undo` and `/print/project/:id` alike.
+
+A value that is not one file name is a `404 invalid project id "<id>"`: a control character, a
+backslash, the characters Windows refuses (`< > : " | ? *`), `.` and `..`, a leading or trailing
+space or dot, a reserved device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`...`LPT9`) and a name over 200
+characters. A `/` is a path separator once the path is decoded, so `%2F` is read as a path rather than
+as part of an id; `#`, `%` and `+` are legal names and are the caller's to encode. A directory entry
+whose name breaks the same rule is not listed by `GET /api/projects` - a row every endpoint would
+refuse is not drawn - and a name that passes it with no file behind it is `404 no project with id
+"<id>"`.
+
+Measured on the real server with `Barrio Norte.json` and `ab.json` on disk:
+
+```
+$ curl -s http://127.0.0.1:8000/api/projects | head -c 130
+{"projects":[{"id":"ab","name":"Short name","updatedAt":"2026-12-08T00:00:00.000Z","nodes":3,"spans":2,"onts":1},{"id":"Barrio Nor
+$ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/projects/Barrio%20Norte
+200
+$ curl -s http://127.0.0.1:8000/api/projects/a%5Cb
+{"error":"invalid project id \"a\\b\""}
+$ curl -s http://127.0.0.1:8000/api/projects/CON
+{"error":"invalid project id \"CON\""}
+$ curl -s http://127.0.0.1:8000/api/projects/missing-one
+{"error":"no project with id \"missing-one\""}
+```
+
 A create reads `name` and `olt` only - it builds the project itself - so a body that also carries
 `nodes`, `spans`, `plant`, `history`, `id`, `version`, `createdAt`, `updatedAt` or `derived` is refused
 with `400` naming those keys. `plant` is the same two lists under the name the design path uses:
