@@ -85,6 +85,30 @@ function shapeOf(value) {
   return typeof value;
 }
 
+/**
+ * A file the parser cannot read is a file that does not hold a project.
+ *
+ * `projectProblem` below reads the value `JSON.parse` returns, so it never sees a file the parser
+ * throws on: the `SyntaxError` escaped both readers. Measured on main at 8854ce5, a
+ * `projects/trunc1.json` holding `{"id": "trunc1", "name": "Week 42` (a hand edit saved mid-string)
+ * answered `GET /api/projects/trunc1` `404 {"error":"Expected property name or '}' in JSON at
+ * position 1 (line 1 column 2)"}` - the status right, the sentence not: no file named, nothing said
+ * about what a project is, no way out, and the engine's own wording in a page a person reads.
+ *
+ * Bad bytes are the same fault as a bad root (a `null` from an interrupted save), so they take the
+ * same sentence; the parser's position is kept because where a file stopped being JSON is the one
+ * thing a parser knows that the store does not. `file` is the name on disk.
+ */
+function notJsonProblem(file, err) {
+  return 'the project file "' + file + '" does not hold a project - a project is a JSON object with ' +
+    'an id, nodes and spans, and this file is not JSON: ' + err.message;
+}
+
+/** The picker row for a file that cannot be opened: named, labelled, and carrying the sentence. */
+function unreadableRow(file, sentence) {
+  return { id: file.replace(/\.json$/, ''), name: '(unreadable) ' + file, error: sentence };
+}
+
 function safeId(id) {
   const s = String(id || '');
   if (!ID_RE.test(s)) throw new Error('invalid project id "' + s + '"');
@@ -107,8 +131,23 @@ function listProjects(root) {
   const out = [];
   for (const file of fs.readdirSync(dir)) {
     if (!file.endsWith('.json')) continue;
+    // Read, parse, then read the value: three faults that answer three sentences. A file the
+    // server cannot open at all is a disk fault, not a project whose bytes are "not JSON".
+    let bytes;
     try {
-      const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+      bytes = fs.readFileSync(path.join(dir, file), 'utf8');
+    } catch (err) {
+      out.push(unreadableRow(file, err.message));
+      continue;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(bytes);
+    } catch (err) {
+      out.push(unreadableRow(file, notJsonProblem(file, err)));
+      continue;
+    }
+    try {
       // The file's root is the value a project is; a `null`, an array or a bare string is the
       // fault named here rather than a row the picker draws with no id and no error.
       const rootProblem = projectProblem(parsed);
@@ -125,7 +164,7 @@ function listProjects(root) {
         onts: nodes.filter(function (n) { return n.type === 'ont'; }).length
       });
     } catch (err) {
-      out.push({ id: file.replace(/\.json$/, ''), name: '(unreadable) ' + file, error: err.message });
+      out.push(unreadableRow(file, err.message));
     }
   }
   return out.sort(function (a, b) { return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); });
@@ -138,7 +177,17 @@ function readProject(id, root) {
     err.code = 'ENOENT';
     throw err;
   }
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // The bytes are read outside the parse guard: a file the server cannot open is a disk fault, not a
+  // project the sentence below describes.
+  const bytes = fs.readFileSync(file, 'utf8');
+  let parsed;
+  try {
+    parsed = JSON.parse(bytes);
+  } catch (err) {
+    const bad = new Error(notJsonProblem(safeId(id) + '.json', err));
+    bad.code = 'ENOTPROJECT';
+    throw bad;
+  }
   // Refused by name, so the detail, the printed plan and every edit answer one sentence about the
   // file instead of a 500 out of a reader that expected an object.
   const rootProblem = projectProblem(parsed);
