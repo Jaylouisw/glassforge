@@ -223,7 +223,8 @@ the budgets and the bill of materials for a demand.
 **Refusal** — an explicit rejection that names the address or the row responsible. The alternative — a
 straight line drawn to a property that has no route — is never acceptable.
 
-**Near-miss field** — a key on a budget design that the engine does not read but that names one it does:
+**Near-miss field** — a key on a budget design, a cable calculation, a link request or a stored node or
+span that the engine does not read but that names one it does:
 `splitter` for `splitters`, `margin` for `marginDb`, `headend` for `headEnd`, one letter out, or two
 letters the wrong way round (`marignDb`).
 `designFields.assertKnownFields` (`engine/design-fields.ts`) refuses it before any loss is computed
@@ -233,5 +234,8 @@ verdict was computed on fibre that will not light. A key that is not a near miss
 caller's own bookkeeping — is still ignored, because refusing it would refuse a caller who is not
 wrong. The same rule guards the cable calculation's options, the bill of materials', the design's
 own top-level options and the site-to-site link's options (`engine/link.js`
-`LINK_OPTION_FIELDS`), each against its own list. Over HTTP it is a `400` from
-`POST /api/design/budget`, `/api/design/length`, `/api/design/synthesise` and `/api/design/link`.
+`LINK_OPTION_FIELDS`), each against its own list — and, since gh#667, the fields a **node and a span**
+carry (`engine/network.js` `NODE_FIELDS`, `SPAN_FIELDS`, refused by `network.validate`), so `bundle`
+for `bundles` is refused on the way into a stored project, not only on a design. Over HTTP it is a
+`400` from `POST /api/design/budget`, `/api/design/length`, `/api/design/synthesise` and
+`/api/design/link`, and `400 the design does not validate` from `PUT /api/projects/:id`.
