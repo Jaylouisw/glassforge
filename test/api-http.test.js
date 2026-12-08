@@ -392,6 +392,15 @@ async function main() {
     assert.ok(badOp.body.error.indexOf('unknown node') !== -1, badOp.body.error);
   });
 
+  const badOpName = await request('POST', '/api/projects/' + id + '/ops', { op: 'add-spann' });
+  test('an op the engine does not read names the ops it does, as a 400', function () {
+    // The sentence is the engine's (`project.unknownOpProblem`); this is the check that it reaches a
+    // caller over HTTP as a 400 rather than a 500 or a bare "unknown op".
+    assert.strictEqual(badOpName.status, 400, JSON.stringify(badOpName.body));
+    assert.ok(badOpName.body.error.indexOf('did you mean "add-span"?') !== -1, badOpName.body.error);
+    assert.ok(badOpName.body.error.indexOf('remove-span') !== -1, badOpName.body.error);
+  });
+
   const undone = await request('POST', '/api/projects/' + id + '/undo', {});
   test('undo removes the last edit', function () {
     assert.strictEqual(undone.status, 200);

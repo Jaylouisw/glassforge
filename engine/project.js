@@ -298,6 +298,39 @@ function snapshot(project, op, clock) {
 }
 
 /**
+ * The ops `apply` reads, in the order the block below lists them.
+ *
+ * One list, because the refusal's vocabulary and the `switch` are the same fact: an op added to the
+ * `switch` without a line here would be an op `unknown op` tells the caller does not exist.
+ */
+const OPS = ['add-node', 'add-span', 'update-node', 'move-node', 'remove-node', 'remove-span', 'rename'];
+
+/**
+ * An op this engine does not read, refused with the vocabulary and the near miss (#584's family).
+ *
+ * The sentence was `'unknown op "' + operation.op + '"'` - string concatenation, so the three shapes
+ * a caller actually sends each lost the one word that names the fix:
+ *
+ *   `{}`          read `unknown op "[object Object]"`, the shape no other refusal shows a caller
+ *   `5`           read `unknown op "5"`, quoted, so the number looked like a word the engine knows
+ *   `add-spann`   read `unknown op "add-spann"`, one keystroke from an op and told nothing
+ *
+ * It is the same value class as a node type (#584) and a design field (`suggestField`): a word from
+ * a fixed list, so the refusal renders the value that arrived (`showValue`), offers the word that was
+ * meant when it is one keystroke away, and names the list every time - a caller who wrote `ONU`-style
+ * shorthand (or `add-olt`, an op this model has never had) can work their mistake out from the list.
+ * Case is not the mistake `suggestField` protects against, it lowercases both sides, so `ADD-NODE`
+ * is answered with `add-node` rather than the list alone.
+ */
+function unknownOpProblem(value) {
+  const opened = 'unknown op ' + showValue(value);
+  const list = 'one of ' + OPS.join(', ') + '.';
+  const suggestion = typeof value === 'string' ? designFields.suggestField(value, OPS) : null;
+  if (suggestion !== null) return opened + ' - did you mean "' + suggestion + '"? An op is ' + list;
+  return opened + ' - an op is ' + list;
+}
+
+/**
  * Apply one operation. Returns `{ project, error }` and never throws for bad input: an API that
  * rejects a bad edit with a reason is more useful than a 500, and the caller keeps the old project.
  *
@@ -597,7 +630,7 @@ function apply(project, operation, opts) {
     }
 
     default:
-      return fail('unknown op "' + operation.op + '"');
+      return fail(unknownOpProblem(operation.op));
   }
 }
 
