@@ -65,6 +65,42 @@ test('the tab and the print page are one reader: both quote the engine spliceTab
   assert.strictEqual(row.fiberColor.hex, sheetRow.hex);
 });
 
+test("the tab reads a span's strands in fibre order, as the printed schedule does", function () {
+  // `strands: [12, 3, 1]` is what an edit that appended 12 first leaves, and `validate` accepts it:
+  // three listed strands on a 12-fibre cable. gh#791 made fibre order canonical for the printed
+  // schedule - `carriedStrands` sorts - because two orders for one plant is how a port went on the
+  // wrong fibre. The tab kept the array order, so one plant printed `T01-F01` first on paper and
+  // `T01-F12` first on screen: a crew reading the tab opens the trays of a closure in the order the
+  // file happened to be edited (gh#808).
+  const outOfOrder = {
+    nodes: [
+      { id: 'o', type: 'olt', model: 'gpon-c-plus-8', lat: 51.5, lon: -0.1 },
+      { id: 'c', type: 'closure', model: 'nap-8', lat: 51.5005, lon: -0.1 }
+    ],
+    spans: [{ id: 's1', from: 'o', to: 'c', cable: 'g652d-loose-12', lengthM: 100, strands: [12, 3, 1] }]
+  };
+  const tab = splice.thread(outOfOrder.spans, CABLES).rows;
+  assert.deepStrictEqual(tab.map(function (r) { return r.index; }), [1, 3, 12],
+    'the tab walked the cable in array order: ' + JSON.stringify(tab.map(function (r) { return r.index; })));
+  assert.deepStrictEqual(tab.map(function (r) { return r.label; }), ['T01-F01', 'T01-F03', 'T01-F12']);
+  const sheet = engine.network.spliceTable(outOfOrder, registry).points[0].rows;
+  assert.deepStrictEqual(tab.map(function (r) { return r.index; }),
+    sheet.map(function (r) { return r.strand; }),
+    'the tab and the sheet order one span two ways: ' + JSON.stringify(tab.map(function (r) { return r.index; })) +
+    ' against ' + JSON.stringify(sheet.map(function (r) { return r.strand; })));
+});
+
+test("fibre order is inside a span: the caller's span order is kept", function () {
+  // The table has a Span column and groups by it, so a global sort would interleave two cables into
+  // one list a crew cannot read across. Each span is sorted against itself, in the order given.
+  const spans = [
+    { id: 'second', cable: 'g652d-loose-12', strands: [9, 2] },
+    { id: 'first', cable: 'g652d-loose-12', strands: [7, 1] }
+  ];
+  assert.deepStrictEqual(splice.thread(spans, CABLES).rows.map(function (r) { return r.span + ':' + r.index; }),
+    ['second:2', 'second:9', 'first:1', 'first:7']);
+});
+
 test('a strand past the cable end is skipped, and a bundled span addresses it in the second cable', function () {
   // 25 on one 24-fibre cable is not a strand that cable carries: the ledger reports it, the printed
   // schedule skips it, and the tab draws no row for it.
