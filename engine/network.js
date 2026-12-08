@@ -175,6 +175,38 @@ function isBundleCount(value) {
 }
 
 /**
+ * A span's bundle count refused by the value that arrived - or `null` for a readable one.
+ *
+ * One rule, one sentence: `validate` refuses the plant with this, and `strandLedger` puts the same
+ * words on the row the Strands tab prints. The ledger read a value `isBundleCount` refuses as one
+ * cable (`bundles: 0`, `2.5`, `"2"` all reported `bundles: 1` with 12 spare), so a span the gate
+ * will not save read as idle capacity on the tab - the disagreement between a read surface and the
+ * gate that `closure-capacity.test.js` exists to prevent, one field over. The row reports the count
+ * as `null` rather than one cable, because a capacity read from a count the span does not state is a
+ * figure nobody can act on.
+ */
+function bundlesCountProblem(span) {
+  if (isBundleCount(span.bundles)) return null;
+  return 'span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles);
+}
+
+/**
+ * A span's strand list refused by the value that arrived - or `null` for a readable one.
+ *
+ * `strands` is a list, or absent (a cable drawn with nothing assigned). Every reader walks it as
+ * one: the ledger counts its length into `used`, the splice schedule addresses each entry, and a
+ * design's `runs[].strands` is `.length`. A value that is not a list is not "no strands", and the
+ * ledger read it as exactly that - `"1,2"` showed 0 of 12 used with no fault on the row while the
+ * gate refused the same plant - so the sentence is written once here and both surfaces print it.
+ */
+function strandsListProblem(span) {
+  if (span.strands === undefined || Array.isArray(span.strands)) return null;
+  return 'span "' + span.id + '" has an invalid strands list "' + quotedValue(span.strands) +
+    '" - strands is a list of the strand numbers in use, and a value that is not a list is ' +
+    'refused rather than read as no strands';
+}
+
+/**
  * A span's additional reserve, in metres.
  *
  * `dropReserveM` is a term of the bill of materials: `billOfMaterials` hands it to `cableToBuy`,
@@ -782,6 +814,12 @@ function strandLedger(plant, registry) {
     // read instead of throwing on the one it cannot.
     if (!isEntry(span)) return;
     const cap = spanFibreCapacity(span, registry);
+    // `spanFibreCapacity` reads an absent `bundles` as one cable, which is the model's rule; a
+    // present count it refuses is a different state, and the row must not quote a capacity the span
+    // does not state. Named below, and `spare`/`utilisation` are `null` like a cable the catalogue
+    // does not have (the reading a missing figure always gets here).
+    const bundlesFault = bundlesCountProblem(span);
+    const capacityFibres = bundlesFault ? null : cap.capacityFibres;
     const entries = Array.isArray(span.strands) ? span.strands.slice() : [];
     const carried = new Set();
     const listed = new Set();
@@ -796,7 +834,7 @@ function strandLedger(plant, registry) {
         continue;
       }
       listed.add(index);
-      if (cap.capacityFibres !== null && index > cap.capacityFibres) {
+      if (capacityFibres !== null && index > capacityFibres) {
         beyond.push(index);
         invalid.push(raw);
       } else {
@@ -806,21 +844,27 @@ function strandLedger(plant, registry) {
     const row = {
       span: span.id || '#' + i,
       cable: span.cable,
-      bundles: cap.bundles,
+      bundles: bundlesFault ? null : cap.bundles,
       fiberCount: cap.fiberCount,
       used: carried.size,
-      spare: cap.capacityFibres === null ? null : Math.max(0, cap.capacityFibres - carried.size),
-      utilisation: cap.capacityFibres ? Math.round((carried.size / cap.capacityFibres) * 1000) / 10 : null,
-      overbooked: cap.capacityFibres !== null && (listed.size > cap.capacityFibres || beyond.length > 0),
+      spare: capacityFibres === null ? null : Math.max(0, capacityFibres - carried.size),
+      utilisation: capacityFibres ? Math.round((carried.size / capacityFibres) * 1000) / 10 : null,
+      overbooked: capacityFibres !== null && (listed.size > capacityFibres || beyond.length > 0),
       invalid: invalid
     };
     const faults = [];
-    if (cap.capacityFibres !== null && listed.size > cap.capacityFibres) {
+    // The shape faults first: they are the cause of whatever the count below reads, and they are
+    // the gate's own sentences, so the tab and the save gate cannot say different things about one
+    // span (a value that is not a list is not "no strands").
+    if (bundlesFault) faults.push(bundlesFault);
+    const strandsFault = strandsListProblem(span);
+    if (strandsFault) faults.push(strandsFault);
+    if (capacityFibres !== null && listed.size > capacityFibres) {
       // The sentence this row has always used, and the one strand-overbooking-gate asserts.
       faults.push('span "' + row.span + '" uses ' + listed.size + ' strands of ' +
         (cap.bundles > 1 ? cap.bundles + ' x ' + cap.fiberCount + '-fibre cable' : 'a ' + cap.fiberCount + '-fibre cable'));
     } else if (beyond.length) {
-      const phrase = strandRangePhrase(cap.capacityFibres, cap.fiberCount, cap.bundles);
+      const phrase = strandRangePhrase(capacityFibres, cap.fiberCount, cap.bundles);
       beyond.forEach(function (index) {
         faults.push('span "' + row.span + '" lists strand ' + index + ', beyond the ' + phrase);
       });
@@ -834,7 +878,7 @@ function strandLedger(plant, registry) {
     }
     if (faults.length) row.error = faults.join('; ');
     rows.push(row);
-    if (cap.capacityFibres !== null) totalStrands += cap.capacityFibres;
+    if (capacityFibres !== null) totalStrands += capacityFibres;
     totalUsed += carried.size;
   });
 
@@ -846,7 +890,7 @@ function strandLedger(plant, registry) {
   // `spare` already takes; the two counts stay, because a readable capacity and an assigned strand are
   // facts either way. The cause is one lookup from here - the row's `cable` is the model the catalogue
   // does not have, and `/bom` refuses the same plant by naming it.
-  const capacityKnown = rows.every(function (r) { return r.fiberCount !== null; });
+  const capacityKnown = rows.every(function (r) { return r.fiberCount !== null && r.spare !== null; });
   return {
     rows: rows,
     totalStrands: totalStrands,
@@ -1372,9 +1416,8 @@ function validate(plant, registry) {
         'the splice sheet has a row only at a node, so the cable is bought and their loss is in no ' +
         'verdict: draw the joint as a closure node, or drop the count');
     }
-    if (!isBundleCount(span.bundles)) {
-      errors.push('span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles));
-    }
+    const bundlesFault = bundlesCountProblem(span);
+    if (bundlesFault) errors.push(bundlesFault);
     // A purpose outside the vocabulary is reported, not refused: it is read by the splice sheet and
     // the run table by exact string, so a typo is not a label nobody reads - it is a span both
     // surfaces silently treat as an unlabelled one.
@@ -1408,11 +1451,8 @@ function validate(plant, registry) {
     // tab and as three in a run - so it is refused by name, like splices, closures and bundles.
     // `PUT` stored it raw and validated clean; `/ops` coerced it to `[]`, a 200 that dropped the
     // field. An entry that is not a strand number is the ledger's own sentence, further down.
-    if (span.strands !== undefined && !Array.isArray(span.strands)) {
-      errors.push('span "' + span.id + '" has an invalid strands list "' + quotedValue(span.strands) +
-        '" - strands is a list of the strand numbers in use, and a value that is not a list is ' +
-        'refused rather than read as no strands');
-    }
+    const strandsFault = strandsListProblem(span);
+    if (strandsFault) errors.push(strandsFault);
     // A span's drawn route is geometry, and both readers project every point of it: the canvas
     // (web/scene.js) and the printed plan (planSvg in server/index.js). PUT stored the body raw and
     // /ops kept any array, so a route holding null - or a latitude of 91 - passed the gate and
