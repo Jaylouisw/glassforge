@@ -25,16 +25,19 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 261, byKind: { cable: 68, splitter: 23, olt: 53, ont: 39, transceiver: 37,
-                                  closure: 20, connector: 19, splice: 2 } },
+    parts: { total: 262, byKind: { cable: 68, splitter: 23, olt: 53, ont: 39, transceiver: 37,
+                                  closure: 21, connector: 19, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 
 `version` is `package.json`'s. `parts.total` and `parts.byKind` are the catalogue on disk, so they
 change whenever a part is added. The block above is a **snapshot, not a contract**: re-recorded at
-`f4a22e8` on 2026-12-08, at 261 parts and 68 cables.
+`9d619b0` on 2026-12-08, at 262 parts and 68 cables.
 
-The two moves it had missed were the Calix GP4201X GigaPoint (gh#676, 258 → 259, the ONTs 36 → 37)
+The one move it had missed was Corning's OptiSheath 8-port 1x8 hardened terminal (gh#692, 261 → 262,
+the closures 20 → 21); #692 regenerated README's count line but left this block at 261 — honest at
+`d526381`, one parts PR stale by the time it was re-read. Before that, the two moves it had missed
+were the Calix GP4201X GigaPoint (gh#676, 258 → 259, the ONTs 36 → 37)
 and ZTE’s F601 bridge and F660 voice HGU (gh#670, 259 → 261, the ONTs 37 → 39); each regenerated
 README’s count line but left this block at 258 — honest at `6d62fb2`, two parts PRs stale by the time
 it was re-read. Before that, the block read 250 while four parts PRs had landed, so it was four parts
