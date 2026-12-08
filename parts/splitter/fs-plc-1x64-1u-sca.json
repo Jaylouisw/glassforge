@@ -1,0 +1,24 @@
+{
+  "kind": "splitter",
+  "model": "fs-plc-1x64-1u-sca",
+  "vendor": "FS",
+  "label": "FS PLC-164-1U-SCA 1x64 1U 19\" rack mount, SC/APC",
+  "ratio": 64,
+  "splitLossDb": 18.06,
+  "excessLossDb": 2.04,
+  "termination": "connectorised",
+  "technology": "plc",
+  "sourceUrl": "https://www.fs.com/products/31958.html",
+  "tags": [
+    "plc",
+    "1x64",
+    "1u",
+    "rack-mount",
+    "shelf",
+    "sc-apc",
+    "fs",
+    "connectorised",
+    "centralised-split"
+  ],
+  "notes": "The deepest ratio in the catalogue with a product behind it, and the only FS row above 1x32: PLC-164-1U-SCA, a 1x64 symmetrical PLC in a 1U 19-inch metal shelf (44 x 482.6 x 250 mm) with 64 SC/APC adapters on the outputs and one on the input - the centralised-split form that sits in the OLT rack, not in the field. Why the row exists: every 1:64 row before it was generic (plc-1x64-sca and plc-1x64-sca-conn are ITU-T G.671 requirements for a branching component, not products), and FS's own families stop short - the steel-tube bare family at 1x32, the LGX cassette at 1x16 - so the ratio with the least budget room to spare had no product to name. Insertion loss <= 20.7 dB is the sheet's MAXIMUM, not a typical, and the sheet states it WITH CONNECTORS fitted. This is the one row in the catalogue that subtracts that allowance, because the sheet says so: excessLossDb is 20.7 - 0.6 - 18.06 = 2.04 dB, derived by subtraction twice - 18.06 dB is the ideal split (10*log10(64)) and 0.6 dB is the two matings the published figure includes (2 x the catalogue's sc-apc typical 0.3 dB) - leaving 20.1 dB as the module measure. The LGX cassette row (fs-plc-1x16-lgx-sca) keeps its printed maximum as the chip measure instead, precisely because that sheet does not say whether connectors are in it; do not copy this arithmetic onto a row whose sheet is silent. What the subtraction buys: engine/network.js adds the two matings itself, so a traced plant reads 18.06 + 2.04 + 0.6 = 20.7 dB for this shelf, the sheet's own figure, and 0.4 dB inside the 21.1 dB that plc-1x64-sca-conn models for the same ratio (18.06 + 2.44 chip, + 0.6 matings) - which is the truth FS prints and the reason a vendor row earns its place over the class row. What it risks: the allowance assumes the catalogue's 0.3 dB SC/APC pair, so a shelf fitted with grade B connectors (0.12 dB) leaves the row 0.36 dB pessimistic and one fitted with grade C maximum pairs (0.5 dB) 0.4 dB optimistic - the one direction a budget must not drift. If the test report of the shelf actually bought states the bare module, put that in excessLossDb and the row stops assuming a connector grade at all. Read the figure carefully, because FS's two pages disagree: fs.com/products/31958 prints \"Insertion Loss with Connectors <= 20.7dB\" while the EU page (fs.com/eu-en/products/31958) heads the same product \"<=20.4dB Low Insertion Loss\"; this row takes the worse of the two, and 0.3 dB is the gap. No independent 1x64 column exists to break the tie: the 1U Rack Mount PLC Splitter datasheet (resource.fs.com/mall/resource/1u-rack-mount-plc-splitter-datasheet.pdf) carries the family's optical table only to 1x32 (<=17.0 dB there, <=16.9 on the product page - the two disagree by 0.1 dB on that rung too), and the product page publishes no uniformity for the 64 rung, so uniformityDb is left off rather than copied from a reseller's listing. Carried alongside: PDL <= 0.4 dB, return loss >= 55 dB, G.657.A1 glass, 1260-1650 nm, -40 to +85 C, 500 mW maximum input power, tested to Telcordia GR-1209-CORE and GR-1221-CORE. termination: connectorised - 64 SC/APC output adapters and one on the input, so the plant trace charges the two matings rather than a splice. gh#552 is still open and is the trap here: POST /api/design/budget does not charge a connectorised splitter's termination at all, so it answers 20.1 dB (the chip) where a traced plant answers 20.7 dB (chip plus matings) - trust the traced figure until that lands. Not chosen by auto-design: engine/design.js resolves a synthesised splitter as plc-1x<ratio>-sca, so this row changes no existing design or BOM; it is for a plant drawn by hand, or a centralised split whose 64-way shelf is bought as a product. Replace every figure with the test report of the module actually purchased before pricing a build."
+}
