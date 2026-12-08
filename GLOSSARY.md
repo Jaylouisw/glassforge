@@ -238,7 +238,8 @@ splitter sent as `splitter` budgeted a 15 km GPON B+ ODN at 4.3 dB instead of 14
 verdict was computed on fibre that will not light. A key that is not a near miss — `name`, `notes`, a
 caller's own bookkeeping — is still ignored, because refusing it would refuse a caller who is not
 wrong. The same rule guards the cable calculation's options, the bill of materials', the design's
-own top-level options and the site-to-site link's options (`engine/link.js`
+own top-level options and its `costs` price list (a `spliter` there is refused by name, gh#765), and
+the site-to-site link's options (`engine/link.js`
 `LINK_OPTION_FIELDS`), each against its own list — and, since gh#667, the fields a **node and a span**
 carry (`engine/network.js` `NODE_FIELDS`, `SPAN_FIELDS`, refused by `network.validate`), so `bundle`
 for `bundles` is refused on the way into a stored project, not only on a design. Over HTTP it is a

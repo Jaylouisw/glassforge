@@ -123,6 +123,14 @@ needs no price at all: `technology: "active"` with no `splitter` entry answers `
 costs at `technology: "pon"` is the `costs.splitter is not priced` refusal. A total that is short a
 term is a total nobody can spend.
 
+Before a price is read, the block itself is checked: a key that is not one of the four and names one of
+them — `spliter` for `splitter`, `closurs` for `closure` — is a `400` naming the key that arrived, the
+key it meant and the fields the block reads (gh#765). Without the guard the typo was dropped and the
+design then refused `costs.splitter is not priced`, naming a term the caller had priced and never the
+keystroke that lost it. A key that is not a near miss — a caller's own site or purchase-order
+reference — still passes, because refusing every unknown key would make a price list unusable for
+its own bookkeeping.
+
 ## How each topology is built
 
 ### PON
