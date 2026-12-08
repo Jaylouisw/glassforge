@@ -159,4 +159,53 @@ test('a legacy half is still renameable, and one patch of the missing coordinate
   assert.strictEqual(engine.network.validate(fixed.project, registry).errors.length, 0);
 });
 
+test('a plant that places a node with `latitude`/`longitude` is refused by name, not stored unplaced', function () {
+  // `validate` refuses a *near miss* of a node field (`lng`, `long` - one edit from `lon`), but the
+  // GeoJSON spellings are six edits away and fell through the gate: a `PUT` carrying
+  // `latitude`/`longitude` answered 200 and stored both keys, and the engine read the node as
+  // `lat: undefined, lon: undefined` - the legitimate "not on a map yet" state - so `scene.project`
+  // drew it at the centre of the canvas and no error said why. The demand importer, the design's
+  // head-end and a link site already name these aliases (`designFields.latitudeAliasProblem` and
+  // `longitudeAliasProblem`); the write gate is the fourth reader of a coordinate object and it is
+  // this one that stores the file. Measured on main at 61e49b4 through `PUT /api/projects/<id>`:
+  //
+  //   nodes: [{ id: 'n2', type: 'ont', model: 'gpon-ont-1ge', latitude: 51.5, longitude: -0.1 }]
+  //     PUT      200, the file carries both keys
+  //     validate ok: true, errors []
+  //     scene    placed: false                     // the centre of an 800x480 canvas
+  const plant = {
+    name: 'GeoJSON spelling',
+    nodes: [{ id: 'n1', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT', latitude: 51.5, longitude: -0.1 }],
+    spans: []
+  };
+  const verdict = engine.network.validate(plant, registry);
+  assert.strictEqual(verdict.ok, false, 'a node placed with latitude/longitude validated clean');
+  assert.ok(verdict.errors.some(function (e) {
+    return e.indexOf('node "n1".latitude is not a field') !== -1 && e.indexOf('did you mean "lat"') !== -1;
+  }), JSON.stringify(verdict.errors));
+  // The node never reaches a reader with a placement, so the scene says it is unplaced - the fact
+  // the refusal exists to tell the caller before the file is written.
+  assert.strictEqual(scene.project(plant.nodes, { width: 800, height: 480 }).nodes[0].placed, false);
+});
+
+test('`longitude` alone is named too, and the pair the model reads still validates', function () {
+  const longitude = {
+    name: 'Longitude only',
+    nodes: [{ id: 'n1', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT', lat: 51.5, longitude: -0.1 }],
+    spans: []
+  };
+  const verdict = engine.network.validate(longitude, registry);
+  assert.strictEqual(verdict.ok, false, 'a node placed with an unread longitude validated clean');
+  assert.ok(verdict.errors.some(function (e) {
+    return e.indexOf('node "n1".longitude is not a field') !== -1 && e.indexOf('did you mean "lon"') !== -1;
+  }), JSON.stringify(verdict.errors));
+  // The control: the spelling the model reads is untouched by the alias gate.
+  const ok = engine.network.validate({
+    name: 'Placed',
+    nodes: [{ id: 'n1', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT', lat: 51.5, lon: -0.1 }],
+    spans: []
+  }, registry);
+  assert.strictEqual(ok.errors.length, 0, JSON.stringify(ok.errors));
+});
+
 done();

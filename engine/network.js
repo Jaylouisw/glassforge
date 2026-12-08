@@ -1349,6 +1349,15 @@ function validate(plant, registry) {
     // printed plan titles the node by its id, and nothing says why. See `unknownFieldProblem`.
     const nodeFieldFault = unknownFieldProblem(node, NODE_FIELDS, 'node "' + node.id + '"', 'node');
     if (nodeFieldFault) errors.push(nodeFieldFault);
+    // A coordinate under a name `suggestField` cannot reach. `lng` and `long` are one edit from
+    // `lon`, so the near-miss gate names them; `latitude`/`longitude` are six edits away and fell
+    // through it - a `PUT` stored both keys, the engine read `lat`/`lon` as absent, and the node was
+    // drawn at the centre of the canvas with nothing to say why. `designFields` already names these
+    // aliases for a demand row, a design's head-end and a link site; the write gate is the fourth
+    // reader of a coordinate object, and the only one that stores the file.
+    const nodeAliasFault = designFields.latitudeAliasProblem(node, 'node "' + node.id + '"') ||
+      designFields.longitudeAliasProblem(node, 'node "' + node.id + '"');
+    if (nodeAliasFault) errors.push(nodeAliasFault);
     if (ids.has(node.id)) errors.push('duplicate node id "' + node.id + '"');
     ids.add(node.id);
     if (NODE_TYPES.indexOf(node.type) === -1) {
