@@ -73,6 +73,12 @@ async function main() {
   const rooted = await request('POST', '/api/projects', { name: 'rooted', olt: 'gpon-c-plus-8' });
   const noted = await request('POST', '/api/projects', { name: 'noted', notes: 'phase 2, surveyed 6 Dec' });
   const copied = await request('POST', '/api/projects', { name: 'copy', id: 'abc123', history: [], version: 2 });
+  // The engine's own name for nodes+spans: `replacePlant` takes it and `synthesise` returns it, and
+  // a create answered 201 for it while storing neither list (gh#617). One spelling over from the
+  // guard above, so it is filed here rather than left to the next caller who designs then creates.
+  const beforePlant = await request('GET', '/api/projects');
+  const plantedByPlant = await request('POST', '/api/projects', { name: 'planted-by-plant', plant: PLANT });
+  const afterPlantRefusal = await request('GET', '/api/projects');
 
   test('a create that carries a plant is refused, naming the fields it cannot store', function () {
     assert.strictEqual(planted.status, 400,
@@ -107,6 +113,19 @@ async function main() {
     assert.strictEqual(copied.status, 400,
       'a create carrying id/history/version answered ' + copied.status + ' - the store assigns all three');
     assert.ok(copied.body.error.indexOf('"id"') !== -1, 'the refusal names "id": ' + copied.body.error);
+  });
+
+  test('a create carrying the plant under the name the design path uses is refused too', function () {
+    assert.strictEqual(plantedByPlant.status, 400,
+      'POST with a `plant` answered ' + plantedByPlant.status + ' - the create stores nodes and spans, ' +
+      'and `plant` is what the design path calls them, so a 201 says a plant was saved that is not there');
+    const message = plantedByPlant.body && plantedByPlant.body.error;
+    assert.ok(message, 'the refusal must carry an error sentence');
+    assert.ok(message.indexOf('"plant"') !== -1, 'the refusal names "plant": ' + message);
+    assert.ok(message.indexOf('PUT /api/projects') !== -1,
+      'the refusal says which endpoint does store a plant: ' + message);
+    assert.strictEqual(afterPlantRefusal.body.projects.length, beforePlant.body.projects.length,
+      'a create refused for its `plant` wrote a project anyway');
   });
 
   await new Promise(function (resolve) { server.close(resolve); });
