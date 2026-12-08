@@ -22,6 +22,7 @@ const network = engine.network;
 const SHELF = "fs-plc-1x64-1u-sca";
 const CLASS_SHELF = "plc-1x64-sca-conn";
 const CLASS_SPLICED = "plc-1x64-sca";
+const BARE = "fs-plc-1x64-bare";
 
 // OLT - 500 m feeder - shelf - 40 m drop - ONT. 500 m at 0.22 = 0.11 dB, 40 m at 0.22 = 0.0088 dB.
 function plant(model) {
@@ -66,11 +67,17 @@ test("the row is FS's 1x64 1U rack-mount shelf, and it validates without a warni
   assert.ok(spec.notes.indexOf("gh#552") !== -1, "names the design-budget gap that charges no termination");
 });
 
-test("it is the only vendor row at 1:64 - the other two are class requirements", function () {
+test("every vendor row at 1:64 is FS - the shelf in the rack, the bare module in the field", function () {
+  // This used to assert that the shelf was the ONLY vendor row at 1:64, which was true until
+  // fs-plc-1x64-bare landed: a 64-way fusion-spliced into a field tray is a different purchase from a
+  // 19-inch shelf with 64 adapters, and its figure is the 1x64 column of an earlier revision of the
+  // same FS sheet. Both are products, so the assertion now holds the pair to one vendor and leaves the
+  // G.671 rows beside them as requirements.
   const sixties = registry.all("splitter").filter(function (p) { return p.ratio === 64; });
   const vendors = sixties.filter(function (p) { return p.vendor !== "generic"; })
     .map(function (p) { return p.model; });
-  assert.deepStrictEqual(vendors, [SHELF], "one product at the deepest ratio: " + vendors.join(", "));
+  assert.deepStrictEqual(vendors, [BARE, SHELF].sort(),
+    "the two FS products at the deepest ratio: " + vendors.join(", "));
   const generic = sixties.filter(function (p) { return p.vendor === "generic"; })
     .map(function (p) { return p.model; }).sort();
   assert.deepStrictEqual(generic, [CLASS_SPLICED, CLASS_SHELF],
