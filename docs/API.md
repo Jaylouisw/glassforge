@@ -368,7 +368,19 @@ substitution. The blocks are merged into the defaults, so a value the design can
 "pon" as an object of ratios, olt, ont, maxDropM and got "gpon"`, and `{"pon":{"ratios":"16"}}` is refused
 rather than iterated by character - a string is iterated, so `"16"` would try 1:1 and 1:6 and then answer
 "no candidate topology could be built", the estate blamed for a missing pair of brackets. A near-miss key
-inside a block is refused the same way (`{"pon":{"ratio":[8]}}` names `ratios`). `active.optics` is a list
+inside a block is refused the same way (`{"pon":{"ratio":[8]}}` names `ratios`). The mirror case - the
+option spelled correctly one level too high - is refused rather than run at the default: a top-level key
+that is exactly (case-insensitively) a field of a block (`ratios`, `olt`, `ont`, `maxDropM` of `pon`;
+`headEndOptic`, `cpeOptic`, `optics` of `active`) is a `400` naming the block, quoting the value it
+carried and listing the block's fields. `{"pon":{"ratios":[16]}}` searches one ratio; the same key at
+the top level used to search all three, so the plan that came back was built on settings nobody sent
+and nothing in it said so, which is why `{"ratios":[16]}` now answers `the design reads "ratios" inside
+its "pon" block, and this body carries the same key at the top level (an array), where the design reads
+nothing: send "pon": { "ratios": ... } beside the other top-level options. A correctly spelled option
+one level high is not a setting - the default runs, the answer looks complete, and nothing in it says the
+value the caller sent was dropped - so it is refused rather than skipped. The "pon" block reads ratios,
+olt, ont, maxDropM.` (gh#749) A case slip is quoted back as well (`"MaxDropM" at the top level`), and a
+key the design does read at the top level is not touched. `active.optics` is a list
 of `{ headEndOptic, cpeOptic }` pairs, and an end may be named once for the whole block instead:
 `{"technology":"active","active":{"headEndOptic":"sfp-1g-lx-10km","optics":[{"cpeOptic":"sfp-1g-lx-10km"}]}}`
 builds the 1G plant (541.4 m). An entry that names an end nowhere is refused, because that end used to be
