@@ -62,6 +62,21 @@ test('a regex may begin where an expression begins, including after a keyword or
   assert.deepStrictEqual(hits('const ok = !/x/.test(s);\nconst a: any = 1;'), ['2:10']);
 });
 
+test('a postfix operator ends an expression, so the slash after `!` or `++` divides', function () {
+  // Measured before the fix, both lines answered []: the slash after `total!` and after `i++` was
+  // read as the start of a regex, which swallowed the rest of the line - the `any` on it included -
+  // so `npm run verify` passed a source that carries the type.
+  assert.deepStrictEqual(hits('const half = total! / 2; const a: any = 1;'), ['1:35']);
+  assert.deepStrictEqual(hits('let i = 0; i++ / 2; const a: any = 1;'), ['1:30']);
+  // Nothing on the line is a type, so a fix that reported the postfix operator itself would show up
+  // here rather than pass by accident.
+  assert.deepStrictEqual(hits('const half = total! / 2;'), []);
+  // A leading `!` still begins an expression, so the slash after it is still a pattern, and the
+  // identifier the pattern holds is not a use of the type.
+  assert.deepStrictEqual(hits('const ok = !/x/.test(s); const a: any = 1;'), ['1:35']);
+  assert.deepStrictEqual(hits('const ok = !/x/.test(s);'), []);
+});
+
 test('the TypeScript sources this repo ships scan clean', function () {
   // The files that carry the regex literals the state machine now has to survive.
   ['engine/fiber.ts', 'engine/kml.ts', 'engine/geo.ts', 'engine/demand.ts'].forEach(function (file) {
