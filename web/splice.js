@@ -1,0 +1,125 @@
+/**
+ * The Splice tab's thread: the strands at one splice point, addressed in the cable they are in.
+ *
+ * The tab read the cable geometry out of state.registry, the payload the palette is drawn from.
+ * loadParts(term) replaces that payload with /api/parts?q=..., so after anything is typed in the
+ * Parts search the span's cable is not in the list at all: fibersPerTube fell back to the engine's
+ * twelve-per-tube default and fiberCount to "unknown". Measured on this engine with the
+ * `atlas-lite-airblown-24` cable (24 fibres per tube) carrying strand 13 through a closure:
+ *
+ *   the printed plan (GET /print/project/:id)   T01-F13   black
+ *   the Splice tab after a search               T02-F01   blue
+ *
+ * - the tab addressed tube 2 of a one-tube cable, and coloured the wrong position, on a sheet a crew
+ * splices from. The capacity guard was lost with fiberCount too, so a hand-edited strand past the
+ * cable's end was drawn instead of skipped. It is the disagreement web/signal.js, palette.js and
+ * dom.js exist to prevent: a figure buried in a render function can only be asserted by grepping
+ * the render function.
+ *
+ * Two readers, one table: the row's label and colour are fiber.bundleAddressFor's, called with the
+ * geometry the catalogue states - the same call engine/network.js's spliceTable makes for the
+ * printed schedule - so the tab and the page cannot address one strand two ways.
+ *
+ * An entry that is not a strand number, or one past the cable's end, is skipped rather than drawn
+ * (the engine's carriedStrands does the same, and validate names it on save). A stored
+ * strands: [0] used to reach bundleAddressFor and throw out of the click handler.
+ *
+ * Works in the browser (GFSplice) and in Node (module.exports).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GFSplice = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // The colour table and the addressing are the engine's own copy, served verbatim at /fiber.js
+  // (index.html loads it first). In Node the module reads the same file.
+  const fiber = typeof module !== 'undefined' && module.exports ? require('../engine/fiber') : null;
+
+  function fiberOf() {
+    return fiber || (typeof self !== 'undefined' && self.GFFiber) || null;
+  }
+
+  function isNum(value) {
+    return typeof value === 'number' && isFinite(value);
+  }
+
+  /**
+   * A strand number, or null. Accepts a numeric string the way strandIndexOf does, so the tab and
+   * the ledger never disagree about which entries are strands.
+   */
+  function strandIndex(raw) {
+    if (typeof raw === 'number') return Number.isInteger(raw) && raw >= 1 ? raw : null;
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      const n = Number(raw);
+      return Number.isInteger(n) && n >= 1 ? n : null;
+    }
+    return null;
+  }
+
+  /** The cable catalogue by model, from the unfiltered list the caller passes in. */
+  function byModel(cables) {
+    const index = new Map();
+    for (const cable of cables || []) {
+      if (cable && typeof cable.model === 'string') index.set(cable.model, cable);
+    }
+    return index;
+  }
+
+  /**
+   * The geometry this span's cable states, or null where it states none. A cable the catalogue does
+   * not carry - or one that publishes no fiberCount - leaves the capacity unknown rather than
+   * guessing zero, exactly as spanFibreCapacity reads it.
+   */
+  function geometryFor(span, index) {
+    const cable = span && typeof span.cable === 'string' ? index.get(span.cable) : undefined;
+    const bundles = span && Number.isInteger(span.bundles) && span.bundles >= 1 ? span.bundles : 1;
+    return {
+      fiberCount: cable && isNum(cable.fiberCount) ? cable.fiberCount : null,
+      fibersPerTube: cable && isNum(cable.fibersPerTube) ? cable.fibersPerTube : null,
+      bundles: bundles
+    };
+  }
+
+  /**
+   * The rows of one splice point, in the order the caller lists the spans and their strands.
+   * `spans` are the spans touching the node ({ id, cable, bundles, strands }); `cables` is the
+   * catalogue's cable list. A row is { span, index, label, fiberColor }; `skipped` counts the
+   * entries that are not a strand the cable carries, which the tab does not draw.
+   */
+  function thread(spans, cables) {
+    const GFFiber = fiberOf();
+    if (!GFFiber) throw new Error('GFSplice.thread needs the engine colour table (fiber.js)');
+    const index = byModel(cables);
+    const rows = [];
+    let skipped = 0;
+    for (const span of spans || []) {
+      if (!span || !Array.isArray(span.strands)) continue;
+      const geometry = geometryFor(span, index);
+      const seen = new Set();
+      for (const raw of span.strands) {
+        const strand = strandIndex(raw);
+        if (strand === null) {
+          skipped++;
+          continue;
+        }
+        // Listed twice is one strand, not a fault.
+        if (seen.has(strand)) continue;
+        seen.add(strand);
+        // Past the end of the cable (every fibre of every bundle): the ledger calls it invalid and
+        // the printed schedule skips it, so the tab does too.
+        if (geometry.fiberCount !== null && strand > geometry.fiberCount * geometry.bundles) {
+          skipped++;
+          continue;
+        }
+        const at = GFFiber.bundleAddressFor(strand, geometry.fiberCount, geometry.bundles,
+          geometry.fibersPerTube === null ? undefined : { fibersPerTube: geometry.fibersPerTube });
+        rows.push({ span: span.id, index: strand, label: at.label, fiberColor: at.address.fiberColor });
+      }
+    }
+    return { rows: rows, skipped: skipped };
+  }
+
+  return { thread: thread, strandIndex: strandIndex };
+});

@@ -3,7 +3,11 @@
   'use strict';
 
   const state = {
+    // registry is what the palette draws (the search result while a Parts search is active);
+    // catalogue is the unfiltered payload, and the one any lookup that must not depend on the
+    // search reads - the Splice tab's cable geometry. See renderSplice.
     registry: { counts: null, parts: {} },
+    catalogue: null,
     project: null,
     tool: 'select',
     network: null,
@@ -61,6 +65,10 @@
   function loadParts(term) {
     return api('/api/parts' + (term ? '?q=' + encodeURIComponent(term) : '')).then(function (payload) {
       state.registry = payload;
+      // The unfiltered catalogue, kept for lookups that are facts about the plant rather than
+      // about the palette: /api/parts?q=... leaves out every part the term does not match, and
+      // reading a span's cable from it made a searched page address the strand in the wrong tube.
+      if (!term) state.catalogue = payload;
       $('#part-counts').textContent = payload.counts.total + ' parts';
       renderPalette();
     });
@@ -402,22 +410,13 @@
     body.appendChild(card);
   }
 
+  /** The spans touching one node - the cables a splice point joins. */
   function spliceFor(nodeId) {
     const project = state.project;
     const node = (project.nodes || []).find(function (n) { return n.id === nodeId; });
     if (!node) return null;
     const spans = (project.spans || []).filter(function (s) { return s.from === nodeId || s.to === nodeId; });
-    const rows = [];
-    const seen = new Set();
-    for (const span of spans) {
-      for (const index of span.strands || []) {
-        const key = span.id + ':' + index;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        rows.push({ span: span.id, index: index });
-      }
-    }
-    return { node: node, spans: spans, rows: rows };
+    return { node: node, spans: spans };
   }
 
   function renderSplice(body) {
@@ -425,49 +424,43 @@
     const splice = spliceFor(state.selected);
     if (!splice) { body.appendChild(el('p', { class: 'muted', text: 'Selected node is not a closure.' })); return; }
     // The strand address is a property of the cable it is in: a 24-per-tube ribbon's strand 25 is
-    // T02-F01, not T03-F01, and on a bundled span the index runs across every cable, so the row must
-    // also name which cable (`C02/T01-F06`). The catalogue is already in `state.registry`, so read the
-    // geometry from there rather than assuming the standard's default of twelve (what the engine does).
-    const geometry = {};
-    const cables = (state.registry.parts && state.registry.parts.cable) || [];
-    for (const span of splice.spans) {
-      const cable = cables.find(function (c) { return c.model === span.cable; });
-      geometry[span.id] = {
-        fibersPerTube: cable && typeof cable.fibersPerTube === 'number' ? cable.fibersPerTube : null,
-        fiberCount: cable && typeof cable.fiberCount === 'number' ? cable.fiberCount : null,
-        bundles: typeof span.bundles === 'number' && span.bundles > 1 ? span.bundles : 1
-      };
-    }
+    // T02-F01, not T03-F01, and on a bundled span the index runs across every cable, so the row also
+    // names which cable (`C02/T01-F06`).
+    //
+    // The geometry is read from the catalogue, never from `state.registry`: that payload is what
+    // the palette shows, and a Parts search replaces it with `/api/parts?q=...`, which carries no
+    // cable that does not match the term. Reading the cable from it made a searched page fall back
+    // to the engine's twelve-per-tube default - `atlas-lite-airblown-24` strand 13 printed `T02-F01`
+    // here while the printed plan's own schedule printed `T01-F13` - and dropped the capacity guard
+    // with `fiberCount`. `GFSplice.thread` is that rule as a value, driven by
+    // `test/ui-splice-thread.test.js`.
+    const catalogue = state.catalogue || state.registry;
+    const cables = (catalogue.parts && catalogue.parts.cable) || [];
+    const thread = GFSplice.thread(splice.spans, cables);
     const card = el('div', { class: 'card' });
     card.appendChild(el('h3', { text: (splice.node.name || splice.node.id) + ' — thread diagram' }));
-    card.appendChild(el('p', { class: 'muted', text: splice.spans.length + ' cables, ' + splice.rows.length + ' strands in use' }));
+    card.appendChild(el('p', { class: 'muted', text: splice.spans.length + ' cables, ' + thread.rows.length + ' strands in use' }));
     const table = el('table', {});
     const head = el('tr', {});
     ['Span', 'Strand', 'Address', 'Colour'].forEach(function (h) { head.appendChild(el('th', { text: h })); });
     table.appendChild(head);
-    for (const row of splice.rows) {
-      const geo = geometry[row.span] || { fibersPerTube: null, fiberCount: null, bundles: 1 };
-      // A hand-edited project can list a strand its cable does not have; the engine's sheet skips it
-      // and so does the tab, rather than letting one bad entry blank the diagram.
-      if (geo.fiberCount && row.index > geo.fiberCount * geo.bundles) continue;
-      const at = GFFiber.bundleAddressFor(row.index, geo.fiberCount, geo.bundles,
-        geo.fibersPerTube ? { fibersPerTube: geo.fibersPerTube } : undefined);
+    for (const row of thread.rows) {
       const tr = el('tr', {});
       tr.appendChild(el('td', { text: row.span }));
       tr.appendChild(el('td', { class: 'num', text: String(row.index) }));
-      tr.appendChild(el('td', { text: at.label }));
+      tr.appendChild(el('td', { text: row.label }));
       const td = el('td', {});
       const sw = el('span', { class: 'swatch' });
-      sw.style.background = at.address.fiberColor.hex;
+      sw.style.background = row.fiberColor.hex;
       td.appendChild(sw);
       // `label` carries the TIA-598 tracer where the position repeats a colour (a 24-fibre tube's
       // F13 is `blue with black tracer`, not a second plain `blue` beside F01).
-      td.appendChild(el('span', { text: at.address.fiberColor.label || at.address.fiberColor.name }));
+      td.appendChild(el('span', { text: row.fiberColor.label || row.fiberColor.name }));
       tr.appendChild(td);
       table.appendChild(tr);
     }
     card.appendChild(table);
-    if (!splice.rows.length) card.appendChild(el('p', { class: 'muted', text: 'No strands assigned to these spans yet.' }));
+    if (!thread.rows.length) card.appendChild(el('p', { class: 'muted', text: 'No strands assigned to these spans yet.' }));
     body.appendChild(card);
   }
 
