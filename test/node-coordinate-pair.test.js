@@ -110,10 +110,21 @@ test('a move-node names the key a map library sent, and half a pair for what it 
   assert.ok(lng.error.indexOf('did you mean "lon"') !== -1, lng.error);
   const noLon = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: 51.51 }, { now: NOW });
   assert.ok(noLon.error, 'a move with a latitude and no longitude was accepted');
-  assert.ok(noLon.error.indexOf('a latitude and no longitude') !== -1, noLon.error);
+  // The half-pair sentence's subject is the node, not the op: `move-node is placed with a latitude
+  // and no longitude` answers a caller asking about a node with a claim about an operation, and it
+  // was the sentence this suite passed, because it only looked for the fragment (gh#687). The node
+  // is already known here - `unknown node "n9"` is the check above - so the same sentence
+  // `update-node` and `validate` write is available to it.
+  assert.ok(noLon.error.indexOf('node "n1" is placed with a latitude and no longitude') === 0, noLon.error);
+  assert.ok(noLon.error.indexOf('move-node is placed') === -1, noLon.error);
   const noLat = engine.project.apply(placed, { op: 'move-node', id: 'n1', lon: -0.11 }, { now: NOW });
   assert.ok(noLat.error, 'a move with a longitude and no latitude was accepted');
-  assert.ok(noLat.error.indexOf('a longitude and no latitude') !== -1, noLat.error);
+  assert.ok(noLat.error.indexOf('node "n1" is placed with a longitude and no latitude') === 0, noLat.error);
+  // The labels are the op's, and they stay: `move-node.lat` / `move-node.lng` are what docs/API.md
+  // quotes and what a caller greps for, so only the half-pair clause changes its subject.
+  const north = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: 95, lon: -0.1 }, { now: NOW });
+  assert.ok(north.error.indexOf('move-node.lat') === 0, north.error);
+  assert.ok(lng.error.indexOf('move-node.lng') === 0, lng.error);
   // The move a drag makes, both axes in range, still lands.
   const moved = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: 51.51, lon: -0.11 }, { now: NOW });
   assert.ok(!moved.error, moved.error);
