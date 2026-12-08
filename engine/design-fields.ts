@@ -12,7 +12,8 @@
  * the same mistake and gets a `200`.
  *
  * The refusal is deliberately narrow: it fires on a field that is a *near miss* of one the engine
- * does read - case difference, singular/plural, a prefix (`margin` for `marginDb`), a one-letter edit
+ * does read - case difference, singular/plural (`splitters`, and the `-ies` form of a `y` field), a
+ * prefix (`margin` for `marginDb`), a one-letter edit
  * or a swapped adjacent pair (`marignDb` for `marginDb`) - and says which field was meant. Unrelated
  * extra keys (`name`, `notes`, a caller's own bookkeeping) are still ignored, because refusing those
  * would make the budget unusable for a caller who is not wrong. This module cannot be sure a word is a typo; it can be sure that
@@ -62,10 +63,21 @@ function distance(a: string, b: string): number {
 }
 
 /**
+ * Is `other` the `-ies` plural of `word`? Only after a consonant: `technology` -> `technologies`, but
+ * `key` -> `keys`, which the `+s` rule already catches. One helper rather than an inline suffix check
+ * because the guard reads it twice, once in each direction.
+ */
+function pluralIes(word: string, other: string): boolean {
+  if (!/[^aeiou]y$/.test(word)) return false;
+  return other === word.slice(0, -1) + 'ies';
+}
+
+/**
  * The field the caller probably meant, or null when the key is not a near miss of any known field.
  *
  * Order of certainty: an exact case-insensitive match first (so the message can name the real
- * casing, `headEnd`), then singular/plural, then a prefix, then a trailing character, then one edit
+ * casing, `headEnd`), then singular/plural (both `+s` and `-ies`), then a prefix, then a trailing
+ * character, then one edit
  * (a swap is one edit). The shortest candidate wins a tie, and ids break the remaining tie, so the
  * suggestion is deterministic.
  *
@@ -88,7 +100,14 @@ export function suggestField(field: string, known: FieldList): string | null {
   const hits: string[] = [];
   for (const candidate of known) {
     const cl = candidate.toLowerCase();
-    const plural = cl === lower + 's' || lower === cl + 's';
+    // A plural is not always `+s`: a word ending in a consonant + `y` takes `-ies`, and that is the
+    // one singular/plural pair the guard could not see. `technologies` for `technology` answered the
+    // default search (9 candidates, the active home-run won) where `technology: "pon"` designs three
+    // PON candidates, and `thirdParties` dropped 2.5 dB of leased loss from a budget (gh#640). Both
+    // directions are checked, like the `+s` rule beside them, so a field name that is already plural
+    // is suggested for its singular slip rather than the other way round.
+    const plural = cl === lower + 's' || lower === cl + 's' ||
+      pluralIes(cl, lower) || pluralIes(lower, cl);
     // 4 is the floor where a prefix means something: `tx` is a fragment, `margin` is a word.
     const prefix = lower.length >= 4 && cl.length >= 4 && cl.indexOf(lower) === 0;
     const near = lower.length >= 4 && cl.length >= 4 && distance(lower, cl) <= 1;
