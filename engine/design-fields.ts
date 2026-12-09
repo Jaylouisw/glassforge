@@ -205,6 +205,59 @@ export function assertKnownFields(design: unknown, known: FieldList, what: strin
 }
 
 /**
+ * The words a caller writes on one entry to mean "this thing, twice".
+ *
+ * Every other list the budget reads is walked once along one ODN path, so a count on an entry is not
+ * a near miss to suggest against and not a key any reader honours: it was dropped without a word.
+ * `count` is the spelling the same document already uses on `design.connectors` (`{ count, model }`),
+ * so a caller who writes it on a span, a splice, a splitter or a lease is using the model's own
+ * vocabulary to say "two of these". Measured on this engine, GPON C+ at 1490 nm over 20 km of
+ * G.652.D with 10 splices: `splitters: [{ model: 'plc-1x64-sca', count: 2 }]` answered ODN
+ * **25.90 dB, cascade 1:64, marginal**, where two entries answer **46.40 dB, 1:4096, fail** - the
+ * second 20.50 dB splitter and its second x64 were in neither the loss nor the plan, and the verdict
+ * signed off a link that cannot close. The same shape on a span (0.11 dB for two 500 m runs' 0.22),
+ * on a splice (0.41 dB for two 0.30 dB joints' 0.71) and on a lease (3.00 dB for two segments' 6.00).
+ * gh#943.
+ *
+ * The rule is the one an agreeing `ratio` on a splitter entry already keeps: a value that states what
+ * the entry already is (`count: 1` - one element of the path) is accepted, and any other value is
+ * refused by entry, key and value. Only these three spellings are read; a caller's own
+ * `reference`/`cost`, and the `bundles`/`strands` a copied plant span carries, say nothing about how
+ * many elements the path has and are still ignored.
+ */
+const ENTRY_COUNT_KEYS: readonly string[] = ['count', 'qty', 'quantity'];
+
+/** How a refusal names the entry, for a caller whose list is not the budget's. */
+export interface SingleEntryWording {
+  /** What the entry is: `a budget list entry` by default, `a leased segment` on a link. */
+  subject?: string;
+}
+
+/**
+ * Refuse a count on a list entry, unless it is the one the entry already is.
+ *
+ * `entry` is `unknown` because it arrives as API JSON; a non-object is the entry point's own refusal
+ * (`design.spans[0] must be a span object ...`), not this guard's.
+ */
+export function assertSingleEntry(entry: unknown, what: string, wording?: SingleEntryWording): void {
+  if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return;
+  const rec = entry as Record<string, unknown>;
+  const subject = wording !== undefined && wording.subject !== undefined
+    ? wording.subject
+    : 'a budget list entry';
+  for (const key of Object.keys(rec)) {
+    if (ENTRY_COUNT_KEYS.indexOf(key.toLowerCase()) === -1) continue;
+    const value = rec[key];
+    if (value === 1) continue;
+    throw new TypeError(what + ' carries "' + key + '": ' + showValue(value) +
+      ' - ' + subject + ' is one element of the ODN path and is read once, so a count on it is not ' +
+      'read: write the entry once per element (two runs, joints, splitters or leases are two ' +
+      'entries), or "count": 1 for the single entry this is. The loss a dropped count names leaves ' +
+      'the path without appearing in any figure.');
+  }
+}
+
+/**
  * A block a caller can name options in - `pon`, `active` - and the fields that block reads.
  *
  * `fields` is what the caller's own defaults object holds (`Object.keys(DEFAULTS.pon)`), so a field

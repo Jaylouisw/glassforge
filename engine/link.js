@@ -567,6 +567,9 @@ function thirdPartySegments(input) {
   return input.map(function (seg, i) {
     const where = 'thirdParty[' + i + ']';
     if (!seg || typeof seg !== 'object') throw new TypeError(where + ' must be an object');
+    // A count on a leased segment is a second lease the circuit would not ride, on every leg it is
+    // scoped to (gh#943).
+    designFields.assertSingleEntry(seg, where, { subject: 'a leased segment' });
     // Before the values are read, because a typo is the cause and "lengthM must be a non-negative
     // number" would be the symptom of a key the caller never spelled. See `THIRD_PARTY_FIELDS`.
     designFields.assertKnownFields(seg, THIRD_PARTY_FIELDS, 'the leased segment ' + where, {
