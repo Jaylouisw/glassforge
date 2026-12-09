@@ -68,8 +68,10 @@ exports.POST_18_METHODS = [
     ['.findLast(', 'Node 18', 'allowed - Node 18 has it (kept here to document the boundary)']
 ];
 /**
- * This script names every banned API in its own tables - as string literals, which `stripComments`
- * does not remove - so it exempts itself, the `.ts` and the `.js` the build emits beside it.
+ * This script names every banned API in its own tables, and `maskNonCode` blanks string text - so it
+ * would pass without an exemption. The exemption is kept anyway: a guard that depends on its own mask
+ * being right cannot notice when it is wrong, and the emitted `.js` carries a second copy of the
+ * tables. It exempts the `.ts` and the `.js` the build emits beside it.
  */
 exports.SELF = new Set(['scripts/check-node-surface.js', 'scripts/check-node-surface.ts']);
 function walk(dir, out) {
@@ -95,13 +97,213 @@ function walk(dir, out) {
     }
     return out;
 }
-// A naive substring scan hits comments, docs and this file's own tables. Strip line comments and
-// block comments, and skip string literals' contents only where it matters (the needles contain
-// no quotes), so a comment explaining an API does not fail the build.
-function stripComments(src) {
-    return src
-        .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+const IDENT_CHAR = /[A-Za-z0-9_$]/;
+/** The escape character, named so this file never holds a bare one inside a string literal. */
+const BACKSLASH = String.fromCharCode(0x5c);
+/**
+ * A word an expression may follow, so the `/` after it begins a pattern rather than dividing.
+ *
+ * This is the only vocabulary the mask needs: whether the previous token ends an expression is
+ * carried as a flag (`exprEnds`), not re-derived from punctuation, which is what makes `value! / 2`
+ * and `n++ / 2` divide and `return /x/` a pattern.
+ */
+const REGEX_AFTER_WORD = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new',
+    'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+/**
+ * The file with everything that is not code blanked, at its own length: comments, string text,
+ * template text and regex pattern text. What is left is code, so a needle is a call and nothing else.
+ *
+ * A naive substring scan hits comments, docs and this file's own tables, so text has to go before a
+ * needle is looked for - and the boundary between text and code has to be found by reading, not by
+ * matching punctuation. The strip used to be two regular expressions, and a regular expression cannot
+ * tell a comment marker from the same two characters inside a string. Both markers are written in
+ * strings in this repo - `line.startsWith('//')` is how a reader skips a comment line - and measured
+ * on `main` at b5849c8, `const marker = '//'; const x = rows.toSorted();` answered **no finding**:
+ * the string's `//` opened a line comment that blanked the call beside it, so a Node 20 API passed
+ * the gate and failed only on the Node 18 job, twenty minutes later, attributed to the runner. A
+ * string holding the opening marker did the same up to the next closing marker in the file, a marker
+ * inside a regex character class was read as a comment, and a needle in template text was reported as
+ * a call. The rules here are `scripts/check-no-any.ts`'s, one guard over, because they are the same
+ * questions about the same four ways text hides code.
+ *
+ * An unterminated `'…'`, `"…"` or `/…/` ends at the newline (none of them may span one), so a typo
+ * costs one line rather than silence to the end of the file; a template literal may span one, and a
+ * `${…}` inside it is code again.
+ */
+function maskNonCode(src) {
+    const out = [];
+    const stack = [{ kind: 'code', depth: 0 }];
+    /** Did the token just read end an expression? Then a `/` after it divides. */
+    let exprEnds = false;
+    let i = 0;
+    /** Push one character of text: blanked, except that a line break stays a line break. */
+    const blank = (c) => {
+        out.push(c === '\n' ? '\n' : ' ');
+    };
+    while (i < src.length) {
+        const frame = stack[stack.length - 1];
+        const ch = src[i];
+        if (frame.kind === 'template') {
+            if (ch === BACKSLASH) {
+                blank(ch);
+                if (i + 1 < src.length)
+                    blank(src[i + 1]);
+                i += 2;
+            }
+            else if (ch === '`') {
+                stack.pop();
+                blank(ch);
+                i += 1;
+                exprEnds = true;
+            }
+            else if (ch === '$' && src[i + 1] === '{') {
+                stack.push({ kind: 'code', depth: 0 });
+                out.push('$', '{');
+                i += 2;
+                exprEnds = false;
+            }
+            else {
+                blank(ch);
+                i += 1;
+            }
+            continue;
+        }
+        // A line comment: blank to the newline, which stays (the line break is what ends it).
+        if (ch === '/' && src[i + 1] === '/') {
+            while (i < src.length && src[i] !== '\n') {
+                blank(src[i]);
+                i += 1;
+            }
+            continue;
+        }
+        // A block comment: blank to the closing marker, or to the end of the file when it never closes -
+        // which is what the text says, so the rest really is commented out.
+        if (ch === '/' && src[i + 1] === '*') {
+            while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
+                blank(src[i]);
+                i += 1;
+            }
+            if (i < src.length) {
+                out.push(' ', ' ');
+                i += 2;
+            }
+            continue;
+        }
+        // A pattern: its text is blanked, so a marker or a quote inside it cannot open anything.
+        if (ch === '/' && !exprEnds) {
+            blank(ch);
+            i += 1;
+            let inClass = false;
+            while (i < src.length) {
+                const rc = src[i];
+                if (rc === '\n')
+                    break;
+                if (rc === BACKSLASH) {
+                    blank(rc);
+                    if (i + 1 < src.length)
+                        blank(src[i + 1]);
+                    i += 2;
+                    continue;
+                }
+                blank(rc);
+                i += 1;
+                if (rc === '[')
+                    inClass = true;
+                else if (rc === ']')
+                    inClass = false;
+                else if (rc === '/' && !inClass) {
+                    // The flags after the closing marker are part of the literal.
+                    while (i < src.length && IDENT_CHAR.test(src[i])) {
+                        blank(src[i]);
+                        i += 1;
+                    }
+                    break;
+                }
+            }
+            exprEnds = true;
+            continue;
+        }
+        // A string: closed by its own quote on the same line, and its text blanked.
+        if (ch === '"' || ch === "'") {
+            const quote = ch;
+            blank(ch);
+            i += 1;
+            while (i < src.length) {
+                const sc = src[i];
+                if (sc === '\n')
+                    break;
+                if (sc === BACKSLASH) {
+                    blank(sc);
+                    if (i + 1 < src.length)
+                        blank(src[i + 1]);
+                    i += 2;
+                    continue;
+                }
+                blank(sc);
+                i += 1;
+                if (sc === quote)
+                    break;
+            }
+            exprEnds = true;
+            continue;
+        }
+        if (ch === '`') {
+            stack.push({ kind: 'template', depth: 0 });
+            blank(ch);
+            i += 1;
+            continue;
+        }
+        if (IDENT_CHAR.test(ch)) {
+            const start = i;
+            while (i < src.length && IDENT_CHAR.test(src[i]))
+                i += 1;
+            const word = src.slice(start, i);
+            out.push(word);
+            // A word reached through `.` is a member name (`obj.return / 2` divides), never a keyword.
+            const member = start > 0 && src[start - 1] === '.';
+            exprEnds = member || !REGEX_AFTER_WORD.has(word);
+            continue;
+        }
+        if (ch === '{') {
+            frame.depth += 1;
+            out.push(ch);
+            i += 1;
+            exprEnds = false;
+            continue;
+        }
+        if (ch === '}') {
+            if (stack.length > 1 && frame.depth === 0)
+                stack.pop(); // the end of a `${…}`: text resumes
+            else
+                frame.depth -= 1;
+            out.push(ch);
+            i += 1;
+            exprEnds = false; // a block can be followed by a pattern
+            continue;
+        }
+        // A postfix operator ends its operand: `n++ / 2` and `value! / 2` divide.
+        if ((ch === '+' || ch === '-') && src[i + 1] === ch && exprEnds) {
+            out.push(ch, ch);
+            i += 2;
+            continue;
+        }
+        if (ch === '!' && exprEnds) {
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        // Whitespace is not a token: it neither ends nor begins an expression, so the space between a
+        // word and the `/` after it must not turn that slash into a pattern.
+        if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        out.push(ch);
+        i += 1;
+        exprEnds = ch === ')' || ch === ']';
+    }
+    return out.join('');
 }
 /**
  * Every banned API one file uses, in table order. `rel` is only the name the finding carries, so a
@@ -111,7 +313,7 @@ function stripComments(src) {
  * a property of the API, not of one caller, and a second copy of that rule is how the two drift.
  */
 function scanSource(rel, src) {
-    const code = stripComments(src);
+    const code = maskNonCode(src);
     const findings = [];
     for (const [needle, since, instead] of exports.POST_18.concat(exports.POST_18_METHODS)) {
         if (since === 'Node 18')

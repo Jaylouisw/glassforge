@@ -6,8 +6,10 @@
 // ES2024 Set family was not in the table.
 //
 // The needles themselves are read from the guard's tables rather than typed here: the guard scans
-// every `.js` and `.ts` in the repo, this suite included, and `stripComments` leaves string text
-// alone - so a needle quoted as a literal in this file would be a finding in this file.
+// every `.js` and `.ts` in the repo, this suite included, and since gh#979 `maskNonCode` blanks string
+// text before it looks - so a literal needle in this file would not be a finding, and the suite would
+// go on passing after the tables changed under it. Built from parts, a table row that moves is a red
+// test here.
 const fs = require('fs');
 const path = require('path');
 const { test, assert, done } = require('./harness');
@@ -97,6 +99,81 @@ test('the repo this gate runs on has no finding, its own tables included', funct
   }
   assert.deepStrictEqual(findings.map(function (f) { return f.file + ': ' + f.what; }), []);
   assert.strictEqual(guard.main([]), 0, 'the gate answers 0 on a clean tree');
+});
+
+// ---------------------------------------------------------------------------------------------
+// The comment strip, not the table.
+//
+// `stripComments` used to be two regular expressions, and a regular expression cannot tell a comment
+// marker from the same two characters inside a string. Both markers are written in strings in this
+// repo (`line.startsWith('//')` is how a CSV reader skips a comment line), so on main at b5849c8 a
+// line holding `const marker = '//'; const x = rows.toSorted();` answered **no finding**: the
+// stripper read the string's `//` as a line comment, blanked the call beside it, and the gate printed
+// "No API newer than Node 18" for a file that has one. That is the failure this guard exists to
+// catch, arriving twenty minutes later on the Node 18 job. The strip is a state machine now, and
+// each way a marker can sit inside text is a case here.
+test('a comment marker inside a string does not hide the code beside it', function () {
+  const call = needleOf('toSorted');
+  const found = call + ' Node 20';
+  assert.deepStrictEqual(whats("const marker = '//'; const rows2 = rows" + call + ");\n"), [found],
+    "the '//' in a string hid the call on the same line");
+  assert.deepStrictEqual(whats("const glob = '/*.js';\nconst rows2 = rows" + call + ");\n/* a note */\n"), [found],
+    "the '/*' in a string opened a comment that hid the next line");
+});
+
+test('a comment marker inside a regex literal is pattern, not a comment', function () {
+  const call = needleOf('toSorted');
+  assert.deepStrictEqual(whats("const chars = /[//]/;\nconst rows2 = rows" + call + ");\n"), [call + ' Node 20'],
+    'the // inside a character class opened a line comment');
+  assert.deepStrictEqual(whats("const chars = /[/*]/;\nconst rows2 = rows" + call + ");\n"), [call + ' Node 20'],
+    'the /* inside a character class opened a block comment');
+});
+
+test('a quote inside a regex literal does not open a string', function () {
+  const call = needleOf('toSorted');
+  assert.deepStrictEqual(whats("const quote = /'/;\nconst rows2 = rows" + call + ");\n"), [call + ' Node 20'],
+    "the ' in a pattern opened a string that hid the next line");
+  assert.deepStrictEqual(whats('const pair = /"([^"]*)"/;\nconst rows2 = rows' + call + ');\n'), [call + ' Node 20'],
+    'the " in a pattern opened a string that hid the next line');
+});
+
+test('a template substitution is code, and its text is not', function () {
+  const call = needleOf('toSorted');
+  assert.deepStrictEqual(whats('const s = `${rows' + call + ')}`;\n'), [call + ' Node 20'],
+    'a call inside ${...} was read as template text');
+  // Not a call, so not a finding: a string or template that merely names a method is documentation
+  // the contributor wrote on purpose, and refusing it would be the guard crying wolf.
+  assert.deepStrictEqual(whats('const note = `rows' + call + ')`;\n'), [],
+    'text in a template that is not a call was refused');
+});
+
+test('an unterminated quote costs one line, not the rest of the file', function () {
+  const call = needleOf('toSorted');
+  // A single-quoted string cannot span a line, so a broken one ends at the newline. A scanner that
+  // kept the string open would stop reporting and say nothing - the gh#419 shape one guard over.
+  assert.deepStrictEqual(whats("const broken = 'oops;\nconst rows2 = rows" + call + ");\n"), [call + ' Node 20'],
+    'a quote that never closed hid the next line');
+});
+
+// The dangerous direction is the other one: a token the mask reads wrongly can blank code. These are
+// the shapes where a `/` divides rather than opens a pattern, and where a quote is escaped - each
+// measured while this masker was being written, and two of them (a space after an operand, and a
+// quote after a backslash) first came out as a MISSED call, which is a green gate for a red job.
+test('a slash that divides does not swallow the call after it', function () {
+  const call = needleOf('toSorted');
+  const found = [call + ' Node 20'];
+  assert.deepStrictEqual(whats('const r = a / b; const rows2 = rows' + call + ');\n'), found, 'a division');
+  assert.deepStrictEqual(whats('const half = total! / 2; const rows2 = rows' + call + ');\n'), found, 'postfix !');
+  assert.deepStrictEqual(whats('const per = n++ / 2; const rows2 = rows' + call + ');\n'), found, 'postfix ++');
+  assert.deepStrictEqual(whats('if (x) {} /re/.test(s); const rows2 = rows' + call + ');\n'), found, 'a block end');
+});
+
+test('an escaped quote is string text, not the end of the string', function () {
+  const call = needleOf('toSorted');
+  // Built from a char code so this file holds no escape sequence of its own.
+  const quote = String.fromCharCode(92) + "'";
+  assert.deepStrictEqual(whats("const s = 'it" + quote + "s'; const rows2 = rows" + call + ");\n"), [call + ' Node 20'],
+    'the escaped quote closed the string early and the call was read as text');
 });
 
 done();
