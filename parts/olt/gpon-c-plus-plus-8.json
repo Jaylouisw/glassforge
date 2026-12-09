@@ -1,0 +1,22 @@
+{
+  "kind": "olt",
+  "model": "gpon-c-plus-plus-8",
+  "vendor": "generic",
+  "label": "GPON OLT class C++, 8 ports",
+  "pon": "gpon",
+  "class": "C++",
+  "txPowerDbmMin": 6,
+  "txPowerDbmMax": 10,
+  "rxSensitivityDbm": -35,
+  "rxOverloadDbm": -15,
+  "budgetDb": 35,
+  "ports": 8,
+  "maxSplitRatio": 128,
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.984.2/en",
+  "tags": [
+    "gpon",
+    "c++",
+    "8-port"
+  ],
+  "notes": "Class C++, the 35 dB reach-extended G-PON class, at the port count a village or a campus box actually has. The figures are the class's, not a card's: ITU-T G.984.2 (08/2019) Appendix V reach-extended tables and ITU-T G.9805 (02/2022) Tables 6-1 and 6-2 tabulate the 20..35 dB ODN as class D with OLT receiver minimum sensitivity -35 dBm, minimum overload -15 dBm and OLT mean launched power +6..+10 dBm, field for field with gpon-c-plus-plus-16. Ports 8 is a line-card size and not a standards figure - read the row as \"a class C++ site with eight PON ports\" and price the card that is bought.\n\nWHY THE RUNG EXISTS. Before this row the C++ roots were gpon-c-plus-plus-16, huawei-ma5800-x7-gpsf-cpp (a 112-port card) and huawei-sfp-gpon-smf-cpp (one pluggable port), while class B+ and class C+ each ship at 1, 4, 8, 16 and 32 ports. A site with five to eight splitter sites that genuinely needs 35 dB therefore bought sixteen ports nobody lights - the same gap huawei-ma5801-fl04-h1-cplus closed one class down. The second half of that gap is not cosmetic: ports is what the capacity check multiplies by maxSplitRatio, so a plant named on the 16-port row was allowed 16 x 128 = 2048 ONTs where an eight-port box carries 8 x 128 = 1024, and the check that should have refused it by name passed.\n\nTHE 8 x 128 SHAPE IS A REAL BOX'S, NOT ARITHMETIC CONVENIENCE. Huawei's EA5801-GP08 / MA5801-GP08 box-shaped OLT publishes eight GPON service ports, a maximum of 128 ONUs per GPON port, 1024 access ONTs, a maximum split ratio of 1:128 at class C+, and a per-port power budget of class B+ 28.5 dB / class C+ 32 dB / class C++ 35 dB (Huawei EA5801-GP08 technical specification, service module H921GPHDE). Eight times 128 is 1024, the sheet's own ONT ceiling - the arithmetic zyxel-olt1408a-cplus-8 and huawei-ma5801-fl04-h1-cplus run the same way - and that is why maxSplitRatio is 128 here rather than a copied figure. That box's decibels come from a pluggable SFP module, not from the chassis, which is why this row stays a class row (vendor: generic) instead of a Huawei row carrying a chassis name over figures the chassis does not print.\n\nTHE OVERLOAD IS THE TRAP WITH NO REACH ANSWER. A +6..+10 dBm launch into a -15 dBm overload point overdrives the far end on any ODN shorter than roughly 21 dB, so a short spur or a new build on a bare patch cord blinds the ONT: budget's attenuator verdict names the pad to fit, and G.9805's 20 dB class D floor is the shortest ODN the class allows. More reach is never the fix for an overload refusal; the pad is ODN loss and serves both directions.\n\nDOWNSTREAM COVERAGE. The deepest ONTs in this catalogue are the C+ receivers at -30 dBm (gpon-ont-c-plus-1ge, gpon-ont-4ge): 6 + 30 = 36 dB against a 35 dB class, so the class stays the binding verdict and the headroom verdict does not quietly take over. Launch is the one figure that genuinely varies by module - ZTE's 033030400016 C++ SFP prints +3..+7 dBm, and Eltex's LTP-8X C++ table prints +7..+10 with a -32 / -12 receiver - so a module outside this row's launch window earns the budget's outside-range warning, which is the right answer, while the receiver floor and the 35 dB class do not move. A C++-labelled module that prints -32 or -33 on its receiver is a C+ receiver under a C++ label: from the catalogue's lowest ONU launch (0 dBm, vsol-v2802gw) it reaches 33 dB against a 35 dB class, and test/parts-registry.test.js refuses an OLT row that cannot reach its own budgetDb from that floor. If the card bought is one of those, the plant is a C+ plant and belongs on gpon-c-plus-*.\n\nSCOPE. Not chosen by auto-design: engine/design.js roots a synthesised PON at DEFAULTS.pon.olt (gpon-c-plus-8), so this row changes no existing design or BOM; it is for a plant a planner names by hand. Replace the class figures with the OLT's own datasheet for the card actually purchased before construction, because launch moves with the module fitted and the vendor's test report outranks every number on this row."
+}
