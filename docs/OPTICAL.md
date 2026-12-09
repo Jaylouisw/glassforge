@@ -88,21 +88,24 @@ one spliced 1:64 PLC, four SC/APC matings and twelve joints, `spliceModel: "fusi
 (**`marginal`**) on the ribbon row. A contract that holds ribbon joints to 0.10 or 0.15 dB budgets
 with `fusion`, which stays the default.
 
-`mechanical` stays the default for a joint nobody has bought yet; the two `fibrlok-*` rows are the
-product beside it, and they are the only rows here whose figures come from the joint's own product
-sheet rather than from a contract. 3M's Fibrlok family sheet publishes a **mean** of `< 0.1 dB` for
-the 2529 (0.07 dB across 550 measured splices, 0.2 % of them above 0.5 dB) and **no maximum** at all,
-so 0.10 dB is the centre of that distribution and the 0.50 dB ceiling in the table is where the
-distribution ends, not a guarantee — it is the same acceptance limit the generic row carries. The
-angle version, `fibrlok-2529-as`, is the one hand splice with a published maximum, `< 0.25 dB` to
-IEC 61753-131-3, plus 65 dB typical reflectance against the flat part's 55 dB, which is why an RFoG
-or video-overlay plant names it. The engine budgets `lossDb` only and never reads reflectance, so the
-two Fibrlok rows budget identically: on 20 km of `g652d-loose-24`, one spliced 1:32 PLC, two SC/APC
-matings and twenty joints, `mechanical` reads ODN 28.10 dB and headroom 4.90 dB (`marginal`) where
-either Fibrlok row reads 24.10 dB and 8.90 dB (`ok`) — the 4.00 dB is 20 × (0.30 − 0.10), which takes
-a hand-spliced plant from outside the ok band to inside it without moving a metre of cable. That is a
-product choice and not a better default: a plant that has not bought the joint yet budgets
-`mechanical`.
+`fusion` stays the default for a joint nobody has bought yet; `DEFAULT_SPLICE_MODEL` in
+`engine/budget.js` reads `fusion` (0.10 dB), so a plant that has not bought a joint budgets the
+arc-fusion figure, and `mechanical` is the row a hand-spliced plant names; the two `fibrlok-*` rows are
+the product beside it, and they are the only rows here whose figures come from the joint's own product
+sheet rather than from a contract. 3M's Fibrlok family sheet publishes a **mean** of `< 0.1 dB` for the
+2529 (0.07 dB across 550 measured splices, 0.2 % of them above 0.5 dB) and **no maximum** at all, so
+0.10 dB is the centre of that distribution and the 0.50 dB ceiling in the table is where the
+distribution ends, not a guarantee — it is the same acceptance limit the generic row carries. The angle
+version, `fibrlok-2529-as`, is the one hand splice with a published maximum, `< 0.25 dB` to IEC
+61753-131-3, plus 65 dB typical reflectance against the flat part's 55 dB, which is why an RFoG or
+video-overlay plant names it. The engine budgets `lossDb` only and never reads reflectance, so the two
+Fibrlok rows budget identically: on 20 km of `g652d-loose-24`, one spliced 1:32 PLC, two SC/APC matings
+and twenty joints, `mechanical` reads ODN 28.10 dB and headroom 4.90 dB (`marginal`) where either
+Fibrlok row reads 24.10 dB and 8.90 dB (`ok`) — the 4.00 dB is 20 × (0.30 − 0.10), which takes a
+hand-spliced plant from outside the ok band to inside it without moving a metre of cable. That is a
+product choice and not a better default: a plant that has not bought the joint yet budgets `fusion`,
+which is 0.10 dB like the Fibrlok rows and reads the same 24.10 dB and 8.90 dB on this route; naming
+`mechanical` is the plant that has bought a hand splice.
 
 A connector is per **part**, because the catalogue ships two grades of most geometries and the grade
 moves a verdict: `lossDb` is what the engine charges per mating and `maxLossDb` the ceiling the part
