@@ -342,7 +342,15 @@ function options(input, registry) {
   // lights". A budget is a purchase order, so the contradiction is refused rather than priced.
   // `input` may be absent entirely; the missing-sites refusal below is the one that sentence belongs
   // to, so this guard must not read a property off nothing.
-  refuseSplitters(input && input.splitters);
+  // A *falsy* body is not an absent one: `NaN && NaN.splitters` is `NaN` and `'' && …` is `''`,
+  // so the short-circuit handed this guard the caller's value *as* the splitters list, and
+  // `refuseSplitters` reads any value that is not null, undefined or an empty array as a splitter -
+  // measured on main at ca57ae2, `link.design(NaN)` answered "puts a splitter as NaN on a circuit",
+  // and `link.design('')` answered "a splitter named """, for a body holding no such key. Only an
+  // object can hold one, so only an object is asked; a primitive falls through to the missing-sites
+  // refusal below, which is the sentence its actual fault is described by (`'x'`, `5`, `[]` and `{}`
+  // already answered that one before this change).
+  refuseSplitters(input !== null && typeof input === 'object' ? input.splitters : undefined);
   // A site-to-site budget reads the same two knobs, so it refuses the same two values: a reserve
   // that is not a number is not a reserve, and a direction it cannot place is a different receiver
   // at a different wavelength - `direction` was answered as `down` and nothing said so.
