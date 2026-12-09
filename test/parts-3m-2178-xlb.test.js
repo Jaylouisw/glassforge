@@ -98,13 +98,16 @@ test('it is the only eight-entry inline closure above 48 splices, and the smalle
   });
   // Eight entries at 51+ splices, smallest first: this row, then the nine-entry 450 A4 at the same
   // tray, then the seventeen-entry bodies - so a six-drop joint no longer buys a bigger box for its
-  // entry count.
+  // entry count. This list used to end at the 576-seat D6 because the 450 family's 17-cable ladder
+  // stopped at 144; fosc-450c6-inline-192 now sits between them, held by test/parts-fosc-450c6.test.js,
+  // so the catalogue's rung is named here rather than left out.
   const holds51 = joints.filter(function (c) { return c.ports >= 8 && c.spliceCapacity >= 51; })
     .sort(function (a, b) {
       return a.spliceCapacity - b.spliceCapacity || (a.model < b.model ? -1 : a.model > b.model ? 1 : 0);
     });
   assert.deepStrictEqual(holds51.map(function (c) { return c.model; }),
-    [BOX, 'fosc-450a4-inline-96', 'fosc-450b6-inline-144', 'fosc-450d6-inline-576'],
+    [BOX, 'fosc-450a4-inline-96', 'fosc-450b6-inline-144', 'fosc-450c6-inline-192',
+      'fosc-450d6-inline-576'],
     'the eight-entry rung is this row, and only this row');
   assert.strictEqual(holds51[0].ports, 8, 'the row above it has nine entries');
 });
