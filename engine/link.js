@@ -744,7 +744,10 @@ function describeSharedJoints(joints) {
 }
 
 function describeShared(segment) {
-  if (segment.kind === 'site-spur') return segment.lengthM + ' m of site drop shared by both legs';
+  if (segment.kind === 'site-spur') {
+    return segment.lengthM + ' m of site drop' + (segment.name ? ' at ' + segment.name : '') +
+      ' shared by both legs';
+  }
   return segment.lengthM + ' m of duct ' + latLon(segment.from) + ' -> ' + latLon(segment.to) +
     (segment.edgeId ? ' (' + segment.edgeId + ')' : '');
 }
@@ -1256,7 +1259,27 @@ function design(input, registry) {
   const shared = (diversity.shared || []).slice();
   let sharedM = diversity.sharedM === null || diversity.sharedM === undefined ? 0 : diversity.sharedM;
   if (legs.length > 1 && spurM > 0) {
-    shared.push({ kind: 'site-spur', edgeId: null, lengthM: spurM, from: opts.sites.a, to: opts.sites.b });
+    // One entry per site that actually needs a drop, each with its own run. This pushed ONE entry
+    // whose `from`/`to` were the two sites - and everywhere else in this list a segment's `from`/`to`
+    // are the endpoints of one physical run (a duct uses its own edge's). So the report drew a cable
+    // from DC-West to DC-East: 443.0 m of geometry quoted at the 27.68 m of the two drops it stood
+    // for, across the block the router had just refused to cross (gh#989). The shared metres were
+    // always the two drops, one at each site; `snaps[key].at` is where each site joins the network,
+    // and a site snapped onto a vertex has no drop and contributes no entry.
+    for (const key of ['a', 'b']) {
+      const snap = snaps ? snaps[key] : null;
+      if (!snap || !snap.at || !(snap.spurM > 0)) continue;
+      const site = opts.sites[key];
+      shared.push({
+        kind: 'site-spur',
+        site: key,
+        name: site.name,
+        edgeId: null,
+        lengthM: round(snap.spurM, 2),
+        from: { lat: site.lat, lon: site.lon },
+        to: { lat: snap.at.lat, lon: snap.at.lon }
+      });
+    }
     sharedM = round(sharedM + spurM, 2);
   }
   const leasedShared = legs.length > 1 ? opts.thirdParty.filter(function (seg) { return seg.leg === 'both'; }) : [];
