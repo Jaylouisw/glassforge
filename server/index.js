@@ -152,6 +152,9 @@ function asBadRequest(err) {
   return err;
 }
 
+/** A figure written as a decimal literal: sign, digits, optional fraction, optional exponent. */
+const RATIO_LITERAL = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+
 function fail(req, res, status, message, extra, headers) {
   sendJson(req, res, status, Object.assign({ error: message }, extra || {}), headers);
 }
@@ -1045,7 +1048,15 @@ async function handle(req, res, ctx) {
     // figure at all for ratio=0, ratio=abc and a bare `?ratio=`. A figure that cannot be
     // computed is refused by name, never returned as null.
     const raw = url.searchParams.get('ratio');
-    const ratio = raw === null ? 8 : Number(raw);
+    // The ratio has to be written as a decimal figure, not merely convert to one: `Number('0x10')`
+    // is 16, `Number('0b1000')` and `Number('0o10')` are 8, so the old test answered
+    // `?ratio=0x10` with `{ ratio: 16, idealSplitLossDb: 12.04 }` - a split for a spelling no
+    // planner writes a ratio in, and the same `Number()` leniency the demand importer refuses for a
+    // coordinate (`Number('0x33')` is 51, gh#759). A decimal literal is read whole - sign, digits,
+    // an optional fraction and exponent, the shapes a spreadsheet writes - and anything else is
+    // `NaN` here and refused by the sentence below rather than converted.
+    const text = raw === null ? '8' : raw.trim();
+    const ratio = RATIO_LITERAL.test(text) ? Number(text) : NaN;
     if (!Number.isInteger(ratio) || ratio < 2) {
       return fail(req, res, 400, 'ratio must be a whole split ratio of 2 or more (e.g. 8, 16, 32), got "' +
         (raw === null ? '' : raw) + '"');

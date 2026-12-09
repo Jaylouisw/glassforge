@@ -1031,6 +1031,11 @@ async function main() {
   const splitZero = await request('GET', '/api/design/splitter?ratio=0');
   const splitText = await request('GET', '/api/design/splitter?ratio=abc');
   const splitEmpty = await request('GET', '/api/design/splitter?ratio=');
+  const splitHex = await request('GET', '/api/design/splitter?ratio=0x10');
+  const splitBinary = await request('GET', '/api/design/splitter?ratio=0b1000');
+  const splitOctal = await request('GET', '/api/design/splitter?ratio=0o10');
+  const splitFraction = await request('GET', '/api/design/splitter?ratio=8.0');
+  const splitExponent = await request('GET', '/api/design/splitter?ratio=1e1');
   test('a split ratio that is not a positive integer is refused, not answered with null', function () {
     assert.strictEqual(splitOk.status, 200);
     assert.strictEqual(splitOk.body.idealSplitLossDb, 9.03, '10 x log10(8) = 9.03 dB');
@@ -1040,6 +1045,25 @@ async function main() {
       assert.strictEqual(bad.status, 400, 'status ' + bad.status + ': ' + JSON.stringify(bad.body));
       assert.ok(bad.body.error.indexOf('ratio') !== -1, bad.body.error);
     }
+  });
+
+  // `Number('0x10')` is 16, `Number('0b1000')` is 8 and `Number('0o10')` is 8, so the endpoint used
+  // to answer a radix-prefixed spelling as the figure it happens to spell: `?ratio=0x10` answered
+  // `{ ratio: 16, idealSplitLossDb: 12.04 }` for a request that names no ratio in any spelling a
+  // splitter ratio is written in. That is the `Number()` leniency the demand importer already
+  // refuses for a coordinate (`Number('0x33')` is 51, gh#759) - a figure the caller did not write.
+  // A decimal literal still reads, including the exponent and the fraction a spreadsheet writes,
+  // because those spell the same number unambiguously.
+  test('a split ratio in a radix spelling is refused, not read as the number it happens to spell', function () {
+    for (const bad of [splitHex, splitBinary, splitOctal]) {
+      assert.strictEqual(bad.status, 400, 'status ' + bad.status + ': ' + JSON.stringify(bad.body));
+      assert.ok(bad.body.error.indexOf('ratio') !== -1, bad.body.error);
+    }
+    assert.strictEqual(splitFraction.status, 200, '8.0 spells 8');
+    assert.strictEqual(splitFraction.body.ratio, 8, '8.0 is a 1:8 split');
+    assert.strictEqual(splitExponent.status, 200, '1e1 spells 10');
+    assert.strictEqual(splitExponent.body.ratio, 10, '1e1 is a 1:10 split');
+    assert.strictEqual(splitExponent.body.idealSplitLossDb, 10, '10 x log10(10) = 10 dB');
   });
 
   const notKml = await request('POST', '/api/import/kml', Buffer.from('definitely not a kml document'), { 'Content-Type': 'text/plain' });
