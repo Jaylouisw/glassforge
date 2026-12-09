@@ -127,13 +127,20 @@ test('the same 48F joint in the 24-splice mufa is named, with both numbers - the
   assert.ok(r.notes[0].indexOf('capacity 24') !== -1, r.notes[0]);
 });
 
-test('this row does not absorb the 96F joint: the B4 is still the smallest answer there', function () {
+test('this row does not absorb the 96F joint: the B4 seats it on the next rung', function () {
   const r = network.designForOnt(joint('fosc-400a4-inline-48', 'g652d-loose-96'), 'ont1', registry);
   assert.strictEqual(r.notes.length, 1, JSON.stringify(r.notes));
   assert.ok(r.notes[0].indexOf('96 splices') !== -1, r.notes[0]);
   assert.ok(r.notes[0].indexOf('capacity 48') !== -1, r.notes[0]);
   const fits = inlineLadder(96).filter(function (c) { return c.type === 'inline'; });
-  assert.strictEqual(fits[0].model, 'fosc-400b4-inline-96', 'smallest fitting in-line closure: ' + fits[0].model);
+  // What this test used to claim, until 2026-12-09: that the 400 B4 was THE smallest fitting in-line
+  // closure, i.e. `fits[0].model`. 3m-2178-xlb-6port is a third 96-splice joint - the 3M 2178 body
+  // with four trays - and engine/link.js breaks a capacity tie on model name ('3m-...' before
+  // 'fosc-...'), so the ladder's first entry is a tie-break, not a merit order. The rung is the fact
+  // worth holding: 96, one step above this row's 48, and the B4 still seats the joint.
+  assert.strictEqual(fits[0].spliceCapacity, 96, 'the first capacity at or above 96 is 96');
+  const rung = fits.filter(function (c) { return c.spliceCapacity === 96; }).map(function (c) { return c.model; });
+  assert.ok(rung.indexOf('fosc-400b4-inline-96') !== -1, 'the B4 is on the 96 rung: ' + rung.join(', '));
 });
 
 function p(lat, lon) { return { lat: lat, lon: lon }; }
