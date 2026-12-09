@@ -135,6 +135,8 @@ because the arithmetic budgets the figure you will actually get, not the worst o
 | `lc-upc-lowloss` | LC/UPC | grade B | 0.15 dB | 0.25 dB |
 | `cs-apc` | CS/APC (VSFF duplex, 2F) | IEC 61753-1 grade C | 0.25 dB | 0.50 dB |
 | `cs-apc-lowloss` | CS/APC (VSFF duplex, 2F) | vendor low loss (SENKO), at the grade-B ceiling | 0.12 dB | 0.25 dB |
+| `sn-apc` | SN/APC (VSFF duplex, 2F) | IEC 61753-1 grade C | 0.25 dB | 0.50 dB |
+| `sn-apc-lowloss` | SN/APC (VSFF duplex, 2F) | vendor low loss (SENKO), at the grade-B ceiling | 0.12 dB | 0.25 dB |
 | `e2000-apc` | E2000/APC | grade C | 0.30 dB | 0.50 dB |
 | `e2000-apc-lowloss` | E2000/APC | grade B | 0.15 dB | 0.25 dB |
 | `mpo-12-apc` | MPO-12/APC | vendor standard loss (SENKO MPO-PLUS 702/712) | 0.20 dB | 0.70 dB |
@@ -184,6 +186,28 @@ catalogue row declares a CS receptacle yet - `qsfp28-100g-dr-500m`'s datasheet s
 and stays on the LC rows, and the 800G DR8 form is MPO-16 rather than two CS - so these rows are for a
 link whose module datasheet names CS. Naming a CS cord for an LC module is a BOM that does not seat,
 which is the same purchase-order argument `mpo-16-apc-lowloss` makes for DR8.
+
+### The VSFF duplex: SN
+
+SN is the same Base-2 idea as CS - two 1.25 mm ferrules, the LC ferrule, in one housing - and it is a
+different connector: different housing, different adapter, different cord, and it mates with an SN and
+nothing else. A CS cord does not seat in an SN adapter and an SN cord does not seat in a CS one; the
+two rows carry the same two numbers and are still not interchangeable, which is the whole reason both
+exist. SENKO's SN Standard Connector sheet prints the Singlemode APC columns at 0.07 dB typical /
+0.15 dB maximum (SM Premium Low Loss) and 0.12 / 0.25 (SM Premium), each qualified as a bench figure
+against a reference jumper and each inside the IEC random mating grade B the sheet's feature bullet
+claims, with return loss >= 65 dB in a 125.5 um ferrule held for 500 matings. `sn-apc` is the grade-C
+pair to budget a plant nobody has measured - 0.25 dB charged, 0.50 dB ceiling - and `sn-apc-lowloss`
+is that Premium column, 0.12 dB charged, 0.25 dB ceiling: 0.26 dB across a duplex link's two
+matings. On 2 km of `g652d-loose-12` between two `sfp-plus-10g-lr-10km` the two rows read 1.200 dB and
+0.940 dB of ODN. The 0.07 / 0.15 column the same sheet prints is deliberately not a row - a grade
+tighter than a plant buys patch cords at is a number nobody can order.
+
+The SN is sold as a data-centre part: three times duplex-LC cabling density on the vendor's sheet, up to 4 x SN per QSFP-DD,
+OSFP or SFP-DD module, a gang-clip that patches four at once. No transceiver row here declares an SN
+receptacle yet - the 800G DR8 form is MPO-16 and the duplex rows name LC - so the rows are for a link
+whose own module datasheet names SN, and naming an SN cord for an LC module is the same
+purchase-order mistake `mpo-16-apc-lowloss` exists to avoid.
 
 ### Sealed and field-terminated ends
 

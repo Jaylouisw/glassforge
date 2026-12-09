@@ -1,0 +1,22 @@
+{
+  "kind": "connector",
+  "model": "sn-apc-lowloss",
+  "vendor": "senko",
+  "label": "SN/APC connector pair (VSFF duplex, 2F, grade B)",
+  "lossDb": 0.12,
+  "maxLossDb": 0.25,
+  "polish": "apc",
+  "notes": "THE FIGURE IS THE VENDOR'S, AND THE VENDOR SAYS WHAT IT IS. SENKO SN Standard Connector data sheet, Optical Data table, Singlemode APC SM Premium column: typical insertion loss 0.12 dB, maximum 0.25 dB, typical return loss >= 65 dB, footnote 'based on master grade jumper to low loss random mating test', beside the feature bullet 'Meets IEC random mating Grade B'. 0.25 dB is where grade B ends, so this row is the vendor's better column read at the grade-B ceiling - the way cs-apc-lowloss reads the CS sheet's Premium column, same number, same ferrule, same caveat. A bench figure measured against a reference jumper is not what a panel of field terminations measures, which is why sn-apc holds the grade-C pair for a plant nobody has tested.\n\nThe same table prints one column tighter still, SM Premium Low Loss at 0.07 dB typical / 0.15 dB maximum, and no row here carries it: it is a polish-and-inspection grade a plant's patch cords are not bought at, and a row no design can name is a row nobody measures.\n\nWHAT AN SN IS. A Base-2 very small form factor duplex connector: two 1.25 mm ceramic ferrules - the ferrule an LC uses - in one push-pull housing, three times the cabling density of duplex LC, with an integrated boot for dense patch panels, a gang-clip that patches four SN at once into a 4-channel (8-fibre) transceiver, 1.6 mm or 2.0 mm jacketed cable, 500 matings per TIA-568, 125.5 um ferrule, -40 to +75 C, halogen-free, sold for QSFP-DD, OSFP and SFP-DD up to 4 x SN per module. It mates with an SN and nothing else - not CS, not LC, not SC, not MPO - and CS is not a substitute: both are VSFF duplex on the LC ferrule with the same two numbers, in different housings and different adapters.\n\nWHAT THE ENGINE CHARGES. One connector per fibre path, so a duplex link is connectors { model: \"sn-apc-lowloss\", count: 2 } - one SN pair per end - and 2 x 0.12 = 0.24 dB, because the pair terminates two fibres and the budget walks one path. Measured by driving budget.pointToPoint: 2 km of g652d-loose-12 between two sfp-plus-10g-lr-10km at 1310 nm is 0.70 dB of fibre, and with this row at each end the ODN is 0.94 dB with 5.26 dB of headroom (ok), where sn-apc reads 1.20 dB and 5.00 dB - 0.26 dB apart. On a 10 km LR rung that 0.26 dB is noise; on a link budgeted at ZR reach it is the difference between a passing and a marginal verdict, which is what a grade buys.\n\nNO ROW HERE DECLARES AN SN RECEPTACLE YET: the 800G DR8 form is MPO-16 and the duplex rows name LC or UPC, so this row is for a link whose module data sheet names SN. APC only, as cs-apc is, because a data-centre density panel that mixes polish cannot be patched.\n\nReplace these figures with the measured loss of the cords actually purchased before pricing a build: a grade is a ceiling, not a test report.",
+  "sourceUrl": "https://www.senko.com/wp-content/uploads/2022/12/Data-Sheet_SN-Standard-Connector.pdf",
+  "tags": [
+    "connector",
+    "sn",
+    "vsff",
+    "duplex",
+    "2f",
+    "high-density",
+    "low-loss",
+    "400g",
+    "senko"
+  ]
+}
