@@ -736,10 +736,12 @@ function spanFaultNamed(plant, pathSpans, err) {
   let sentence;
   if (rest === '.cable is required') {
     sentence = name + ' has no cable model';
-  } else if (rest.indexOf('.lengthM must be a non-negative number') === 0) {
+  } else if (rest.indexOf('.lengthM must be a non-negative number') === 0 ||
+             rest.indexOf('.lengthM is required') === 0) {
     // A prefix, not the whole remainder: the budget now quotes the value that arrived after the field
-    // name (gh#517's rule), and this rewrite still answers with the span's own value and the
-    // validator's sentence - the two surfaces must not drift on the wording again (gh#513).
+    // name (gh#517's rule), and an absent length is `is required` - both reach the same sentence,
+    // because the span not having a length is one fact. This rewrite still answers with the span's
+    // own value and the validator's sentence - the two surfaces must not drift on the wording again (gh#513).
     // The span's own value, in the one sentence the other three readers give (gh#517). This rewrite
     // used to answer "has no measured length" for text and a negative alike - the sentence gh#517
     // replaced on `validate`, the BOM and the `/bom` scan - so the Signal tab and the printed plan

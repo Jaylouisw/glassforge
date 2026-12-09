@@ -584,6 +584,14 @@ function computeOdn(design, wavelength, registry) {
         'of no length - either changes the ODN without saying so.'
     });
     if (!span.cable) throw new TypeError(where + '.cable is required');
+    // A key that is not there is the field the caller owes, not a value that arrived:
+    // `got undefined` and `a length sent as text` described a length nobody sent, and `null` is how
+    // an unset field travels. The neighbouring `cable is required` and `project.apply`'s add-span read
+    // an absent length the same way, so the reason names the missing field instead of guessing at it.
+    if (span.lengthM === undefined || span.lengthM === null) {
+      throw new TypeError(where + '.lengthM is required - the measured span length in metres, which ' +
+        'the budget charges as fibre');
+    }
     // gh#517's rule on the endpoint that still speaks in `design.spans[0]`: `"100"` (a JSON form
     // field that arrived as text) and `-5` (a sign slip) used to answer one sentence with no figure
     // in it, so a caller could not tell which they had typed. The validator, the BOM and the printed
