@@ -1,0 +1,22 @@
+{
+  "kind": "closure",
+  "model": "fosc-450d6-inline-576",
+  "vendor": "CommScope",
+  "label": "FOSC 450 D6 in-line closure, 576 splices (SM12, eight trays)",
+  "type": "inline",
+  "ports": 17,
+  "spliceCapacity": 576,
+  "trays": 8,
+  "sourceUrl": "https://webresources.commscope.com/download/assets/Ordering+Guide:+FOSC+450+Fiber+Optic+Splice+Closures/2329b9463bd611f0b0a3d2e4a07eb9db",
+  "notes": "THE HOLE: the catalogue's largest closure is fosc-600d-inline-504, and a joint can carry more than 504 splices. Measured on engine/network.js, four 288-fibre cables meeting in one chamber - the ordinary trunk case where four duct routes of g652d-ribbon-288 arrive - carry 1152 fibres, so the box splices min(1152/2, 1152 - 288) = 576 strands; the 600 D answers 'would carry 576 splices, capacity 504', and no in-line row in the catalogue went above 504. A joint with no box is the inverse of the cable-with-no-closure defect and the same defect at heart: a joint the BOM cannot buy. Figures are CommScope's FOSC 450 Gel-Sealed Fiber Optic Splice Closure Product Ordering Guide, Sixth Edition, 'Closure Capacities and Characteristics' chart, column Type/Size D6, and the family page 'FOSC 450 D6 closures': single splice with SM12 modules 576, with SM6 modules 288, with FIST modules 768, flat-matrix ribbon 1728, rollable ribbon 3456; eight standard D-size trays, 72 splices a tray with two SM12 modules (8 x 72 = 576) and 36 with two SM6 modules (8 x 36 = 288), which is how the published capacities add up from the tray table rather than being assumed; SIX large round cable entry ports, each with multi-cable capability; 30 in long by 11.5 in diameter, 20 lb; 'Capacity of up to 16 drop cables in addition to a feed-through cable'. THE SAME GUIDE PRINTS THREE SPLICE FIGURES FOR ONE BOX, and the row takes the smallest - 576, the SM12/24-way tray stack - because that is the configuration an order of standard trays delivers; 768 needs FIST single-fusion modules with SMOUV sleeves (the chart's footnote 2) and 3456 needs rollable ribbon on ribbon trays. A joint past 576 belongs in neither this row nor the 504 whose tray stack is already shorter: it is a ribbon tray order, and the tray count is what changes, not the housing. `ports` is 17, not 6: the six entry ports are multi-cable gel blocks and the family page prints 16 drops plus a feed-through, so the engine's over-port warning fires at 18 cables - the same reading fosc-450b6-inline-144 takes. This is the D6, the 450 family's widest-splice body, not the 600 D trunk dome: the 600 D takes four cables in one gel block, so a chamber where many cables meet reads over-ported there even when its splice count fits, and the 450 D6 takes seventeen. It is a single-ended dome - every cable enters through the base seal, which is why CommScope calls the family 'single-ended' while the joint inside is an in-line splice - so the row is typed `inline` for the job it does, as the 450 B6 is. Hand-select: not in engine/design.js's CLOSURE_LADDER, which starts at nap-8, so no auto-design moves to this row; engine/link.js names it for the joints it fits. These are the guide's published capacities, not a counted tray stack, and capacity moves with the tray type and the order code - FOSC450-D6-6-72-6-D6V ships six 72-way trays (432 seats) with room for eight, and a 36-splice code ships one - so replace this row with the closure and the trays actually purchased, and with the as-built splice count once the joint is real.",
+  "tags": [
+    "commscope",
+    "fosc",
+    "fosc-450",
+    "inline",
+    "576f",
+    "splice-closure",
+    "gel-sealed",
+    "trunk"
+  ]
+}
