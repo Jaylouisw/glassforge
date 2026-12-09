@@ -41,11 +41,35 @@ const DEFAULTS = {
  *
  * The budget endpoints have refused a near-miss field by name since #137 and #192; this is the same
  * narrow rule - case, singular/plural, a prefix, one letter or a unit slip - at the one endpoint whose
- * answer is money. A key that is not near a field it reads (`name`, `notes`, `points`, `network`) is
- * still ignored, so a caller's own bookkeeping and the drawn-route form's own keys pass through.
+ * answer is money. A key that is not near a field it reads (`name`, `notes`, `network`) is still
+ * ignored, so a caller's own bookkeeping passes through.
  */
 const OPTION_FIELDS = ['routeM', 'overlengthPct', 'splices', 'spliceReserveM', 'closures',
   'closureReserveM', 'dropReserveM', 'drumM', 'minimumPurchaseM'];
+
+/**
+ * The drawn-route form's own key, named to the near-miss guard beside the options it prices.
+ *
+ * `points` is a field this module reads - `cableToBuyForRoute` measures it and hands `routeM` in - but
+ * it was not on the list the guard compared against, so a key one character from it was not a near
+ * miss of anything. Measured on `main` at 91b0b92 through `POST /api/design/length`:
+ *
+ *   {"point":[{"lat":1,"lon":2},{"lat":1.001,"lon":2}]}   -> 400 `routeM is required` - a field the
+ *                                                            caller believes they sent, named while
+ *                                                            the array they did send is not mentioned
+ *   {"routeM":1000,"point":[...]}                          -> 200 `designM` 1030, the 1,000 m route
+ *                                                            priced and the drawn route dropped
+ *
+ * The second is the one that costs a purchase order: the caller's own points left the calculation
+ * without leaving a line, and the answer still read complete. `link.js` keeps `splitters` on its
+ * option list for exactly this reason - a singular `splitter` has to be a near miss of it to be
+ * refused by name - and this is the same reading at the module that measures a route.
+ *
+ * It is not appended to `OPTION_FIELDS` itself: the refusal's "Fields it reads:" tail is the nine
+ * priced options first, and the route form's key follows them, because it is a list of points to
+ * measure rather than an option that changes what is bought.
+ */
+const ROUTE_FORM_FIELDS = ['points'];
 
 /**
  * The five options `billOfMaterials` reads for itself - and the wording its refusal uses.
@@ -236,7 +260,8 @@ function cableToBuy(opts) {
   const o = opts || {};
   // Before the route is read, because a typo is the cause and "routeM is required" would be the
   // symptom: a caller who sent `routeKM` has a route, just not in a unit this reads.
-  designFields.assertKnownFields(optionView(o), OPTION_FIELDS, 'the cable calculation', PURCHASE_NEAR_MISS);
+  designFields.assertKnownFields(optionView(o), OPTION_FIELDS.concat(ROUTE_FORM_FIELDS),
+    'the cable calculation', PURCHASE_NEAR_MISS);
   // An absent field is named as required, and a field that was sent is named with the value that
   // arrived: `routeM: "300"` is a route in metres sent as text, not a missing route. One sentence
   // for both shapes ("routeM is required and must be a non-negative number") told the caller to add
