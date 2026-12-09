@@ -22,9 +22,10 @@ server is Node's own `http`, `fs`, `path`, `zlib` and `crypto` (no framework); t
 and seven scripts (`app.js`, `scene.js`, `signal.js`, `auto.js`, `dom.js`, `palette.js`, `splice.js`)
 served as committed `.js` — `auto.js` and `signal.js` are compiled in place from `auto.ts` and
 `signal.ts` — plus `fiber.js`, which comes from the engine so the canvas colours a strand from the table
-the budget addressed it with; and the engine is CommonJS. New modules are TypeScript (`engine/geo.ts`,
-`web/auto.ts`, `web/signal.ts`), compiled in place with the emitted `.js` committed, so a clone still
-starts with no build — see
+the budget addressed it with; and the engine is CommonJS. New modules are TypeScript — `engine/geo.ts`
+compiles in place to `engine/geo.js`, and `engine/`, `web/` and `scripts/` all carry `.ts` sources
+beside the legacy `.js` ones — with the emitted `.js` committed, so a clone still starts with no build
+— see
 [ADR 0004](docs/adr/0004-typescript-hybrid-and-no-any.md) and [Development](#development).
 
 <!-- parts:start -->
@@ -158,7 +159,7 @@ Adding a part is dropping a file in `parts/<kind>/` and running `node scripts/co
 ## Development
 
 ```bash
-npm install              # devDependencies only: the TypeScript compiler, nothing at runtime
+npm install              # devDependencies only: typescript and @types/node, nothing at runtime
 npm test                 # part counts, control bytes, Node 18 surface, every suite
 npm run build            # tsc in place: x.ts -> x.js (engine/, server/, web/, scripts/); commit the emitted .js
 node scripts/smoke-http.js
