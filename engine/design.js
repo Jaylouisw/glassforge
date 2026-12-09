@@ -2642,6 +2642,42 @@ function describe(candidate) {
 }
 
 /**
+ * The demand rows no design can hold, said in the report the planner reads.
+ *
+ * `demand.prepare` refuses a row it cannot place - a blank coordinate cell, a cell that is not a
+ * number, a latitude outside +-90 - and returns it in `demand.rejected`, which this function's
+ * envelope carries. The *report* does not read the envelope: `notes` is what the Auto tab prints
+ * beside the winner (`web/app.js`, `renderAuto`), and it said nothing, so a pasted list of six
+ * addresses with two blank coordinate cells designed four houses and read complete. Measured on
+ * this engine: `demand.points` 4, `best.metrics.onts` 4, `designM` 295.5, and `notes` held only
+ * the routing and ladder lines. The Auto tab printed `4 point(s)` and no word about the other two.
+ *
+ * It is the third way a house goes missing, and the only one that left the report reading
+ * complete: an address off the street network refuses the candidate **by name**
+ * (`"Casa Far" (d2)`), and `droppedDuplicates` names each folded point rather than counting them.
+ * This is a note and not a refusal, because the rows that do carry a coordinate are still a real
+ * design - the sentence says how many rows it is priced on, so the two numbers are read together.
+ *
+ * The reasons differ per row (`latitude or longitude is empty`, `latitude/longitude are not
+ * numbers`, `latitude/longitude out of range`), so each row's own sentence is quoted rather than
+ * flattened to one. The remedy is the model's: the server makes no outbound request, so there is no
+ * geocoder to wait for and the coordinate has to arrive in the list. Five rows are named - the same
+ * limit the unreachable-address sentence keeps - and the rest are counted.
+ */
+function rejectedRowsNote(rejected, placed) {
+  const named = rejected.slice(0, 5).map(function (row) {
+    const text = row && typeof row.text === 'string' ? row.text.trim() : '';
+    return 'row ' + row.row + (text ? ' (' + JSON.stringify(text) + ')' : '') +
+      (row.reason ? ' - ' + row.reason : '');
+  });
+  const more = rejected.length - named.length;
+  return rejected.length + ' row(s) of the demand list could not be placed and are not in this ' +
+    'design: ' + named.join('; ') + (more > 0 ? '; and ' + more + ' more' : '') +
+    '. The plan is priced on the ' + placed + ' row(s) that carry a coordinate - this tool does not ' +
+    'geocode, so give the row a latitude and longitude, or take it out of the list.';
+}
+
+/**
  * Synthesise designs for a demand list and return the best one.
  *
  * `opts`:
@@ -2682,6 +2718,12 @@ function synthesise(demandInput, userOptions, registry) {
   const demand = demandModule.prepare(demandInput, {});
   const notes = [];
   const candidates = [];
+
+  // The input first, then how it was routed: a row that could not be placed is read before the
+  // route the placed rows were measured on, and the sentence names the row rather than its count.
+  if (demand.rejected && demand.rejected.length) {
+    notes.push(rejectedRowsNote(demand.rejected, demand.points.length));
+  }
 
   let graph = null;
   let routeMethod = 'straight-line x' + opts.routeFactor;
