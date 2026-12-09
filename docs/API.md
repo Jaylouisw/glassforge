@@ -438,8 +438,8 @@ See [AUTO-DESIGN.md](AUTO-DESIGN.md).
 
 ```
 POST /api/design/link
-  { sites: { a: { name?, lat, lon }, b: { name?, lat, lon } },
-    optics: { a: transceiver model, b: transceiver model },
+  { sites: { a: { name?, lat, lon }, b: { name?, lat, lon } },   (or a?/b?, or from?/to?)
+    optics: { a: transceiver model, b: transceiver model },       (or opticA?/opticB?, or optic?)
     network?: KML text | [polylines] | { edges: [{ coords }] },
     protection?: "diverse" (default) | "single",
     direction?: "down" (default) | "up",
@@ -450,6 +450,27 @@ POST /api/design/link
   → { ok, mode: "link", technology, routeMethod, network, sites, protection, legs, paths, runs,
       diversity, thirdParty, bom, verdict, upstreamVerdict, reasons, warnings, notes }
 ```
+
+`sites` and `optics` are the shape a caller should send, and each has shorthands the engine reads, so a
+body written the other way is not refused for its wrapper: the two sites may be top-level `a`/`b` or
+`from`/`to`, and the optics may be `opticA`/`opticB` or one model for both ends as `optic`. They are
+alternatives, and the precedence is fixed in `engine/link.js`: a present `sites` is used whole
+(`o.sites || { a: o.a || o.from, b: o.b || o.to }`), so a body carrying both `sites` and `from`/`to`
+designs the `sites` pair, and each end comes from `optics.a`, then `opticA`, then the shared `optic`
+(`endOptic`). Measured on a 1 Gb/s circuit, `{"optics":{"a":"sfp-1g-lx-10km","b":"sfp-1g-lx-10km"},
+"opticA":"sfp-plus-10g-lr-10km"}` answers `ok` - the pair in `optics` wins - while
+`{"optic":"sfp-1g-lx-10km","opticA":"sfp-plus-10g-lr-10km"}` with no `optics` refuses with `the optics
+run at different rates (10000 and 1000 Mb/s) - they cannot form a link`, because `opticA` named site A
+and the shared `optic` named site B. All five site spellings and all four optic spellings are on
+`LINK_OPTION_FIELDS`, so a near miss of one is the 400 below (`"opticsA" … did you mean "opticA"?`,
+`"site" … did you mean "sites"?`) rather than a key the link never reads - and that 400 prints them:
+`Fields it reads: sites, a, from, b, to, optics, optic, opticA, opticB, fibres, …`.
+
+A body that names no optic at all is refused, and the sentence names the three ways to name one:
+`a link needs an optic at each end, and this body named none - send "optics": { "a": "<model>", "b":
+"<model>" }, or one model for both ends as "optic": "<model>" (or "opticA" and "opticB" to name the
+ends separately). A circuit is budgeted on its optics: reach, loss budget and the overload point are
+theirs, so an engine-chosen pair would answer for a circuit the caller did not ask for.`
 
 The options are read through a fixed list, and a **near miss is a 400 naming the field**. A key the
 link does not read is not a setting it rejected - it is not a key at all, so the default ran and the
