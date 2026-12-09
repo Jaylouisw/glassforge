@@ -24,6 +24,7 @@ exports.classify = classify;
 exports.kmzToKml = kmzToKml;
 exports.parseKmz = parseKmz;
 const zlib = require("zlib");
+const decimal_1 = require("./decimal");
 const geo_1 = require("./geo");
 function escapeTag(tag) {
     return String(tag).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -159,13 +160,18 @@ function firstText(xml, tag) {
  * downstream can tell a blank cell from a survey point on the Greenwich meridian. The raw string has
  * to be tested before it is converted. `demand.js` refuses a blank CSV cell for the same reason; this
  * is the KML side of that rule.
+ *
+ * The blank test is not the whole rule. `Number('0x33')` is 51, `Number('0o17')` is 15 and
+ * `Number('0b110011')` is 51, so `<coordinates>0x33,0o17</coordinates>` imported as a point at
+ * 51,15 - inside every range check, with `classify` reporting it as an ordinary demand point
+ * (gh#848). A coordinate is the decimal literal it is written as, and the grammar lives in
+ * `decimal.ts` so this reader and the demand importer cannot drift apart again.
  */
 function coordinateField(raw) {
     const text = String(raw === undefined ? '' : raw).trim();
     if (text === '')
         return null;
-    const value = Number(text);
-    return isFinite(value) ? value : null;
+    return (0, decimal_1.decimalLiteral)(text);
 }
 /**
  * The tuples of one `<coordinates>` element, with a space after a comma read as part of the comma.

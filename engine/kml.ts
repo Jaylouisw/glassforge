@@ -18,6 +18,7 @@
  */
 
 import * as zlib from 'zlib';
+import { decimalLiteral } from './decimal';
 import { isCoordinate, pathLengthM, type Coordinate } from './geo';
 
 /** A coordinate as KML writes it, `lon,lat[,alt]`, with the altitude kept when the file prints one. */
@@ -296,12 +297,17 @@ function firstText(xml: string, tag: string): string | null {
  * downstream can tell a blank cell from a survey point on the Greenwich meridian. The raw string has
  * to be tested before it is converted. `demand.js` refuses a blank CSV cell for the same reason; this
  * is the KML side of that rule.
+ *
+ * The blank test is not the whole rule. `Number('0x33')` is 51, `Number('0o17')` is 15 and
+ * `Number('0b110011')` is 51, so `<coordinates>0x33,0o17</coordinates>` imported as a point at
+ * 51,15 - inside every range check, with `classify` reporting it as an ordinary demand point
+ * (gh#848). A coordinate is the decimal literal it is written as, and the grammar lives in
+ * `decimal.ts` so this reader and the demand importer cannot drift apart again.
  */
 function coordinateField(raw: string | undefined): number | null {
   const text = String(raw === undefined ? '' : raw).trim();
   if (text === '') return null;
-  const value = Number(text);
-  return isFinite(value) ? value : null;
+  return decimalLiteral(text);
 }
 
 /**
