@@ -18,6 +18,9 @@ const partsModule = require('./parts');
 const fiber = require('./fiber');
 const geo = require('./geo');
 const cableClass = require('./cable-class');
+// One decimal grammar for every text figure a caller can write (#759, #840, #848): a strand
+// index is a decimal figure too, and `Number('0x7')` is 7.
+const decimal = require('./decimal');
 // The near-miss matcher every other refusal in the engine answers a one-keystroke type with
 // (`engine/design-fields.ts`). A node type is a field-like token from the same vocabulary, so a
 // typo in it is the same question: which word was meant (#584).
@@ -971,14 +974,17 @@ function allOntBudgets(plant, registry, opts) {
  *
  * `spans[].strands` is a list of 1-based indices on **that cable**, and the list is written by a
  * hand-edited project as often as by a builder, so an entry is checked as a value and not trusted to
- * be a number. Text that is a whole number is the index it spells (`'7'`), because the splice sheet
- * has always converted with `Number()` and the ledger must count the same strand the sheet addresses.
- * `true`, `null`, `''`, `[]` and `'x'` name nothing.
+ * be a number. Text that is a whole number is the index it spells (`'7'`), read through the decimal
+ * grammar every other text figure in the engine is read through (`engine/decimal.ts`): `Number()`
+ * reads three syntaxes a planner never writes, so `"0x7"` was counted as strand 7, addressed by the
+ * splice sheet as `T01-F07` and answered `validate` clean - a fibre on a tray nobody wrote. `'7'`,
+ * `' 7 '`, `'7.0'` and `'+7'` still read; a radix spelling names no strand, as `'x'`, `true`,
+ * `null`, `''` and `[]` never have.
  */
 function strandIndexOf(raw) {
   if (typeof raw === 'number') return Number.isInteger(raw) && raw >= 1 ? raw : null;
-  if (typeof raw === 'string' && raw.trim() !== '') {
-    const n = Number(raw);
+  if (typeof raw === 'string') {
+    const n = decimal.decimalLiteral(raw);
     return Number.isInteger(n) && n >= 1 ? n : null;
   }
   return null;
