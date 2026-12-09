@@ -22,10 +22,12 @@ list is the authority on what exists.
 which none of the five triage roles map to — and it is stale besides. `gh label list` on the repo
 returns **fourteen** labels: GitHub's own defaults (`bug` "Something isn't working", `documentation`,
 `enhancement` "New feature or request", `duplicate`, `good first issue`, `help wanted`, `invalid`,
-`question`, `wontfix` "Will not be actioned"), carrying *their* colours and descriptions rather than the
-file's, plus `accessibility` and the four triage labels GitHub does not ship (`needs-triage`,
-`needs-info`, `ready-for-agent`, `ready-for-human`) — the fifth role, `wontfix`, reuses GitHub's own. It
-returns **no** `parts`, `docs` or `ci` label at all, `documentation` being GitHub's rather than the
+`question`, `wontfix`), carrying *their* colours and GitHub's own descriptions rather than the file's —
+bar one: `wontfix` keeps GitHub's grey but states "Will not be actioned" where GitHub ships "This won't
+be worked on", because that label is the fifth triage role and carries the role's meaning, not GitHub's —
+plus `accessibility` and the four triage labels GitHub does not ship (`needs-triage`, `needs-info`,
+`ready-for-agent`, `ready-for-human`).
+It returns **no** `parts`, `docs` or `ci` label at all, `documentation` being GitHub's rather than the
 file's `docs`, so `part_request.yml`'s `labels: [parts]` names a label the tracker does not have, and
 the issue is filed without it. It sits under `.github/` because that is where
 forge tooling and templates look, not because that forge is a tracker here — GitHub is the only tracker.
