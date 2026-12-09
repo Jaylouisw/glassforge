@@ -29,6 +29,9 @@
 
 const geo = require('./geo');
 const kml = require('./kml');
+// The coordinate-alias sentences every other point reader answers (`lng` for `lon`, `latitude` for
+// `lat`): gh#895.
+const designFields = require('./design-fields');
 
 const VERTEX_PRECISION = 6;        // ~0.11 m: two vertices this close are the same place
 const DEFAULT_JOIN_M = 1.5;        // KML lines from different drawings rarely share exact endpoints
@@ -179,6 +182,17 @@ function normaliseLine(line, i, total) {
   for (let k = 0; k < coords.length; k++) {
     const p = coords[k];
     if (!geo.isCoordinate(p)) {
+      // gh#895: a point placed under `lng` is a coordinate one key from where this reader looks, not
+      // a point with no longitude - `lat 51.5, lon undefined` names the lookup and hides the key the
+      // caller wrote. The alias sentence is the one every other coordinate object an API body carries
+      // already answers (`engine/design-fields.ts`); the shape words below keep the point that really
+      // is short an axis, and the tuple, which no order can be guessed for.
+      const at = 'network ' + where + ' coordinate ' + (k + 1);
+      const alias = designFields.latitudeAliasProblem(p, at) || designFields.longitudeAliasProblem(p, at);
+      if (alias) {
+        throw new TypeError(alias + ' Dropping it would join the street across the gap and measure a ' +
+          'route that is not there');
+      }
       // A point is `{ lat, lon }`. An array has no `lat` or `lon` property, so the old sentence
       // printed `lat undefined, lon undefined` for a caller who wrote a real tuple - KML orders a
       // coordinate `lon,lat`, and a GeoJSON-style pair is the same two numbers in the wrong shape.

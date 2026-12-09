@@ -445,6 +445,20 @@ function cableToBuyForRoute(points, opts) {
   for (let i = 0; i < points.length; i++) {
     const point = points[i];
     if (geo.isCoordinate(point)) continue;
+    // gh#895. `lng` is the key every map library but GeoJSON writes, and every other coordinate
+    // object an API body carries already refuses it by name (a demand row, a design head-end, a link
+    // site, a project node - `designFields.longitudeAliasProblem`). The shape sentence below read the
+    // key this function does not look for as an axis that is absent: `{ lat: 51.5, lng: -0.1 }`
+    // answered "lon undefined", a longitude the body carries reported missing, and a caller greps
+    // their request for that sentence and finds the key they wrote. `latitude` is the CSV header's
+    // word and answers "lat undefined" the same way. Both are named here, before the shape sentence,
+    // which keeps the point that really is short an axis.
+    const alias = designFields.latitudeAliasProblem(point, 'route point ' + i) ||
+      designFields.longitudeAliasProblem(point, 'route point ' + i);
+    if (alias) {
+      throw new TypeError(alias + ' Every point is measured, so a point the route cannot place is ' +
+        'refused rather than skipped: skipping it would shorten the cable without shortening the plan');
+    }
     throw new TypeError('route point ' + i + ' of ' + points.length +
       ' is not a { lat, lon } coordinate - got ' + pointShape(point) +
       '. Every point is measured, so a point the route cannot place is refused rather than skipped: ' +
