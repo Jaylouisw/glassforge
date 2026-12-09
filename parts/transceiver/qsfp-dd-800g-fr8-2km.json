@@ -1,0 +1,27 @@
+{
+  "kind": "transceiver",
+  "model": "qsfp-dd-800g-fr8-2km",
+  "vendor": "gigalight",
+  "label": "QSFP-DD 800GBASE-FR8 2 km (8 x 100G, duplex LC/UPC)",
+  "speedMbps": 800000,
+  "wavelengthNm": 1310,
+  "reachM": 2000,
+  "txPowerDbmMin": -2.9,
+  "txPowerDbmMax": 4,
+  "rxSensitivityDbm": -5.9,
+  "rxOverloadDbm": 4,
+  "polish": "upc",
+  "sourceUrl": "https://www.gigalight.com/datasheets/GQD-SPO801-CIR8C.pdf",
+  "tags": [
+    "800000",
+    "1310nm",
+    "800g",
+    "fr8",
+    "2km",
+    "8x100g",
+    "wavelength-mux",
+    "duplex-lc",
+    "dc-to-dc"
+  ],
+  "notes": "800GBASE-FR8: eight 100G PAM4 lanes on eight wavelengths about 10 nm apart (L0 1268.5-1274.5 nm through L7 1338.5-1344.5 nm) multiplexed onto ONE duplex LC pair, 2 km on G.652 with KP4 FEC enabled in the host, 8 x 106.25 Gb/s, under 16 W, QSFP-DD MSA and CMIS, 0-70 C. The figures are the per-lane table that two QSFP-DD product sheets print identically - Gigalight GQD-SPO801-CIR8C (the sourceUrl here) and Fiberstamp FBL-800C8K02C, both labelled 800GBASE-FR8, 2 km SMF, duplex LC: average launch power -2.9..+4.0 dBm, OMAouter -0.8..+4.2 dBm, TDECQ at most 3.4 dB, extinction ratio at least 3.5 dB, receiver sensitivity in OMAouter -4.5 dBm (conformance signal at TP3, BER 2.4e-4 pre-FEC), average receive power -5.9..+4.0 dBm, receiver reflectance at most -26 dB, LOS assert -14..-13 dBm. Two sheets rather than one vendor's opinion, but class figures on a sample and not a measured module. This row keeps the AVERAGE receive minimum (-5.9), not the OMA sensitivity (-4.5), for the reason every class row here does: a launch figure is subtracted from an average receive figure, and the 1.4 dB between the two is the OMA-to-average conversion rather than slack. Class = -2.9 minus -5.9 = 3.0 dB. That is the same lane budget as qsfp28-100g-dr-500m, qsfp-dd-400g-dr4-500m and osfp-800g-dr8-500m because it is literally the same 100G PAM4 lane: FR8 buys distance with wavelengths where DR8 buys it with fibres. WHY THE ROW EXISTS: the 800G ladder was DR8 at 500 m (8 parallel lanes on MPO-16), a draft 4 x 200G FR4 class at 2 km, and 2xLR4 / LR8 at 10 km, so a 2 km 800G hop on eight 100G lanes had only the 802.3dj draft row to name - 4 x 200G, a different lane plan, on figures the standard has not published yet. This is the published 802.3df rung at that distance, and it is the only 800G row here that spends TWO strands: DR8 and LR8 are 16 fibres per link and 2xFR4 / 2xLR4 are two duplex pairs, so a designer who copied the fibres: 16 advice from the DR8 row over-builds this one eight times. WHAT IT COSTS, measured by driving budget.pointToPoint on g652d-loose-12 at 1310 nm with two LC/UPC matings (2 x 0.25 = 0.50 dB): 2 km is 2 x 0.35 = 0.70 dB of fibre plus 0.50 dB of matings = 1.20 dB of ODN, headroom 1.80 dB, and it reads fail on the 3 dB design margin against its own 3.0 dB budget; 1 km is 0.85 dB of ODN and 2.15 dB of headroom, 500 m is 0.675 dB and 2.33 dB, and a bare patch is 0.50 dB and 2.50 dB (all measured, all fail). No length reads marginal or ok at the default margin, because marginal needs 3.0 dB of headroom and the two matings alone leave 2.5 dB: the 3.0 dB class cannot supply the 5 dB that ok asks for. At marginDb 1.8 the 2 km span reads marginal rather than fail, and at 2.5 it is fail again (measured), so a project that genuinely builds at this class has to lower the margin on purpose. Reach is a separate verdict and binds by name: 2,001 m adds the route-is-longer-than-the-optic-reaches reason, and a 2 km straight-line site pair in link.design becomes a 2,401.81 m leg at routeFactor 1.2, which fails on reach and on headroom at once (measured: headroom 1.66 dB). Overload is not the trap here: the +4.0 dBm launch ceiling equals the receiver maximum +4.0 dBm, so a back-to-back pair with two matings sits 0.5 dB under the point and needs no pad (measured: null attenuator, null launch-window pad) - but the verdict reads the overload clause at the launch floor, so the gh#5 caveat still applies and a pad is sized against the module's own transmit figure. WINDOW, AND WHY THE FIELD SAYS 1310: the eight lanes span 1268.5-1344.5 nm; the catalogue's cables publish attenuation at 1310, 1490 and 1550 nm only, so a row at 1271 or 1341 nm would be refused by every cable it could be budgeted on (publishes no attenuation at that wavelength), and 1310 nm is the nearest published window to the middle of the band. The short reach keeps the lane-dependent error to hundredths of a dB, but this is one wavelength per row, not a per-lane budget. MIXED PAIRS ARE ACCEPTED SILENTLY: the pair check compares rate and wavelength only, so this row mated to osfp-800g-dr8-500m, qsfp-dd-800g-2xlr4-10km, osfp-800g-fr4-2km or qsfp-dd-800g-lr8-10km answers ok (measured, all four) while the lane plans are 8 x 100G WDM on duplex, 8 x 100G parallel on MPO-16, 2 x 400G WDM and 4 x 200G WDM - none interoperates, and the DR8 and LR8 ends are APC where this one is UPC. Pair FR8 with FR8; a 400G mate is refused by name (the optics run at different rates, 800000 and 400000 Mb/s). FEC IS PART OF THE PART: 2 km is quoted with KP4 FEC enabled in the host, and nothing in the engine can see the host's FEC setting. Hand-select: auto-design's active ladder offers 1G and 10G optics, not 800G, so this row is for a hand-drawn site-to-site circuit. Replace every figure here with the test report of the optic actually purchased before pricing a build."
+}
