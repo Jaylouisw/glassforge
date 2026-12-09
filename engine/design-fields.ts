@@ -109,8 +109,9 @@ const SYNONYM_FIELDS: Readonly<Record<string, string | undefined>> = {
  * casing, `headEnd`), then a word that names the same field (`fibers` for `strands`, `SYNONYM_FIELDS`
  * above), then singular/plural (both `+s` and `-ies`), then a prefix, then a trailing
  * character, then one edit
- * (a swap is one edit). The shortest candidate wins a tie, and ids break the remaining tie, so the
- * suggestion is deterministic.
+ * (a swap is one edit), then one edit of a plural field's singular - the doubled letter a hand
+ * drops, `spliter` for `splitters`, which is two edits from the plural itself. The shortest
+ * candidate wins a tie, and ids break the remaining tie, so the suggestion is deterministic.
  *
  * The trailing-character rule exists because every other rule starts from a four-character floor, and
  * the fields under four characters are exactly the ones that select a whole search. Measured on a
@@ -152,7 +153,17 @@ export function suggestField(field: string, known: FieldList): string | null {
     // only shape of one-letter slip a three-character field can be caught in. Exactly one, so
     // `networkNotes` stays a caller's own key rather than a typo of `network`.
     const trailing = lower.length === cl.length + 1 && lower.indexOf(cl) === 0;
-    if (plural || prefix || near || trailing) hits.push(candidate);
+    // A slip of the *singular* of a plural field: one keystroke from a name the engine reads, and two
+    // from the plural `near` compares with, because the second edit is the doubled letter the hand
+    // dropped (`spliter` for `splitters`, `conector` for `connectors`). Measured on this engine, a
+    // 76 km GPON C+ design read `spliter: [{ model: 'plc-1x8-sca' }]` as ODN **17.22 dB, cascade 1,
+    // ok** where `splitters` prices **27.72 dB, 1:8** - 10.5 dB of splitter in neither the loss nor
+    // the plan, the exact shape the guard exists for. Five is the floor here, not the four `near`
+    // uses: `site` and `span` are four characters and one edit from a word a caller may keep on
+    // purpose (`size`), so only the long field names are reached through their singular.
+    const singular = cl.length >= 5 && cl.charAt(cl.length - 1) === 's' ? cl.slice(0, -1) : null;
+    const singularNear = singular !== null && lower.length >= 5 && distance(lower, singular) <= 1;
+    if (plural || prefix || near || trailing || singularNear) hits.push(candidate);
   }
   if (!hits.length) return null;
   hits.sort(function (a, b) {
