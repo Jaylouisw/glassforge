@@ -1,0 +1,29 @@
+{
+  "kind": "cable",
+  "model": "g657a1-drop-8",
+  "vendor": "STL",
+  "label": "STL RapidDrop flat unitube drop 8F, G.657.A1",
+  "fiberCount": 8,
+  "fibersPerTube": 24,
+  "construction": "loose-tube",
+  "fiberStandard": "G.657.A1",
+  "use": [
+    "drop"
+  ],
+  "drumM": 4000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "STL RapidDrop Flat Unitube Drop OFC, product specification dated 02/03/2024: single gel-filled tube (2.4 mm, one active tube) in a thermoplastic jacket with two embedded strength members and two ripcords under the jacket, 1.1 mm nominal jacket, 4.4 x 8.4 mm section and 38 kg/km for the 2-12 fibre builds, 5.0 x 9.5 mm and 60 kg/km for 24; tensile 1335 N, crush 100 N/cm (1,000 N per 10 cm), impact 5 Nm, torsion +/-180 degrees, minimum bend radius 20 x D installation and 15 x D after; longitudinal water blocking in the tube, water penetration 1 m head / 3 m sample / 24 h, drip test 30 cm at 70 C for 24 h, temperature cycling attenuation change 0.15 dB/km; -30 to +70 C installation, -40 to +70 C operation and storage; built to IEC 60793 / IEC 60794 / ANSI-ICEA S-87-640 / Telcordia GR-20 / EIA-TIA-598C colour code. This row is the 8-fibre build: the sheet's own cable-characteristics table prints six orderable codes - AA-0002, AA-0004, AA-0006, AA-0008, AA-0012 and AA-0024, each with fibre count 2, 4, 6, 8, 12, 24 - so AA-0008-SN-01-G-A-P1-00-BB, the 8-fibre code, is a product and not a count derived from a 12-fibre reel. Why the rung exists: the catalogue's drop family runs 1, 2, 4, 6 and 12 fibres (g657a2-drop-*, the Prysmian ResiLink ADF sheet, whose printed line items stop at 6 and then 12), so eight fibres had no rung at all - and eight is the ratio the planner itself defaults to (engine/design.js DEFAULTS.pon.ratios is [8, 16, 32]) and the size of the terminals this catalogue carries (mst-8, nap-8, optisheath-8-splitter-hardened, the NOVUX HST family at 2, 8 and 12). Measured by driving the engine on the default eight-ratio ladder: design.cableForSpan(8, 100, ['g652d-loose-12', 'g657a2-drop-6', 'g657a2-drop-12', 'g657a1-drop-8'], registry) answers g657a1-drop-8, and with this row removed the same call answers g652d-loose-12 - twelve fibres of gel-filled duct cable, four of them dead, for an eight-fibre run (drop g657a2-drop-12 only wins if the ladder names no loose-tube rung at all). A twelve-fibre span on that same four-model ladder still answers g652d-loose-12, because cableFor breaks a tie on model id and 'g652d-loose-12' sorts before 'g657a2-drop-12': this row moves the eight-fibre answer and leaves every other count where it was. DEFAULT_LADDER in engine/design.js names neither this row nor anything between two and twelve fibres, so auto-design still buys g652d-loose-12 for an eight-fibre 100 m span until the ladder names the rung - whether the drop rungs belong in the default is gh#155, and this part alone does not re-rank a design. At 301 m the same call answers g652d-loose-12, because cableForSpan floors every non-drop span at twelve fibres; that floor is the engine's rule and this row does not move it. Fibre, precisely: the sheet's fibre-type code is SN, printed as 'G.657.A1 / G.652.D' with STL Nova 250 glass and a 9.1 +/- 0.4 um mode field diameter at 1310 nm - one code covering both glasses, so the build ordered decides which. This row claims G.657.A1, the bend-insensitive one, because a flat drop is handled round corners; a build bought on G.652.D glass replaces this row rather than standing behind it, and it is the first G.657.A1 drop in the catalogue (the A2 rows are a different, tighter-bend grade). Attenuation, and exactly what kind of figure it is: the sheet publishes MAXIMUM cabled attenuation of 0.35 dB/km at 1310 nm and 0.23 dB/km at 1550 nm, PMD/LDV 0.1 ps/sqrt(km), and no 1490 nm figure at all. This row carries 0.35 / 0.22 / 0.21, the typical installed row every cable in this catalogue carries, deliberately: the 1310 figure is the sheet's own maximum, the 1550 figure is 0.02 BELOW the sheet's maximum and matches the flat drop rows either side of it, and 1490 is interpolated between the two published windows and is a citation of neither STL nor ITU-T. On a 150 m drop that difference is 0.003 dB - read the as-built OTDR for anything that gets signed, and do not read the 0.21 as a figure STL prints. The drum is the trap: the sheet's only put-ups are 13,123 ft (4,000 m) and 20,000 ft (6,096 m) at -0%/+5%, for all fibre counts, so drumM is 4,000 m here, and the drum binds before the length does: measured with length.billOfMaterials on a 56 m eight-fibre span, this row returns drumM 4000, one drum, purchaseM 4000 and 3,942.32 m spare, where g657a2-drop-1 on the same span buys an 800 m drum and 742.32 m of spare - that is the sheet's packaging, not an engine error, and it is why this row is a drum-fed feed cable rather than the per-house drop. Use this row for a drum-fed run (an eight-way terminal down one duct or one aerial stretch), buy a cut length and set drumM to it for a single drop, and keep g657a2-drop-1/2 for the per-house drops themselves. It is dielectric and not self-supporting - the sheet sells a toneable and a steel-strength-member variant under its own codes (product types F7 and the steel-wire option), and this row is neither; an aerial span needs the fig8 rows and a buriable one needs armour. One product specification's figures, not a measured build: replace every figure on this row with the cable actually purchased and its as-built attenuation before construction.",
+  "sourceUrl": "https://stl.tech/wp-content/uploads/2024/04/RapidDrop-Flat-Unitube-Drop-Cable-Datasheet_OFC_US.pdf",
+  "tags": [
+    "stl",
+    "rapiddrop",
+    "flat-drop",
+    "drop",
+    "g.657.a1",
+    "8f"
+  ]
+}
