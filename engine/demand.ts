@@ -15,6 +15,7 @@
 
 import { bbox, centroid, isCoordinate, type BBox, type Coordinate } from './geo';
 import { latitudeAliasProblem, longitudeAliasProblem } from './design-fields';
+import { decimalLiteral } from './decimal';
 
 /** Column names a header may use for each coordinate, in the order a match is preferred. */
 export const LAT_NAMES: readonly string[] = ['lat', 'latitude', 'latitud', 'y'];
@@ -164,10 +165,11 @@ function decimalComma(text: string): number | null {
  *
  * `Number()` is not a decimal reader, so a string has to be a decimal literal before it is one:
  * `Number('0x33')` is 51 and `Number('0o17')` is 15, which turned a cell that is not a coordinate
- * into a plausible latitude the range check cannot refuse (gh#759). The grammar below is the one a
- * spreadsheet writes - sign, digits, optional fraction, optional exponent - not `Number`'s leniency.
+ * into a plausible latitude the range check cannot refuse (gh#759). The grammar is
+ * `decimal.ts`'s - sign, digits, optional fraction, optional exponent, the shapes a spreadsheet
+ * writes - not `Number`'s leniency, and holding every reader to one copy is what keeps the KML
+ * tuple (gh#848) and the split ratio (gh#840) from drifting back.
  */
-const DECIMAL_LITERAL = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
 function numberOrNull(value: unknown): number | null {
   if (typeof value === 'number') return isFinite(value) ? value : null;
   if (typeof value === 'string' && value.trim() !== '') {
@@ -175,13 +177,12 @@ function numberOrNull(value: unknown): number | null {
     // A decimal literal, or not a figure at all: `Number()` also reads `0x33` (51), `0o17` (15) and
     // `0b110011` (51), so a cell that is not a coordinate landed on a plausible latitude - 0x33 is a
     // Dutch latitude, inside every range check - and the row was never reported as rejected (gh#759).
-    // This is the same rule as `Number('')` being 0: the raw text has to be the figure. A decimal
-    // exponent and a leading sign stay accepted, because a spreadsheet writes both.
-    if (DECIMAL_LITERAL.test(text)) {
-      const n = Number(text);
-      // `1e400` is a decimal literal that overflows a double: still not a coordinate.
-      return isFinite(n) ? n : null;
-    }
+    // This is the same rule as `Number('')` being 0: the raw text has to be the figure, and the
+    // grammar is `decimalLiteral`'s so the KML tuple and the split ratio are held to the same one
+    // (gh#848, gh#840) rather than to three copies that drift. `1e400` overflows a double and is
+    // still not a coordinate.
+    const literal = decimalLiteral(text);
+    if (literal !== null) return literal;
     return decimalComma(text);
   }
   return null;
