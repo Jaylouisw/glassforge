@@ -124,9 +124,24 @@ function listOf(value) {
  * `(unreadable)`), so the picker, the detail, the printed plan and every `/ops` edit agree.
  */
 function projectProblem(value) {
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return null;
-  return 'does not hold a project - a project is a JSON object with an id, nodes and spans, and ' +
-    'this file holds ' + shapeOf(value);
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return 'does not hold a project - a project is a JSON object with an id, nodes and spans, and ' +
+      'this file holds ' + shapeOf(value);
+  }
+  // An object root is a project root, and the plant inside it is `nodes` + `spans`. A file carrying
+  // neither list - a GeoJSON export dropped in the data directory, a saved API error - is still an
+  // object, and it used to be read as a project: `GET /api/projects/<id>` answered 200 for a body
+  // with no `nodes` or `spans` at all, `/print/project/<id>` printed a plant with none, and the
+  // picker drew a row with no name and no error. That is the blank row a `null`, an array and a bare
+  // string were already refused for, one shape further out (`{"type":"FeatureCollection",...}`
+  // measured exactly so). One list is enough to be a project with a fault the validator names
+  // (`spans must be an array`), so the rule is "no plant list at all" - never "not a clean plant",
+  // which would refuse the half-written files `/ops` can still repair.
+  if (!Array.isArray(value.nodes) && !Array.isArray(value.spans)) {
+    return 'does not hold a project - a project is a JSON object with an id, nodes and spans, and ' +
+      'this file holds an object with neither a "nodes" nor a "spans" list';
+  }
+  return null;
 }
 
 /**
