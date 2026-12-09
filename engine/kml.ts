@@ -800,17 +800,63 @@ function readCentralDirectory(buf: Buffer): ZipEntry[] {
   return entries;
 }
 
+/**
+ * The most one archive entry may expand to, in bytes.
+ *
+ * The upload endpoints read at most 25 MiB (`MAX_UPLOAD_BYTES` in `server/index.js`), and KML text
+ * deflates about 1000:1 - measured here, 150 MiB of document compressed to 149 KiB and inflated
+ * again in 104 ms. With no limit the largest upload asks this single-threaded server to allocate
+ * gigabytes, and `Buffer.toString` refuses past 512 MiB anyway, so the caller's file would be
+ * answered with Node's own sentence rather than a refusal naming theirs. 64 MiB is far past any
+ * drawing this reader parses inside a request, and the figure is per entry: a KMZ that ships a
+ * large overlay beside `doc.kml` still imports.
+ */
+const MAX_KMZ_ENTRY_BYTES = 64 * 1024 * 1024;
+
+/** The refusal for an entry past `MAX_KMZ_ENTRY_BYTES`, naming the entry, its figure and the cap. */
+function entryTooBig(name: string, how: string): Error {
+  return new Error('the KMZ entry "' + name + '" ' + how + ' past the ' +
+    (MAX_KMZ_ENTRY_BYTES / (1024 * 1024)).toFixed(0) + ' MiB one upload may expand to here - ' +
+    'text compresses about 1000:1, so a few hundred kilobytes of deflate can ask for gigabytes, and ' +
+    'the whole document is held in memory to read it: re-zip the drawing without the archive, or ' +
+    'split it');
+}
+
 function extractEntry(buf: Buffer, entry: ZipEntry): Buffer {
   const lh = entry.localOffset;
   if (lh + 30 > buf.length || buf.readUInt32LE(lh) !== 0x04034b50) {
     throw new Error('bad local header for zip entry "' + entry.name + '"');
+  }
+  // The directory states the size already, so a figure past the cap is refused before any bytes are
+  // touched. 0 is "not stated" - a writer that streams an entry fills the size in with a data
+  // descriptor - and 0xffffffff is the Zip64 marker, a size this reader cannot read (refused above).
+  if (entry.uncompSize > 0 && entry.uncompSize !== 0xffffffff &&
+      entry.uncompSize > MAX_KMZ_ENTRY_BYTES) {
+    throw entryTooBig(entry.name,
+      'declares ' + (entry.uncompSize / (1024 * 1024)).toFixed(1) + ' MiB uncompressed,');
+  }
+  // A stored entry's uncompressed size *is* its data length, so the same bound applies to what is
+  // about to be handed back as the document.
+  if (entry.method === 0 && entry.compSize > MAX_KMZ_ENTRY_BYTES) {
+    throw entryTooBig(entry.name,
+      'carries ' + (entry.compSize / (1024 * 1024)).toFixed(1) + ' MiB stored,');
   }
   const nameLen = buf.readUInt16LE(lh + 26);
   const extraLen = buf.readUInt16LE(lh + 28);
   const start = lh + 30 + nameLen + extraLen;
   const data = buf.slice(start, start + entry.compSize);
   if (entry.method === 0) return data;
-  if (entry.method === 8) return zlib.inflateRawSync(data);
+  if (entry.method === 8) {
+    // The declared size is a writer's claim; the inflater's own output limit is the guarantee, so a
+    // directory that states 0 cannot expand without a bound either.
+    try {
+      return zlib.inflateRawSync(data, { maxOutputLength: MAX_KMZ_ENTRY_BYTES });
+    } catch (err) {
+      const code = (err as { code?: unknown }).code;
+      if (code === 'ERR_BUFFER_TOO_LARGE') throw entryTooBig(entry.name, 'inflates');
+      throw err;
+    }
+  }
   throw new Error('unsupported compression method ' + entry.method + ' for "' + entry.name + '"');
 }
 
