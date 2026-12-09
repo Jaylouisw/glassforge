@@ -1,0 +1,20 @@
+{
+  "kind": "splice",
+  "model": "fibrlok-2529-as",
+  "vendor": "3M",
+  "label": "3M Fibrlok II 2529-AS angle mechanical splice (high return loss)",
+  "lossDb": 0.1,
+  "maxLossDb": 0.25,
+  "notes": "3M Fibrlok II Angle Fiber Splice 2529-AS, from 3M's Fibrlok angle-splice data sheet (Communication Markets Division, 2008; Corning's Fibrlok brochure CRR-919-AEN carries the same family table): the 2529 body for 250 and 900 um fibre, used with angle-cleaved fibre, the keyed angle-cleave holders, assembly tool 2501-AS and the 2535 angle cleaver (kit 2565), -40 to 70 C. It exists in the catalogue for the one figure the flat part does not publish: a MAXIMUM. The sheet prints insertion loss < 0.1 dB typical and < 0.25 dB max per IEC 61753-131-3, and return loss 65 dB typical at room temperature with > 60 dB over -40 to 70 C to the same standard, against the flat 2529's < -55 dB typical and < -35 dB over temperature. That pairing - a published acceptance max and a 10 dB better reflectance - is the reason a plant carrying an analogue video overlay or RFoG on the PON names this row instead of the flat joint. WHAT THE ENGINE DOES NOT READ: reflectance. budget charges lossDb only, so this row budgets exactly like fibrlok-2529 - measured on the 20-joint probe in test/parts-fibrlok-splice.test.js, the same plant reads the same 24.10 dB ODN on either Fibrlok row, and the choice between them is the return-loss requirement of the service on the fibre, not a different number. 0.1 dB is the sheet's typical, a distribution's centre and not a guard band; the 0.25 dB max is the standard's acceptance limit and is what maxLossDb carries, so a contract that tests to IEC 61753-131-3 can hold this row and cannot hold the flat one to a published max at all. The cleave is the caveat: an angle splice needs the keyed angle cleaver and a bench check, and a flat-cleaved fibre in an angle body is a joint nobody has qualified. One datasheet's figures, not a measured build: replace 0.1 dB with the loss measured on the splices you install and 0.25 dB with the acceptance limit you buy them under.",
+  "sourceUrl": "https://multimedia.3m.com/mws/media/1379716O/cpes-zubehor-lwl-universal-spleissverbinder-fibrlok-2.pdf",
+  "tags": [
+    "3m",
+    "corning",
+    "fibrlok",
+    "mechanical",
+    "splice",
+    "angle-cleave",
+    "return-loss",
+    "rfog"
+  ]
+}

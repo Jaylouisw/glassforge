@@ -1,0 +1,19 @@
+{
+  "kind": "splice",
+  "model": "fibrlok-2529",
+  "vendor": "3M",
+  "label": "3M Fibrlok II 2529 mechanical splice (flat cleave)",
+  "lossDb": 0.1,
+  "maxLossDb": 0.5,
+  "notes": "3M Fibrlok II Universal Optical Fiber Splice 2529, from 3M's Fibrlok Splices family data sheet (Communication Markets Division, 80-6116-2052-9, (c) 2016): a metallic v-groove splicing element with index-matching gel inside a moulded body and cap, no epoxy and no electrical power, tool 2501, any combination of 250 and 900 um coated fibre, -40 to +75 C operating and storage, 3.8 x 6.4 x 38.1 mm, mounted in a closure tray, a terminal or a NID. WHAT EACH FIGURE IS. 0.1 dB is the sheet's claimed MEAN insertion loss (\"< 0.1 dB typical\"), and the same sheet's histogram of 550 homogeneous 250 um splices prints a 0.07 dB mean with 0.2% of splices above 0.5 dB - so 0.1 dB here is the centre of a distribution, not a guarantee for the joint in the tray. The sheet publishes NO maximum, so maxLossDb 0.5 is where that distribution ends (the 99.8th percentile) and is the same acceptance limit the generic mechanical row carries; if a contract holds hand splices to 0.25 dB, name fibrlok-2529-as (whose sheet prints < 0.25 dB max to IEC 61753-131-3) or fuse the joint. Reflectance is < -55 dB typical at room temperature and < -35 dB over -40 to 75 C; the engine budgets loss and never reads reflectance, so a return-loss-sensitive plant (RF video overlay, RFoG) picks the angle row by policy rather than expecting the budget to see the difference. WHY THE ROW EXISTS. The only hand-made joint in the catalogue was a 0.30 dB contract typical on a 0.50 dB limit - the right conservative default for a splice of unknown make, and the wrong figure for a plant actually spliced with Fibrlok. Measured by driving budget.opticalBudget (20 km of G.652.D at 1490 nm, one plc-1x32-sca, 2 SC/APC matings, 20 joints, gpon-c-plus-8 into gpon-ont-4ge): ODN 28.10 dB / headroom 4.90 dB / verdict marginal on the generic row against 24.10 dB / 8.90 dB / ok on this one - 20 x (0.30 - 0.10) = 4.00 dB, which takes a hand-spliced plant from outside the 5 dB ok band to inside it without moving a metre of cable (the probe is test/parts-fibrlok-splice.test.js). The generic mechanical row stays the default for a joint nobody has bought yet; this row is a product you name, not a better assumption to apply to every splice. BRAND. Fibrlok was 3M's; Corning bought 3M's Communication Markets Division in 2018, and Corning's Fibrlok brochure CRR-919-AEN prints the same 2529/2539/2540G table with the same < 0.1 dB typical and < -55 dB reflectance, so the joint is still bought under either label. One datasheet's figures, not a measured build: replace 0.1 dB with the loss measured on the splices you install and 0.5 dB with the acceptance limit in the contract you buy them under.",
+  "sourceUrl": "https://multimedia.3m.com/mws/media/1087105O/3m-fibrlok-splices-data-sheet.pdf",
+  "tags": [
+    "3m",
+    "corning",
+    "fibrlok",
+    "mechanical",
+    "splice",
+    "flat-cleave",
+    "hand-splice"
+  ]
+}
