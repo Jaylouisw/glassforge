@@ -137,7 +137,15 @@ its own bookkeeping.
 
 1. **Cluster** the demand by merging upwards. Every house starts as its own cluster, and the pair whose
    union is legal - at most `ratio` houses, and one member within `pon.maxDropM` of all the others - is
-   merged, largest union first and then the closest medoids. Centres are real addresses (medoids), so a
+   merged, largest union first and then the closest medoids. That distance is straight-line even when
+   the run is routed, because it asks what one site can cover; the distance the caller is limiting -
+   how much cable reaches the house - is measured on the built tree instead. With a `network` supplied
+   the run from each splitter site to every house it serves (the distribution legs plus that house's
+   drop spur) is checked against `pon.maxDropM`, and a house beyond it refuses the candidate by
+   address: `1 drop(s) are further than pon.maxDropM 500 m along the street: "E" (d2) 821.9 m from its
+   splitter site - the limit follows the route when a network is supplied` (gh#810). Refusing rather
+   than warning lets a tighter ratio win; the straight-line plan is not re-judged, because there the
+   distance the merge measured is the length the design quotes. Centres are real addresses (medoids), so a
    box can be placed. The site count falls out of the geometry rather than out of a guessed `k`; on the
    gh#486 ladder it rises with the estate at both 1:8 and 1:32. It is a greedy cover, not the smallest one,
    and `test/design-clustering-capacity.test.js` pins the 1:8 and 1:32 ladders. `kmeansIterations`

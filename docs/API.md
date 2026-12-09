@@ -31,8 +31,8 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 290, byKind: { cable: 69, splitter: 31, olt: 60, ont: 43, transceiver: 37,
-                                   closure: 25, connector: 23, splice: 2 } },
+    parts: { total: 292, byKind: { cable: 69, splitter: 31, olt: 60, ont: 43, transceiver: 37,
+                                   closure: 27, connector: 23, splice: 2 } },
     projects: 0, uptimeS: 3 }
 ```
 <!-- health:end -->
@@ -395,6 +395,16 @@ cable`. Every candidate carries that sentence in its own `warnings`; a candidate
 buying parallel cables also appears in `notes` (`<label>: <sentence>`), because `best.warnings` holds
 the winner's only. Supplying the rung removes the bundle and the sentence together.
 
+`pon.maxDropM` (default 500, metres) is the longest run from a splitter site to a house, and it is
+enforced twice: the clusterer groups houses within it as the crow flies, and when `network` is supplied
+the built tree is measured too - the distribution legs plus the house's own drop spur - so a house the
+streets put further out refuses the candidate by name (`1 drop(s) are further than pon.maxDropM 500 m
+along the street: "E" (d2) 821.9 m from its splitter site - the limit follows the route when a network
+is supplied`). Without a graph the straight-line distance the clusterer measured *is* the length the
+design quotes, so a cluster inside the limit is not re-judged. A candidate refused this way carries
+`feasible: false` and the sentence in `reasons`; when no candidate meets the limit the run is `ok: false`,
+and where a tighter ratio does meet it that candidate wins instead (gh#810).
+
 `kmeansIterations` (default 8, a whole number ≥ 1) is the number of Lloyd passes the PON clusterer runs
 after the merge has decided how many splitter sites the demand needs. The count comes from the merge
 (see [AUTO-DESIGN.md](AUTO-DESIGN.md#pon)), so extra passes move each site inside its cluster rather than
@@ -438,8 +448,8 @@ See [AUTO-DESIGN.md](AUTO-DESIGN.md).
 
 ```
 POST /api/design/link
-  { sites: { a: { name?, lat, lon }, b: { name?, lat, lon } },
-    optics: { a: transceiver model, b: transceiver model },
+  { sites: { a: { name?, lat, lon }, b: { name?, lat, lon } },   (or a?/b?, or from?/to?)
+    optics: { a: transceiver model, b: transceiver model },       (or opticA?/opticB?, or optic?)
     network?: KML text | [polylines] | { edges: [{ coords }] },
     protection?: "diverse" (default) | "single",
     direction?: "down" (default) | "up",
@@ -450,6 +460,27 @@ POST /api/design/link
   → { ok, mode: "link", technology, routeMethod, network, sites, protection, legs, paths, runs,
       diversity, thirdParty, bom, verdict, upstreamVerdict, reasons, warnings, notes }
 ```
+
+`sites` and `optics` are the shape a caller should send, and each has shorthands the engine reads, so a
+body written the other way is not refused for its wrapper: the two sites may be top-level `a`/`b` or
+`from`/`to`, and the optics may be `opticA`/`opticB` or one model for both ends as `optic`. They are
+alternatives, and the precedence is fixed in `engine/link.js`: a present `sites` is used whole
+(`o.sites || { a: o.a || o.from, b: o.b || o.to }`), so a body carrying both `sites` and `from`/`to`
+designs the `sites` pair, and each end comes from `optics.a`, then `opticA`, then the shared `optic`
+(`endOptic`). Measured on a 1 Gb/s circuit, `{"optics":{"a":"sfp-1g-lx-10km","b":"sfp-1g-lx-10km"},
+"opticA":"sfp-plus-10g-lr-10km"}` answers `ok` - the pair in `optics` wins - while
+`{"optic":"sfp-1g-lx-10km","opticA":"sfp-plus-10g-lr-10km"}` with no `optics` refuses with `the optics
+run at different rates (10000 and 1000 Mb/s) - they cannot form a link`, because `opticA` named site A
+and the shared `optic` named site B. All five site spellings and all four optic spellings are on
+`LINK_OPTION_FIELDS`, so a near miss of one is the 400 below (`"opticsA" … did you mean "opticA"?`,
+`"site" … did you mean "sites"?`) rather than a key the link never reads - and that 400 prints them:
+`Fields it reads: sites, a, from, b, to, optics, optic, opticA, opticB, fibres, …`.
+
+A body that names no optic at all is refused, and the sentence names the three ways to name one:
+`a link needs an optic at each end, and this body named none - send "optics": { "a": "<model>", "b":
+"<model>" }, or one model for both ends as "optic": "<model>" (or "opticA" and "opticB" to name the
+ends separately). A circuit is budgeted on its optics: reach, loss budget and the overload point are
+theirs, so an engine-chosen pair would answer for a circuit the caller did not ask for.`
 
 The options are read through a fixed list, and a **near miss is a 400 naming the field**. A key the
 link does not read is not a setting it rejected - it is not a key at all, so the default ran and the
