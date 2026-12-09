@@ -69,7 +69,7 @@ requests agree — an ETag that changes every request revalidates nothing. That 
 
 ```
 GET    /api/projects               → { projects: [{ id, name, updatedAt, nodes, spans, onts }] }
-POST   /api/projects { name, olt? }→ 201, the new project
+POST   /api/projects { name, olt? }→ 201, the new project (`olt` is a model string, see below)
 GET    /api/projects/:id           → project + derived { summary, stats, errors, warnings }
 PUT    /api/projects/:id { ... }   → merge the body in, validate the whole project (400 + errors)
 DELETE /api/projects/:id
@@ -122,6 +122,20 @@ with `400` naming those keys. `plant` is the same two lists under the name the d
 then creates the project holds exactly this object. A `201` for a plant the create dropped read as a
 project that is saved and is empty; send the plant to `PUT /api/projects/:id` as `nodes` and
 `spans` (the whole project is validated) or one edit at a time to `/ops`.
+
+`olt` is the **model string** itself, not the `{ "model": ... }` object every other door names a
+part with: a design's `olt` (and its active `headEnd`) and an `/ops` node all take `{ "model": ... }`,
+and a create is the one field written the other way - `{"name":"Site A","olt":"gpon-b-plus-8"}`. A caller
+who follows the habit is refused by the shape rather than by the catalogue - `the create field "olt" is
+the model string itself - the id of the part to plant as the root - and this body carries an object with
+model "gpon-b-plus-8". Send "olt": "gpon-b-plus-8" beside "name"; the { "model": ... } shape is how a
+design and an /ops node name a part, not how a create reads it.` The lookup used to read the object as a
+key and answer `no olt part with model "[object Object]"`, a value nobody typed, and a list was
+stringified into a real model name. A present empty or blank string is refused too, because a `201`
+with nothing planted surfaces on the next budget as `exactly one olt or headend node is required, found
+0`: omit `olt`, or send `null`, for a project with no root yet. `test/api-create-olt-shape.test.js`
+drives the object, the list, the number, the empty string and the working string.
+
 A key outside that list stays ignored (`notes`, a client's own bookkeeping) - unless it is a
 **near miss** of one of the two fields the create reads. `nmae`, `Name` and `oltt` are one keystroke
 from `name` and `olt`, and a project built from one is a project the caller cannot see or correct on
