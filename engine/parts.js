@@ -340,6 +340,23 @@ function searchKey(spec) {
   return spec._search;
 }
 
+/**
+ * "a cable", "an olt" - the article a sentence needs before a kind name.
+ *
+ * The eight kinds are two vowel-initial (`olt`, `ont`) and six consonant-initial, so a single "a"
+ * reads "a olt" in two of the eight cases this sentence is written for.
+ */
+function kindArticle(kind) {
+  return (/^[aeiou]/i.test(kind) ? 'an ' : 'a ') + kind;
+}
+
+/** "an ont", "a cable or a splice", "a, b or c" - one list, in the register these sentences use. */
+function articleList(kinds) {
+  if (kinds.length === 1) return kindArticle(kinds[0]);
+  if (kinds.length === 2) return kindArticle(kinds[0]) + ' or ' + kindArticle(kinds[1]);
+  return kinds.slice(0, -1).map(kindArticle).join(', ') + ' or ' + kindArticle(kinds[kinds.length - 1]);
+}
+
 class Registry {
   constructor(specs) {
     this.byKind = {};
@@ -357,6 +374,40 @@ class Registry {
   }
 
   has(kind, model) { return this.byKind[kind] ? this.byKind[kind].has(model) : false; }
+
+  /**
+   * Every kind whose catalogue holds `model`, in `KINDS` order.
+   *
+   * The catalogue is eight directories keyed by kind, and an id is unique only within one: nothing in
+   * the engine stops one string existing as both a cable and a splice. A refusal that names "the kind"
+   * therefore names a list, not an assumption, and a model that is not a string holds no kind at all.
+   */
+  kindsOf(model) {
+    if (typeof model !== 'string') return [];
+    const held = [];
+    for (const kind of KINDS) {
+      if (this.byKind[kind].has(model)) held.push(kind);
+    }
+    return held;
+  }
+
+  /**
+   * The clause that turns "no such part" into "that part is the wrong kind", or `''`.
+   *
+   * A lookup names a model *and* a kind, and a caller who swaps the kind was answered as if the model
+   * did not exist: `get('olt', 'gpon-ont-1ge')` said `unknown olt model ...` and spent its remedy on
+   * the OLT catalogue, while the part the caller typed is one directory across. The spelling is not
+   * the fault, so the sentence says which kind holds it. `asked` is one kind or the several kinds a
+   * node type accepts; a kind the model is held under is never part of the "not" list,
+   * because a model that is also one of the asked kinds is returned by `get`, not refused.
+   */
+  wrongKindClause(model, asked) {
+    const askedKinds = Array.isArray(asked) ? asked : [asked];
+    const held = this.kindsOf(model).filter(function (kind) { return askedKinds.indexOf(kind) === -1; });
+    if (!held.length) return '';
+    return ' - that model is ' + articleList(held) + ', not ' + articleList(askedKinds) +
+      ': the part exists under another kind, so the kind is what is wrong here, not the model';
+  }
 
   /**
    * The " - known models: ..." tail of an unknown-model refusal (SPEC §8), for one kind or for the
@@ -394,7 +445,8 @@ class Registry {
         ' - ' + modelShapeRemedy(shape) + this.knownModelsTail(kind));
     }
     const spec = table.get(model);
-    if (!spec) throw new Error('unknown ' + kind + ' model "' + model + '"' + this.knownModelsTail(kind));
+    if (!spec) throw new Error('unknown ' + kind + ' model "' + model + '"' +
+        this.wrongKindClause(model, kind) + this.knownModelsTail(kind));
     return spec;
   }
 

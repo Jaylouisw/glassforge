@@ -1569,7 +1569,7 @@ function validate(plant, registry) {
           // all while `registry.get` named eight for the same fact (SPEC §8). An `ont` accepts an
           // ONT or a transceiver, so both catalogues are offered - the message says "ont/transceiver".
           const message = 'node "' + node.id + '" uses unknown ' + allowed.join('/') + ' model "' + node.model + '"' +
-            registry.knownModelsTail(allowed);
+            registry.wrongKindClause(node.model, allowed) + registry.knownModelsTail(allowed);
           if (node.type === 'closure') warnings.push(message);
           else errors.push(message);
         }
@@ -1700,7 +1700,8 @@ function validate(plant, registry) {
           ' - a span names its cable by the model id itself, a string, so ' +
           partsModule.modelShapeRemedy(shape));
       } else if (!registry.has('cable', span.cable)) {
-        errors.push('span "' + span.id + '" uses unknown cable model "' + span.cable + '"' + registry.knownModelsTail('cable'));
+        errors.push('span "' + span.id + '" uses unknown cable model "' + span.cable + '"' +
+          registry.wrongKindClause(span.cable, 'cable') + registry.knownModelsTail('cable'));
       }
     }
     const lengthFault = measuredLengthProblem(span);
