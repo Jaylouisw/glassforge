@@ -336,6 +336,37 @@ function serveStatic(req, res, urlPath) {
   res.end(entry.body);
 }
 
+/**
+ * Whether a path outside `/api` names something this server actually serves.
+ *
+ * The read-only method gate below used to ask "is the method wrong" before "is the path there", so
+ * a write to a path that does not exist answered `405 ... it answers GET, HEAD`: `POST /api`
+ * advertised a method list for a path whose own `GET` is `404 not found`, and `POST /nope.txt`
+ * promised a file that is not on disk. docs/API.md: "an unknown path is still the `404` above,
+ * whatever method it is asked with." These are the rules `serveStatic` and the plan route use,
+ * asked without reading the file.
+ */
+function readOnlyPathExists(urlPath, dataRoot) {
+  if (urlPath === '/fiber.js') return true;
+  if (urlPath.indexOf('/print/project/') === 0) {
+    try {
+      store.readProject(urlPath.slice('/print/project/'.length), dataRoot);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+  const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  if (rel.indexOf('..') !== -1) return false;
+  const file = path.join(WEB_DIR, rel);
+  if (!CONTENT_TYPES[path.extname(file)]) return false;
+  try {
+    return fs.statSync(file).isFile();
+  } catch (err) {
+    return false;
+  }
+}
+
 function serveEngineFile(req, res, name) {
   // One engine file is shared with the browser verbatim: the TIA-598 colour table and the strand
   // addressing. Serving the engine's own copy is the only way to guarantee the UI and the splice
@@ -1161,8 +1192,19 @@ async function handle(req, res, ctx) {
   // docs/API.md promises every 405 names the path and carries `Allow`. The plan page and the static
   // files are read-only surfaces outside `/api`, and this fallthrough answered a bare
   // `method not allowed`: a script that POSTed a plan learned neither the path nor the method to
-  // send instead. A GET to a file that is not there is still a 404 - Allow is about the method.
-  if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed(req, res, pathname, ['GET', 'HEAD']);
+  // send instead.
+  //
+  // The path is settled before the method, because a 405 says "this resource exists and answers
+  // these methods" - a promise a path that is not there cannot keep. `POST /api` answered
+  // `405 ... it answers GET, HEAD` while `GET /api` answered `404 not found`, and `POST /nope.txt`
+  // advertised a file that does not exist; docs/API.md: an unknown path is the 404 whatever method
+  // it is asked with. A traversal is the 400 the read door gives it, on either method.
+  if (method !== 'GET' && method !== 'HEAD') {
+    const traversal = pathname === '/' ? '' : pathname.replace(/^\/+/, '');
+    if (traversal.indexOf('..') !== -1) return fail(req, res, 400, 'bad path');
+    if (!readOnlyPathExists(pathname, ctx.dataRoot)) return fail(req, res, 404, 'not found');
+    return methodNotAllowed(req, res, pathname, ['GET', 'HEAD']);
+  }
   if (pathname.indexOf('/print/project/') === 0) {
     const id = pathname.slice('/print/project/'.length);
     let project;
