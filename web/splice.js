@@ -46,13 +46,29 @@
   }
 
   /**
-   * A strand number, or null. Accepts a numeric string the way strandIndexOf does, so the tab and
-   * the ledger never disagree about which entries are strands.
+   * A strand number, or null, read the way the ledger reads one.
+   *
+   * The comment here used to claim this agreed with `strandIndexOf` while converting with
+   * `Number()`, and it did not: `strandIndexOf` reads the engine's one decimal grammar
+   * (`engine/decimal.ts`), so `"0x10"` is not a strand to the ledger and 16 to this tab. Measured
+   * on a 24-fibre span holding `strands: ["0x10"]`: the ledger (and `validate`, and the printed
+   * schedule) named it "not a strand number" and used 0 of 24, while the tab drew one row,
+   * strand 16, T02-F04 - one plant scheduling two different fibres on paper and on screen (gh#926).
+   * `"1e1"` is 10 on both sides: an exponent is a decimal literal, a radix is not.
+   *
+   * The grammar is copied because this file is served to the browser as it is and cannot `require()`
+   * the engine, the same copy `web/app.js` carries for its head-end boxes;
+   * `test/splice-tab-strand-grammar.test.js` holds this reader and `fiber`'s to
+   * `decimal.decimalLiteral` spelling by spelling.
    */
+  const DECIMAL_FIGURE = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
+
   function strandIndex(raw) {
     if (typeof raw === 'number') return Number.isInteger(raw) && raw >= 1 ? raw : null;
-    if (typeof raw === 'string' && raw.trim() !== '') {
-      const n = Number(raw);
+    if (typeof raw === 'string') {
+      const text = raw.trim();
+      if (!DECIMAL_FIGURE.test(text)) return null;
+      const n = Number(text);
       return Number.isInteger(n) && n >= 1 ? n : null;
     }
     return null;

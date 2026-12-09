@@ -73,6 +73,34 @@ const COLORS: readonly FibreColour[] = [
 const DEFAULT_FIBERS_PER_TUBE = 12;
 
 /**
+ * The decimal figure a caller wrote, or null.
+ *
+ * A position, a strand index, a fibre count and a tube size are figures, and this engine reads a
+ * figure through one grammar (engine/decimal.ts): sign, digits, an optional fraction and an
+ * optional exponent. Number() reads three spellings a planner never writes - 0x10 as 16, 0b1010
+ * as 10, 0o10 as 8 - and each was fixed at its own reader as it was found (gh#759 demand CSV,
+ * gh#840 /api/design/splitter, gh#848 KML). The colour table was the reader left: colorFor(0x10)
+ * answered the colour of tube-2 position 4 and addressFor(0x10) addressed strand 16, while
+ * network.strandIndexOf refused that spelling and validate named it not a strand number - the
+ * splice tab then drew a fibre the ledger said did not exist.
+ *
+ * This is a copy of the grammar, not a second definition of the rule: fiber.js is served verbatim
+ * at /fiber.js and cannot require() the engine module in the browser, and web/app.js carries the
+ * same copy for its head-end boxes. test/splice-tab-strand-grammar.test.js holds this reader and
+ * the tab to decimal.decimalLiteral spelling by spelling, so a change to either grammar fails a
+ * test instead of drifting silently.
+ */
+const DECIMAL_FIGURE = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
+
+function decimalFigure(value: number | string): number | null {
+  if (typeof value === 'number') return isFinite(value) ? value : null;
+  const text = value.trim();
+  if (!DECIMAL_FIGURE.test(text)) return null;
+  const n = Number(text);
+  return isFinite(n) ? n : null;
+}
+
+/**
  * TIA-598-D repeats the twelve base colours through position 48, and marks every repeat:
  *
  *   1-12   the base colour
@@ -113,8 +141,10 @@ const BANDS: readonly (ColourBand | null)[] = [
  * repeat (13 and up) carries `marking` and `label`.
  */
 function colorFor(position: number | string): ColourInfo {
-  const n = Number(position);
-  if (!Number.isInteger(n) || n < 1) throw new RangeError('fibre position must be a positive integer, got ' + position);
+  const n = decimalFigure(position);
+  if (n === null || !Number.isInteger(n) || n < 1) {
+    throw new RangeError('fibre position must be a positive integer, got ' + position);
+  }
   const base = COLORS[(n - 1) % COLORS.length];
   const band = BANDS[Math.floor((n - 1) / COLORS.length)];
   if (!band) return base;
@@ -136,8 +166,9 @@ function isStandardColor(name: string): boolean {
 }
 
 function fibersPerTubeOf(opts?: AddressOptions): number {
-  const n = opts && opts.fibersPerTube !== undefined ? Number(opts.fibersPerTube) : DEFAULT_FIBERS_PER_TUBE;
-  if (!Number.isInteger(n) || n < 1 || n > 24) {
+  const given = opts ? opts.fibersPerTube : undefined;
+  const n = given === undefined ? DEFAULT_FIBERS_PER_TUBE : decimalFigure(given);
+  if (n === null || !Number.isInteger(n) || n < 1 || n > 24) {
     throw new RangeError('fibersPerTube must be an integer 1..24, got ' + (opts && opts.fibersPerTube));
   }
   return n;
@@ -149,8 +180,8 @@ function fibersPerTubeOf(opts?: AddressOptions): number {
  */
 function addressFor(strandIndex: number | string, opts?: AddressOptions): FibreAddress {
   const perTube = fibersPerTubeOf(opts);
-  const index = Number(strandIndex);
-  if (!Number.isInteger(index) || index < 1) {
+  const index = decimalFigure(strandIndex);
+  if (index === null || !Number.isInteger(index) || index < 1) {
     throw new RangeError('strand index must be a positive integer, got ' + strandIndex);
   }
   const tube = Math.ceil(index / perTube);
@@ -188,13 +219,15 @@ function labelFor(tube: number, fiber: number, opts?: AddressOptions): string {
  * the bundle is refused by name - labelling it cable 3 of 2 is the bug this replaces.
  */
 function bundleAddressFor(strandIndex: number | string, fiberCount?: number | null, bundles?: number | null, opts?: AddressOptions): BundleAddress {
-  const index = Number(strandIndex);
-  if (!Number.isInteger(index) || index < 1) {
+  const index = decimalFigure(strandIndex);
+  if (index === null || !Number.isInteger(index) || index < 1) {
     throw new RangeError('strand index must be a positive integer, got ' + strandIndex);
   }
-  const n = bundles === undefined || bundles === null ? 1 : Number(bundles);
-  if (!Number.isInteger(n) || n < 1) throw new RangeError('bundles must be a positive integer, got ' + bundles);
-  const per = fiberCount === undefined || fiberCount === null ? null : Number(fiberCount);
+  const n = bundles === undefined || bundles === null ? 1 : decimalFigure(bundles);
+  if (n === null || !Number.isInteger(n) || n < 1) {
+    throw new RangeError('bundles must be a positive integer, got ' + bundles);
+  }
+  const per = fiberCount === undefined || fiberCount === null ? null : decimalFigure(fiberCount);
   if (per !== null && (!Number.isInteger(per) || per < 1)) {
     throw new RangeError('fiberCount must be a positive integer, got ' + fiberCount);
   }
@@ -214,15 +247,19 @@ function bundleAddressFor(strandIndex: number | string, fiberCount?: number | nu
 
 function tubeCount(fiberCount: number | string, opts?: AddressOptions): number {
   const perTube = fibersPerTubeOf(opts);
-  const n = Number(fiberCount);
-  if (!Number.isInteger(n) || n < 0) throw new RangeError('fiberCount must be a non-negative integer, got ' + fiberCount);
+  const n = decimalFigure(fiberCount);
+  if (n === null || !Number.isInteger(n) || n < 0) {
+    throw new RangeError('fiberCount must be a non-negative integer, got ' + fiberCount);
+  }
   return Math.ceil(n / perTube);
 }
 
 /** Every strand of a cable, in order. The provenance of every splice diagram in the app. */
 function plan(fiberCount: number | string, opts?: AddressOptions): FibreAddress[] {
-  const n = Number(fiberCount);
-  if (!Number.isInteger(n) || n < 1) throw new RangeError('fiberCount must be a positive integer, got ' + fiberCount);
+  const n = decimalFigure(fiberCount);
+  if (n === null || !Number.isInteger(n) || n < 1) {
+    throw new RangeError('fiberCount must be a positive integer, got ' + fiberCount);
+  }
   const out: FibreAddress[] = [];
   for (let i = 1; i <= n; i++) out.push(addressFor(i, opts));
   return out;
