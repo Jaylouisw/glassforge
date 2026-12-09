@@ -1,0 +1,30 @@
+{
+  "kind": "cable",
+  "model": "g657b3-indoor-2",
+  "vendor": "3M",
+  "label": "3M B3T-RPI-02 plenum riser 2F, G.657.B3 ultra bend-insensitive",
+  "fiberCount": 2,
+  "fibersPerTube": 2,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.B3",
+  "use": [
+    "indoor"
+  ],
+  "attenuationDbPerKm": {
+    "1310": 0.4,
+    "1490": 0.34,
+    "1550": 0.3
+  },
+  "sourceUrl": "https://multimedia.3m.com/mws/media/875557O/3m-high-performance-singlemode-fiber-cable-datasheet.pdf",
+  "notes": "3M High Performance Singlemode Fiber Cable data sheet 80-6113-8681-6 (3M 2015), indoor plenum table: two 900 um tight-buffered G.657.B3 fibres (5.0 mm minimum bend radius) in ONE 2.9 mm (0.114 in) round plenum jacket over aramid yarn, yellow jacket printed in feet, 50 lb (220 N) installation pull and 15 lb (66 N) maximum operating load. Part B3T-RPI-02, 3M ID 80-6114-8493-4 - the round two-fibre build; the sheet's other two-fibre build is the zipcord B3T-ZPI-02 (2.0 x 4.4 mm), a different product this catalogue does not carry. Plenum rated OFNP/OFCP/FT-6; built to Telcordia GR-409-2, ANSI/ICEA S-83-596, UL-1685, UL-1666, NFPA-262, CSA C22.2 No 230 and TIA 568-C.3; shipping and storage -40 to +80 C, installation 0 to +60 C, operation 0 to +80 C; cutoff wavelength <= 1260 nm. Two fibres in the tube, so the strands address T01-F01 blue and T01-F02 orange per TIA-598 - the sequence engine/fiber.js serves at /fiber.js - which is the pair a working-and-protect spur or an upstream/downstream-ready xG-PON leg is bought as.\n\nWHY THE ROW EXISTS. Everything said for g657b3-indoor-1 applies, and the pair is the point: the catalogue's indoor rows start at 12 fibre, so a two-flat or two-link plenum spur was bought as a 12F riser (g657a2-indoor-12) with ten strands dark. cableFor takes the smallest rung that fits, so a two-fibre span on a ladder naming this row and a 12F riser answers this row, and it is the only indoor row in the catalogue that is ultra-bend-insensitive - which matters where the cable turns inside a cabinet or round a tray edge.\n\nATTENUATION, and exactly what kind of figure. The sheet publishes 0.4/0.4/0.3 dB/km at 1310/1383/1550 nm as a MAXIMUM for both the one- and two-fibre plenum builds, and no 1490 nm figure; this row carries 0.40 at 1310, 0.34 at 1490 and 0.30 at 1550. The published windows are the sheet's maxima rather than the 0.35/0.22/0.21 typical row the rest of the catalogue carries, because 3M prints a ceiling and no typical - a 100 m run at 1310 is 0.040 dB against 0.035, a 0.005 dB difference inside a 3 dB margin. The 1490 figure is INTERPOLATED and is a citation of neither 3M nor ITU-T: 0.4 - (1490 - 1383) / (1550 - 1383) x 0.1 = 0.336, rounded to 0.34. Replace it with the as-built OTDR number before anything is signed; the vendor has no 1490 figure to check it against.\n\nNO PUT-UP, SO NO drumM. The plenum table prints no reel length, so this row states none and the BOM falls back to the engine's drumM option (2,000 m by default). A 20 m pair then prices as one 2,000 m drum until drumM is set from the purchase order - add it before quoting.\n\nBEND. G.657.B3 at a 5 mm radius, one turn: <= 0.15 dB at 1550 nm and <= 0.45 dB at 1625 nm, per the sheet. The engine does not budget macrobend loss, so this is a craft rule, not a charge.\n\nOne vendor's data sheet for one cable, not a measured install: replace the diameter, the ratings and every attenuation figure with the cable actually purchased before pricing a build.",
+  "tags": [
+    "3m",
+    "plenum",
+    "indoor",
+    "riser",
+    "g.657.b3",
+    "b3",
+    "bend-insensitive",
+    "2f"
+  ]
+}
