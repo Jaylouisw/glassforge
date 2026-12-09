@@ -820,17 +820,23 @@ GET /print/project/:id      → text/html: the plan, the cable to buy, the splic
 
 This is the page a crew takes to site. It carries the drawing with a **scale bar and its `1 px = … m`
 figure**, the validation errors and warnings as they stand, the cable-to-buy table (per model and per
-span), and a splice schedule for every closure and splitter: each strand on each touching cable, the
-engine's TIA-598 address and colour (cable-qualified, `C02/T01-F06`, on a bundled span — SPEC §6;
-positions that repeat a colour print their marking, `T01-F13 blue with black tracer`), and
-how it is terminated — the strand it is spliced to at a
-closure, `parked` when it arrives on one cable and leaves on none, or `splitter input` / `splitter
-port P<n>` at a splitter, whose rows are never spliced across the split and whose ports run to the
-cassette's ratio, not to the number of strands the outgoing cable lists: a 1:8 with a stocked
+span), and a splice schedule for every closure and splitter **whose touching spans carry `strands`**:
+one row for each assigned strand on each touching cable, the engine's TIA-598 address and colour
+(cable-qualified, `C02/T01-F06`, on a bundled span — SPEC §6; positions that repeat a colour print
+their marking, `T01-F13 blue with black tracer`), and how it is terminated — the strand it is spliced
+to at a closure, `parked` when it arrives on one cable and leaves on none, or `splitter input` /
+`splitter port P<n>` at a splitter, whose rows are never spliced across the split and whose ports run
+to the cassette's ratio, not to the number of strands the outgoing cable lists: a 1:8 with a stocked
 12-fibre trunk prints `P1`–`P8` and parks the four spare fibres (gh#786). Rows and ports are in
 **fibre order**, not the order the span's `strands` array lists: `[12, 3, 1]` prints `T01-F01`,
 `T01-F03`, `T01-F12`, with `splitter port P1` on the lowest fibre, so the splitter and the closure at
-two ends of one span print the same order (gh#791). The browser's own **Print → Save as PDF** is the
+two ends of one span print the same order (gh#791). A row is a fibre somebody assigned, so a span
+that carries no `strands` prints no row and a plant with none of them prints `No closure or splitter
+carries assigned strands yet.` where the sheet would be: the schedule is a wiring plan, and a fibre
+nobody assigned has no splice or port to state — inventing one would put a joint in the crew's hands
+that the design never made. Strands arrive with an auto-designed plant, and on a hand-drawn one from
+`PUT` / `/ops` (`span.strands`); the canvas has no strand editor of its own, so a plant drawn there
+prints the empty line until one is sent. The browser's own **Print → Save as PDF** is the
 PDF path; nothing is rendered into a PDF on the server and no library is loaded.
 
 The **Checks** section opens its budget warnings with one plant-level sentence about the OLT's launch
