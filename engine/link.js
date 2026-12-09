@@ -278,6 +278,39 @@ function assertOpticPair(value) {
 }
 
 /**
+ * The site pair, or a refusal naming the shape the link reads.
+ *
+ * `sites` is the other nested block the link reads, and it had no shape guard: the block was read as
+ * `o.sites || { a: o.a || o.from, b: o.b || o.to }` and then `sitesInput.a`, so anything that did not
+ * spell `a`/`b` was not a pair the link rejected - it was a pair with an end missing, and the answer
+ * said so. Measured on main, a request that named both ends in the shape `/api/design/synthesise`
+ * uses for `demand` answered as if it had named none:
+ *
+ *   {"sites":[A,B], "optics":{...}}
+ *     -> 400 "sites.a { lat, lon } is required - a link has two ends"
+ *
+ * The caller sent two sites and was told one was missing, with no sign that the list was the fault.
+ * `optics` one field over had already learned this (assertOpticPair): a pair the engine cannot read
+ * is refused by the shape that arrived, never read as a missing half.
+ *
+ * `null` stays "not supplied", because a form that always sends the key still falls back to the
+ * top-level `a`/`b` (or `from`/`to`) shorthands, and an object with no `a`/`b` keeps the ends-missing
+ * sentence below - that one is about the ends being absent, not about the block's shape.
+ */
+function assertSitePair(value) {
+  if (value === undefined || value === null) return;
+  if (typeof value === 'object' && !Array.isArray(value)) return;
+  const got = typeof value === 'string' ? JSON.stringify(value)
+    : (Array.isArray(value) ? 'a list' : 'a ' + typeof value);
+  const example = '{"a":{"lat":51.5,"lon":-0.1},"b":{"lat":51.5,"lon":-0.09}}';
+  throw new TypeError('the link design reads "sites" as { a: { lat, lon }, b: { lat, lon } } - one ' +
+    'site at each end - and got ' + got + '. A pair of another shape is refused rather than read as ' +
+    'a missing end: the ends are named under "a" and "b" (or as the top-level "a"/"b", "from"/"to" ' +
+    'shorthands), so a request that already carries both sites must not be told one is absent. ' +
+    'Name both ends, e.g. ' + example + ', or send them as the top-level "a" and "b".');
+}
+
+/**
  * Refuse a splitter on a circuit, in the words the caller needs.
  *
  * An absent key, `null` or an empty list is not a splitter: a form that always sends
@@ -437,6 +470,7 @@ function options(input, registry) {
       'fractional count is rounded into the BOM: 3 joints at 2.5 splices is 7.5, and the answer quotes ' +
       '8 splices for joints that make 2 or 3.');
   }
+  assertSitePair(o.sites);
   const sitesInput = o.sites || { a: o.a || o.from, b: o.b || o.to };
   const sites = {
     a: siteOf(sitesInput && sitesInput.a, 'Site A'),
