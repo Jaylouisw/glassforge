@@ -103,6 +103,18 @@ const CREATE_NEAR_MISS_FIELDS = CREATE_READ_FIELDS;
  */
 const SYNTHESISE_READ_FIELDS = ['demand', 'applyToProject'];
 
+/**
+ * The keys `POST /api/import/demand` reads: the rows, under any of the three names a caller uses.
+ *
+ * The same near-miss rule as the synthesise envelope, one endpoint down and for the same reason:
+ * `{"demnd": "label,lat,lon ..."}` answered `400 demand is required: a CSV string or an array of
+ * rows` for a demand the body held, one letter out, which sends the caller to add a field that is
+ * already there. `csv` and `text` are the aliases the endpoint also reads, so a misspelt `CSV` is
+ * refused by the alias it meant rather than by the one it does not. A caller's own `notes` is not
+ * near any of the three and still passes.
+ */
+const DEMAND_READ_FIELDS = ['demand', 'csv', 'text'];
+
 const staticCache = new Map();
 
 /**
@@ -1059,6 +1071,25 @@ async function handle(req, res, ctx) {
   if (pathname === '/api/import/demand' && method === 'POST') {
     // Parse and report only: the caller sees which rows were rejected before anything is designed.
     const body = await readJsonBody(req, MAX_UPLOAD_BYTES);
+    // A misspelt key is refused by its spelling before the rows are looked for. Without this,
+    // `{"demnd": ...}` answered "demand is required" - the symptom the synthesise envelope guard
+    // above exists to stop naming instead of the cause. Only a plain object is inspected: an array
+    // body (whose keys are `0`, `1`, ...) has no field names to misspell.
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      const envelopeTypo = Object.keys(body).filter(function (key) {
+        return DEMAND_READ_FIELDS.indexOf(key) === -1 &&
+          designFields.suggestField(key, DEMAND_READ_FIELDS) !== null;
+      });
+      if (envelopeTypo.length) {
+        const field = envelopeTypo[0];
+        const meant = designFields.suggestField(field, DEMAND_READ_FIELDS);
+        return fail(req, res, 400, 'POST /api/import/demand does not read the field "' + field +
+          '" - did you mean "' + meant + '"? The endpoint reads its rows under "demand", or the two ' +
+          'aliases "csv" and "text", and a key one keystroke from one of them is dropped: the rows ' +
+          'it holds are never parsed, and the import is refused as though no demand were sent at ' +
+          'all. Fields it reads: ' + DEMAND_READ_FIELDS.join(', '));
+      }
+    }
     const input = body.demand !== undefined ? body.demand : (body.csv !== undefined ? body.csv : body.text);
     if (input === undefined) return fail(req, res, 400, 'demand is required: a CSV string or an array of rows');
     let parsed;
