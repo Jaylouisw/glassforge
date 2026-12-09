@@ -1588,6 +1588,29 @@ function unknownTypeProblem(node) {
 }
 
 /**
+ * A node with no `type` at all, refused by the key it lacks (#950).
+ *
+ * The type lookup ran on `node.type` whatever it held, so a node saved without the key - or with
+ * `null`, this model's other spelling of "not set" (`measuredLengthProblem`, `add-span`'s
+ * `!input.from`) - was answered:
+ *
+ *   node "n2" has unknown type undefined - a node type is one of olt, headend, closure, splitter, ont.
+ *
+ * `undefined` is not a value the caller sent - `showValue(undefined)` is the four letters - and the
+ * type was not *unknown*, it was *absent*. The sentence sent the caller to look for a wrong type
+ * when the change is to add the key.
+ *
+ * Only the two absent spellings take this refusal. `""`, `0`, `false`, `5`, `{}` and `"spliter"`
+ * arrived as values and keep `unknownTypeProblem`'s sentence, quote and remedy - the same division
+ * gh#951 drew for a span's ends: a value that was sent is quoted, a field that is not there is named.
+ */
+function missingTypeProblem(node) {
+  if (node.type !== undefined && node.type !== null) return null;
+  return 'node "' + node.id + '" has no type - a node type is one of ' + NODE_TYPES.join(', ') +
+    ', and the key is required';
+}
+
+/**
  * A field on a node or a span that is a near miss of one the model reads, or null.
  *
  * The sentence names the key, the field it was meant to be and the fields the entry does carry, the
@@ -1652,6 +1675,12 @@ function validate(plant, registry) {
     if (nodeAliasFault) errors.push(nodeAliasFault);
     if (ids.has(node.id)) errors.push('duplicate node id "' + node.id + '"');
     ids.add(node.id);
+    // Absent before unknown: the lookup below would render `undefined`/`null` as a type nobody sent.
+    const typeFault = missingTypeProblem(node);
+    if (typeFault) {
+      errors.push(typeFault);
+      continue;
+    }
     if (NODE_TYPES.indexOf(node.type) === -1) {
       errors.push(unknownTypeProblem(node));
       continue;
