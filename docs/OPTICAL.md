@@ -232,11 +232,14 @@ on site, and they are not grades of the rows above them:
   is `lc-upc-field` below - and no indoor ferrule mates with a hardened NAP or MST port.
 - **`sc-upc-field` and `lc-upc-field` are the UPC half of that field-installable family** (SENKO XP Fit
   Plus SC and LC): the same pre-polished ferrule and internal mechanical splice, in the polish the active
-  side of this catalogue actually runs. Every optic here declares `polish: "upc"` and an OLT card's
-  FlexPON port is SC/UPC, so before these rows a plant terminated on site at a UPC end had to name an
-  APC part that cannot plug in. DS-IP-000027 prints the SC UPC column with **0.20 dB typical against a
-  0.50 dB maximum** and >= 55 dB return loss; DS-LC-000023 prints the LC PC/UPC column at 0.20 dB typical
-  with the product page's 0.50 dB maximum, the source `lc-apc-field` already records for its 0.75 dB
+  side of this catalogue actually runs. Every duplex optic here declares `polish: "upc"`, and an OLT
+  card's FlexPON port is SC/UPC, so before these rows a plant terminated on site at a UPC end had to name
+  an APC part that cannot plug in. The four MPO-terminated parallel rows are the exception, and say so
+  themselves: `osfp-800g-dr8-500m`, `qsfp-dd-400g-dr4-500m`, `qsfp-dd-800g-lr8-10km` and
+  `qsfp56-200g-dr4-500m` declare `polish: "apc"`, because an MPO-12 or MPO-16 ferrule is angled, and
+  each is budgeted with `mpo-12-apc` rather than with a duplex row. DS-IP-000027 prints the SC UPC
+  column with **0.20 dB typical against a 0.50 dB maximum** and >= 55 dB return loss; DS-LC-000023
+  prints the LC PC/UPC column at 0.20 dB typical with the product page's 0.50 dB maximum, the source `lc-apc-field` already records for its 0.75 dB
   ceiling. The charge is 0.10 dB below the factory `sc-upc` row (0.30) and 0.05 below `lc-upc` (0.25);
   the 0.50 dB ceiling is grade C's, two and a half times the typical, so a signed budget charges the
   ceiling, and 55 dB / 50 dB of return loss is 5-10 dB below the APC rows, which is why an RFoG or
