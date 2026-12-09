@@ -249,6 +249,11 @@ own top-level options and its `costs` price list (a `spliter` there is refused b
 the site-to-site link's options (`engine/link.js`
 `LINK_OPTION_FIELDS`), each against its own list — and, since gh#667, the fields a **node and a span**
 carry (`engine/network.js` `NODE_FIELDS`, `SPAN_FIELDS`, refused by `network.validate`), so `bundle`
-for `bundles` is refused on the way into a stored project, not only on a design. Over HTTP it is a
-`400` from `POST /api/design/budget`, `/api/design/length`, `/api/design/synthesise` and
-`/api/design/link`, and `400 the design does not validate` from `PUT /api/projects/:id`.
+for `bundles` is refused on the way into a stored project, not only on a design — and, since gh#914, the
+**envelope** of the two endpoints a demand arrives in: `POST /api/import/demand` reads its rows under
+`demand` or the aliases `csv` and `text`, and `POST /api/design/synthesise` reads `demand` and
+`applyToProject`, so a body sent as `{"demnd": …}` is answered
+`POST /api/import/demand does not read the field "demnd" - did you mean "demand"? …` rather than the
+`demand is required` that blamed the caller for a field the body held. Over HTTP it is a `400` from
+`POST /api/design/budget`, `/api/design/length`, `/api/design/synthesise`, `/api/design/link` and
+`/api/import/demand`, and `400 the design does not validate` from `PUT /api/projects/:id`.
