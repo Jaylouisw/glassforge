@@ -1827,9 +1827,40 @@ function validate(plant, registry) {
     if (spanFieldFault) errors.push(spanFieldFault);
     if (spanIds.has(span.id)) errors.push('duplicate span id "' + span.id + '"');
     spanIds.add(span.id);
-    if (!ids.has(span.from)) errors.push('span "' + span.id + '" starts at ' + unknownNodeProblem(span.from));
-    if (!ids.has(span.to)) errors.push('span "' + span.id + '" ends at ' + unknownNodeProblem(span.to));
-    if (span.from === span.to) errors.push('span "' + span.id + '" connects a node to itself');
+    // An end that is absent is named by the field, not rendered as the value `undefined` - and it is
+    // not a self-loop.
+    //
+    // `span.from` was read straight into the id lookup, so a span saved without the key answered
+    // `span "s1" starts at unknown node undefined - a node is named by its id, a string such as
+    // "n1"`: a sentence about a value no caller sent, sending them to check an id that is not in
+    // their file instead of the key they left out (`showValue(undefined)` is the text `undefined`).
+    // The self-loop check then fired too, because it compared the two ends before either was known
+    // to be a node - `undefined === undefined` - so one missing key was also reported as
+    // `span "s1" connects a node to itself`: a topology fault the file does not state, beside the
+    // real one. Measured on this engine at 7589246, a span with neither key answered those three
+    // errors and named `from`/`to` in none of them.
+    //
+    // `add-span` refuses the absent pair with `span.from and span.to are required` (one sentence,
+    // because the untouched form sends neither); the write gate names the key it lacks and keeps
+    // `null` with it, the way the rest of the model spells "not set". An id the caller did send -
+    // `""`, `5`, `{ id: "n1" }` - is still quoted by `unknownNodeProblem`, and a span whose two
+    // ends are the same node the plant holds is still refused.
+    const fromMissing = span.from === undefined || span.from === null;
+    const toMissing = span.to === undefined || span.to === null;
+    if (fromMissing || toMissing) {
+      errors.push('span "' + span.id + '" has no ' +
+        (fromMissing && toMissing ? 'from or to' : (fromMissing ? 'from' : 'to')) +
+        ' - a span names each of its ends with a node id, as { "from": "n1", "to": "n2" }, and both' +
+        ' ends are required');
+    } else {
+      if (!ids.has(span.from)) errors.push('span "' + span.id + '" starts at ' + unknownNodeProblem(span.from));
+      if (!ids.has(span.to)) errors.push('span "' + span.id + '" ends at ' + unknownNodeProblem(span.to));
+      // Only a node the plant has can be the same node twice: two absent ends, or two unknown ids,
+      // are already refused above, and joining nothing to nothing is not a self-loop.
+      if (ids.has(span.from) && span.from === span.to) {
+        errors.push('span "' + span.id + '" connects a node to itself');
+      }
+    }
     if (!span.cable) errors.push('span "' + span.id + '" has no cable model');
     else {
       // The same stringification one list down: an object cable read `"[object Object]"` and a
