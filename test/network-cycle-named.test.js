@@ -50,6 +50,18 @@ test('the cycle span is bought by the BOM and absent from the path every loss fi
   assert.strictEqual(bought.indexOf('s3') !== -1, true, 'the BOM prices the span the path does not use: ' + bought.join(','));
 });
 
+test('a shortcut cycle is not told to remove a span it duplicates, because it duplicates none', function () {
+  // n1-n2-n3-n1 has no duplicate: s3 shortcuts the two-span run through n2. The sentence used to end
+  // "remove it, or the span it duplicates" for both shapes, so a planner fixing a triangle went
+  // looking for a span the file does not hold. The remedy is still s3 - removing it keeps the tree -
+  // but the reason has to be the one that is true.
+  const result = engine.network.validate(cycleWithLooseOnt(), registry);
+  const warning = result.warnings.filter(function (w) { return w.indexOf('closes a cycle') !== -1; })[0];
+  assert.ok(warning.indexOf('the span it duplicates') === -1,
+    'a triangle duplicates no single span: ' + warning);
+  assert.ok(warning.indexOf('the run it shortcuts') !== -1, 'the run through the third node is named: ' + warning);
+});
+
 test('a parallel span is named as the cycle, not both', function () {
   const plant = {
     nodes: [
@@ -65,6 +77,10 @@ test('a parallel span is named as the cycle, not both', function () {
   const named = result.warnings.filter(function (w) { return w.indexOf('closes a cycle') !== -1; });
   assert.strictEqual(named.length, 1, 'one span closes the cycle: ' + JSON.stringify(result.warnings));
   assert.ok(named[0].indexOf('span "s2"') === 0, 'the second of the two is the extra one: ' + named[0]);
+  // The duplicate is named by id, because here there really is one span to point at: the remedy is
+  // "delete s2", not "delete one of the two".
+  assert.ok(named[0].indexOf('the span it duplicates ("s1")') !== -1,
+    'the span it duplicates is named: ' + named[0]);
 });
 
 test('a tree, a branch and a loose node warn about no cycle', function () {
