@@ -1888,10 +1888,19 @@ function validate(plant, registry) {
           'list is refused rather than read as a line the readers draw straight');
       } else {
         for (let point = 0; point < span.route.length; point++) {
-          if (geo.isCoordinate(span.route[point])) continue;
-          errors.push('span "' + span.id + '" route point ' + point + ' is not a { lat, lon } coordinate - ' +
-            'the canvas and the printed plan project every point of the route, so a point they cannot ' +
-            'place is refused rather than drawn as a straight line');
+          const at = span.route[point];
+          if (geo.isCoordinate(at)) continue;
+          // gh#895, the drawn-route form's rule (`engine/length.js`) one surface over: a point placed
+          // under `lng` or `latitude` is a coordinate one key from where the readers look, not a point
+          // with no axis - and `lng` is the key every map library but GeoJSON writes. The alias
+          // sentence names the key the caller wrote; a point that really is short an axis keeps the
+          // shape sentence below, which no suggestion improves.
+          const where = 'span "' + span.id + '" route point ' + point;
+          errors.push(designFields.latitudeAliasProblem(at, where) ||
+            designFields.longitudeAliasProblem(at, where) ||
+            (where + ' is not a { lat, lon } coordinate - the canvas and the printed plan project ' +
+              'every point of the route, so a point they cannot place is refused rather than drawn ' +
+              'as a straight line'));
           break;
         }
       }
