@@ -133,7 +133,7 @@ function protectionOf(value) {
  */
 const LINK_OPTION_FIELDS = ['sites', 'a', 'from', 'b', 'to', 'optics', 'optic', 'opticA', 'opticB',
   'fibres', 'connectors', 'splices', 'splicesPerJoint', 'protection', 'network', 'maxSnapM',
-  'joinToleranceM', 'routeFactor', 'marginDb', 'direction', 'cable', 'ladder', 'overlengthPct',
+  'joinToleranceM', 'routeFactor', 'marginDb', 'direction', 'txDbm', 'cable', 'ladder', 'overlengthPct',
   // The parts the budget charges and the slack it carries. Both other budget surfaces
   // (`opticalBudget` and the project budget) read these three names and this one did not: a stated
   // `connectorModel` left `2 x sc-apc` in the breakdown and `sc-apc` on the purchase order, a
@@ -408,6 +408,15 @@ function options(input, registry) {
       'slack - it is a budget with the loss taken out of it.'
   });
   designFields.assertChoiceField(input, 'direction', ['up', 'down'], 'the link design');
+  // The launch is a budget knob on every other surface (`/api/design/budget` and a project's
+  // `/budget` both read it), and it is missing from the link's list only because the link builds
+  // each leg's design itself and never handed this one through - see the `txDbm` option below.
+  designFields.assertNumberField(input, 'txDbm', Number.NEGATIVE_INFINITY, 'the link design', {
+    measure: 'a launch power in dBm',
+    unusable: 'A launch the link cannot read is refused rather than dropped: falling back to the ' +
+      "transmitting optic's minimum answers the one case that cannot hurt the receiver, which is " +
+      'not the case the caller asked about.'
+  });
   // The routing, BOM and crew knobs below are normalised the same way and move a number the plan is
   // bought on: `routeFactor: '1.4'` fell back to 1.2 (a leg 15% short of what was asked for),
   // `splicesPerJoint: '2'` fell back to the fibre count (12 splices at every joint instead of 2), and
@@ -552,6 +561,9 @@ function options(input, registry) {
     connectorModel: connectorModel,
     spliceModel: spliceModel,
     allowanceDb: isNum(o.allowanceDb) ? o.allowanceDb : undefined,
+    // The launch, when the caller names one. Absent stays undefined so the budget's own default -
+    // the transmitting optic's minimum - is the figure both the verdict and the echo carry.
+    txDbm: isNum(o.txDbm) ? o.txDbm : undefined,
     closure: closureModel,
     thirdParty: thirdPartySegments(o.thirdParty)
   };
@@ -1187,6 +1199,9 @@ function design(input, registry) {
         connectorModel: opts.connectorModel,
         spliceModel: opts.spliceModel,
         allowanceDb: opts.allowanceDb,
+        // Both directions pay the same launch: the knob is the power of the optic that transmits in
+        // the direction being budgeted, which is what `pointToPoint` reads it as.
+        txDbm: opts.txDbm,
         direction: direction
       };
     }
