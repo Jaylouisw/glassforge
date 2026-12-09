@@ -174,6 +174,31 @@ function coordinateField(raw) {
     return (0, decimal_1.decimalLiteral)(text);
 }
 /**
+ * Why a tuple is not a `{ lat, lon }`, as a clause a refusal can finish: `its longitude 181 is outside
+ * -180..180`, `its latitude "north" is not a decimal figure`, `it has 1 field, and a coordinate tuple
+ * is lon,lat[,alt]`.
+ *
+ * The axis is the only clue a planner needs for the two imports this catches: a file written `lat,lon`
+ * (KML orders `lon,lat`, so a swapped row puts 51.5 in the longitude field) and a hand-typed
+ * coordinate that is one digit out. Both arrive as a tuple that parses and then fails `isCoordinate`,
+ * which used to be counted as unreadable and reported as a missing coordinate.
+ */
+function tupleProblem(bits, lon, lat) {
+    if (bits.length < 2) {
+        return 'it has ' + bits.length + ' field' + (bits.length === 1 ? '' : 's') +
+            ', and a coordinate tuple is lon,lat[,alt]';
+    }
+    if (lon === null && lat === null)
+        return 'neither field is a decimal figure';
+    if (lon === null)
+        return 'its longitude ' + JSON.stringify(bits[0]) + ' is not a decimal figure';
+    if (lat === null)
+        return 'its latitude ' + JSON.stringify(bits[1]) + ' is not a decimal figure';
+    if (Math.abs(lon) > 180)
+        return 'its longitude ' + lon + ' is outside -180..180';
+    return 'its latitude ' + lat + ' is outside -90..90';
+}
+/**
  * The tuples of one `<coordinates>` element, with a space after a comma read as part of the comma.
  *
  * The KML grammar separates tuples with whitespace and their fields with commas, so whitespace that
@@ -234,7 +259,11 @@ function coordinateList(text) {
         const lat = bits.length < 2 ? null : coordinateField(bits[1]);
         const point = lon === null || lat === null ? null : { lat: lat, lon: lon };
         if (point === null || !(0, geo_1.isCoordinate)(point)) {
-            bad.push({ at: total, value: tuple.length > 40 ? tuple.slice(0, 40) + '...' : tuple });
+            bad.push({
+                at: total,
+                value: tuple.length > 40 ? tuple.slice(0, 40) + '...' : tuple,
+                why: tupleProblem(bits, lon, lat)
+            });
             continue;
         }
         const alt = bits[2] === undefined ? null : coordinateField(bits[2]);
@@ -300,6 +329,24 @@ function geometryOfCoords(type, read) {
                     'would join the street across the gap and measure a route that is not there'
             };
         }
+    }
+    // A line or a polygon that ends up with fewer points than it needs names the tuple it rejected and
+    // the axis that failed, not the count. Coordinates that are present but out of range (181 for a
+    // longitude, 91 for a latitude) or not decimal figures are *read and refused*, so `fewer than two
+    // readable coordinates` sends the planner looking for a coordinate that is missing when it is on
+    // the line with the wrong value. `Point` keeps its own sentence (`unsupportedReason`), which is
+    // pinned: a Point that lost its only tuple is the plain missing-coordinate case.
+    const need = type === 'Polygon' ? 3 : 2;
+    if (type !== 'Point' && coords.length < need && read.bad.length) {
+        const first = read.bad[0];
+        return {
+            type: type,
+            reason: 'a ' + (type === 'Polygon' ? 'polygon' : 'LineString') + ' whose coordinate ' + first.at +
+                ' of ' + read.total + ' (' + JSON.stringify(first.value) + ') is not a lon,lat pair: ' +
+                first.why + ' - ' + coords.length + ' of its ' + read.total + ' coordinates ' +
+                (coords.length === 1 ? 'is' : 'are') + ' readable, and ' +
+                (type === 'Polygon' ? 'a polygon needs three' : 'a line needs two')
+        };
     }
     if (!coords.length)
         return null;
