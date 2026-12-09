@@ -53,6 +53,14 @@ const DEFAULTS = {
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 2 : places);
+  // `n * f` overflows to Infinity before the division brings it back, for a finite `n` above
+  // ~1.8e306 at two decimals. A leased figure a caller wrote then came back as Infinity, and the
+  // budget it was handed to refused it as "design.thirdParty[0].lengthM must be a non-negative
+  // number" - a field the link caller never wrote, and a value that *is* a number (gh#899). At that
+  // magnitude the figure is already whole at this resolution, so it is handed back unchanged; a
+  // value that is genuinely non-finite stays non-finite and is refused where the sum is priced,
+  // which names the sum (`the leased length on this path is beyond what this budget can price`).
+  if (!isFinite(n) || Math.abs(n) * f >= Number.MAX_VALUE) return n;
   return Math.round(n * f) / f;
 }
 function sum(list, pick) {
