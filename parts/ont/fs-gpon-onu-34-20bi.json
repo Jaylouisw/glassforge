@@ -1,0 +1,26 @@
+{
+  "kind": "ont",
+  "model": "fs-gpon-onu-34-20bi",
+  "vendor": "FS",
+  "label": "FS GPON-ONU-34-20BI GPON ONU stick, SFP with MAC, class B+, SC/APC",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "sgmii": 1
+  },
+  "notes": "Two kinds of figure, kept apart, and the second is the one a budget reads. THE OPTICS ARE FS'S: the GPON Stick data sheet for P/N GPON-ONU-34-20BI (the description inside the same sheet calls the module GSFP-34-20B-I), Optical Characteristics: transmitter centre wavelength 1290-1330 nm on a 1310 nm DFB, average output power 0.5-5 dBm, side-mode suppression ratio >= 30 dB, extinction ratio >= 10 dB; receiver centre wavelength 1480-1500 nm, overload -8 dBm, sensitivity -28 dBm, the last marked 'BOL Room Temp' and measured by Ethernet package with a random payload at ER 8.2 dB and BER 1e-10. The sheet's DDM block prints the same window as a receive power range, -28 to -8 dBm plus or minus 3 dB. ITU-T G.984.2 class B+ ONU is +0.5..+5 dBm launch, -27 dBm sensitivity and -8 dBm overload, so this row buys exactly one decibel, and it buys it on the receive side: beginning of life, room temperature, and with no FEC setting named anywhere on the sheet. Read the -28 as the screen a batch was tested to, not as a promise about a CPE ten years into service.\n\nWHAT THAT DECIBEL DOES, measured rather than argued. budget.opticalBudget, gpon-b-plus-16 (1.5 dBm launch floor), 20 km of g652d-loose-12 (20 x 0.22 = 4.40), one plc-1x64-sca (18.06 split + 2.44 excess = 20.50), four fusion splices (4 x 0.10 = 0.40) and two SC/APC matings (2 x 0.30 = 0.60) at 1490 nm: ODN 25.90 dB, receive 1.50 - 25.90 = -24.40 dBm, headroom 3.60 dB on this row against 2.60 dB on gpon-ont-b-plus-4ge (-27 dBm). The class headroom is 28 - 25.90 = 2.10 dB on both rows, so the class budget passes this ODN either way and the two rows part company on the receiver alone: the class row's 2.60 dB sits under the 3 dB margin and the engine answers 'fail', this row's 3.60 dB sits over it and the engine answers 'marginal' (marginal is the band from the margin to margin + 2). Same plant, same cable to buy, one verdict flipped by a print on the receive side. The 28 dB 'link budget' in the sheet's feature list is the class budget, not a fourth figure; the 20 km is a reach claim, and reach is not a verdict the engine computes.\n\nWHY THE ROW EXISTS. The catalogue rooted FS plants on fs-gsfp-43-20c (GPON C+ OLT SFP) and fs-xg-sfp-52-20n2i (XG-PON N2 OLT SFP) and carried fourteen FS splitters, and had no FS customer end at all - the gap adtran-sdx-611/614 closed for Adtran and adtran-sdx-630 for XGS-PON. An FS-only plant could be drawn from the head end through the splitter and had to end on another vendor's CPE. The stick rows it joins are Nokia's G-010S-Q/A (+0.5..+4 dBm launch, -27.5 dBm sensitivity: a measured print, half a decibel better than the class pair), Ubiquiti's UF-Instant and Zyxel's PMG3000-D20B (both the class pair, 0.5..5 and -27). It is the most sensitive of those four at -28.0 dBm and the only stick with a whole decibel in hand over the class - a dozen desk ONTs in the catalogue already print -28, but none of them is an SFP cage. On the plant above the sticks answer 3.10, 2.60, 2.60 and 3.60 dB of headroom, so it is the only one of them that clears the 3 dB margin.\n\nCONNECTOR, AND THE POLISH TRAP THE FAMILY SETS. The sheet's feature line says 'SC APC Simplex connector' and FS's product page titles the part 'Simplex SC/APC', while the same document's order line says 'LC SMF Module' and its ESD table 'Duplex LC Receptacle' - template residue from another data sheet, so confirm the body of the unit that ships. Take the SC/APC reading: the polish is still not uniform across an FS plant, because the FS GPON OLT SFP row, fs-gsfp-43-20c, is SC/UPC, so an all-FS stick plant meets APC at the customer and UPC at the root and needs a hybrid UPC-to-APC lead, or an APC patch through a UPC adapter. The engine charges whatever connector model the design names and cannot see a polish mismatch - a UPC ferrule mated to an APC one is not a valid pair at any loss figure.\n\nPOWER AND PLACE. 2 W typical from the cage is the sheet's own arithmetic (600 mA typical supply current at 3.3 V), against -40 to +85 C case temperature, SFP MSA, DDM per SFF-8472 and an OMCI stack, so it terminates a switch or router with a spare cage in a street cabinet as readily as a CPE in a house. A 2 W module browns out a cage rated for a 1 W 1000BASE-LX optic, and that failure looks like a link that trains and drops, not a power budget - check the host's per-slot power before specifying it. ports.sgmii is that cage's serial host interface, the label uf-instant carries for the same arrangement; the sheet prints SFP data pins and no RJ45, and the engine reports the map without budgeting it.\n\nKind ont, not transceiver: it is CPE with a PON MAC and an OMCI channel behind it, and the link budget reads transceiver rows only. Replace every figure here with the module actually purchased and its test report before pricing a build.",
+  "sourceUrl": "https://img-en.fs.com/file/datasheet/gpon-stick-datasheet.pdf",
+  "tags": [
+    "gpon",
+    "b+",
+    "fs",
+    "sfp",
+    "onu",
+    "stick",
+    "omci",
+    "industrial"
+  ]
+}
