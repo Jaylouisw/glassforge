@@ -32,4 +32,18 @@ test("an ONT's PON has a line card in the catalogue", function () {
   }
 });
 
+test('the ONT the palette places by default can be found by its class', function () {
+  // web/app.js places `gpon-ont-1ge` when an ONT node is added (the `type === 'ont'` branch), so it
+  // is the row a planner meets first - and until this claim its key was "gpon-ont-1ge GPON ONT 1x GE
+  // generic gpon": the figures were class B+ and nothing in the row said so, so `search('b+', 'ont')`
+  // answered every vendor row with a B+ CPE in it and skipped the catalogue's own default. The
+  // catalogue is organised by PON class, so the class is a word the row has to carry.
+  const built = registry.get('ont', 'gpon-ont-1ge');
+  assert.ok(/b\+/i.test(built.label), 'the default ONT labels its class: ' + built.label);
+  assert.ok((built.tags || []).indexOf('b+') !== -1, 'and carries it as a search word: ' + JSON.stringify(built.tags));
+  const hits = registry.search('b+', 'ont').map(function (ont) { return ont.model; });
+  assert.ok(hits.indexOf('gpon-ont-1ge') !== -1,
+    'a class query finds the default ONT; it answered ' + hits.length + ' rows and not this one');
+});
+
 done();

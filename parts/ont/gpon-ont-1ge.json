@@ -2,7 +2,7 @@
   "kind": "ont",
   "model": "gpon-ont-1ge",
   "vendor": "generic",
-  "label": "GPON ONT 1x GE",
+  "label": "GPON ONT class B+ 1x GE",
   "pon": "gpon",
   "txPowerDbmMin": 0.5,
   "txPowerDbmMax": 5,
@@ -11,9 +11,11 @@
   "ports": {
     "ge": 1
   },
-  "notes": "Class B+ ONT receiver: upstream burst transmit 0.5-5 dBm and -27 dBm sensitivity against the published G.984.2 class limits; one GE port, as the model says. Typical of a basic class B+ ONT, not a datasheet. Replace with the ONT actually installed - the budget moves with its measured sensitivity.",
+  "notes": "Class B+ ONU per ITU-T G.984.2 (03/2003), Table III.1 as added by Amendment 1 (02/2006) and reprinted as Table A.1 in the 2019 edition: ONU mean launched power +0.5..+5 dBm, ONU receiver minimum sensitivity -27 dBm, ONU minimum overload -8 dBm, against an OLT side of +1.5..+5 dBm launch, -28 dBm sensitivity and -8 dBm overload that gpon-b-plus-8 carries. Class B+ is an ODN of 13..28 dB in that table's own class list: 28 dB is the class verdict, and 13 dB is the overload floor below. Neither direction is left with slack - 1.5 - (-27) = 28.5 dB downstream and 0.5 - (-28) = 28.5 dB upstream against a 28 dB class - so the class verdict is the tighter one, and the 3 dB design margin sits inside it: the receiver check binds a B+ plant at 28.5 - 3 = 25.5 dB of ODN. Measured on this engine through one plc-1x64-sca, 20 km of g652d-loose-12, four fusion splices and two SC/APC matings at 1490 nm: ODN 25.9 dB (20.50 splitter + 4.40 fibre + 0.40 splices + 0.60 connectors), received -24.4 dBm against this row's -27 dBm, 2.6 dB of headroom and `fail` on the default 3 dB margin while the class verdict still has 2.1 dB to spare. The floor is the other trap: at the +5 dBm top of the launch window a receiver whose overload point is -8 dBm needs 13 dB of loss in front of it, so a short span overdrives it - measured, 20 m of fibre plus two fusion splices is 0.204 dB of ODN, answers `fail`, and the verdict names a 13 dB pad. One GE port, as the model says; the engine reports `ports` and does not budget it. THE ROW WAS NOT NAMED: until 2026-12-09 it read 'GPON ONT 1x GE' and carried the single tag `gpon`, so its figures were the class B+ ones but nothing in the row said B+, and a search for a B+ CPE could not find the 1-port ONT this catalogue offers as its default (web/app.js places gpon-ont-1ge when an ONT node is added) - measured before the change, `search('b+', 'ont')` answered the 27 vendor rows and gpon-ont-b-plus-4ge and skipped this one, while the two class C+ rows were both found by `search('c+', 'ont')`. These are the Recommendation's class limits, not one vendor's typicals: replace with the ONT actually installed, because the budget moves with the receiver that is on the wall - a CPE whose sheet prints a different sensitivity or overload point is a different receiver, and the plant has to be re-budgeted on it rather than read off this row.",
   "sourceUrl": "https://www.itu.int/rec/T-REC-G.984.2/en",
   "tags": [
-    "gpon"
+    "gpon",
+    "b+",
+    "1ge"
   ]
 }
