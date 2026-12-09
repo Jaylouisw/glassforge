@@ -580,6 +580,32 @@ function spansClosingCycles(nodes, spans) {
 }
 
 /**
+ * The sentence a span that closes a cycle gets.
+ *
+ * A cycle is drawn in two everyday shapes and the remedy is not the same words. A **parallel span** -
+ * two cables between the same pair of nodes - is fixed by deleting the second one, so the sentence
+ * can point at its twin by id. A **shortcut** - `n1 -> n2 -> n3 -> n1`, where the closing span joins
+ * two nodes a run already joins - duplicates no single span at all, and the sentence used to say
+ * "remove it, or the span it duplicates" for both: a planner fixing a triangle went looking for a
+ * span the file does not hold. The closing span is the right one to remove in either shape, because
+ * `spansClosingCycles` only names a span whose two ends were already joined without it (the plant
+ * stays connected), so only the reason has to be the one that is true.
+ */
+function cycleClosingProblem(span, spans) {
+  const twin = spans.filter(function (other) {
+    return other !== span && isEntry(other) &&
+      ((other.from === span.from && other.to === span.to) ||
+        (other.from === span.to && other.to === span.from));
+  })[0] || null;
+  return 'span "' + span.id + '" closes a cycle between "' + span.from + '" and "' + span.to + '" - ' +
+    'the path from the OLT to a customer is one path, so this cable is bought by the bill of materials ' +
+    'and charged by no budget or splice diagram: ' +
+    (twin
+      ? 'remove it, or the span it duplicates ("' + twin.id + '")'
+      : 'remove it, or the run it shortcuts');
+}
+
+/**
  * The path from the OLT to one ONT.
  *
  * Depth-first from the single OLT node, carrying the trail. A node reached twice is a cycle and the
@@ -1898,10 +1924,7 @@ function validate(plant, registry) {
     // A cycle is named by the span that closes it, because the count that used to stand here could
     // not see one an isolated node cancelled (see `spansClosingCycles`). One sentence, one span.
     spansClosingCycles(nodes, spans).forEach(function (span) {
-      warnings.push('span "' + span.id + '" closes a cycle between "' + span.from + '" and "' +
-        span.to + '" - the path from the OLT to a customer is one path, so this cable is bought by ' +
-        'the bill of materials and charged by no budget or splice diagram: remove it, or the span it ' +
-        'duplicates');
+      warnings.push(cycleClosingProblem(span, spans));
     });
 
     for (const node of nodes) {
