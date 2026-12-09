@@ -409,6 +409,14 @@ function parseCsv(text, opts) {
     const records = splitRecords(raw) || raw.split('\n');
     // Rows are refused by the line they sit on, not by their rank among the rows that parsed
     // (see `recordLines`).
+    // The trimmed record decides whether a line is blank or a comment; the **untrimmed** one is what
+    // the row is split on. A tab is a delimiter and whitespace at once, so trimming the record first
+    // deleted an empty first or last cell in a tab-delimited sheet: `	51.5	-0.1` became
+    // `51.5	-0.1`, the row's cells moved one column left, and the house was refused as
+    // "latitude or longitude is empty" - a sentence about a coordinate that is in the file. A sheet
+    // with one named address and one blank name parsed to `points: 1, rejected: 1` on main, because
+    // the blank-named house was dropped. Cells are trimmed after the split (`splitRow`), so trimming
+    // the record first removed nothing from a cell and everything from a leading or trailing tab.
     const lines = recordLines(records)
         .map(function (entry) { return { line: entry.line, text: entry.text.trim(), raw: entry.text }; })
         .filter(function (entry) { return entry.text !== '' && !isCommentLine(entry.text); });
@@ -427,8 +435,8 @@ function parseCsv(text, opts) {
     }
     // The caller's explicit option is an instruction; the directive is the file's, and is used when the
     // caller did not give one. `||` keeps the order, and an empty-string option still reads as absent.
-    const delimiter = o.delimiter || directive || sniffDelimiter(rows[0].text);
-    const firstRow = splitRow(rows[0].text, delimiter);
+    const delimiter = o.delimiter || directive || sniffDelimiter(rows[0].raw);
+    const firstRow = splitRow(rows[0].raw, delimiter);
     let header = firstRow;
     let latIdx = indexOfAny(header, exports.LAT_NAMES);
     let lonIdx = indexOfAny(header, exports.LON_NAMES);
@@ -461,7 +469,7 @@ function parseCsv(text, opts) {
     const points = [];
     const rejected = [];
     for (let i = bodyStart; i < rows.length; i++) {
-        const row = splitRow(rows[i].text, delimiter);
+        const row = splitRow(rows[i].raw, delimiter);
         const rowNumber = rows[i].line;
         if (!row.length || row.every(function (c) { return c === ''; }))
             continue;
