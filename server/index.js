@@ -105,6 +105,45 @@ const SYNTHESISE_READ_FIELDS = ['demand', 'applyToProject'];
 
 const staticCache = new Map();
 
+/**
+ * Whether the caller accepts a gzip-coded body.
+ *
+ * `Accept-Encoding` is a comma-separated list of codings, each with an optional `q` weight (RFC 9110
+ * section 12.5.3). This used to be a word-boundary search for `gzip` over the raw header, and that
+ * reads `gzip;q=0` - the caller saying it does NOT accept gzip - as a request for it; it also missed
+ * `GZIP`, though coding names are case-insensitive. Measured on this server before the fix:
+ * `curl -H 'Accept-Encoding: gzip;q=0' /api/parts` answered 973 kB of `Content-Encoding: gzip` to a
+ * client that had just said it could not decode it.
+ *
+ * One definition for both compressed doors (`sendJson` and `serveStatic`), for the reason the
+ * cascade has one: two copies of a header rule drift on the next change. A coding the list does not
+ * name is not acceptable - only `identity` is implicit - so `br` alone is an identity answer, and a
+ * `*` entry is every coding the server offers. `x-gzip` is the historical alias and reads as `gzip`.
+ */
+function acceptsGzip(header) {
+  let explicit = null;
+  let wildcard = null;
+  for (const part of String(header || '').split(',')) {
+    const bits = part.split(';');
+    const token = bits[0].trim().toLowerCase();
+    if (!token) continue;
+    let q = 1;
+    for (const param of bits.slice(1)) {
+      const text = param.trim().toLowerCase();
+      if (text.slice(0, 2) !== 'q=') continue;
+      // A weight the server cannot read is not a weight it may assume is 1: the coding is refused
+      // rather than sent as if the caller had asked for it.
+      const weight = Number(text.slice(2));
+      q = isFinite(weight) && weight >= 0 ? weight : 0;
+    }
+    if (token === 'gzip' || token === 'x-gzip') explicit = q;
+    else if (token === '*') wildcard = q;
+  }
+  if (explicit !== null) return explicit > 0;
+  if (wildcard !== null) return wildcard > 0;
+  return false;
+}
+
 function etagOf(body) {
   return '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 27) + '"';
 }
@@ -118,6 +157,10 @@ function sendJson(req, res, status, value, extraHeaders) {
     'ETag': etag
   }, extraHeaders || {});
 
+  // The representation is selected on `Accept-Encoding`, so the identity answer, the gzip answer
+  // and the 304 all say so: a cache that loses `Vary` revalidates the variant it did not store.
+  if (body.length > 512) headers['Vary'] = 'Accept-Encoding';
+
   const inm = req.headers['if-none-match'];
   if (inm && inm === etag) {
     res.writeHead(304, headers);
@@ -125,11 +168,9 @@ function sendJson(req, res, status, value, extraHeaders) {
     return;
   }
 
-  const acceptsGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-  if (acceptsGzip && body.length > 512) {
+  if (body.length > 512 && acceptsGzip(req.headers['accept-encoding'])) {
     const gz = zlib.gzipSync(body);
     headers['Content-Encoding'] = 'gzip';
-    headers['Vary'] = 'Accept-Encoding';
     headers['Content-Length'] = gz.length;
     res.writeHead(status, headers);
     res.end(gz);
@@ -315,17 +356,17 @@ function serveStatic(req, res, urlPath) {
   }
 
   const headers = { 'Content-Type': entry.type, 'Cache-Control': 'no-cache', 'ETag': entry.etag };
+  // Same rule as `sendJson`: `Vary` on every variant this response can take, the 304 included.
+  if (entry.body.length > 512) headers['Vary'] = 'Accept-Encoding';
   const inm = req.headers['if-none-match'];
   if (inm && inm === entry.etag) {
     res.writeHead(304, headers);
     res.end();
     return;
   }
-  const acceptsGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-  if (acceptsGzip && entry.body.length > 512) {
+  if (entry.body.length > 512 && acceptsGzip(req.headers['accept-encoding'])) {
     const gz = zlib.gzipSync(entry.body);
     headers['Content-Encoding'] = 'gzip';
-    headers['Vary'] = 'Accept-Encoding';
     headers['Content-Length'] = gz.length;
     res.writeHead(200, headers);
     res.end(gz);
