@@ -421,20 +421,40 @@ function sepDirective(line) {
  * the first non-blank, non-comment line states it. That line is the header, or the first data row of
  * a headerless list - a row whose label starts with `#` is skipped here by the comma reading, and the
  * row after it names the same separator.
+ *
+ * The comma reading is a guess made before the separator is known, so it can only be a filter, never
+ * the verdict. When *every* non-blank line is a `#` sentence under it, there is no later line to
+ * state the separator, and the old fall-through to `','` was not a default - it was a decision that
+ * then made the row filter drop the whole file as comments: a headerless pipe or semicolon list whose
+ * labels start with `#` (`#12 Calle 3|51.5|-0.1`, the shape `test/demand-hash-label.test.js` exists
+ * for) answered `the demand list is empty`, and a `#id|Lat|Lon` header took the file with it. A row
+ * is placed or refused, never swallowed, so the file's own lines are read for the separator they are
+ * written in rather than assumed not to have one.
  */
 function resolveDelimiter(raw, opt) {
     if (opt)
         return opt;
+    let skippedComment = null;
     for (const line of raw.split('\n')) {
         const text = line.trim();
-        if (text === '' || isCommentLine(text, ','))
+        if (text === '')
             continue;
+        if (isCommentLine(text, ',')) {
+            // Kept, not discarded: when no line after this one states a separator, this is the only
+            // evidence there is, and a `#` row still names the pipe or semicolon it is written with.
+            if (skippedComment === null)
+                skippedComment = line;
+            continue;
+        }
         const directive = sepDirective(line);
         if (directive)
             return directive;
         return sniffDelimiter(line);
     }
-    return ',';
+    if (skippedComment === null)
+        return ',';
+    const directive = sepDirective(skippedComment);
+    return directive || sniffDelimiter(skippedComment);
 }
 /**
  * Parse CSV text.
