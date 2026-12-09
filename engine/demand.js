@@ -175,8 +175,17 @@ function splitRow(line, delimiter) {
  * An unterminated quote is not RFC 4180 and this importer cannot tell where that field ended, so it
  * returns `null` and the caller falls back to the plain line split - malformed input keeps the answer
  * it has always had instead of swallowing every row after the stray quote into one record.
+ *
+ * The separator is an argument, not the three characters `,`, `;` and a tab. Those three were a
+ * hard-coded guess at "the separators a file may use" while the field splitter honoured whatever one
+ * character the caller sent (`assertDelimiter`: "Any one character works (`|`, a tab, even `x`)"),
+ * and the guess is wrong for every other one. On a `|`-delimited file - a `sep=|` directive is
+ * supported and this importer's own refusals suggest it - `Unit 4|"12 High St\nFlat 2"|51.5|-0.1`
+ * only opened its quote if it sat in the first field, because a quote after `|` was text: the record
+ * was cut at the address's line break and one house came back as two `rejected` rows, with the row
+ * after it still parsed. Passing the same delimiter `splitRow` uses is the fix.
  */
-function splitRecords(text) {
+function splitRecords(text, delimiter) {
     const records = [];
     let current = '';
     let quoted = false;
@@ -213,8 +222,7 @@ function splitRecords(text) {
             continue;
         }
         current += ch;
-        atFieldStart = ch === ',' || ch === ';' || ch === '\t' ||
-            (atFieldStart && (ch === ' ' || ch === '\r'));
+        atFieldStart = ch === delimiter || (atFieldStart && (ch === ' ' || ch === '\r'));
     }
     if (quoted)
         return null;
@@ -240,9 +248,14 @@ function splitRecords(text) {
  * The tie rule is unchanged - candidates in order, so an ordinary comma header wins a tie and a line
  * with none of them keeps the comma default - and the count is only a count: a file whose header
  * genuinely names no axis is still refused, because skipping quoted cells never invents a column.
+ *
+ * `|` is a candidate, last so a tie still goes to the comma. It is a separator this importer names as
+ * legal (`assertDelimiter` suggests it; `sep=|` is a directive it reads), yet a pipe survey that
+ * arrived without the directive was refused for a header that named both axes - the sniffer did not
+ * know the character its own refusal suggested.
  */
 function sniffDelimiter(headerLine) {
-    const candidates = [',', ';', '\t'];
+    const candidates = [',', ';', '\t', '|'];
     const counts = new Map();
     for (const d of candidates)
         counts.set(d, 0);
@@ -343,13 +356,15 @@ function refuseSecondAxisColumn(header, names, noun) {
  * same promise: a note that contains a comma is a row with no coordinates, and it is *rejected by
  * name* rather than swallowed.
  *
- * The delimiter is not known yet when the filter runs (the header names it), so every separator a
- * header may use counts as a field.
+ * The field is the delimiter `parseCsv` resolved for the file, not the three characters `,`, `;` and
+ * a tab. A `#12 Calle 3|51.5|-0.1` in a `|`-delimited file carried no comma and was dropped as a
+ * comment: the same silent one-house-short answer `#12 Calle 3,51.5,-0.1` gave before the rule was
+ * written down, one separator over.
  */
-function isCommentLine(line) {
+function isCommentLine(line, delimiter) {
     if (line.charAt(0) !== '#')
         return false;
-    return line.indexOf(',') === -1 && line.indexOf(';') === -1 && line.indexOf('\t') === -1;
+    return line.indexOf(delimiter) === -1;
 }
 /**
  * Every record with the 1-based line of the input it starts on.
@@ -396,6 +411,32 @@ function sepDirective(line) {
     return declared === ',' || declared === ';' || declared === '|' || declared === '	' ? declared : null;
 }
 /**
+ * The separator this file is written in, decided from its head before anything is split.
+ *
+ * `splitRecords` cannot cut a record without it - a record boundary is a newline outside a quoted
+ * field, and a quote opens a field only after the separator (or at the start of a record) - so the
+ * delimiter has to be known first. The order is the one `parseCsv` always applied to `rows[0]`, one
+ * step earlier: the caller's explicit option is an instruction; the file's `sep=` directive is used
+ * when the caller gave none (an empty-string option reads as absent, as it always has); otherwise
+ * the first non-blank, non-comment line states it. That line is the header, or the first data row of
+ * a headerless list - a row whose label starts with `#` is skipped here by the comma reading, and the
+ * row after it names the same separator.
+ */
+function resolveDelimiter(raw, opt) {
+    if (opt)
+        return opt;
+    for (const line of raw.split('\n')) {
+        const text = line.trim();
+        if (text === '' || isCommentLine(text, ','))
+            continue;
+        const directive = sepDirective(line);
+        if (directive)
+            return directive;
+        return sniffDelimiter(line);
+    }
+    return ',';
+}
+/**
  * Parse CSV text.
  *
  * A header is read when it names a latitude and a longitude column. Without one, the first row is
@@ -406,9 +447,13 @@ function parseCsv(text, opts) {
     const o = opts || {};
     assertDelimiter(o.delimiter);
     const raw = String(text || '').replace(/\r\n?/g, '\n');
+    // The separator first: the record splitter has to know where a field starts before it can tell a
+    // quoted field's line break from a record boundary, and a record it cuts in the wrong place is a
+    // separator the rest of this function never gets to question.
+    const delimiter = resolveDelimiter(raw, o.delimiter);
     // Records before lines: a quoted field may carry a line break, so the record splitter has to see
     // the quote before the newline means anything. `null` means the quotes never balanced.
-    const records = splitRecords(raw) || raw.split('\n');
+    const records = splitRecords(raw, delimiter) || raw.split('\n');
     // Rows are refused by the line they sit on, not by their rank among the rows that parsed
     // (see `recordLines`).
     // The trimmed record decides whether a line is blank or a comment; the **untrimmed** one is what
@@ -421,7 +466,7 @@ function parseCsv(text, opts) {
     // the record first removed nothing from a cell and everything from a leading or trailing tab.
     const lines = recordLines(records)
         .map(function (entry) { return { line: entry.line, text: entry.text.trim(), raw: entry.text }; })
-        .filter(function (entry) { return entry.text !== '' && !isCommentLine(entry.text); });
+        .filter(function (entry) { return entry.text !== '' && !isCommentLine(entry.text, delimiter); });
     // A `sep=` directive is read before the header, and then it is not a row: the delimiter it names is
     // the one the file is written in, and the line below it is the header. The line numbers the answer
     // reports are the file's own (`recordLines`), so the directive stays line 1 and a row keeps the line
@@ -435,9 +480,6 @@ function parseCsv(text, opts) {
         }
         throw new Error('the demand list is empty');
     }
-    // The caller's explicit option is an instruction; the directive is the file's, and is used when the
-    // caller did not give one. `||` keeps the order, and an empty-string option still reads as absent.
-    const delimiter = o.delimiter || directive || sniffDelimiter(rows[0].raw);
     const firstRow = splitRow(rows[0].raw, delimiter);
     let header = firstRow;
     let latIdx = indexOfAny(header, exports.LAT_NAMES);
