@@ -25,14 +25,20 @@ test('the FOSC 400-B4 row is 4 trays of 24 splices on 6 cable entries', function
   assert.ok(c.sourceUrl && c.sourceUrl.length > 0, 'a closure row that sizes a joint names its source');
 });
 
-test('it is the smallest in-line closure that joints a 96F cable', function () {
+test('it seats a 96F joint on the 96-splice rung, with no 216-splice box below it', function () {
   const inlines = registry.all('closure').filter(function (c) { return c.type === 'inline'; });
   const fits = inlines.filter(function (c) { return c.spliceCapacity >= 96; })
     .sort(function (a, b) { return a.spliceCapacity - b.spliceCapacity || (a.model < b.model ? -1 : 1); });
   assert.ok(fits.length >= 1, 'no in-line closure holds 96 splices');
   // Before this row the smallest was 216: a 96F joint bought a closure sized for a 144F cable.
-  assert.strictEqual(fits[0].model, 'fosc-400b4-inline-96', 'smallest fitting in-line closure: ' + fits[0].model);
+  // What this test used to claim, until 2026-12-09: that this row was THE smallest fitting in-line
+  // closure (`fits[0].model`). 3m-2178-xlb-6port is a second 96-splice inline joint - the same 3M
+  // 2178 body with four trays instead of two - and engine/link.js breaks a capacity tie on model
+  // name, so '3m-...' is named first. The rung boundary is the fact worth holding, and this row is
+  // on it.
   assert.strictEqual(fits[0].spliceCapacity, 96, '96 is the first capacity at or above 96');
+  assert.ok(fits.filter(function (c) { return c.spliceCapacity === 96; })
+    .some(function (c) { return c.model === 'fosc-400b4-inline-96'; }), 'the B4 is on the 96 rung');
 });
 
 test('a 144F joint does not use this box: it has its own 144-splice rung now', function () {

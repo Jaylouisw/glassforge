@@ -69,12 +69,12 @@ test('the row keeps its place below the B6 in the smallest-that-fits order', fun
   const inlines = registry.all('closure').filter(function (x) { return x.type === 'inline'; });
   const fits = inlines.filter(function (x) { return x.spliceCapacity >= 96; })
     .sort(function (a, b) { return a.spliceCapacity - b.spliceCapacity || (a.model < b.model ? -1 : 1); });
-  // Both 96-splice boxes answer a 96F joint, and the heat-shrink 400 B4 is still named first on a
-  // tie by model name; this row must not displace it, and must come before the 144.
-  assert.strictEqual(fits[0].model, 'fosc-400b4-inline-96');
-  assert.ok(fits[0].spliceCapacity === 96 && fits[1].spliceCapacity === 96,
-    'two 96-splice boxes: ' + fits.map(function (x) { return x.model; }).join(', '));
-  assert.strictEqual(fits.map(function (x) { return x.model; }).indexOf('fosc-450a4-inline-96'), 1);
+  // Three 96-splice boxes answer a 96F joint now - 3m-2178-xlb-6port, the heat-shrink 400 B4 and
+  // this row - ordered on model name, not merit; this row stays below the 144 either way.
+  assert.ok(fits[0].spliceCapacity === 96 && fits[1].spliceCapacity === 96 && fits[2].spliceCapacity === 96,
+    'three 96-splice boxes: ' + fits.map(function (x) { return x.model; }).join(', '));
+  assert.strictEqual(fits.map(function (x) { return x.model; }).indexOf('fosc-400b4-inline-96'), 1);
+  assert.strictEqual(fits.map(function (x) { return x.model; }).indexOf('fosc-450a4-inline-96'), 2);
 });
 
 /** One feeder into the joint, then `drops` drop cables out of it to as many ONTs. */

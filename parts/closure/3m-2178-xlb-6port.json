@@ -1,0 +1,21 @@
+{
+  "kind": "closure",
+  "model": "3m-2178-xlb-6port",
+  "vendor": "3M",
+  "label": "3M 2178-XLB butt closure with 6-port drop grommet, 96 splices",
+  "type": "inline",
+  "ports": 8,
+  "spliceCapacity": 96,
+  "trays": 4,
+  "sourceUrl": "https://media.digikey.com/pdf/data%20sheets/3m%20pdfs/2178_fiber_optic_splice_closure.pdf",
+  "tags": [
+    "butt",
+    "fttp",
+    "pedestal",
+    "handhole",
+    "96",
+    "3m",
+    "grommet"
+  ],
+  "notes": "The larger body of the 3M 2178 family the catalogue already carries as 3m-2178-xsb-6port, and the one row a six-drop joint with a 48-fibre feeder honestly needs: a 48F through-joint plus six drops is 51 splices, which the 48-splice XSB names as one over its tray. Three kinds of figure, kept apart. THE PORTS ARE THE BODY'S, NOT THE TRAY'S: 78-8135-0094-5-K section 1.2 says the XLB 'has two 1 in ports and one 1.4 in port in the center' - the same entry layout as the XSB - and section 2.2 lists the same kit contents, the 1.4 in plug and a multiport grommet 'included in certain kits only'. With 3M's 6-port grommet in the 1.4 in port (the installation section 5 the XSB row cites: three drops on either side) the box takes 2 + 6 = 8 cables, so ports is 8 and not the tray count. A plain 1.4 in plug kit takes three cables and this row overstates it; order the 6PGA-suffix grommet kit and confirm the order code with the distributor. THE SPLICES ARE THE TRAY ARITHMETIC THE SHEET PRINTS: section 1.2, 'developed to accommodate up to 96 single fusion splices, and 288 mass fusion splices', in 'four 3M Fiber Optic Splice Trays 2532'. 4 trays x 24 single fusion = 96 single, and 4 x 72 = 288 mass - which is also the cross-check that settles the XSB row's ribbon figure: 2 trays x 72 = 144 mass, the number the instruction sheet prints for the XSB, so the '288 mass' a distributor brochure quoted for the 48-splice body was a tray count for the wrong body. This row takes the 288 the instruction sheet prints and nothing else. Both bodies are 14.56 in x 10.10 in (370 x 257 mm) and differ in height, 4.62 in (117 mm) for the XSB against 5.75 in (146 mm) here; the optional 2181-XB cable-addition adapter adds 2.05 in (52 mm) to either and is where a branch cable passes through, which is why a 2178 is still a butt joint (type inline) and not an 'in-line with branch' product. THE ROW IT FIXES, measured on this engine with network.validate: a 48F feeder through this box plus six single-fibre drops is 8 cables into 8 ports and 102 cable ends, min(51, 54) = 51 splices - inside 96, so that plant warns about nothing. On 3m-2178-xsb-6port the same plant is 'closure would carry 51 splices, capacity 48'. Before this row the only closures taking eight or nine entries at 51+ splices were the nine-entry FOSC 450 A4 and up, so a six-drop aerial joint bought a 450 or a 600 for the tray rather than for its entries. These are the instruction sheet's published capacities, not a measured tray count: replace this row with the closure and the tray type actually bought before construction."
+}
