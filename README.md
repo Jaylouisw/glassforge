@@ -105,15 +105,19 @@ Being explicit, because a planner that quietly lacks a feature is worse than one
 ## How it is put together
 
 ```
-engine/     the planning model — fibre colours, parts registry, budget, lengths, plant, KML, projects
+engine/     the planning model: fibre colours, parts registry, budget, lengths, plant, KML,
+            projects, geometry, the demand list, auto-design, street routing and site-to-site links
 parts/      the catalogue, one JSON file per part (add a model = drop a file, no code change)
 server/     HTTP surface and project storage: Node's http, fs, path, zlib and crypto — no framework
 web/        the UI: index.html, app.js, scene.js, signal.js, auto.js, dom.js, palette.js, splice.js,
             style.css — no framework and no bundler; auto.js and signal.js are compiled in place from
             their .ts sources, the rest is served verbatim
 test/       one suite per behaviour, discovered by scripts/run-tests.js
+scripts/    the guards and probes — syntax check, Node 18 surface, part counts, catalogue audit,
+            HTTP smoke test, repo state — run by npm and CI, never a dependency
 docs/       SPEC.md (the model), AUTO-DESIGN.md (topology synthesis), OPTICAL.md (the numbers),
-            PARTS.md, FIBRE-COLOURS.md, API.md
+            PARTS.md, FIBRE-COLOURS.md, API.md, adr/ (the decisions behind them) and agents/ (the
+            tracker, the triage labels and the domain-doc contract)
 ```
 
 The engine has no HTTP and no sockets in it: `server/` is the only thing that knows what a port is.
