@@ -169,6 +169,14 @@ function fail(req, res, status, message, extra, headers) {
  *
  * 404 keeps its own meaning: the path is not an endpoint at all. `HEAD` follows `GET`.
  */
+/**
+ * The five actions a project answers. `/api/projects/:id/<action>` is these and nothing else, and the
+ * list is read by the project route below to tell an action that is not an endpoint from one that is:
+ * the method table above cannot, because it cannot say a path is both a known action and an unknown
+ * one.
+ */
+const PROJECT_ACTIONS = ['/ops', '/undo', '/budget', '/bom', '/strands'];
+
 const ENDPOINT_METHODS = [
   { pattern: /^\/api\/health$/, methods: ['GET'] },
   { pattern: /^\/api\/parts$/, methods: ['GET'] },
@@ -204,6 +212,17 @@ function allowedMethods(pathname) {
     }
   }
   return null;
+}
+
+/**
+ * The one sentence a URL that is not an endpoint answers with, whichever door it reached.
+ *
+ * A 404 from the routing table's fallthrough and a 404 for a project path whose action is not one of
+ * the five are the same fact - the path is not an endpoint - so they are one sentence. Two copies
+ * drift, and the action check in the project route was about to carry its own.
+ */
+function noSuchEndpoint(req, res, pathname) {
+  return fail(req, res, 404, 'no such endpoint: ' + pathname);
 }
 
 function methodNotAllowed(req, res, pathname, methods) {
@@ -550,6 +569,17 @@ async function handle(req, res, ctx) {
   if (projectMatch) {
     const id = projectMatch[1];
     const action = projectMatch[2] || '';
+    // A path is checked before a file. `/api/projects/:id/<action>` is five endpoints, and any other
+    // action is a URL that is not one - docs/API.md names `/api/projects/:id/nope` as a `404 no such
+    // endpoint`. Reading the project first answered the store's sentence for a URL that should not
+    // have got that far: measured on the real server, `/api/projects/<real>/nope` was `no such
+    // endpoint` while `/api/projects/absent/nope` was `no project with id "absent"`, so the answer to
+    // one URL depended on whether an unrelated file existed. The second spent the caller's first fix
+    // on the id and only named the action on the second request. The method gate above still answers
+    // first - a known action asked with the wrong method is a 405 carrying `Allow` - and a known
+    // action on a missing file is still the store's `no project with id`, because there the path is
+    // right and the file is the fault.
+    if (action && PROJECT_ACTIONS.indexOf(action) === -1) return noSuchEndpoint(req, res, pathname);
     // DELETE asks the store for the *file*, not for a project: `readProject` refuses a file whose
     // root is not a project (a `null` from an interrupted save, an array from an export), and
     // deleting that file is one of the two ways to fix it - so checking it out of existence must
@@ -1127,7 +1157,7 @@ async function handle(req, res, ctx) {
     return sendJson(req, res, 200, Object.assign({ name: parsed.name, unsupported: parsed.unsupported }, classified));
   }
 
-  if (pathname.startsWith('/api/')) return fail(req, res, 404, 'no such endpoint: ' + pathname);
+  if (pathname.startsWith('/api/')) return noSuchEndpoint(req, res, pathname);
   // docs/API.md promises every 405 names the path and carries `Allow`. The plan page and the static
   // files are read-only surfaces outside `/api`, and this fallthrough answered a bare
   // `method not allowed`: a script that POSTed a plan learned neither the path nor the method to
