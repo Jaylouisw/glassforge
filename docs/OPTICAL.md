@@ -69,13 +69,27 @@ budget on that rung is a refusal, not a zero-loss answer.
 | Splice model | Typical | Acceptance limit |
 |---|---|---|
 | `fusion` | 0.10 dB | 0.15 dB |
+| `fusion-ribbon` | 0.05 dB | 0.15 dB |
 | `mechanical` | 0.30 dB | 0.50 dB |
 
-Splice figures are the values contracts commonly accept, not a standard's limit. A connector is per
-**part**, because the catalogue ships two grades of most geometries and the grade moves a verdict:
-`lossDb` is what the engine charges per mating and `maxLossDb` the ceiling the part is held to in a
-contract — carried by the part and validated against `lossDb`, never charged, because the arithmetic
-budgets the figure you will actually get, not the worst one you would accept.
+Splice figures are the values contracts commonly accept, not a standard's limit — with one row that
+says so itself. `fusion-ribbon` is a **splicer datasheet average**, not a contract value: Fujikura's
+90R mass-fusion data sheet prints `ITU-T G.652 splice loss: Avg. 0.05 dB` for a 12- or 16-fibre ribbon
+fused in one pass, and prints no maximum at all, so 0.05 dB is what the machine averages across a
+whole ribbon and not what an acceptance sheet will demand; the row keeps fusion's 0.15 dB ceiling for
+the report and charges the 0.05. It exists because a ribbon plant makes ribbon joints: the catalogue
+carries ribbon cable to 432 fibres, a mass-fusion splicer is what terminates it, and until this row a
+ribbon ring could only be priced as single-fibre arc fusion. Driven on 25 km of `g652d-ribbon-432`,
+one spliced 1:64 PLC, four SC/APC matings and twelve joints, `spliceModel: "fusion"` reads ODN
+28.40 dB and headroom 4.60 dB (**`marginal`**) where `fusion-ribbon` reads 27.80 dB and 5.20 dB
+(**`ok`**); forty joints in the same route read 31.20 dB (**`fail`**) on `fusion` and 29.20 dB
+(**`marginal`**) on the ribbon row. A contract that holds ribbon joints to 0.10 or 0.15 dB budgets
+with `fusion`, which stays the default.
+
+A connector is per **part**, because the catalogue ships two grades of most geometries and the grade
+moves a verdict: `lossDb` is what the engine charges per mating and `maxLossDb` the ceiling the part
+is held to in a contract — carried by the part and validated against `lossDb`, never charged,
+because the arithmetic budgets the figure you will actually get, not the worst one you would accept.
 
 | Model | Pair | Basis | Charged per mating | Acceptance limit |
 |---|---|---|---|---|
