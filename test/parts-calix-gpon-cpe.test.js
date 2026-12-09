@@ -39,9 +39,16 @@ test('three Calix rows, one vendor family, the class B+ receive window on all of
 });
 
 test('the three rows differ in premises ports, which is the whole reason for three', function () {
-  assert.deepStrictEqual(registry.get('ont', 'calix-803g').ports, { ge: 1 }, 'GigaPoint: one GE, the SFU');
-  assert.deepStrictEqual(registry.get('ont', 'calix-812g').ports, { ge: 4 }, 'GigaHub: four GE, no radio');
-  assert.deepStrictEqual(registry.get('ont', 'calix-813g').ports, { ge: 4, wifi: 1 }, 'GigaHub with the radio');
+  // These three expectations used to read `{ ge: 1 }`, `{ ge: 4 }` and `{ ge: 4, wifi: 1 }`, i.e. the
+  // family carried no voice line at all - while every row's own label read '+ 1 POTS' or '+ 2 POTS'
+  // and each sheet's ordering table printed the same ('100-04255 ... 803G GigaPoint, 1 GE, 1 POTS',
+  // '100-04257 ... 812G-1 GigaHub, 2 POTS, 4 GE, 1 USB'). The old shape agreed with a data-only SFU
+  // that the 803G is not, and a terminal list built from `ports` had no voice line to show. The
+  // counts now come from the sheets' Telephony blocks ('Number of lines: 1' / 'Number of lines: 2'),
+  // and the rows still differ in what the three builds are sold as: GE count, radio, voice count.
+  assert.deepStrictEqual(registry.get('ont', 'calix-803g').ports, { ge: 1, pots: 1 }, 'GigaPoint: one GE and its one voice line');
+  assert.deepStrictEqual(registry.get('ont', 'calix-812g').ports, { ge: 4, pots: 2 }, 'GigaHub: four GE, two voice lines, no radio');
+  assert.deepStrictEqual(registry.get('ont', 'calix-813g').ports, { ge: 4, wifi: 1, pots: 2 }, 'GigaHub with the radio and the same two voice lines');
   // The ordering codes are in the notes because they are how the two GigaHub builds are told apart.
   assert.ok(/100-04257/.test(registry.get('ont', 'calix-812g').notes), '812G names its order code');
   assert.ok(/100-04259/.test(registry.get('ont', 'calix-813g').notes), '813G names its order code');
