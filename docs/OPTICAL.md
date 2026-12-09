@@ -294,10 +294,12 @@ rows — the G.671 typical, one per ratio:
 | 1:128 | 23.8 dB | 21.07 | 2.73 |
 
 The catalogue also stocks vendor families, and a vendor row carries the figure its own sheet publishes:
-`uf-splitter-4/8/16/32` (Ubiquiti UFiber) and `fs-plc-1xN-*` (FS bare fibre, whose figure is the
-sheet's **maximum**). Chip loss — split plus excess — by ratio across the whole catalogue: **1:2**
-3.6–4.0 dB, **1:4** 6.8–7.3, **1:8** 9.9–10.5, **1:16** 13.1–13.8, **1:32** 16.4–17.1, **1:64**
-20.1–20.5, **1:128** 23.8 in both its rows.
+`uf-splitter-4/8/16/32` (Ubiquiti UFiber), `fs-plc-1xN-*` (FS bare fibre, whose figure is the
+sheet’s **maximum**) and `optcore-plc-1x128-abs-sca` (the 1:128 ABS module, whose 24.6 dB sheet ceiling
+is a terminated loss, so its two SC/APC pigtails stay out of `excessLossDb`). Chip loss — split plus
+excess — by ratio across the whole catalogue: **1:2** 3.6–4.0 dB, **1:4** 6.8–7.3, **1:8** 9.9–10.5,
+**1:16** 13.1–13.8, **1:32** 16.4–17.1, **1:64** 20.1–20.5, **1:128** 23.8–24.0 dB — the two class rows
+at 23.8 and the OPTCORE module at 24.0.
 A connectorised row's sheet figure may include its own matings: `uf-splitter-8` prints 10.5 dB **with**
 its two SC/APC adapters, and the row keeps them out of `excessLossDb` — so compare rows on
 `splitLossDb + excessLossDb` and read the `notes`, not the number the headline quotes.
