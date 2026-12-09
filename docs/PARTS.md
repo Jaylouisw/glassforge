@@ -57,6 +57,11 @@ in `notes` where its number came from.
 - `splitLossDb` defaults to `10 × log10(ratio)`; if given and more than 0.15 dB from that, the
   validator warns — the split is physics, the excess is the part.
 - `excessLossDb` is required, 0..3.
+- `uniformityDb` is optional, a number in [0, 4] dB: the datasheet's maximum difference between the
+  splitter's output ports. It is recorded, not charged — the loss a budget applies is `splitLossDb`
+  alone, so two 1:8 cassettes that differ only in `uniformityDb` (0.2 against 2.0) design the same
+  ODN — and a part that states none is valid. Out of range it is an error:
+  `uniformityDb must be a number in [0, 4]`.
 - `termination`: `spliced` (cassette arrives with pigtails to splice, costs one splice) or
   `connectorised` (costs two connectors). This changes the budget by ~0.5–0.6 dB, so it is not a
   cosmetic field.
