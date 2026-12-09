@@ -1,0 +1,32 @@
+{
+  "kind": "cable",
+  "model": "g657a2-armoured-drop-2",
+  "vendor": "STL",
+  "label": "STL Armor Lite 2F tight-buffer single-armoured drop, G.657.A2, direct buried",
+  "fiberCount": 2,
+  "fibersPerTube": 2,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "drop",
+    "indoor"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://stl.tech/wp-content/uploads/2024/10/ArmorLite-TightBuffer-Indoor_Outdoor-2F-4F-OFC.pdf",
+  "tags": [
+    "stl",
+    "armor-lite",
+    "armoured",
+    "drop",
+    "direct-buried",
+    "tight-buffer",
+    "g.657.a2",
+    "2f"
+  ],
+  "notes": "STL Armor Lite tight-buffered double-jacket single-armoured cable, the 2F & 4F G.657.A2 product specification: 900 um tight-buffered fibres inside a black FR-LSZH inner sheath, a water-blocking tape over the inner sheath, a corrugated steel tape armour, high-strength aramid yarns with water-swellable yarns and one ripcord below the tape (the sheet prints \"if required\"), and a UV-stabilised black HDPE outer sheath. The inner sheath is LSZH because the cable is also sold as an indoor run and the outer is PE because it is a buried one; the sheet's own feature list states that the metallic armour \"requires grounding or bonding\". This row is the 2-fibre build; g657a2-armoured-drop-4 is the same sheet's 4-fibre build.\n\nTHE ONE ATTENUATION FIGURE THE SHEET PUBLISHES IS A MAXIMUM, AND THIS ROW DOES NOT STORE IT. Under \"Maximum Cabled Attenuation (dB/km)\" the sheet prints 1310 nm: 0.4 and 1550 nm: 0.3, and it publishes no 1383 nm figure, no 1490 nm figure and no typical column. This row carries 0.35 / 0.22 / 0.21, the typical installed G.657.A2 row every cable in this catalogue carries - the same three figures as g657a2-drop-*, g657a2-fig8-drop-*, g657a2-universal-* and the two Corning SST-Drop buried rows, which store that row against their own printed maxima of 0.40 / 0.40 / 0.30 - so a buried drop budgets like the aerial drop it replaces and the two rungs are comparable on one wavelength. 0.35 and 0.21 sit 0.05 and 0.09 dB/km under the sheet's ceilings; 1490 nm is a convention, not a citation, exactly as it is on every other cable row here. A contract that wants the sheet maximum should raise 1310 to 0.40 and 1550 to 0.30 and treat 1490 as the pessimistic interpolation it then is - in the project's own copy of the row, not by reading this one as a datasheet maximum.\n\nCarried from the same table: 8.2 mm nominal diameter (+0.1 / -0.3) and 70 kg/km +/-10% for the 2F build, tensile 450 N short term / 300 N long term to IEC 60794-1-21-E1, crush 1000 N/100 mm to E3, minimum bend radius 160 mm during installation and 80 mm after to E11, repeated bend 20 x D for 30 cycles to E6, torsion +/-180 degrees to E7, attenuation change after mechanical or environmental test <= 0.1 dB/km and <= 0.15 dB/km under temperature cycling; installation -20 to +60 C, operation and storage -40 to +70 C. Built to IEC 60793 and IEC 60794-1-2 on ITU-T G.657.A2 glass. Packing: wooden drums at 2 km +/- 5%, which is the drumM 2000 this row bills - a two-kilometre reel, not the 610 m contractor putup the SST-Drop rows carry.\n\nWHY THE ROW EXISTS. The catalogue has buried drops already - g652d-toneable-drop-1 and -2, the Corning SST-Drop single-tube rows with a 24 AWG toning conductor - and aerial drops in flat dielectric and figure-eight. None of them is armoured, so a drop that has to survive rock, rubble, a rodent run, or a pull through a duct into a handhole had one product below 12 fibres: g652d-armoured-12, twelve fibres of armoured duct cable to light one house. This is the 2-fibre rung of that family: corrugated steel tape, 1000 N/100 mm crush. It is not a substitute for the toneable rows - a steel tape is found with a metal detector or by toning the armour and needs a bond at each end, while the tracer in the SST-Drop is found with a locator and needs none - so the choice between them is what the route is made of, not a price: dielectric toneable for soil, armoured for rock and ducts. The engine models neither the bond nor the tracer, and the BOM lists neither.\n\nCOLOUR. The sheet prints one tight-buffer sequence for both builds, \"Natural & Blue, Orange, Green, Brown\", so a 2F build reads natural then blue rather than TIA-598's blue then orange. The engine addresses strands by index and colours them from TIA-598 (fibre 1 blue, fibre 2 orange), so a splice diagram drawn on this row colours fibre 2 orange where the jacket prints blue. Follow the print on the cable when splicing and do not relabel the diagram; the catalogue carries no per-part colour map and this row does not invent one.\n\nNO DESIGN MOVES. The row is not in DEFAULT_LADDER (g652d-loose-144/96/48/24/12, g657a2-drop-2, g657a2-drop-1), and stocking a buried rung by default is a ranking decision nobody has made (the same open question as gh#155 for g657a2-drop-4), so nothing re-ranks and no BOM changes until a caller names this model. In a ladder that stocks it, this row is a drop: a span of 300 m or less takes it as the smallest rung that carries the fibres, and a span over DROP_CABLE_MAX_M skips it for the 12-fibre floor because use contains \"drop\" - the rule engine/cable-class.ts owns. Hand-select it for a buried drop, or add it to the ladder a project is designed from.\n\nReplace every figure - and the typical-versus-maximum basis with it - with the test report of the reel actually bought before pricing a build."
+}
