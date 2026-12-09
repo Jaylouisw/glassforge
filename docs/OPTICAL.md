@@ -132,7 +132,9 @@ because the arithmetic budgets the figure you will actually get, not the worst o
 | `mpo-24-apc` | MPO-24/APC | vendor standard loss | 0.25 dB | 1.00 dB |
 | `mpo-24-apc-lowloss` | MPO-24/APC | vendor low loss | 0.15 dB | 0.35 dB |
 | `sc-apc-field` | SC/APC, field-installable | vendor (SENKO XP Fit Plus, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
+| `sc-upc-field` | SC/UPC, field-installable | vendor (SENKO XP Fit Plus SC, no-epoxy / no-polish); 0.20 typical and 0.50 max both printed on the sheet | 0.20 dB | 0.50 dB |
 | `lc-apc-field` | LC/APC, field-installable | vendor (SENKO XP Fit Plus LC, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
+| `lc-upc-field` | LC/UPC, field-installable | vendor (SENKO XP Fit Plus LC, no-epoxy / no-polish); 0.20 typical on the sheet, 0.50 max from the product page | 0.20 dB | 0.50 dB |
 | `hardened-sc-apc` | hardened SC/APC (SeeChange) | vendor, one published maximum | 0.20 dB | 0.20 dB |
 | `hardened-sc-apc-optitap` | hardened full-size SC/APC (OptiTap-compatible) | vendor typical / maximum (CommScope MST) | 0.16 dB | 0.40 dB |
 | `hardened-sc-apc-field-optitap` | hardened full-size SC/APC (OptiTap), field-installable | vendor (Corning OptiTap field-installable, no-epoxy / no-polish) | 0.40 dB | 0.75 dB |
@@ -215,13 +217,25 @@ on site, and they are not grades of the rows above them:
   **exactly `sc-apc-field`'s 0.30 dB** - 0.05 dB more per mating than the factory `lc-apc` pair's 0.25,
   so 0.2 dB over four matings - against the same **0.75 dB ceiling**, a third above grade C, and it is
   one mating: the internal mechanical splice is inside the assembly figure, so the row is not also a
-  `mechanical` splice node. APC only, so it mates with neither a UPC row nor a UPC optic, and no indoor
-  ferrule mates with a hardened NAP or MST port.
+  `mechanical` splice node. APC only, so it mates with neither a UPC row nor a UPC optic - its UPC twin
+  is `lc-upc-field` below - and no indoor ferrule mates with a hardened NAP or MST port.
+- **`sc-upc-field` and `lc-upc-field` are the UPC half of that field-installable family** (SENKO XP Fit
+  Plus SC and LC): the same pre-polished ferrule and internal mechanical splice, in the polish the active
+  side of this catalogue actually runs. Every optic here declares `polish: "upc"` and an OLT card's
+  FlexPON port is SC/UPC, so before these rows a plant terminated on site at a UPC end had to name an
+  APC part that cannot plug in. DS-IP-000027 prints the SC UPC column with **0.20 dB typical against a
+  0.50 dB maximum** and >= 55 dB return loss; DS-LC-000023 prints the LC PC/UPC column at 0.20 dB typical
+  with the product page's 0.50 dB maximum, the source `lc-apc-field` already records for its 0.75 dB
+  ceiling. The charge is 0.10 dB below the factory `sc-upc` row (0.30) and 0.05 below `lc-upc` (0.25);
+  the 0.50 dB ceiling is grade C's, two and a half times the typical, so a signed budget charges the
+  ceiling, and 55 dB / 50 dB of return loss is 5-10 dB below the APC rows, which is why an RFoG or
+  analogue-video plant names APC. One mating each, the internal splice inside the assembly figure.
 
 Driven with `budget.opticalBudget` on 540 m of G.652.D at 1490 nm and two matings (`connectors: 2`,
 500 m `g652d-loose-12` plus a 40 m `g657a2-drop-2` drop): ODN **0.719 dB** on `sc-apc`,
 `sc-apc-field` and `lc-apc-field` (0.6 dB of connectors), **0.619 dB** on `cs-apc` (0.5 dB) and
-**0.359 dB** on `cs-apc-lowloss` (0.24 dB), **0.519 dB** on `hardened-sc-apc` (0.4 dB),
+**0.359 dB** on `cs-apc-lowloss` (0.24 dB), **0.519 dB** on `hardened-sc-apc` (0.4 dB) and on the two UPC field rows
+`sc-upc-field` / `lc-upc-field` (0.40 dB each), and **0.619 dB** on `lc-upc` (0.5 dB),
 **0.439 dB** on `hardened-sc-apc-optitap` and `hardened-prodigy-sc-apc` (0.32 dB each),
 **0.819 dB** on `hardened-mpo-apc` (0.7 dB) and
 **0.919 dB** on `hardened-sc-apc-field-optitap` (0.8 dB).

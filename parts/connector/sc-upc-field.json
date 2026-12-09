@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "model": "sc-upc-field",
+  "vendor": "SENKO",
+  "label": "SC/UPC field-installable connector, no-epoxy / no-polish (mated pair)",
+  "lossDb": 0.2,
+  "maxLossDb": 0.5,
+  "polish": "upc",
+  "sourceUrl": "https://www.senko.com/wp-content/uploads/2024/09/DS-IP-000027-RevA-EN.pdf",
+  "tags": [
+    "senko",
+    "sc",
+    "upc",
+    "field-installable",
+    "no-epoxy",
+    "no-polish",
+    "ip68",
+    "odva"
+  ],
+  "notes": "THE UPC HALF OF THE FIELD-INSTALLABLE FAMILY. SENKO IP-16 SC XP Fit, the field-termination connector inside the IP-16 housing (item 318-X91-X27, SC XP FIT+ 250/900 um), data sheet DS-IP-000027-RevB-EN, optical table \"Field Installable Connector Type: XP Fit Plus SC\", single-mode column: 0.20 dB typical insertion loss, 0.50 dB MAXIMUM, >= 55 dB typical return loss - against the same table's APC column 0.30 / 0.75 / >= 60 and multimode 0.10 / 0.30 / >= 35. It is a pre-polished ferrule with index-matching gel and an internal mechanical splice that closes on the field fibre, terminated on site with a cleaver, no epoxy and no polishing; Corning UniCam is the same product class and calls it No-Epoxy/No-Polish. lossDb 0.20 is the sheet's typical and is what the engine charges per mating; maxLossDb 0.50 is the sheet's own maximum, printed on the same table as the typical - which no other row in this family can say, because sc-apc-field carries a 0.75 dB ceiling that comes from SENKO product-page and Corning UniCam figures rather than from a sheet table entry. WHY THE ROW EXISTS. Every field-installable row this catalogue carried was APC: sc-apc-field, lc-apc-field and hardened-sc-apc-field-optitap. Every optic in the catalogue declares polish upc, an OLT card often presents an SC/UPC receptacle (huawei-ma5801-fl04-h1-cplus records the SFP-GPON-SMF-UPC-Class C+ module's SC/UPC port), and an ODF panel at a UPC end is SC/UPC by contract. An APC ferrule cannot mate a UPC one - it loses several dB and can damage both endfaces - so a plant terminated on site at a UPC end had no row it could legally name: it bought a factory patch cord plus a fusion splice, or it budgeted a connector that does not plug in. This row is the plug that fits. WHAT IT IS WORTH, measured. On the four-mating fixture (gpon-c-plus-8 to a connectorised plc-1x8-sca-conn over 500 m of g652d-loose-12, then gpon-ont-4ge over 40 m of g657a2-drop-1) sc-upc charges 4 x 0.30 = 1.200 dB and reads ODN 11.819 dB, this row charges 4 x 0.20 = 0.800 dB and reads 11.419 dB. The 0.40 dB is a verdict on a long feeder, not a rounding: 60.0 km of g652d-loose-24 through a connectorised plc-1x16-sca-conn into gpon-ont-4ge on the same four matings reads ODN 28.209 dB, 0.21 dB outside gpon-b-plus-8's 28 dB class, verdict fail on sc-upc - and 27.809 dB, 0.19 dB INSIDE it, verdict marginal, on this row. The receiver verdict was never the problem (3.29 dB and 3.69 dB of headroom against a 3 dB margin), which is exactly the two-verdict case the engine reports separately. On an active circuit the pair is 2 x 0.10 = 0.20 dB: budget.pointToPoint on two SFP+ 10GBASE-LR optics at 7.9 km of G.652.D reads 3.265 dB of ODN and 2.94 dB of headroom (fail) on lc-upc against 3.165 dB and 3.04 dB (marginal) on lc-upc-field, the LC twin of this row. TRAPS THAT COST A BUILD. The 0.50 maximum is grade C's ceiling, not grade B's, and this is the one component whose typical is two-fifths of its ceiling: one bad cleave eats the difference silently, so a budget that gets signed should charge 0.50, or every end should be measured before the plant is handed over - 0.20 is a bench figure at 23 +/- 5 C, not a promise about a ladder in the rain. The IP-16 body it sits in is IP68, ODVA footprint, 4.5-11.0 mm round cable, 50 matings, -40 to +75 C (the XP Fit Plus LC body in the same family is rated 500 matings over 900 um / 2 / 3 mm cable), so this terminates a drop or a hardened port, not a flylead in a rack; the connector itself takes 250/900 um fibre. Polish is not interchangeable and a UPC end must land on a UPC adapter end to end - 55 dB of return loss is 5 to 10 dB worse than the APC rows, which is why an RFoG or analogue-video plant should name an APC row and not this one. Replace 0.20 dB with the loss measured on the ends you install and 0.50 dB with the acceptance limit in the contract you buy them under."
+}
