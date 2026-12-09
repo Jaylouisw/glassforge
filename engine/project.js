@@ -776,9 +776,21 @@ function apply(project, operation, opts) {
       // carries the range checks under the same `move-node.lat` label, and the coordinate check
       // after it keeps `{ lat: null, lon: null }` a refusal here, since a move is not the op that
       // unplaces a node (`update-node` is).
-      const movedFault = placementProblem({ lat: operation.lat, lon: operation.lon, lng: operation.lng },
-        'move-node', 'node "' + node.id + '"') ||
-        coordinateProblem('move-node.lat', operation.lat, LAT_LIMIT) ||
+      const pairFault = placementProblem({ lat: operation.lat, lon: operation.lon, lng: operation.lng },
+        'move-node', 'node "' + node.id + '"');
+      if (pairFault) return fail(pairFault);
+      // A move that names neither axis is not a bad coordinate - there is no coordinate. The check
+      // below answered it `move-node.lat must be a number between -90 and 90, got undefined`: a
+      // value the caller never wrote, and no field named as the thing missing. `operation.id is
+      // required` and `span.from and span.to are required` are that sentence for that mistake, and
+      // this is the same one. An explicit `null` pair keeps the coordinate sentence, because the
+      // caller did write it - and stays a refusal, since a move is not the op that unplaces a node
+      // (`update-node` is; its `{ lat: null, lon: null }` is the way off the map).
+      if (operation.lat === undefined && operation.lon === undefined) {
+        return fail('move-node.lat and move-node.lon are required - a move places a node at both ' +
+          'axes; to take a node off the map send update-node with { "lat": null, "lon": null }');
+      }
+      const movedFault = coordinateProblem('move-node.lat', operation.lat, LAT_LIMIT) ||
         coordinateProblem('move-node.lon', operation.lon, LON_LIMIT);
       if (movedFault) return fail(movedFault);
       next.history = snapshot(project, operation.op + ' ' + node.id, o.now);
