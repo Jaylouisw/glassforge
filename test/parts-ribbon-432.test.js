@@ -4,7 +4,9 @@
 // twelve fibres short (auto-design bundles it and warns; a link refuses and names the 288 as the only
 // way out). 432 is the smallest ribbon count Corning publishes above 288 that a closure in this
 // catalogue can joint, so it is the rung that closes the 289..432 hole without selling a cable no box
-// can splice: the largest closure here is the FOSC 600-D at 504 splices, and 576 > 504.
+// can splice. That last clause read "the largest closure here is the FOSC 600-D at 504 splices, and
+// 576 > 504" until gh#812 landed fosc-450d6-inline-576 at 576 splices; g652d-ribbon-576 is now the rung
+// above this one, and the assertions below are about 432 and do not move.
 const { test, assert, done } = require('./harness');
 const engine = require('../engine');
 
