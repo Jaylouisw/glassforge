@@ -71,11 +71,14 @@ budget on that rung is a refusal, not a zero-loss answer.
 | `fusion` | 0.10 dB | 0.15 dB |
 | `fusion-ribbon` | 0.05 dB | 0.15 dB |
 | `mechanical` | 0.30 dB | 0.50 dB |
+| `fibrlok-2529` | 0.10 dB | 0.50 dB |
+| `fibrlok-2529-as` | 0.10 dB | 0.25 dB |
 
-Splice figures are the values contracts commonly accept, not a standard's limit — with one row that
-says so itself. `fusion-ribbon` is a **splicer datasheet average**, not a contract value: Fujikura's
-90R mass-fusion data sheet prints `ITU-T G.652 splice loss: Avg. 0.05 dB` for a 12- or 16-fibre ribbon
-fused in one pass, and prints no maximum at all, so 0.05 dB is what the machine averages across a
+Splice figures are the values contracts commonly accept, not a standard's limit — and where a row is
+a datasheet's figure rather than a contract's, it says which one. `fusion-ribbon` is a **splicer
+datasheet average**, not a contract value: Fujikura's 90R mass-fusion data sheet prints `ITU-T G.652
+splice loss: Avg. 0.05 dB` for a 12- or 16-fibre ribbon fused in one pass, and prints no maximum at
+all, so 0.05 dB is what the machine averages across a
 whole ribbon and not what an acceptance sheet will demand; the row keeps fusion's 0.15 dB ceiling for
 the report and charges the 0.05. It exists because a ribbon plant makes ribbon joints: the catalogue
 carries ribbon cable to 432 fibres, a mass-fusion splicer is what terminates it, and until this row a
@@ -85,6 +88,19 @@ one spliced 1:64 PLC, four SC/APC matings and twelve joints, `spliceModel: "fusi
 (**`ok`**); forty joints in the same route read 31.20 dB (**`fail`**) on `fusion` and 29.20 dB
 (**`marginal`**) on the ribbon row. A contract that holds ribbon joints to 0.10 or 0.15 dB budgets
 with `fusion`, which stays the default.
+
+`fibrlok-2529` and `fibrlok-2529-as` are the catalogue's product rows for a hand-made joint, and the
+figures are 3M's: 0.10 dB is the Fibrlok family sheet's claimed mean (`< 0.1 dB typical`, 0.07 dB over
+550 measured 250 µm splices), and the flat row publishes no maximum, so its 0.50 dB ceiling is where
+that distribution ends (0.2% of the 550 above it) and is the generic `mechanical` limit rather than a
+promise. The angle row is the one that prints a maximum — `< 0.25 dB` to IEC 61753-131-3 — and a 10 dB
+better reflectance, which is why a plant carrying an analogue overlay or RFoG names it; the engine
+budgets loss and never reads reflectance, so both charge 0.10 dB and the choice between them is the
+service's return-loss requirement, not a different number. Neither is a better default: `mechanical`
+stays the 0.30 dB row for a joint nobody has bought yet. Driven on 20 km of `g652d-loose-24`, one
+spliced `plc-1x32-sca`, two SC/APC matings and twenty joints at 1490 nm, `{"spliceModel":
+"mechanical"}` reads ODN 28.10 dB and headroom 4.90 dB (**`marginal`**) where `fibrlok-2529` reads
+24.10 dB and 8.90 dB (**`ok`**) — 20 × (0.30 − 0.10) = 4.00 dB.
 
 A connector is per **part**, because the catalogue ships two grades of most geometries and the grade
 moves a verdict: `lossDb` is what the engine charges per mating and `maxLossDb` the ceiling the part
