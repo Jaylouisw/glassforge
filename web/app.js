@@ -49,6 +49,23 @@
       .then(jsonOrRefusal);
   }
 
+  /**
+   * A project's URL, with its id as one path segment.
+   *
+   * A project id is a file name (`server/store.js`), and the store keeps `#` and `%` because a file
+   * name may carry them: a copy made in the file manager - `Site #3.json`, `100% Coverage.json` - is a
+   * project `GET /api/projects` lists. Built into a URL raw, `#` starts a fragment and `%` starts an
+   * escape. Measured on this page against the real server: `/api/projects/Site #3` requested
+   * `/api/projects/Site%20` and was answered `invalid project id "Site "`, and
+   * `/api/projects/100% Coverage` was answered `400 the request path is not valid percent-encoding` -
+   * rows the picker drew that no door could open. `printPlan` already encodes its id, and the store's
+   * comment says a client putting a name in a URL owes it the same; this is the one place the API
+   * paths get it, so the eight call sites cannot drift apart again.
+   */
+  function projectUrl(id, suffix) {
+    return '/api/projects/' + encodeURIComponent(id) + (suffix || '');
+  }
+
   function banner(message, kind) {
     const box = $('#banner');
     if (!message) { box.hidden = true; return; }
@@ -91,7 +108,7 @@
   }
 
   function openProject(id) {
-    return api('/api/projects/' + id).then(function (project) {
+    return api(projectUrl(id)).then(function (project) {
       state.project = project;
       state.derived = project.derived;
       state.budget = null; state.bom = null; state.strands = null;
@@ -179,7 +196,7 @@
       banner(placement.message, 'ok');
       return;
     }
-    api('/api/projects/' + state.project.id + '/ops', {
+    api(projectUrl(state.project.id, '/ops'), {
       method: 'POST',
       body: JSON.stringify({ op: 'add-node', node: { type: placement.type, model: placement.model, name: part.label } })
     }).then(function (project) {
@@ -277,7 +294,7 @@
   // the one with a note on it.
   function loadBudgetPair(projectId) {
     const post = function (body) {
-      return api('/api/projects/' + projectId + '/budget', { method: 'POST', body: JSON.stringify(body) });
+      return api(projectUrl(projectId, '/budget'), { method: 'POST', body: JSON.stringify(body) });
     };
     return post({}).then(function (down) {
       const pair = { down: down.budgets, up: null, upError: null };
@@ -368,7 +385,7 @@
   function renderCable(body) {
     if (!state.bom) {
       body.appendChild(el('p', { class: 'muted', text: 'Loading bill of materials…' }));
-      api('/api/projects/' + state.project.id + '/bom').then(function (bom) { state.bom = bom; renderRight(); })
+      api(projectUrl(state.project.id, '/bom')).then(function (bom) { state.bom = bom; renderRight(); })
         .catch(function (err) { body.textContent = ''; body.appendChild(el('p', { class: 'err', text: err.message })); });
       return;
     }
@@ -394,7 +411,7 @@
 
   function renderStrands(body) {
     if (!state.strands) {
-      api('/api/projects/' + state.project.id + '/strands').then(function (s) { state.strands = s; renderRight(); })
+      api(projectUrl(state.project.id, '/strands')).then(function (s) { state.strands = s; renderRight(); })
         .catch(function (err) { body.textContent = ''; body.appendChild(el('p', { class: 'err', text: err.message })); });
       return;
     }
@@ -720,7 +737,7 @@
         ? Math.max(1, Math.round(GFScene.distanceM(from, to)))
         : 100;
       const cable = state.selectedCable || 'g652d-loose-12';
-      api('/api/projects/' + state.project.id + '/ops', {
+      api(projectUrl(state.project.id, '/ops'), {
         method: 'POST',
         body: JSON.stringify({ op: 'add-span', span: { from: state.connectFrom, to: node.id, cable: cable, lengthM: distance } })
       }).then(function (project) {
@@ -748,7 +765,7 @@
     const point = GFScene.unproject(x, y, { scale: scene.scale, centre: scene.centre, width: 900, height: 560 });
     const type = state.tool;
     const model = type === 'closure' ? 'nap-8' : type === 'splitter' ? 'plc-1x8-sca' : type === 'ont' ? 'gpon-ont-1ge' : 'gpon-c-plus-8';
-    api('/api/projects/' + state.project.id + '/ops', {
+    api(projectUrl(state.project.id, '/ops'), {
       method: 'POST',
       body: JSON.stringify({ op: 'add-node', node: { type: type, model: model, lat: point.lat, lon: point.lon, name: type.toUpperCase() } })
     }).then(function (project) {
@@ -769,7 +786,7 @@
 
   function undo() {
     if (!state.project) return;
-    api('/api/projects/' + state.project.id + '/undo', { method: 'POST', body: '{}' })
+    api(projectUrl(state.project.id, '/undo'), { method: 'POST', body: '{}' })
       .then(function (project) {
         state.project = project; state.derived = project.derived;
         state.budget = null; state.bom = null; state.strands = null; state.checks = null;
@@ -901,7 +918,7 @@
     });
     $('#project-name').addEventListener('change', function (event) {
       if (!state.project) return;
-      api('/api/projects/' + state.project.id, { method: 'PUT', body: JSON.stringify({ name: event.target.value }) })
+      api(projectUrl(state.project.id), { method: 'PUT', body: JSON.stringify({ name: event.target.value }) })
         .then(function (project) { state.project = project; loadProjects(); })
         .catch(function (err) { banner(err.message); });
     });
