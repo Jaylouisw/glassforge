@@ -136,6 +136,24 @@ with nothing planted surfaces on the next budget as `exactly one olt or headend 
 0`: omit `olt`, or send `null`, for a project with no root yet. `test/api-create-olt-shape.test.js`
 drives the object, the list, the number, the empty string and the working string.
 
+`name` is the project's title: the string `GET /api/projects` draws and the printed plan heads its page
+with. A create may omit it, and an empty string is read as an untouched field - both answer `201` with
+`"name":"Untitled project"`. A present name that is not a string is refused by shape (`the project name
+must be a string, got an object`), and one made only of spaces is refused by value: it is a string, and
+every surface reads it as empty - the picker draws a row with no text and the printed plan titles itself
+from the raw name.
+
+```
+$ curl -s -X POST http://127.0.0.1:8000/api/projects -d '{"name":"   "}'
+{"error":"the project name is \"   \", which has no non-space character - a name is what the project list and the printed plan show, so a project saved with it is a row with no text and a page titled \"    - plan\". Send a name with at least one non-space character, or omit the field"}
+```
+
+The same value is refused by the other two doors that write a saved project's name: `PUT {"name":"  "}`
+answers `400 the design does not validate` with that sentence in `errors` (`network.validate` runs the
+rule at the merge), and an `/ops` `rename` answers the sentence directly. `rename` reads the empty string
+as no name (`400 rename needs a name`) rather than defaulting it the way the create does. A **node's**
+`name` is a label on the drawing and keeps the looser rule - a demand list's label column may be spaces.
+
 A key outside that list stays ignored (`notes`, a client's own bookkeeping) - unless it is a
 **near miss** of one of the two fields the create reads. `nmae`, `Name` and `oltt` are one keystroke
 from `name` and `olt`, and a project built from one is a project the caller cannot see or correct on
