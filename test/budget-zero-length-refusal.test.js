@@ -71,6 +71,24 @@ test('an absent length already refuses, and the zero takes the identical path', 
   }
 });
 
+test('an active plant refuses a 0 m span in the same sentence', function () {
+  // The scan runs before the root picks PON or active, so a headend root does not get a priced link
+  // either. `validate` calls a 0 m span "no measured length" under either technology; the budget now
+  // says the same instead of handing the optic pair a span that covers no ground.
+  const HEAD = 'qsfp28-100g-lr4-10km';
+  const active = {
+    name: 'Active zero',
+    nodes: [
+      { id: 'root', type: 'headend', model: HEAD, name: 'A' },
+      { id: 'o1', type: 'ont', model: HEAD, name: 'B' }
+    ],
+    spans: [{ id: 's1', from: 'root', to: 'o1', cable: 'g652d-loose-12', lengthM: 0, strands: [1] }]
+  };
+  const rows = engine.network.allOntBudgets(active, registry, {});
+  assert.strictEqual(rows[0].error, SENTENCE);
+  assert.strictEqual(rows[0].result, undefined);
+});
+
 test('a span wrong twice still names its cable first, the order the BOM and validator use', function () {
   // `billOfMaterials` looks the cable up before it reads the length, so a span with both a typo in
   // its cable and a 0 m length is answered as the cable fault - the one a reader can act on. The
