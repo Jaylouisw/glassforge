@@ -1671,6 +1671,37 @@ function validate(plant, registry) {
         ' } to the path and splice it into this ' + node.type + '. A budget that never walks that ' +
         'node charges no splitter loss, so the plan quotes an ODN short by the cassette.');
     }
+    // A splitter node's `ratio` is the part's figure or it is a different part - and it used to be
+    // dropped in silence.
+    //
+    // `budget.js` refuses a disagreeing ratio on a design entry (`design.splitters[0] carries
+    // "ratio" 16, but plc-1x8-sca is 1:8 ... a splitter with a different ratio is a different model`)
+    // because the part is what the budget cascades. The saved plant is the same figure one surface
+    // over: `capacity()` reads `registry.get('splitter', node.model).ratio`, `designForOnt` charges
+    // the part's split loss and the splice sheet numbers that many ports, so a node carrying
+    // `ratio: 16` beside a 1:8 cassette validated clean, stored, and was budgeted as 1:8 - measured on
+    // main at 70648f2, that plant answered `capacity().splitterPorts[0].ratio: 8` and an ODN of
+    // 11.319 dB, the 1:8 split, for a file that says 1:16. A 1:16 cassette is 3 dB more split loss and
+    // half the ports per site, so the plant would be designed, ranked and bought on a figure the file
+    // does not state, with nothing said on any surface.
+    //
+    // Refused rather than honoured (the part is the model - SPEC section 1), and refused rather than
+    // ignored, for the reason the budget gives: a plant that says 1:16 is a different plant. An
+    // agreeing figure is accepted, exactly as the budget entry accepts a re-sent answer, so a site
+    // lifted out of a `capacity()` row and written back is not refused; `null` is this model's spelling
+    // of "not set", so a template that always emits the key is still accepted. A model that does not
+    // exist is already an error above, and is not blamed on a ratio for a part that is not there.
+    if (node.type === 'splitter' && node.ratio !== undefined && node.ratio !== null &&
+        typeof node.model === 'string' && registry.has('splitter', node.model)) {
+      const part = registry.get('splitter', node.model);
+      if (node.ratio !== part.ratio) {
+        errors.push('node "' + node.id + '" carries "ratio" ' + showValue(node.ratio) + ', but ' +
+          node.model + ' is 1:' + part.ratio + ' - the plant names the part, and the ratio the part ' +
+          'publishes is what the cascade limit, the split loss and the splice sheet ports are read ' +
+          'from. A disagreeing ratio would be ignored and the part budgeted instead, so it is refused ' +
+          'rather than dropped: a splitter with a different ratio is a different model');
+      }
+    }
     // `null` means "not placed on a map yet", which is a legitimate state for a node added from the
     // palette. Only a present-but-wrong value is an error - and one coordinate is not "not placed
     // yet": `lat` and `lon` are one placement, and `web/scene.js` draws a node it cannot place at the
