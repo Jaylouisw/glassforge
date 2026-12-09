@@ -345,6 +345,46 @@ function refuseSecondAxisColumn(header, names, noun) {
         noun + ' column.');
 }
 /**
+ * A header that misspells the label or the address column, refused by name.
+ *
+ * The header is read through the same alias lists a demand row's keys are, and a column off them is
+ * not a setting the importer rejected: it is not a column at all, the value is dropped, and the
+ * answer looked complete. Measured on this engine at `0e356ae`, `lable,lat,lon` answered one point
+ * with `label: null` and `rejected: []`, and the design that drew it named the ONT "point 1" - the
+ * file's label on no node, in no plan and on no splice sheet. gh#967 refused the misspelt key of an
+ * array row with exactly that sentence (`a misspelt label leaves every house named "point 1"`); the
+ * CSV header is the same slip one door over, and the same harm, so it gets the same rule.
+ *
+ * It is the row-key rule, not a whitelist: only a column close enough to be a slip of one the
+ * importer reads is refused, and only when the field it suggests is **absent** from the header - a
+ * file carrying `address` and `address2` is not missing `address`, and every export that splits the
+ * flat off has one of those - while a column that is no near miss at all (`note`, `postcode`) is
+ * still the caller's own.
+ */
+function refuseMisspeltTextColumn(header) {
+    const names = LABEL_NAMES.concat(ADDRESS_NAMES);
+    const named = function (group) { return indexOfAny(header, group) !== -1; };
+    for (const cell of header) {
+        const key = normaliseHeader(cell);
+        if (LABEL_NAMES.indexOf(key) !== -1)
+            continue;
+        if (ADDRESS_NAMES.indexOf(key) !== -1)
+            continue;
+        const suggestion = (0, design_fields_1.suggestField)(key, names);
+        if (suggestion === null)
+            continue;
+        // The field is already named: this is the caller's own column beside the one the file reads.
+        const group = LABEL_NAMES.indexOf(suggestion) !== -1 ? LABEL_NAMES : ADDRESS_NAMES;
+        if (named(group))
+            continue;
+        throw new Error('the CSV header names the column "' + key + '", which this importer does not ' +
+            'read - did you mean "' + suggestion + '"? A column it skips is a value no plan prints: a ' +
+            'misspelt label leaves every house in the file named "point 1", and a misspelt address leaves ' +
+            'the sheet without the string the crew navigates by, so the column is refused rather than ' +
+            'dropped. Fields it reads: ' + names.join(', ') + '.');
+    }
+}
+/**
  * Is this record a comment, or a row?
  *
  * A record is a row when it carries fields - a delimiter-separated cell - and a comment only when it
@@ -527,6 +567,9 @@ function parseCsv(text, opts) {
         // above is the synthetic `label,lat,lon` and has exactly one of each.
         refuseSecondAxisColumn(header, exports.LAT_NAMES, 'latitude');
         refuseSecondAxisColumn(header, exports.LON_NAMES, 'longitude');
+        // The label and the address are the two text fields a plan prints, and the two the axis guard
+        // above does not reach. gh#967's rule, one door over (the CSV header instead of the row keys).
+        refuseMisspeltTextColumn(header);
     }
     const labelIdx = indexOfAny(header, LABEL_NAMES);
     const addressIdx = indexOfAny(header, ADDRESS_NAMES);
