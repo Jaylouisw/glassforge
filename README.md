@@ -29,7 +29,7 @@ beside the legacy `.js` ones — with the emitted `.js` committed, so a clone st
 [ADR 0004](docs/adr/0004-typescript-hybrid-and-no-any.md) and [Development](#development).
 
 <!-- parts:start -->
-**327 parts across 8 kinds** — 77 cables, 33 splitters, 63 OLTs, 50 ONTs, 42 transceiver, 31 closures, 26 connectors, 5 splices.
+**329 parts across 8 kinds** — 77 cables, 33 splitters, 63 OLTs, 50 ONTs, 42 transceiver, 31 closures, 28 connectors, 5 splices.
 <!-- parts:end -->
 
 ## What it does today
