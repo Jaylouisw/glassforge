@@ -5,7 +5,8 @@ a standard, the standard wins and this file is the bug.
 
 ## Fibre attenuation
 
-The typical installed row the G.652.D and bend-insensitive drop/indoor parts carry:
+The typical installed row the G.652.D and G.657.A2 parts carry — the drop and indoor families
+included, apart from the three G.657.B3 rows named below:
 
 | Wavelength | G.652.D (dB/km used) | G.657.A2 (dB/km used) | Used for |
 |---|---|---|---|
@@ -28,14 +29,18 @@ says "OK" and does not light.
 
 ### Where the catalogue departs from that row
 
-Not every shipped row is a typical. The duct micro-cables and the ultra-low-loss rung carry a
-**maximum after cabling**, because a blown cable takes a hard bend at a chamber and the figure being
-bought is the sheet's promise:
+Not every shipped row is a typical, and the difference is what the sheet prints rather than a view
+this file takes. The duct micro-cables carry a **maximum after cabling**, because a blown cable takes a
+hard bend at a chamber and the figure being bought is the sheet's promise; the three G.657.B3 rows
+carry the sheet's **maximum** because it prints no typical at all; and the ultra-low-loss rung carries
+one window:
 
 | Parts | Fibre | 1310 nm | 1490 nm | 1550 nm | Kind of figure |
 |---|---|---|---|---|---|
 | `atlas-lite-airblown-12`, `-24` | G.657.A2 | 0.35 | 0.26 | 0.23 | datasheet maximum after cabling |
 | `mainframe-blown-48`, `-96` | G.657.A1 | 0.36 | 0.26 | 0.22 | datasheet maximum after cabling |
+| `g657b3-drop-1` | G.657.B3 | 0.35 | 0.25 | 0.22 | datasheet maximum, no typical printed |
+| `g657b3-indoor-1`, `-2` | G.657.B3 | 0.40 | 0.34 | 0.30 | datasheet maximum, 1490 interpolated |
 | `g654e-txf-12` | G.654.E | — | — | 0.17 | fibre-specification maximum |
 
 Neither blown family's sheet prints a 1490 nm figure, so the catalogue interpolates one between the
@@ -43,6 +48,15 @@ two published maxima and says so in the row's `notes`: `atlas-lite-airblown-*` c
 `0.23 + (0.35 − 0.23) × 60/240 = 0.26`, and `mainframe-blown-*` carries
 `0.22 + (0.36 − 0.22) × 60/240 = 0.255`, rounded up to 0.26 so a PON downstream errs high. Neither
 is a vendor measurement.
+
+`g657b3-indoor-*` interpolates the same way, but between the sheet's own maxima rather than two
+recommendation windows: 3M prints 0.4 dB/km at 1383 nm and 0.3 at 1550 nm and no 1490 nm figure, so
+the row carries `0.4 − (1490 − 1383) / (1550 − 1383) × 0.1 = 0.336`, rounded to 0.34.
+`g657b3-drop-1` needs no interpolation: 3M publishes 0.25 dB/km at 1490 nm, a 1490 figure the sheet
+prints where the rows above are inferred, and the budget charges it accordingly — 100 m of it answers
+`odnLossDb` 0.025 at 1490 nm where the same 100 m of `g657a2-drop-1` answers 0.022 (0.1 km × 0.22),
+and 100 m of `g657b3-indoor-1` answers 0.034. The three figures are 0.003 dB and 0.012 dB apart, well
+inside the 3 dB design margin; these rows are bought for their bend radius, not for their loss.
 
 `g654e-txf-12` publishes **one** window, and that is the point rather than an omission: G.654.E's
 cable cutoff is at or below 1520 nm, so 1310 and 1490 nm do not propagate in it. Asking for either is
