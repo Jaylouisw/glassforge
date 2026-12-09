@@ -46,16 +46,17 @@
   }
 
   /**
-   * A strand number, or null. Accepts a numeric string the way strandIndexOf does, so the tab and
-   * the ledger never disagree about which entries are strands.
+   * A strand number, or null. The grammar is the engine's own (GFFiber.strandIndex, the browser's
+   * copy of engine/network.js's strandIndexOf), so the tab and the printed ledger never disagree
+   * about which entries are strands. Number() here read "0x10" as strand 16 while the ledger called
+   * it "not a strand number" and drew no row for it (gh#926).
    */
   function strandIndex(raw) {
-    if (typeof raw === 'number') return Number.isInteger(raw) && raw >= 1 ? raw : null;
-    if (typeof raw === 'string' && raw.trim() !== '') {
-      const n = Number(raw);
-      return Number.isInteger(n) && n >= 1 ? n : null;
+    const table = fiberOf();
+    if (!table || typeof table.strandIndex !== 'function') {
+      throw new Error('GFSplice needs /fiber.js loaded first: no strand-number reader');
     }
-    return null;
+    return table.strandIndex(raw);
   }
 
   /** The cable catalogue by model, from the unfiltered list the caller passes in. */

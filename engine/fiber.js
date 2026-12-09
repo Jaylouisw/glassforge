@@ -28,6 +28,43 @@ const COLORS = [
     { name: 'aqua', hex: '#1fb6c9' }
 ];
 const DEFAULT_FIBERS_PER_TUBE = 12;
+/**
+ * The decimal-literal grammar of `engine/decimal.ts`, repeated here because this file is a script
+ * served to the browser verbatim and cannot import it. `Number()` reads three syntaxes a planner
+ * never writes - `0x10`, `0o17`, `0b1010` - and a project can hold `strands: ["0x10"]`; the strand
+ * figure has to be read by the one grammar every other text figure in the engine uses.
+ * `test/fiber-decimal-grammar.test.js` pins this copy to `decimalLiteral` spelling by spelling.
+ */
+const DECIMAL_LITERAL = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
+/**
+ * The number `value` spells as a decimal literal, or null when it is not one. A number passes
+ * through unless it is not finite; text is trimmed, as a cell or a query parameter arrives.
+ */
+function figureOf(value) {
+    if (typeof value === 'number')
+        return isFinite(value) ? value : null;
+    const trimmed = String(value).trim();
+    if (!DECIMAL_LITERAL.test(trimmed))
+        return null;
+    const n = Number(trimmed);
+    return isFinite(n) ? n : null;
+}
+/**
+ * A strand number (a 1-based integer), or null when the value is not one.
+ *
+ * The browser's copy of `engine/network.js`'s `strandIndexOf`, and the reader `web/splice.js`
+ * delegates to: the tab, the printed ledger and the address readers below must agree that `"0x10"`
+ * names no strand, rather than the tab addressing strand 16 while the sheet prints no row.
+ */
+function strandIndex(raw) {
+    if (typeof raw === 'number')
+        return Number.isInteger(raw) && raw >= 1 ? raw : null;
+    if (typeof raw === 'string') {
+        const n = figureOf(raw);
+        return n !== null && Number.isInteger(n) && n >= 1 ? n : null;
+    }
+    return null;
+}
 const BANDS = [
     null,
     { marking: 'black tracer', exceptOn: 'black', exceptMarking: 'white tracer' },
@@ -40,8 +77,8 @@ const BANDS = [
  * repeat (13 and up) carries `marking` and `label`.
  */
 function colorFor(position) {
-    const n = Number(position);
-    if (!Number.isInteger(n) || n < 1)
+    const n = figureOf(position);
+    if (n === null || !Number.isInteger(n) || n < 1)
         throw new RangeError('fibre position must be a positive integer, got ' + position);
     const base = COLORS[(n - 1) % COLORS.length];
     const band = BANDS[Math.floor((n - 1) / COLORS.length)];
@@ -72,11 +109,11 @@ function fibersPerTubeOf(opts) {
  * Strand index (1-based, across the whole cable) to a tube/fibre address.
  * Tube 1 holds strands 1..perTube, tube 2 the next block, and so on.
  */
-function addressFor(strandIndex, opts) {
+function addressFor(strand, opts) {
     const perTube = fibersPerTubeOf(opts);
-    const index = Number(strandIndex);
-    if (!Number.isInteger(index) || index < 1) {
-        throw new RangeError('strand index must be a positive integer, got ' + strandIndex);
+    const index = figureOf(strand);
+    if (index === null || !Number.isInteger(index) || index < 1) {
+        throw new RangeError('strand index must be a positive integer, got ' + strand);
     }
     const tube = Math.ceil(index / perTube);
     const fiber = ((index - 1) % perTube) + 1;
@@ -110,10 +147,10 @@ function labelFor(tube, fiber, opts) {
  * than guessing: the missing figure stays missing, and the label stays bare. An index past the end of
  * the bundle is refused by name - labelling it cable 3 of 2 is the bug this replaces.
  */
-function bundleAddressFor(strandIndex, fiberCount, bundles, opts) {
-    const index = Number(strandIndex);
-    if (!Number.isInteger(index) || index < 1) {
-        throw new RangeError('strand index must be a positive integer, got ' + strandIndex);
+function bundleAddressFor(strand, fiberCount, bundles, opts) {
+    const index = figureOf(strand);
+    if (index === null || !Number.isInteger(index) || index < 1) {
+        throw new RangeError('strand index must be a positive integer, got ' + strand);
     }
     const n = bundles === undefined || bundles === null ? 1 : Number(bundles);
     if (!Number.isInteger(n) || n < 1)
@@ -137,15 +174,15 @@ function bundleAddressFor(strandIndex, fiberCount, bundles, opts) {
 }
 function tubeCount(fiberCount, opts) {
     const perTube = fibersPerTubeOf(opts);
-    const n = Number(fiberCount);
-    if (!Number.isInteger(n) || n < 0)
+    const n = figureOf(fiberCount);
+    if (n === null || !Number.isInteger(n) || n < 0)
         throw new RangeError('fiberCount must be a non-negative integer, got ' + fiberCount);
     return Math.ceil(n / perTube);
 }
 /** Every strand of a cable, in order. The provenance of every splice diagram in the app. */
 function plan(fiberCount, opts) {
-    const n = Number(fiberCount);
-    if (!Number.isInteger(n) || n < 1)
+    const n = figureOf(fiberCount);
+    if (n === null || !Number.isInteger(n) || n < 1)
         throw new RangeError('fiberCount must be a positive integer, got ' + fiberCount);
     const out = [];
     for (let i = 1; i <= n; i++)
@@ -207,6 +244,7 @@ const api = {
     colorFor: colorFor,
     colorName: colorName,
     isStandardColor: isStandardColor,
+    strandIndex: strandIndex,
     tubeCount: tubeCount,
     addressFor: addressFor,
     bundleAddressFor: bundleAddressFor,

@@ -73,6 +73,43 @@ const COLORS: readonly FibreColour[] = [
 const DEFAULT_FIBERS_PER_TUBE = 12;
 
 /**
+ * The decimal-literal grammar of `engine/decimal.ts`, repeated here because this file is a script
+ * served to the browser verbatim and cannot import it. `Number()` reads three syntaxes a planner
+ * never writes - `0x10`, `0o17`, `0b1010` - and a project can hold `strands: ["0x10"]`; the strand
+ * figure has to be read by the one grammar every other text figure in the engine uses.
+ * `test/fiber-decimal-grammar.test.js` pins this copy to `decimalLiteral` spelling by spelling.
+ */
+const DECIMAL_LITERAL = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
+
+/**
+ * The number `value` spells as a decimal literal, or null when it is not one. A number passes
+ * through unless it is not finite; text is trimmed, as a cell or a query parameter arrives.
+ */
+function figureOf(value: number | string): number | null {
+  if (typeof value === 'number') return isFinite(value) ? value : null;
+  const trimmed = String(value).trim();
+  if (!DECIMAL_LITERAL.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return isFinite(n) ? n : null;
+}
+
+/**
+ * A strand number (a 1-based integer), or null when the value is not one.
+ *
+ * The browser's copy of `engine/network.js`'s `strandIndexOf`, and the reader `web/splice.js`
+ * delegates to: the tab, the printed ledger and the address readers below must agree that `"0x10"`
+ * names no strand, rather than the tab addressing strand 16 while the sheet prints no row.
+ */
+function strandIndex(raw: unknown): number | null {
+  if (typeof raw === 'number') return Number.isInteger(raw) && raw >= 1 ? raw : null;
+  if (typeof raw === 'string') {
+    const n = figureOf(raw);
+    return n !== null && Number.isInteger(n) && n >= 1 ? n : null;
+  }
+  return null;
+}
+
+/**
  * TIA-598-D repeats the twelve base colours through position 48, and marks every repeat:
  *
  *   1-12   the base colour
@@ -113,8 +150,8 @@ const BANDS: readonly (ColourBand | null)[] = [
  * repeat (13 and up) carries `marking` and `label`.
  */
 function colorFor(position: number | string): ColourInfo {
-  const n = Number(position);
-  if (!Number.isInteger(n) || n < 1) throw new RangeError('fibre position must be a positive integer, got ' + position);
+  const n = figureOf(position);
+  if (n === null || !Number.isInteger(n) || n < 1) throw new RangeError('fibre position must be a positive integer, got ' + position);
   const base = COLORS[(n - 1) % COLORS.length];
   const band = BANDS[Math.floor((n - 1) / COLORS.length)];
   if (!band) return base;
@@ -147,11 +184,11 @@ function fibersPerTubeOf(opts?: AddressOptions): number {
  * Strand index (1-based, across the whole cable) to a tube/fibre address.
  * Tube 1 holds strands 1..perTube, tube 2 the next block, and so on.
  */
-function addressFor(strandIndex: number | string, opts?: AddressOptions): FibreAddress {
+function addressFor(strand: number | string, opts?: AddressOptions): FibreAddress {
   const perTube = fibersPerTubeOf(opts);
-  const index = Number(strandIndex);
-  if (!Number.isInteger(index) || index < 1) {
-    throw new RangeError('strand index must be a positive integer, got ' + strandIndex);
+  const index = figureOf(strand);
+  if (index === null || !Number.isInteger(index) || index < 1) {
+    throw new RangeError('strand index must be a positive integer, got ' + strand);
   }
   const tube = Math.ceil(index / perTube);
   const fiber = ((index - 1) % perTube) + 1;
@@ -187,10 +224,10 @@ function labelFor(tube: number, fiber: number, opts?: AddressOptions): string {
  * than guessing: the missing figure stays missing, and the label stays bare. An index past the end of
  * the bundle is refused by name - labelling it cable 3 of 2 is the bug this replaces.
  */
-function bundleAddressFor(strandIndex: number | string, fiberCount?: number | null, bundles?: number | null, opts?: AddressOptions): BundleAddress {
-  const index = Number(strandIndex);
-  if (!Number.isInteger(index) || index < 1) {
-    throw new RangeError('strand index must be a positive integer, got ' + strandIndex);
+function bundleAddressFor(strand: number | string, fiberCount?: number | null, bundles?: number | null, opts?: AddressOptions): BundleAddress {
+  const index = figureOf(strand);
+  if (index === null || !Number.isInteger(index) || index < 1) {
+    throw new RangeError('strand index must be a positive integer, got ' + strand);
   }
   const n = bundles === undefined || bundles === null ? 1 : Number(bundles);
   if (!Number.isInteger(n) || n < 1) throw new RangeError('bundles must be a positive integer, got ' + bundles);
@@ -214,15 +251,15 @@ function bundleAddressFor(strandIndex: number | string, fiberCount?: number | nu
 
 function tubeCount(fiberCount: number | string, opts?: AddressOptions): number {
   const perTube = fibersPerTubeOf(opts);
-  const n = Number(fiberCount);
-  if (!Number.isInteger(n) || n < 0) throw new RangeError('fiberCount must be a non-negative integer, got ' + fiberCount);
+  const n = figureOf(fiberCount);
+  if (n === null || !Number.isInteger(n) || n < 0) throw new RangeError('fiberCount must be a non-negative integer, got ' + fiberCount);
   return Math.ceil(n / perTube);
 }
 
 /** Every strand of a cable, in order. The provenance of every splice diagram in the app. */
 function plan(fiberCount: number | string, opts?: AddressOptions): FibreAddress[] {
-  const n = Number(fiberCount);
-  if (!Number.isInteger(n) || n < 1) throw new RangeError('fiberCount must be a positive integer, got ' + fiberCount);
+  const n = figureOf(fiberCount);
+  if (n === null || !Number.isInteger(n) || n < 1) throw new RangeError('fiberCount must be a positive integer, got ' + fiberCount);
   const out: FibreAddress[] = [];
   for (let i = 1; i <= n; i++) out.push(addressFor(i, opts));
   return out;
@@ -276,6 +313,7 @@ interface FibreApi {
   colorFor: typeof colorFor;
   colorName: typeof colorName;
   isStandardColor: typeof isStandardColor;
+  strandIndex: typeof strandIndex;
   tubeCount: typeof tubeCount;
   addressFor: typeof addressFor;
   bundleAddressFor: typeof bundleAddressFor;
@@ -291,6 +329,7 @@ const api: FibreApi = {
   colorFor: colorFor,
   colorName: colorName,
   isStandardColor: isStandardColor,
+  strandIndex: strandIndex,
   tubeCount: tubeCount,
   addressFor: addressFor,
   bundleAddressFor: bundleAddressFor,
