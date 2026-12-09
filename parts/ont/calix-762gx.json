@@ -1,0 +1,28 @@
+{
+  "kind": "ont",
+  "model": "calix-762gx",
+  "vendor": "Calix",
+  "label": "Calix 762GX MDU ONT, GPON 8 POTS + 8 GE + 5 RF video (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 8,
+    "pots": 8,
+    "rf": 5
+  },
+  "sourceUrl": "https://www.scribd.com/document/496525918/Calix-MDU-ONT-Datasheet",
+  "notes": "THE 760GX WITH FOUR MORE GE PORTS. Calix's '760GX MDU and SBU ONTs' datasheet describes the line's next model as 'all the features of the 760GX ONT, with four additional GE ports', and Calix's AE ONT Configuration Guide R20 prints the load explicitly - '762GX ONT (8 POTS, 8 GE, 4 SFU RF*, 1 MDU RF*)' against '760GX ONT (8 POTS, 4 GE, 4 SFU RF*, 1 MDU RF*)'. ports therefore carries ge 8, pots 8 and rf 5 (the four discrete RF video ports plus the shared high-power port), and the eight GE ports are what a riser of eight flats is wired to when each unit gets its own line instead of a switch behind one port.\n\nWHAT IT DOES NOT BUY: four more GE ports and no decibel. The optical block is the line's, identical on both models, so calix-760gx and calix-762gx return the same ODN, the same headroom and the same verdict on one plant - a design that chose between them on loss would be inventing a difference, and the engine reports ports and budgets none of them. Eight GE is a wiring decision and a price, not a budget figure.\n\nWHAT KIND OF FIGURES THESE ARE: the three optical figures are ITU-T G.984.2 (08/2019) Table A.1 class B+ ONU limits - launched power +0.5..+5 dBm, sensitivity -27 dBm, overload -8 dBm - which the Calix sheet restates for the line ('GPON - Class B+, 28 dB', max split 64, max reach 60 km, '1490 +/- 10 nm optical receiver: -27.0 to -8.0 dBm', '1310 +/- 20 nm optical transmitter: 0.5 to 5.0 dBm'). Class limits and a vendor print, not one unit's measurement: a -30 dBm C+ receiver would read 3 dB more headroom on the same ODN, and this row deliberately does not claim it. The 60 km reach is the vendor's headline distance, and `ont` has no reach field, so nothing enforces it.\n\nReplace these figures with the sensitivity and test report of the unit actually purchased before pricing a build, and size the in-building cabling to eight GE ports rather than to the ONT's PON reach.",
+  "tags": [
+    "calix",
+    "mdu",
+    "gpon",
+    "b+",
+    "8pots",
+    "8ge",
+    "rf-video",
+    "multidwelling"
+  ]
+}

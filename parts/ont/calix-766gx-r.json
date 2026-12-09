@@ -1,0 +1,32 @@
+{
+  "kind": "ont",
+  "model": "calix-766gx-r",
+  "vendor": "Calix",
+  "label": "Calix 766GX-R rack-mount MDU/SBU ONT, GPON 8 POTS + 4 GE + 8 T1/E1 + 5 RF (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "pots": 8,
+    "ds1": 8,
+    "rf": 5
+  },
+  "sourceUrl": "https://www.scribd.com/document/496525918/Calix-MDU-ONT-Datasheet",
+  "notes": "THE RACK-MOUNT MEMBER OF THE LINE, and the row a basement rack or a cell site needs. Calix's '760GX MDU and SBU ONTs' datasheet says 'The 766GX Small Business Unit (SBU) ONT provides all the features of the 760GX ONT plus eight T1/E1 lines', and the ordering table names the rack build: 100-01693, '766GX-R Rack Mount ONT, 8 POTS, 4 GE, 8 DS1, 4 RF, 1 RFX'. Calix's September 2009 ONT release lists the same load for both enclosures - '766GX / 766GX-R / 766GX-R24 (8 T1s (TDM or pseudowire), 4 GE, 8 POTS, available in wall and rack mounted versions, +24V and -48V options)'. ports therefore carries ge 4, pots 8, ds1 8 (the eight T1/E1 lines the sheet orders as '8 DS1') and rf 5, i.e. the four discrete RF video ports plus the shared high-power port.\n\nWHY IT IS NOT A DUPLICATE OF calix-760gx: same ONT, different enclosure, two DC powering options and eight DS1 ports a wall-mounted residential terminal does not have. A business park, a mobile site or a TDM tail has a rack and a -48 V feed; a flat has neither. The engine reports ports and budgets none of them, so the choice is a purchase-order and site decision rather than an optical one - the optical block is the line's and matches calix-760gx decibel for decibel.\n\nTHE T1/E1 PORTS ARE COUNTED, NOT MODELLED: the engine has no circuit model for a DS1 tail and this row does not pretend otherwise. Naming it books the terminal; the TDM or pseudowire service riding the eight lines is outside what a fibre budget can price, and ds1 is a port count a reader sees, not a capability the validator checks.\n\nWHAT KIND OF FIGURES THESE ARE: the three optical figures are ITU-T G.984.2 (08/2019) Table A.1 class B+ ONU limits - launched power +0.5..+5 dBm, sensitivity -27 dBm, overload -8 dBm - restated for the line by the Calix sheet ('GPON - Class B+, 28 dB', max split 64, max reach 60 km, '1490 +/- 10 nm optical receiver: -27.0 to -8.0 dBm', '1310 +/- 20 nm optical transmitter: 0.5 to 5.0 dBm'). Class limits and a vendor print, not a measured install. The 60 km reach is the vendor's headline distance and `ont` has no reach field, so nothing enforces it.\n\nReplace these figures with the sensitivity and test report of the 766GX-R actually purchased before pricing a build, and pick the +24 V or -48 V power option against the site's own DC plant before ordering - the datasheet offers both and the ordering code differs.",
+  "tags": [
+    "calix",
+    "mdu",
+    "sbu",
+    "rack",
+    "gpon",
+    "b+",
+    "8pots",
+    "4ge",
+    "t1",
+    "e1",
+    "mobile-backhaul"
+  ]
+}
