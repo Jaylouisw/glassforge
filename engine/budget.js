@@ -1505,6 +1505,44 @@ function assertCountsAreOnTheDesign(design, known, what) {
 }
 
 /**
+ * The three counts a **project** budget supplies from the plant, refused when one arrives on the body.
+ *
+ * `network.designForOnt` builds `splices`, `connectors` and `splitters` from the path it traced - one
+ * splice at each closure node, one at a fusion splitter, two connectors at the ONT and two more at
+ * each connectorised splitter - and the near-miss guard beside this one cannot see a count on the
+ * body: `splices` and `connectors` are the design budget's own field names, exactly, so there is no
+ * distance to measure and nothing to suggest. A caller who reuses the design shape therefore wrote
+ * `{"splices": 8, "connectors": 2}` and got a `200` whose verdict was computed without either -
+ * gh#784's shape one endpoint over, a body that reads complete and a loss that left the plan with no
+ * number leaving it. Refused by name (gh#858), saying where the plant charges each one and which
+ * endpoint does take a count.
+ *
+ * The empty state is not a claim: `undefined`, `null` and an empty list pass, the rule the active
+ * budget's `splitters: []` set, so a form that always sends the key is not refused for sending it.
+ */
+const PLANT_SUPPLIED_COUNTS = {
+  splices: 'the splices it charges come from the plant - one at each closure node, and one at a ' +
+    'fusion splice on each splitter',
+  connectors: 'the connectors it charges come from the plant - two at the ONT, and two more at ' +
+    'each connectorised splitter',
+  splitters: 'the splitters it charges are the splitter nodes of the plant, at the loss each ' +
+    'model publishes'
+};
+
+function assertNoPlantCountsOnTheBody(body) {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return;
+  for (const field of Object.keys(PLANT_SUPPLIED_COUNTS)) {
+    if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+    const value = body[field];
+    if (value === undefined || value === null) continue;
+    if (Array.isArray(value) && value.length === 0) continue;
+    throw new TypeError('the project budget does not read "' + field + '" - ' +
+      PLANT_SUPPLIED_COUNTS[field] + ', so a value in this body would be dropped and every verdict ' +
+      'computed without the loss it names; POST /api/design/budget takes ' + field + ' on a design');
+  }
+}
+
+/**
  * Refuse a **project budget** body whose key is a near miss of one the budget reads.
  *
  * The project budget is the one endpoint that takes its knobs off a hand-written body and then hands
@@ -1516,6 +1554,7 @@ function assertCountsAreOnTheDesign(design, known, what) {
  */
 function assertProjectBudgetFields(body) {
   designFields.assertKnownFields(body, PROJECT_BUDGET_FIELDS, 'the project budget');
+  assertNoPlantCountsOnTheBody(body);
 }
 
 /**
