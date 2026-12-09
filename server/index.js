@@ -1313,6 +1313,29 @@ function metres(n) {
   return String(Number(Number(n).toFixed(1)));
 }
 
+/**
+ * The metres-per-pixel figure a printed plan states beside its scale bar, at the precision the sheet
+ * needs rather than the precision a length gets.
+ *
+ * The bar is drawn from the *unrounded* projection - `scene.scaleBar` divides the bar's metres by
+ * `transform.metresPerPixel` - so a figure rounded to one decimal contradicts the drawing beside it:
+ * a 415.7 m estate projects at 0.5146 m/px and its 50 m bar is 97.16 px long, which the printed "0.5"
+ * reads as 48.6 m, 2.8% short; two properties 26 m apart project at 0.05557 m/px, the 5 m bar is 90 px,
+ * and "0.1" reads it as 9 m. The bar comes from the scale, so the figure has to agree with it.
+ *
+ * Three decimal places is the rule `scene.exportPlan` already prints on the PNG of the same drawing,
+ * and reusing it keeps the sheet and its image stating one number. It is not enough on its own: at
+ * 0.05557 m/px it gives 0.056, still 0.8% off. Where three decimals cannot hold half a percent, three
+ * significant digits can, by construction, and that is the fallback.
+ */
+function scaleFigure(n) {
+  const v = Number(n);
+  if (!isFinite(v)) return String(v);
+  const fixed = Number(v.toFixed(3));
+  if (fixed > 0 && Math.abs(fixed - v) <= v * 0.005) return String(fixed);
+  return String(Number(v.toPrecision(3)));
+}
+
 function planSvg(project) {
   const width = 900, height = 560;
   const nodes = engine.network.listOf(project, 'nodes');
@@ -1375,7 +1398,7 @@ function planSvg(project) {
     parts.push('<line x1="' + (x + bar.pixels) + '" y1="' + (y - 6) + '" x2="' + (x + bar.pixels) + '" y2="' + (y + 6) +
       '" stroke="#1a202c" stroke-width="3"/>');
     parts.push('<text x="' + x + '" y="' + (y - 10) + '" fill="#1a202c" font-size="12">' + escapeHtml(bar.label) + '</text>');
-    scaleText = '1 px = ' + metres(transform.metresPerPixel) + ' m on this drawing (scale bar: ' + bar.label + ')';
+    scaleText = '1 px = ' + scaleFigure(transform.metresPerPixel) + ' m on this drawing (scale bar: ' + bar.label + ')';
   }
 
   return {
