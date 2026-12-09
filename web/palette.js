@@ -44,6 +44,22 @@
   const NODE_TYPE = { olt: 'olt', closure: 'closure', splitter: 'splitter', ont: 'ont', transceiver: 'ont' };
 
   /**
+   * Every kind the catalogue carries, in the order the palette draws them.
+   *
+   * This was a literal inside `renderPalette` and it stopped at `ont`, so `transceiver` - the
+   * customer end of an active plant, and a kind this module already places
+   * (`NODE_TYPE.transceiver`) - had no row: `/api/parts` answers 37 transceiver parts and the page
+   * drew none, while the write gate refuses a GPON ONT model on that node ("an active network
+   * (headend root) needs a transceiver at the customer end, not an ONT"). A plant that can be
+   * designed and imported could not be drawn end to end.
+   *
+   * One statement of one fact: the builder reads this list and `test/ui-palette-kinds.test.js`
+   * holds its membership to `engine/parts.js` `KINDS`, so a kind added to the catalogue cannot go
+   * unlisted. The order itself is display only - an OLT first, the parts the budget charges last.
+   */
+  const KIND_ORDER = ['olt', 'splitter', 'ont', 'transceiver', 'cable', 'closure', 'connector', 'splice'];
+
+  /**
    * Kinds that are parts the budget charges, never a node the canvas draws: what the part is, and
    * where the budget charges it. The two sentences differ because the two parts are charged
    * differently - a connector at each end of the ODN and at both ends of a connectorised splitter, a
@@ -116,5 +132,5 @@
     return { action: 'node', type: verdict.type, model: model };
   }
 
-  return { actionFor: actionFor, placementFor: placementFor, NODE_TYPE: NODE_TYPE };
+  return { actionFor: actionFor, placementFor: placementFor, NODE_TYPE: NODE_TYPE, KIND_ORDER: KIND_ORDER };
 });
