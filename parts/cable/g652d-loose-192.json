@@ -1,0 +1,29 @@
+{
+  "kind": "cable",
+  "model": "g652d-loose-192",
+  "vendor": "Prysmian",
+  "label": "Prysmian UCFIBRE stranded loose tube 192F (SM2D), G.652.D, 8x24f",
+  "fiberCount": 192,
+  "fibersPerTube": 24,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://www.prysmian.com/sites/default/files/business_markets/markets/downloads/datasheets/H09_e.pdf",
+  "tags": [
+    "prysmian",
+    "ucfibre",
+    "h09",
+    "loose-tube",
+    "g.652.d",
+    "192f"
+  ],
+  "notes": "THE 145..192 FIBRE RUNG OF THE STRANDED (DUCT) LADDER, and a count the sheet in sourceUrl prints rather than one interpolated between 144 and 216. Prysmian's H09 physical table carries a 192 column: Fibre Distribution 8x24f, 12.0 mm nominal diameter, 180 kg/km, 120 mm short-term / 240 mm permanent bend. The construction page explains the build: 'Up to 12 fibres/tube for <= 144 fibres, 24 fibres/tube for > 144 fibres' and 'Up to 12 tubes in 1 layer'. So 192 is eight gel-filled tubes of twenty-four - eight positions, not sixteen - which is why this row's fibersPerTube is 24 and its last strand is T08-F24.\n\nWHY THE RUNG EXISTS. The stranded family here ran 12, 24, 36, 48, 60, 72, 96, 144, 216 and 288, so every span of 145 to 192 strands answered g652d-loose-216 - 24 fibres of cable the span cannot use at the top of the band. Measured on this engine: design.cableFor(160, ['g652d-loose-288', 'g652d-loose-216', 'g652d-loose-144']) returns g652d-loose-216 before this row and g652d-loose-192 after it. On the engine's DEFAULT_LADDER, which stops at g652d-loose-144, the same span is worse than over-bought: cableFor answers the largest rung it was given and the builder bills bundles = ceil(fibres / fiberCount), so 160 strands are TWO parallel 144-fibre cables and nothing is refused (the ladder warning in design.js only inspects spans that landed on a DROP row). The ribbon family got a 192 rung for this band (gh#991); this is the stranded row for the same arithmetic, on the cable a gel-filled duct trunk is actually built from.\n\nA SMALLER CABLE THAN THE RUNG BENEATH IT, and that is the sheet's figure, not a typo. H09 prints 144 as 12x12f at 15.0 mm / 180 kg/km and 192 as 8x24f at 12.0 mm / 180 kg/km, so the 192 build is 3 mm thinner than the 144 build on the same mass: eight 24-fibre tubes fill one layer where twelve 12-fibre tubes need a bigger core. Read the diameter off the column you buy, not off a count ladder.\n\nATTENUATION, THREE FIGURES AND THEIR KINDS: 0.35 dB/km at 1310 nm is the E3 transmission class MAXIMUM the Prysmian glass sheet prints for this family (0.35 / 0.35 / 0.25 at 1310 / 1383 / 1550); 0.21 dB/km at 1550 nm is a TYPICAL between E3's 0.19 typical and its 0.25 maximum, not a promise; 1490 nm is interpolated between the two published windows - neither H09 nor ITU-T prints a 1490 nm cable figure - so 0.22 dB/km is this catalogue's convention, not a citation. Replace all three with the OTDR trace of the drum actually bought.\n\nTHE ORDER CODE IS NOT ON THE SHEET, and this is the row's one gap: H09's product-code table lists the SM2D build as 1x12, 2x12, 4x12, 6x12, 8x12, 12x12 and 12x24 (12 to 144 and 288) and prints no 8x24 line, although its physical table measures the 192 column with diameter, mass and bend. The build is printed and its catalogue code is not: confirm with Prysmian that the 8x24 SM2D build is orderable, or name this row only after a quote does. Do not read the missing code as '192 does not exist' - the same sheet prints its 180 kg/km and 12.0 mm - but do not order from this file either.\n\nADDRESSING AND THE COLOUR CODE: the sheet prints DIN/VDE colours 1 Red ... 12 Pink for twelve fibres; a 24-fibre tube carries those twelve twice, and the sheet does not print the marking that separates the second twelve. engine/fiber.js addresses TIA-598 (T01-F01 blue), so diagram T01-F01 is this cable's RED and diagram T01-F13 'blue with black tracer' is position 13 of a tube whose physical marking you must confirm with the vendor; map tube by tube before fusion splicing. The counts are right and the colour names are not.\n\nDRUM: drumM 2,000 is the family put-up to order, not a figure H09 prints (its 2,800 is newtons of tensile). The BOM rounds drums once per cable model on the aggregated design length, so a 1,545 m design length buys one 2,000 m reel. Set drumM to the reel actually ordered.\n\nNot on DEFAULT_LADDER (no 192, 216 or 288 stranded row is), so this file re-ranks no stored design: pass it in a design's ladder, as g652d-loose-216 and -288 are passed. One vendor's figures for one build, not a measured install: replace the attenuation, the 24-fibre tube marking and the order code with the cable purchased before pricing a build."
+}
