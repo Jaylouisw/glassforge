@@ -179,6 +179,55 @@ function strayFieldProblem(input, op, noun, stores, answered) {
   return null;
 }
 
+/**
+ * The payload object an `add-*` op builds its entry from - or the refusal that names it.
+ *
+ * `add-node` and `add-span` read `operation.node` / `operation.span` field by field, and an absent
+ * or non-object payload was read as `{}` (or as the string/list itself), so the caller was answered
+ * by a field *inside* an object they never sent:
+ *
+ *   { op: 'add-node' }                node.type must be one of olt, headend, closure, splitter, ont
+ *   { op: 'add-node', node: 'n1' }    node.type must be one of ...
+ *   { op: 'add-span' }                span.from and span.to are required
+ *   { op: 'add-span', span: 5 }       span.from and span.to are required
+ *
+ * The payload is the cause and the field sentence is the symptom: `node.type` sends the caller to
+ * add a type to an object that is not there, and two `span` fields read as missing rather than one
+ * span. The shape is checked first, with the sentence `update-node`'s `patch` already gets
+ * (`patchProblem`): what the op needs, the value that arrived, and the shape to send - the same
+ * rule the server's own doors keep for `ontId`, `applyToProject` and a create's `olt`.
+ *
+ * A **present empty object is not this refusal**: `{}` is a node whose `type` was left out (or a
+ * span with no `from`/`to`), and the field sentence names exactly the field to add. Only a payload
+ * that is absent or cannot hold fields at all is refused here.
+ */
+const OP_PAYLOADS = {
+  'add-node': {
+    field: 'node',
+    shape: '{ type, model?, name?, lat?, lon? }',
+    example: '{"op":"add-node","node":{"type":"closure","model":"nap-8"}}'
+  },
+  'add-span': {
+    field: 'span',
+    shape: '{ from, to, cable, lengthM, splices?, closures?, bundles? }',
+    example: '{"op":"add-span","span":{"from":"n1","to":"n2","cable":"g652d-loose-12","lengthM":240}}'
+  }
+};
+
+function payloadProblem(operation, op) {
+  const def = OP_PAYLOADS[op];
+  const value = operation[def.field];
+  if (value === undefined) {
+    return op + ' needs a ' + def.field + ' object - a ' + def.field + ' is ' + def.shape +
+      ', e.g. ' + def.example;
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return op + '.' + def.field + ' must be a ' + def.field + ' object and got ' +
+      describeValue(value) + ' - a ' + def.field + ' is ' + def.shape + ', e.g. ' + def.example;
+  }
+  return null;
+}
+
 /** A value said back as the caller sent it, for the refusals that answer a shape. */
 function describeValue(value) {
   if (value === null) return 'null';
@@ -510,6 +559,10 @@ function apply(project, operation, opts) {
 
   switch (operation.op) {
     case 'add-node': {
+      // The payload's shape before its fields: an absent or non-object `node` is the cause, and
+      // `node.type must be one of ...` named a field inside an object the caller never sent.
+      const nodeFault = payloadProblem(operation, 'add-node');
+      if (nodeFault) return fail(nodeFault);
       const input = operation.node || {};
       // Before the type enum and the placement pair: a key this op cannot store is the cause, and
       // `node.type must be one of ...` the symptom a misspelt `types` used to produce. See
@@ -562,6 +615,10 @@ function apply(project, operation, opts) {
     }
 
     case 'add-span': {
+      // Same rule one op over: `span.from and span.to are required` named two fields of a span that
+      // was never sent. See `payloadProblem`.
+      const spanFault = payloadProblem(operation, 'add-span');
+      if (spanFault) return fail(spanFault);
       const input = operation.span || {};
       // Before `from`/`to` and the length: `lenghtM` is a length the caller sent, and
       // "span.lengthM is required" would send them to add a field that is already there.
