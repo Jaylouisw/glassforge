@@ -732,8 +732,22 @@ function subtreeWeights(edges, rootId, nodeIds, weightOf) {
  * It used to return the first entry that fit, and the ladder is ordered richest-first, so every
  * two-fibre branch was designed on 144-fibre cable: a bill of materials wrong by a factor of seventy
  * and a design nobody could pull. Order in the ladder is a preference, not a match.
+ *
+ * A ladder with nothing in it is refused as empty, not as a list of names the catalogue lacks. The
+ * catalogue-miss sentence below names the models it was given, so a caller whose ladder came out
+ * empty - a stock list that filtered to nothing, a builder handed `[]` - was answered
+ * "the cable ladder names no cable this catalogue has: " with nothing after the colon, and went
+ * looking for a misspelt model in a list that has no entries at all (gh#831). The two faults are
+ * different: this one has no rung to buy from, so the remedy is the default ladder, not a rename.
  */
 function cableFor(requiredFibres, ladder, registry) {
+  // Before the scan: an absent or empty ladder names nothing to buy from, and the sentence below
+  // would read as a catalogue miss with an empty list after the colon.
+  if (!ladder || !ladder.length) {
+    throw new Error('the cable ladder is empty or absent - a span is bought from the ladder, so it ' +
+      'needs at least one cable model this catalogue holds; DEFAULT_LADDER lists the drop and ' +
+      'distribution rungs this catalogue stocks');
+  }
   let best = null;
   let largest = null;
   for (const model of ladder) {
