@@ -194,7 +194,8 @@ A PLC splitter has two loss components:
 - **excess loss** — the insertion loss above the ideal, which is what a datasheet publishes.
 
 The engine stores both and sums them, so a 1:8 cassette with 10.5 dB insertion loss is modelled as
-9.03 + 1.47 dB. Shipped parts:
+9.03 + 1.47 dB. **The ratio does not fix the figure.** These are the standards-derived `plc-1xN-sca`
+rows — the G.671 typical, one per ratio:
 
 | Ratio | Insertion loss used | Split | Excess |
 |---|---|---|---|
@@ -206,9 +207,27 @@ The engine stores both and sums them, so a 1:8 cassette with 10.5 dB insertion l
 | 1:64 | 20.5 dB | 18.06 | 2.44 |
 | 1:128 | 23.8 dB | 21.07 | 2.73 |
 
-These are typical values for a good PLC cassette, not a guarantee: replace them with the purchased
-part's datasheet. The 1:128 row is the one that needs it most: published figures for that ratio span
-23.5 to 24.5 dB, because it is the last single-chip ratio and some vendors build it as two chips.
+The catalogue also stocks vendor families, and a vendor row carries the figure its own sheet publishes:
+`uf-splitter-4/8/16/32` (Ubiquiti UFiber) and `fs-plc-1xN-*` (FS bare fibre, whose figure is the
+sheet's **maximum**). Chip loss — split plus excess — by ratio across the whole catalogue: **1:2**
+3.6–4.0 dB, **1:4** 6.8–7.3, **1:8** 9.9–10.5, **1:16** 13.1–13.8, **1:32** 16.4–17.1, **1:64**
+20.1–20.5, **1:128** 23.8 in both its rows.
+A connectorised row's sheet figure may include its own matings: `uf-splitter-8` prints 10.5 dB **with**
+its two SC/APC adapters, and the row keeps them out of `excessLossDb` — so compare rows on
+`splitLossDb + excessLossDb` and read the `notes`, not the number the headline quotes.
+
+Driven, because the same ratio at another row is a different budget. `budget.opticalBudget` on 1 km of
+`g652d-loose-24` plus one spliced 1:8 charges ODN **10.72 dB** on `plc-1x8-sca` and **10.42 dB** on
+`fs-plc-1x8-bare` — 0.22 dB of fibre plus the cassette, whose chip moves 0.3 dB between the two. On a
+50.5 km 1:32 run from `gpon-b-plus-8` that spread decides the class verdict, all three rows spliced:
+`plc-1x32-sca` is **`fail`** at ODN 28.21 dB, 0.21 dB outside the 28 dB B+ budget,
+`fs-plc-1x32-bare` is **`marginal`** at 27.71 dB, 0.29 dB inside it, and `fs-plc-1x32-1u-sca` is
+`fail` at 28.11 dB. Same plant, same fibre, same ratio — the cassette the order names is the verdict.
+
+The `plc-1xN-sca` values are typicals for a good cassette, not a guarantee: replace them with the
+purchased part's datasheet. The 1:128 row is the one that needs it most: published figures for that
+ratio span 23.5 to 24.5 dB, because it is the last single-chip ratio and some vendors build it as two
+chips.
 A splitter with 1.2 dB of excess loss where you assumed 0.5 dB spends 0.7 dB of the ODN budget — the
 reach of 3.2 km of 1490 nm G.652.D cable (0.7 / 0.22), or 2.0 km at 1310 nm (0.7 / 0.35).
 
