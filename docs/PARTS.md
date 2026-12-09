@@ -26,7 +26,7 @@ in `notes` where its number came from.
 
 ```json
 {
-  "kind": "cable", "model": "g652d-loose-24", "label": "G.652.D loose-tube 24F",
+  "kind": "cable", "model": "g652d-loose-24", "label": "Prysmian UCFIBRE stranded loose tube 24F (SM2D), G.652.D",
   "fiberCount": 24, "fibersPerTube": 12, "construction": "loose-tube",
   "fiberStandard": "G.652.D", "use": ["feeder", "distribution"], "drumM": 2000,
   "attenuationDbPerKm": { "1310": 0.35, "1490": 0.22, "1550": 0.21 }
