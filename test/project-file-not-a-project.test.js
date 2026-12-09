@@ -26,8 +26,23 @@ const BAD_ROOTS = {
   arr: { bytes: '[1,2,3]', shape: 'an array' },
   nil: { bytes: 'null', shape: 'null' },
   str: { bytes: '"just a label"', shape: 'a string' },
-  num: { bytes: '42', shape: 'the number 42' }
+  num: { bytes: '42', shape: 'the number 42' },
+  // A root that IS an object and still holds no project: a GeoJSON export dropped in the data
+  // directory, a saved API error, anything that parses as `{...}` without a plant. It used to be
+  // read as a project - `GET /api/projects/<id>` answered 200 with no `nodes`/`spans`, the printed
+  // plan rendered a plant with none, and the picker drew a row with no name and no error, the exact
+  // blank row this suite is here to prevent one root shape further out.
+  obj: {
+    bytes: '{"type":"FeatureCollection","features":[]}',
+    shape: 'an object with neither a "nodes" nor a "spans" list'
+  }
 };
+
+// The boundary, on purpose: a JSON object carrying ONE of the plant's two lists is a project with a
+// fault the validator names (`spans must be an array`), not a file that holds no project. It stays
+// readable and keeps its name - the object rule may not widen into a refusal of half-written plants.
+const HALF_PLANT = { id: 'halfplant', name: 'Half a plant', nodes: [] };
+fs.writeFileSync(path.join(projectsDir, 'halfplant.json'), JSON.stringify(HALF_PLANT, null, 2));
 
 const HEALTHY = {
   id: 'healthy1',
@@ -57,6 +72,14 @@ test('readProject names the file and the root it holds', function () {
       ' an id, nodes and spans, and this file holds ' + BAD_ROOTS[id].shape,
       id + ': the sentence does not name the file and its root: ' + threw.message);
   }
+});
+
+test('an object root with one of the plant two lists is a project, not an unreadable file', function () {
+  const rows = store.listProjects(dataRoot);
+  const row = rows.filter(function (r) { return r.id === 'halfplant'; })[0];
+  assert.ok(row, 'the half-written plant fell out of the picker: ' + JSON.stringify(rows));
+  assert.strictEqual(row.name, 'Half a plant', 'a readable file kept its name');
+  assert.strictEqual(row.error, undefined, 'a project with a named plant fault is not "(unreadable)"');
 });
 
 test('the picker carries the same sentence as the door, not its second clause', function () {
