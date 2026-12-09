@@ -680,6 +680,30 @@ near miss, and says where the field belongs: `the PON budget does not read the d
 design.spans[0] - did you mean "splices", which belongs beside the other design fields rather than on a
 span?`
 
+A list entry is one element of the path, and a **count on one is refused, not ignored**. `spans`,
+`splices`, `splitters` and `thirdParty` are each walked once along the ODN, so "there are two of these"
+is two entries; a `count` (or `qty`/`quantity`) on an entry used to be dropped without a word, and the
+loss it named left the verdict while the answer still read complete:
+
+```
+$ curl -s -X POST http://127.0.0.1:8000/api/design/budget -H 'Content-Type: application/json' \
+    -d '{"design":{"olt":{"model":"gpon-c-plus-8"},"ont":{"model":"gpon-ont-4ge"},"wavelength":1490,"spans":[{"cable":"g652d-loose-12","lengthM":20000}],"splices":10,"splitters":[{"model":"plc-1x64-sca","count":2}]}}'
+HTTP 400
+{"error":"design.splitters[0] carries \"count\": 2 - a budget list entry is one element of the ODN path and is read once, so a count on it is not read: write the entry once per element (two runs, joints, splitters or leases are two entries), or \"count\": 1 for the single entry this is. The loss a dropped count names leaves the path without appearing in any figure."}
+```
+
+The same plant written as two splitter entries answers ODN **46.40 dB**, cascade **1:4096** and `fail`,
+where the one entry answers 25.90 dB and 1:64: the count named a second splitter the path never reached,
+and 20.50 dB of loss plus a 1:64 of cascade were missing from the figure. `count: 1` still passes,
+because it agrees with the single entry it describes — the rule an agreeing `ratio` on a splitter entry
+keeps — and a link's lease is refused by the same rule in its own words: `thirdParty[0] carries "count":
+2 - a leased segment is one element of the ODN path and is read once, so a count on it is not read: ...`
+
+The field that means "several cables on this run" is a **plant** span's `bundles`, not a budget
+entry's `count`: a budget's `spans[]` entry is `{ cable, lengthM }`, and a copied plant span's `bundles`
+is ignored — 2 km of `g652d-loose-12` answers ODN 0.44 dB with `bundles: 2` on the span and without it,
+because the loss is charged once along the path.
+
 `/api/projects/:id/budget` hands the body to `designForOnt` as its options, and **eight** keys are what
 it reads: `ontId` narrows the answer to a single ONT, `direction` (default `down`) and `wavelength`
 (1490 down, 1310 up) choose the receiver, `spliceModel` (default `fusion`) and `connectorModel`

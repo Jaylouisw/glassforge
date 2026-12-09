@@ -357,6 +357,15 @@ renamed.
   `from`, `to`, `purpose`, `strands`, `bundles`, `closures`) is still ignored, because a closure count
   is a cable reserve and not a figure a budget reads at either level.
 
+- **A count on a design list entry is refused by entry and key.** `spans`, `splices`, `splitters` and
+  `thirdParty` are each read once along the path, so "two of these" is two entries: a `count` (or `qty`,
+  `quantity`) on an entry was dropped without a word, and one entry with `count: 2` answered the 1:64
+  path (ODN 25.90 dB) where two entries answer 1:4096 and 46.40 dB — a whole splitter missing from the
+  figure. `count: 1` still passes, because it agrees with the single entry it describes, and a link's
+  lease is refused through `thirdParty` in its own words (`a leased segment is one element of the ODN
+  path`). The field that means "several cables on this run" is a **plant** span's `bundles`, never a
+  budget entry's `count` (gh#943).
+
 The rule behind all of those: a planner that invents a plausible number produces a design that fails on
 site, weeks later, where the cost is a crew and a drum of cable rather than a stack trace.
 
