@@ -1815,14 +1815,28 @@ function emitFeederTree(plant, tree, cfg, registry) {
     // The patch is a real span, so it is billed like one - the same 12-fibre floor `euclidTree`
     // applies to the root's own 1 m edge into a site that stands on it.
     const patch = cableFor(12, cfg.ladder, registry);
+    // The head end's own gap to the street, when the exchange is set back from it. `attachHeadEnd`
+    // charges that gap to every edge that leaves the root; a site standing on the root's own street
+    // vertex leaves by no edge, so this patch is the one cable out of the OLT and it crosses the gap
+    // like any other cable does. Emitted at a hard-coded 1 m on the note that "the gap is 0 m" -
+    // true only when the exchange stands on the street - an exchange 200.151 m up its own drive
+    // answered `feasible` with a 1 m feeder and the same `cableM` as the on-street design: 200 m of
+    // duct missing from the BOM and nothing in the report saying so. `streetTree` measures the gap
+    // as `rootSpurM`; a tree that never snapped a head end (`euclidTree`) has none and keeps the
+    // 1 m floor, because without a graph there is no kerb to be set back from.
+    const gapM = isNum(tree.rootSpurM) && tree.rootSpurM > 0 ? round(tree.rootSpurM, 2) : 0;
+    const headEnd = plant.nodes.filter(function (n) { return n.id === cfg.rootPlantId; })[0];
     plant.spans.push({
       id: cfg.prefix + 'f-' + rootNode.key + '-self',
       from: cfg.rootPlantId, to: rootClosureId,
-      cable: patch.model, lengthM: 1, bundles: 1,
+      cable: patch.model, lengthM: Math.max(1, gapM), bundles: 1,
       strands: strandList(12, patch.fiberCount), purpose: 'feeder',
       feedsSplitters: rootNode.attachTerminals.length,
-      // The gap is 0 m, so there is no geometry to draw - the same reading a 0 m spur's drop gets.
-      route: null
+      // The gap is the line from the exchange to the street vertex it snapped to; a 0 m gap has no
+      // geometry to draw - the same reading a 0 m spur's drop gets.
+      route: gapM > 0 && headEnd
+        ? [{ lat: headEnd.lat, lon: headEnd.lon }, { lat: rootNode.lat, lon: rootNode.lon }]
+        : null
     });
   }
 
