@@ -1,0 +1,22 @@
+{
+  "kind": "olt",
+  "model": "gpon-c-plus-plus-32",
+  "vendor": "generic",
+  "label": "GPON OLT class C++, 32 ports",
+  "pon": "gpon",
+  "class": "C++",
+  "txPowerDbmMin": 6,
+  "txPowerDbmMax": 10,
+  "rxSensitivityDbm": -35,
+  "rxOverloadDbm": -15,
+  "budgetDb": 35,
+  "ports": 32,
+  "maxSplitRatio": 128,
+  "notes": "THE CLASS IS gpon-c-plus-plus-16's ROW, FIELD FOR FIELD, and only `ports` moves: the 35 dB reach-extended G-PON class per ITU-T G.984.2 (08/2019) Appendix V and ITU-T G.9805 (02/2022) Tables 6-1 and 6-2 - OLT mean launched power +6..+10 dBm, OLT receiver minimum sensitivity -35 dBm, minimum overload -15 dBm, ODN 20..35 dB. Nothing about the optics changes with the port count, so the two rows differ in `ports` alone, and the 16-port row's note carries the corrections this class has already had (the -33/-8 receiver it used to carry, the ZTE C++ SFP that prints +3..+7 dBm, the pad a short ODN needs at a +10 dBm launch). What `ports` means here: 32 PON ports in one chassis - two 16-port C++ line cards - NOT a 32-port card, the reading gpon-c-plus-32 and huawei-ma5800-x7-gphf-cplus already use. The engine needs it because a plant is a tree with exactly one root: network.validate refuses a second OLT, so two 16-port chassis cannot be drawn as one plant.\n\nWHY THE RUNG EXISTS. The C++ ladder ran 8, 16 and 112 (gpon-c-plus-plus-8, gpon-c-plus-plus-16, and huawei-ma5800-x7-gpsf-cpp at 7 x 16 ports in one subrack), so an estate with 17 to 32 splitter sites at 35 dB of class had only the 112-port chassis to name: the right decibels and about eighty ports dark. The C+ and B+ ladders already run 8/16/32 for the same reason, and gpon-c-plus-32's note states the rule - the port count is a chassis capacity, and a site needing 17 to 32 PON ports is one root at 32, never a bigger shelf.\n\nMEASURED ON THIS ENGINE. 360 houses on a 20-wide grid at 0.0013 deg latitude and 0.0019 deg longitude steps (about 145 m x 107 m), technology pon, 1:16, maxDropM 500: the clustering finds 24 splitter sites, and gpon-c-plus-plus-16 answers 'needs 24 PON port(s) but gpon-c-plus-plus-16 has 16' on every candidate - the estate is refused by name, not designed. The identical call with this row designs it, at 24 sites with 8 ports spare. 240 houses on the same grid (15 sites) already designs on the 16-port row, so the rung is the 17-32 band and nothing below it. The 480-house case in test/parts-huawei-ma5800-x7-cpp.test.js clusters to 30 sites on this engine and is feasible here, after being refused on the 16-port row ('needs 30 PON port(s) but gpon-c-plus-plus-16 has 16'); a 520-house estate - 34 sites - is still refused here, 'needs 34 PON port(s) but gpon-c-plus-plus-32 has 32', and that is the correct answer: a plant past 32 splitter sites is a second OLT site with its own root and its own plan, the boundary gpon-c-plus-32 draws at the same number.\n\nOVERLOAD IS NOT FIXED BY PORTS. At a +6..+10 dBm launch into a -15 dBm overload point, an ODN shorter than roughly 21-25 dB overdrives the far end, and the budget's attenuator verdict names the pad; G.9805's 20 dB class D floor is the shortest ODN the class allows. Downstream, the deepest ONT receivers in this catalogue are -30 dBm (gpon-ont-c-plus-1ge, gpon-ont-4ge), which still cover the class: 6 + 30 = 36 dB against 35, so the class is the binding verdict, not the ONT.\n\nNot selected by engine/design.js, which names the root the caller asks for: adding this part changes no existing design or BOM. These are the recommendation's class limits plus a chassis port count, not one measured card - replace the row with the shelf, line cards and SFPs actually purchased before construction, because the budget moves with the optics fitted.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-G.984.2/en",
+  "tags": [
+    "gpon",
+    "c++",
+    "32-port"
+  ]
+}
