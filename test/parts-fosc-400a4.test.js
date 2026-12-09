@@ -75,12 +75,18 @@ function inlineLadder(minSplices) {
   });
 }
 
-test('it is the smallest in-line closure that joints a 48F cable', function () {
+test('48 splices is the first rung at or above 48, and the A4 is one of the boxes on it', function () {
   const fits = inlineLadder(48);
   assert.ok(fits.length >= 1, 'no in-line closure holds 48 splices');
   // Before this row the smallest that held 48 was the 96-splice B4: twice the box for the joint.
-  assert.strictEqual(fits[0].model, 'fosc-400a4-inline-48', 'smallest fitting in-line closure: ' + fits[0].model);
-  assert.strictEqual(fits[0].spliceCapacity, 48, '48 is the first capacity at or above 48');
+  assert.strictEqual(fits[0].spliceCapacity, 48, '48 is the first capacity at or above 48: ' + fits[0].spliceCapacity);
+  // What this test used to claim, until 2026-12-09: that the A4 was THE smallest fitting in-line
+  // closure, i.e. `fits[0].model`. 3m-2178-xsb-6port is a second 48-splice joint, and engine/link.js
+  // breaks a capacity tie on model name ('3m-...' before 'fosc-...'), so the ladder's first entry is
+  // no longer this row by construction - it is a tie-break, not a merit order. The rung boundary
+  // (48, not 96) is the fact worth holding, and the A4 still belongs to that rung.
+  const rung = fits.filter(function (c) { return c.spliceCapacity === 48; }).map(function (c) { return c.model; });
+  assert.ok(rung.indexOf('fosc-400a4-inline-48') !== -1, 'the A4 is on the 48 rung: ' + rung.join(', '));
 });
 
 test('a 24-splice joint still stays in the 24-splice mufa, not the 48-fibre dome', function () {
