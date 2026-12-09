@@ -125,7 +125,10 @@
   function renderPalette() {
     const box = $('#palette');
     box.textContent = '';
-    const order = ['olt', 'splitter', 'ont', 'cable', 'closure', 'connector', 'splice'];
+    // The order lives in `palette.js` beside the rule a click runs, and it lists every kind the
+    // catalogue carries: this builder held a second copy that stopped at `ont`, so a transceiver -
+    // the customer end of an active plant - had no row (gh#893).
+    const order = GFPalette.KIND_ORDER;
     for (const kind of order) {
       const parts = (state.registry.parts && state.registry.parts[kind]) || [];
       if (!parts.length) continue;
@@ -137,6 +140,14 @@
           ? part.fiberCount + 'F · ' + Object.keys(part.attenuationDbPerKm).map(function (k) { return k + 'nm ' + part.attenuationDbPerKm[k]; }).join(' · ')
           : (kind === 'splitter') ? '1:' + part.ratio + ' · ' + (part.splitLossDb + part.excessLossDb).toFixed(2) + ' dB'
           : (kind === 'olt' || kind === 'ont') ? part.pon + (part.class ? ' ' + part.class : '') + ' · ' + (part.rxSensitivityDbm) + ' dBm rx'
+          // A transceiver states speed, window and reach rather than an attenuation or a split loss -
+          // it is the optic a head-end plant ends on, and the row has no figure the other branches
+          // read, which would have drawn it as a label and an empty line.
+          : (kind === 'transceiver') ? [
+            (part.speedMbps ? (part.speedMbps / 1000) + 'G' : null),
+            (part.wavelengthNm ? part.wavelengthNm + 'nm' : null),
+            (part.reachM ? (part.reachM / 1000) + ' km' : null)
+          ].filter(Boolean).join(' · ')
           : (part.lossDb !== undefined ? part.lossDb + ' dB' : '');
         // A part the canvas cannot place says so before the click, not after: the palette is the
         // catalogue, and a connector is on the bill, not in the drawing.

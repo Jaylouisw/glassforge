@@ -18,6 +18,9 @@ const path = require('path');
 const vm = require('vm');
 const { test, assert, done } = require('./harness');
 const GFDom = require('../web/dom');
+// The page loads `/palette.js` before `/app.js` (`test/ui-palette-placement.test.js` asserts that
+// order), and `renderPalette` reads the kind order from it, so the stub page carries it too.
+const GFPalette = require('../web/palette');
 const demand = require('../engine/demand');
 
 /** One element, as little of it as `app.js` touches. */
@@ -108,6 +111,7 @@ async function boot() {
       exportPlan: function () { return { width: 0, height: 0, label: '' }; }
     },
     GFDom: GFDom,
+    GFPalette: GFPalette,
     setTimeout: function (fn) { fn(); return 0; },
     clearTimeout: function () {},
     prompt: function () { return null; },
