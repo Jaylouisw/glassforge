@@ -353,6 +353,46 @@ export function assertDesignFieldsNotOnSpans(spans: unknown, known: FieldList, w
 }
 
 /**
+ * Refuse a count on one entry of a budget list, because an entry is one element of the path.
+ *
+ * `spans`, `splices`, `splitters` and `thirdParty` are walked once along the ODN, so "there are two
+ * of these" can only be written as two entries. A `count` (or `qty`/`quantity`) on one entry is not a
+ * near miss of a field the budget reads - `count` is two edits from a leased segment's `cost`, and
+ * nothing at all beside `model`/`lossDb` - so the near-miss guard has no suggestion to make, and
+ * nothing else refused it. Measured on this engine, GPON C+ at 1490 nm, 20 km of G.652.D 96F
+ * (4.40 dB) and 10 fusion splices (1.00 dB):
+ *
+ *   splitters: [{ model: 'plc-1x64-sca' }]              ODN 25.90 dB, cascade 1:64
+ *   splitters: [{ model: 'plc-1x64-sca', count: 2 }]    ODN 25.90 dB, cascade 1:64 - **ok**
+ *   splitters: [{ model: 'plc-1x64-sca' } x 2]          ODN 46.40 dB, cascade 1:4096 - fail
+ *
+ * The second 20.50 dB and the second x64 are nowhere in the answer, and the verdict signs off a link
+ * that cannot close. The same silence priced `spans: [{ ..., count: 2 }]` as one run (0.11 dB where
+ * two runs are 0.22), `splices: [{ model: 'mechanical', count: 2 }]` as one joint (0.30 where two are
+ * 0.60) and `thirdParty: [{ ..., count: 2 }]` as one lease (3.00 where two are 6.00).
+ *
+ * `1` is the only count that agrees with the shape - the rule an agreeing `ratio` already keeps on a
+ * splitter entry - so it passes unchanged. A caller's own `vendor`/`note`, and the `bundles` a copied
+ * plant span carries, are still ignored: they name no number of elements.
+ */
+export function assertEntryIsOneElement(entry: unknown, where: string, noun: string): void {
+  if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return;
+  const record = entry as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (ENTRY_COUNT_KEYS.indexOf(key.toLowerCase()) === -1) continue;
+    const value = record[key];
+    if (value === 1) continue;
+    throw new TypeError(where + ' carries "' + key + '" ' + showValue(value) + ' - a list entry is ' +
+      'one element of the path, and the budget prices one ' + noun + ' per entry, so a count on it ' +
+      'is not read: it would be dropped and the entry charged once. Two of them are two entries; ' +
+      'drop the key instead, because 1 is the only count that agrees with the shape.');
+  }
+}
+
+/** The spellings a "how many" is written in on a budget list entry. */
+const ENTRY_COUNT_KEYS: FieldList = ['count', 'qty', 'quantity'];
+
+/**
  * A value said back the way the caller sent it.
  *
  * JSON.stringify is the only rendering that keeps a string a string: `String("2")` prints `2`, which

@@ -572,6 +572,9 @@ function computeOdn(design, wavelength, registry) {
         showValue(span) + ' - a list entry the budget cannot read is refused rather than priced as 0 m, ' +
         'which would delete the loss it names from the ODN');
     }
+    // The list is walked once, so two runs are two entries. A count here is not a near miss
+    // of a field the span reads - it is a number of elements, and an entry is one element.
+    designFields.assertEntryIsOneElement(span, where, 'span');
     // Before the two figures are read, for the same reason the design's own fields are: `lengthm`
     // beside `lengthM` priced one and dropped the other without a word.
     designFields.assertKnownFields(span, DESIGN_SPAN_FIELDS, where, {
@@ -613,6 +616,8 @@ function computeOdn(design, wavelength, registry) {
       if (!s || typeof s !== 'object' || Array.isArray(s)) {
         throw new TypeError(where + ' must be an object naming a splice model or its loss, and got ' + showValue(s));
       }
+      // A count on one entry would be dropped while the joint it names is priced once.
+      designFields.assertEntryIsOneElement(s, where, 'splice');
       // Same rule one object down: `modle` used to leave the entry with no model, which is the
       // default fusion splice - 0.20 dB per joint optimistic on two mechanical joints, with the
       // sheet printing `fusion` at both. See `SPLICE_ENTRY_FIELDS`.
@@ -665,6 +670,9 @@ function computeOdn(design, wavelength, registry) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) {
       throw new TypeError(where + ' must be an object naming a splitter model, and got ' + showValue(s));
     }
+    // A count on one splitter entry would be dropped: the cascade is the product of the entries,
+    // so two 1:64 chips are two entries and never one entry with a 2 on it.
+    designFields.assertEntryIsOneElement(s, where, 'splitter');
     // One object below the design guard, the same rule `splices[]` and `connectors` keep: a near miss
     // of `model` is a key the budget never reads, and the default part would be priced instead.
     designFields.assertKnownFields(s, SPLITTER_ENTRY_FIELDS, where, {
@@ -718,6 +726,8 @@ function computeOdn(design, wavelength, registry) {
   thirdPartyInput.forEach(function (segment, i) {
     const where = 'design.thirdParty[' + i + ']';
     if (!segment || typeof segment !== 'object') throw new TypeError(where + ' must be an object');
+    // A lease written twice is two segments: one entry with a count would price one lease.
+    designFields.assertEntryIsOneElement(segment, where, 'leased segment');
     // Before the values are read: a key this engine cannot read is the cause, and "lengthM must be a
     // non-negative number" is only the symptom of one the caller never spelled. A caller's own
     // bookkeeping key still passes - only a near miss of a field the segment is read through is a

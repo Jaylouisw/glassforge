@@ -567,6 +567,9 @@ function thirdPartySegments(input) {
   return input.map(function (seg, i) {
     const where = 'thirdParty[' + i + ']';
     if (!seg || typeof seg !== 'object') throw new TypeError(where + ' must be an object');
+    // A lease written twice is two segments on the leg (or on both): one entry with a count would
+    // be mapped to a single segment before the budget ever walks the list.
+    designFields.assertEntryIsOneElement(seg, where, 'leased segment');
     // Before the values are read, because a typo is the cause and "lengthM must be a non-negative
     // number" would be the symptom of a key the caller never spelled. See `THIRD_PARTY_FIELDS`.
     designFields.assertKnownFields(seg, THIRD_PARTY_FIELDS, 'the leased segment ' + where, {
