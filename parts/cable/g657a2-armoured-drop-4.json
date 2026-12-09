@@ -1,0 +1,32 @@
+{
+  "kind": "cable",
+  "model": "g657a2-armoured-drop-4",
+  "vendor": "STL",
+  "label": "STL Armor Lite 4F tight-buffer single-armoured drop, G.657.A2, direct buried",
+  "fiberCount": 4,
+  "fibersPerTube": 4,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "drop",
+    "indoor"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://stl.tech/wp-content/uploads/2024/10/ArmorLite-TightBuffer-Indoor_Outdoor-2F-4F-OFC.pdf",
+  "tags": [
+    "stl",
+    "armor-lite",
+    "armoured",
+    "drop",
+    "direct-buried",
+    "tight-buffer",
+    "g.657.a2",
+    "4f"
+  ],
+  "notes": "The 4-fibre build of the same STL Armor Lite sheet that g657a2-armoured-drop-2 cites: tight-buffered, double jacket, single steel-tape armour, indoor/outdoor, 8.5 mm +/-0.5 nominal diameter and 75 kg/km +/-10% against the 2F build's 8.2 mm and 70 kg/km. Everything else on the sheet is one table for both builds - 900 um buffers, black FR-LSZH inner sheath, water-blocking tape, corrugated steel tape, aramid and water-swellable yarns, one ripcord below the tape, UV-stabilised HDPE outer, 450 N short / 300 N long tensile, 1000 N/100 mm crush, 160 mm installation and 80 mm static bend radius, -20 to +60 C installation, 2 km +/-5% wooden drums - and the grounding obligation the metallic armour carries is the same.\n\nATTENUATION IS THE 2F ROW'S, AND FOR THE SAME REASON. The sheet prints only a maximum, 1310 nm: 0.4 and 1550 nm: 0.3 dB/km, with no 1383 and no 1490 figure and no typical column; this row carries the catalogue's typical G.657.A2 0.35 / 0.22 / 0.21 so a buried spur budgets like every other cable here, with 1490 nm a convention rather than a citation. g657a2-armoured-drop-2 sets out the full argument, the SST-Drop precedent and the way to price the sheet maximum instead.\n\nWHY FOUR. A buried spur that feeds a four-port tap, or two houses off one trench, is a four-strand drop: cableForDistribution takes a drop rung at any size, so four fibres stay one four-fibre cable instead of two two-fibre runs down the same trench. The class rule is the 2F row's - at or below DROP_CABLE_MAX_M it is a drop, and over it cableForSpan skips any cable whose use contains \"drop\" for the 12-fibre floor.\n\nCOLOUR. The sheet prints one tight-buffer sequence for both builds, \"Natural & Blue, Orange, Green, Brown\". This row stores fibersPerTube 4 - one tube of four - and the engine colours those four TIA-598 blue / orange / green / brown. If the build ships the 2F pattern with a natural first fibre, read the jacket print; the row does not invent a colour map.\n\nNOT IN DEFAULT_LADDER, so no design outcome moves: it is hand-selected, or added to the ladder a project is designed from. Replace every figure with the test report of the reel actually bought before pricing a build."
+}
