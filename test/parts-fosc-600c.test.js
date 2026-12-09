@@ -22,17 +22,18 @@ test('the FOSC 600-C row is 3 D trays of 72 splices, not a rounder number', func
   assert.strictEqual(c.ports, 4, 'one 4-port gel block is the base order code, as on the 600-D row');
 });
 
-test('it is the first in-line closure ABOVE a 144F joint, which now has its own 144-splice rung', function () {
+test('it is the next in-line capacity above the 192-splice 450 C6 body', function () {
   const inlines = registry.all('closure').filter(function (c) { return c.type === 'inline'; });
-  const bigger = inlines.filter(function (c) { return c.spliceCapacity > 144; })
+  // This used to filter  and assert 216 was the smallest capacity above the B6's 144 - true
+  // while the 450 family's 17-cable ladder stopped at 144. fosc-450c6-inline-192 now fills that
+  // step (8 trays x 24, held by test/parts-fosc-450c6.test.js), so the 600 C's claim moves one rung
+  // up rather than weakening: it is the first in-line box above the 192 seats the widest 17-cable
+  // body holds, and 216 is that next capacity - three D trays of 72 behind a four-port gel block.
+  const bigger = inlines.filter(function (c) { return c.spliceCapacity > 192; })
     .sort(function (a, b) { return a.spliceCapacity - b.spliceCapacity || (a.model < b.model ? -1 : 1); });
-  assert.ok(bigger.length >= 1, 'no in-line closure holds more than 144 splices');
-  // This used to assert that 216 was the smallest capacity at or above 144 - true while the ladder
-  // jumped 96 -> 216 and a 144F joint bought 72 unused positions. fosc-450b6-inline-144 seats the
-  // 144F through-joint exactly (held by test/parts-fosc-450b6.test.js), so this row's claim is now
-  // the rung above: the first box for a chamber that splices more than one 144F cable.
-  assert.strictEqual(bigger[0].model, 'fosc-600c-inline-216', 'smallest box above 144 splices: ' + bigger[0].model);
-  assert.strictEqual(bigger[0].spliceCapacity, 216, '3 trays x 72 = 216, the first capacity above 144');
+  assert.ok(bigger.length >= 1, 'no in-line closure holds more than 192 splices');
+  assert.strictEqual(bigger[0].model, 'fosc-600c-inline-216', 'smallest box above 192 splices: ' + bigger[0].model);
+  assert.strictEqual(bigger[0].spliceCapacity, 216, '3 trays x 72 = 216, the first capacity above 192');
 });
 
 /** OLT -<feeder>-> joint -<feeder>-> handhole -<drop>-> ONT: every strand of the cable is spliced. */
