@@ -1515,7 +1515,8 @@ function assertCountsAreOnTheDesign(design, known, what) {
 }
 
 /**
- * The three counts a **project** budget supplies from the plant, refused when one arrives on the body.
+ * The values a **project** budget supplies from the plant - and a leased segment, which a project
+ * cannot supply at all - refused when one arrives on the body.
  *
  * `network.designForOnt` builds `splices`, `connectors` and `splitters` from the path it traced - one
  * splice at each closure node, one at a fusion splitter, two connectors at the ONT and two more at
@@ -1527,28 +1528,60 @@ function assertCountsAreOnTheDesign(design, known, what) {
  * number leaving it. Refused by name (gh#858), saying where the plant charges each one and which
  * endpoint does take a count.
  *
+ * `thirdParty` is that silence with a longer tail, because a project has nowhere to put a lease: no
+ * node or span of a plant carries a provider, a stated length or a stated loss, so the list is not
+ * built from the plant and cannot be read against it. Measured on this engine at 45 km of
+ * `g652d-loose-12`, two connectors, `gpon-b-plus-8` to `gpon-ont-4ge` - ODN 10.50 dB, class
+ * headroom 17.50 dB, `ok`:
+ *
+ *   {}                                                      200  ODN 10.50  leased 0     ok
+ *   {"thirdParty":[{"provider":"CityFibre","lengthM":1000,"lossDb":20}]}
+ *                                                           200  ODN 10.50  leased 0     ok
+ *
+ * - 20 dB of leased fibre on the path the light rides, and not a figure on the answer. The same list
+ * where the engine reads it (`/api/design/budget`, inside `design`) answers ODN 30.50,
+ * `leasedLengthM` 1000 and `fail`: 1 dB of headroom against the 3 dB margin, 2.5 dB past the B+
+ * class. A lease is a path figure the budget design and the link price, not a setting a project has,
+ * so it is refused here by name rather than dropped (gh#963).
+ *
  * The empty state is not a claim: `undefined`, `null` and an empty list pass, the rule the active
  * budget's `splitters: []` set, so a form that always sends the key is not refused for sending it.
  */
-const PLANT_SUPPLIED_COUNTS = {
-  splices: 'the splices it charges come from the plant - one at each closure node, and one at a ' +
-    'fusion splice on each splitter',
-  connectors: 'the connectors it charges come from the plant - two at the ONT, and two more at ' +
-    'each connectorised splitter',
-  splitters: 'the splitters it charges are the splitter nodes of the plant, at the loss each ' +
-    'model publishes'
+const PLANT_SUPPLIED_FIELDS = {
+  splices: {
+    why: 'the splices it charges come from the plant - one at each closure node, and one at a ' +
+      'fusion splice on each splitter',
+    where: 'POST /api/design/budget takes splices on a design'
+  },
+  connectors: {
+    why: 'the connectors it charges come from the plant - two at the ONT, and two more at each ' +
+      'connectorised splitter',
+    where: 'POST /api/design/budget takes connectors on a design'
+  },
+  splitters: {
+    why: 'the splitters it charges are the splitter nodes of the plant, at the loss each model ' +
+      'publishes',
+    where: 'POST /api/design/budget takes splitters on a design'
+  },
+  thirdParty: {
+    why: 'a project stores no leased fibre - a segment names a provider, a stated length and a ' +
+      'stated loss, and no node or span of a plant carries those',
+    where: 'POST /api/design/budget takes thirdParty inside "design", and POST /api/design/link ' +
+      'prices a leased segment on the leg it is bought for'
+  }
 };
 
-function assertNoPlantCountsOnTheBody(body) {
+function assertNoUnreadableValuesOnTheBody(body) {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return;
-  for (const field of Object.keys(PLANT_SUPPLIED_COUNTS)) {
+  for (const field of Object.keys(PLANT_SUPPLIED_FIELDS)) {
     if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
     const value = body[field];
     if (value === undefined || value === null) continue;
     if (Array.isArray(value) && value.length === 0) continue;
-    throw new TypeError('the project budget does not read "' + field + '" - ' +
-      PLANT_SUPPLIED_COUNTS[field] + ', so a value in this body would be dropped and every verdict ' +
-      'computed without the loss it names; POST /api/design/budget takes ' + field + ' on a design');
+    const entry = PLANT_SUPPLIED_FIELDS[field];
+    throw new TypeError('the project budget does not read "' + field + '" - ' + entry.why +
+      ', so a value in this body would be dropped and every verdict computed without the loss it ' +
+      'names; ' + entry.where);
   }
 }
 
@@ -1564,7 +1597,7 @@ function assertNoPlantCountsOnTheBody(body) {
  */
 function assertProjectBudgetFields(body) {
   designFields.assertKnownFields(body, PROJECT_BUDGET_FIELDS, 'the project budget');
-  assertNoPlantCountsOnTheBody(body);
+  assertNoUnreadableValuesOnTheBody(body);
 }
 
 /**
