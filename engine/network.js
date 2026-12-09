@@ -924,6 +924,30 @@ function designForOnt(plant, ontId, registry, opts, index) {
         'so this path cannot be budgeted');
     }
   }
+  // A span the plant's own validator calls "no measured length" cannot be priced here either, and
+  // the sentence it gives is the one `/bom`, the project page and the printed plan already answer.
+  //
+  // `budget.computeOdn` accepts `lengthM >= 0` on purpose: `/api/design/budget` sends a design, where
+  // a 0 m span may be a measured zero. The project reader is different - its spans are the file's,
+  // and `measuredLengthProblem` calls zero "no measured length" because "a span that covers no ground
+  // cannot be priced". Without this scan a hand-edited (or pre-write-gate) 0 m span was priced at
+  // 0 dB of fibre and `/budget` answered a *verdict* on a route the validator, the BOM and
+  // `derived.errors` all said was never measured (gh#980).
+  //
+  // The scan runs **after** the cable checks `computeOdn` makes, so a span wrong twice still names
+  // its cable first - the order `billOfMaterials` and the `/bom` scan use (`registry.get` throws for
+  // an unknown model before the length is read). Only a span whose cable the catalogue has is
+  // checked for length; an absent or unknown cable is left to `computeOdn` and `spanFaultNamed`,
+  // whose sentences are unchanged.
+  for (const span of path.spans) {
+    if (!span.cable || !registry.has('cable', span.cable)) continue;
+    // A span with an id names itself; only the id-less fallback reads the plant's list (`#<n>`, the
+    // same position the BOM uses), so the 1,200-ONT pass below pays one array scan per un-named span
+    // rather than one per span per customer.
+    const label = span.id ? undefined : '#' + listOf(plant, 'spans').indexOf(span);
+    const problem = measuredLengthProblem(span, label);
+    if (problem) throw new Error(problem);
+  }
   const spans = path.spans.map(function (s) { return { cable: s.cable, lengthM: s.lengthM }; });
   const splitters = [];
   let splices = 0;
