@@ -595,7 +595,17 @@ export function parseCsv(text: string, opts?: { delimiter?: string }): ParsedDem
   for (let i = bodyStart; i < rows.length; i++) {
     const row = splitRow(rows[i].raw, delimiter);
     const rowNumber = rows[i].line;
-    if (!row.length || row.every(function (c) { return c === ''; })) continue;
+    // A non-blank line is never skipped, even when every cell parses empty.
+    //
+    // `rows` holds only the lines the file wrote: a blank line's trimmed record is `''` and was
+    // dropped above (a `#` comment with it), so reaching here means there is something on this
+    // line - a stray quote, one separator, two quoted empty cells. Skipping an all-empty cell
+    // list answered `points: 1, rejected: []` for a three-line file whose third line is a lone
+    // quote (gh#934): a row neither placed nor named, which is the one answer this module's
+    // header promises it never gives ('a design silently missing twelve houses is worse than a
+    // refusal') and the one `parseArray` already refuses for every row it cannot read. The line
+    // falls through to the coordinate check below and is named there, exactly as a one-cell row
+    // is.
     // A row with more cells than the header states is not read from the first N.
     //
     // Dropping a spare cell off the end is harmless; dropping the cell that *shifted* the row is
