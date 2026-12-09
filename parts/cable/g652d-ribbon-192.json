@@ -1,0 +1,30 @@
+{
+  "kind": "cable",
+  "model": "g652d-ribbon-192",
+  "vendor": "OFS",
+  "label": "OFS AccuRibbon DC 192F, sixteen 12-fibre ribbons, dry central tube, G.652.D",
+  "fiberCount": 192,
+  "fibersPerTube": 12,
+  "construction": "ribbon",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://www.tvcinc.com/shared-downloads/AccuRibbon%20DC%20Cable.pdf",
+  "tags": [
+    "ofs",
+    "accuribbon",
+    "ribbon",
+    "g.652.d",
+    "192f",
+    "central-tube",
+    "dry-core"
+  ],
+  "notes": "THE 145..192 FIBRE RUNG OF THE RIBBON LADDER, and the one count in it that Corning does not stock. The ribbon family shipped 12, 24, 36, 48, 72, 96, 144, 216, 288 and 432 fibres, so every span of 145 to 192 strands answered g652d-ribbon-216: measured on this engine, design.cableFor(160, ['g652d-ribbon-432', 'g652d-ribbon-288', 'g652d-ribbon-216']) returns the 216F rung, and 192F was not a size it could answer at any point in the band - 56 fibres of cable for a 160-fibre span, 24 fibres at the top of it. This row is the OFS build: 192 = sixteen 12-fibre AccuRibbon units, orderable as fibre count in the part number.\n\nFIGURES, from OFS's AccuRibbon DC Cable sheet (OFS Marketing Communications, document osp-129-0705, OFS a Furukawa company). The URL in sourceUrl is a distributor mirror of that OFS document, because the OFS catalogue PDF that used to serve it answered HTTP 404 when re-checked on 2026-12-09; the document number is named here so the citation survives the mirror, and every figure below was read from it: the dry central tube carries 'up to eighteen 12-fiber AccuRibbon units (12 to 216 fibers) or up to eighteen 24-fiber AccuRibbon units (264 to 432 fibers)', and the part number is AT-3BE833X-NNN with a dielectric sheath or AT-3BE83SX-NNN with the metallic (armoured) sheath, NNN the fibre count from 012 to 432 - so 192 is the -192 build of sixteen units and is not an assembled count. The 156 to 216 fibre column of the specification table prints, for the dielectric sheath, 18 mm (0.71 in) outside diameter and 200 kg/km (134 lb/kft), and for the metallic sheath 18 mm and 248 kg/km (166 lb/kft); both are tested to ANSI/ICEA S-87-640 and Telcordia GR-20-CORE Issue 2, carry a maximum rated cable load of 2700 N (600 lbf) and a maximum long-term load of 800 N (180 lbf), bend 20 x D with no load and 40 x D with load, and are rated -30 to +60 C installation, -40 to +70 C operation and -40 to +75 C storage. The fibre is OFS AllWave Zero Water Peak single-mode, which is the G.652.D-compatible build; the same sheet also offers TrueWave, a different fibre that would need its own row rather than this one relabelled.\n\nATTENUATION, and which figure is a citation. OFS prints a standard-attenuation MAXIMUM of 0.35 / 0.35 / 0.25 dB/km at 1310 / 1383 / 1550 nm. This row carries the catalogue's 0.35 / 0.22 / 0.21 dB/km so a 192-fibre trench budgets comparably with the loose-tube, armoured and ADSS rows at neighbouring counts, and that means three different kinds of number under one field: at 1310 nm the 0.35 charged IS the published maximum, at 1550 nm the 0.21 charged is the usual typical installed figure below the 0.25 maximum, and 1490 nm is interpolated between the published windows - not a citation from OFS or from ITU-T. The 1383 nm water-peak window the sheet does publish cannot be budgeted at all, because engine/parts.js accepts 1310, 1490 and 1550 nm only.\n\nADDRESSING, and the trap. fibersPerTube is 12, so the tracer reads sixteen ribbon positions T01-F01 to T16-F12 and strand 192 is printed T16-F12 - the sixteenth ribbon's aqua fibre. But this is a CENTRAL-TUBE cable: all sixteen units sit inside one tube, while this row numbers them as sixteen tube positions. That is the same reading g652d-ribbon-144 takes of a 12-ribbon single-tube cable, and it is the reading that makes every ribbon row in this catalogue address a strand the same way; a crew counts ribbons in the tray, not tubes in the sheath. The ribbon-ID print on the stack is not modelled, so ribbon 16 is matched by position and tray print.\n\nSPLICING AND WHAT IT FITS. A ribbon plant wants mass-fusion splicing - parts/splice/fusion-ribbon is the joint - and a full 192-cable joint lands exactly in the FOSC 450 C6 (192 splices), the closure whose own note records eight cable entries and 192 splices; anything larger goes up the FOSC ladder. Confirm the tray is a ribbon tray before counting a splice as a tray position: the FOSC 400 A4 and B4 rows' notes record a dash in the ribbon column of their capacity tables.\n\nDRUMS, and why 2,000 m. This sheet prints diameters and weights and no standard length, so drumM 2,000 m is the family floor rather than an OFS put-up, set for the reason g652d-ribbon-144 and -216 give: a 3 km run should be quoted two 2 km drums rather than a whole 4 km reel it cannot pull in one go, and two ribbon spans through a cabinet should not become two 4 km reels. The reel actually ordered wins; set drumM to it. Not in DEFAULT_LADDER (no ribbon row is), so the row alone re-ranks no design and no stored project: pass it in the design ladder, or a 145-192 fibre span keeps answering 216F. What it is not: not a Corning SST-Ribbon build (Corning's ordering table prints 012 / 024 / 036 / 048 / 072 / 096 / 144 / 216 and no 192, so a specification that names Corning must not name this row), and not a 24-fibre-ribbon cable (those start at 240 fibres in 24-fibre units on the same sheet). Replace all three attenuation figures with the bought cable's test report before signing a construction-grade budget."
+}
