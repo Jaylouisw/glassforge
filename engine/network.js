@@ -46,8 +46,13 @@ const NODE_TYPES = ['olt', 'headend', 'closure', 'splitter', 'ont'];
  * The gate refuses a key that is a **near miss** of one of these (the narrow rule `designFields`
  * documents), not every unknown key: a caller's own bookkeeping key is not a typo, and a project file
  * may carry one without being a contradiction.
+ *
+ * `ratio` is here because it is a stored field, not a derived value: a splitter node may echo the
+ * figure its part publishes (SPEC section 1, and `validate` below refuses an echo that disagrees),
+ * and `PUT` stores it whole. Without it in this list `/ops add-node` refused the one field the other
+ * writer saves - two writers describing one node two ways, which is the drift this list stops.
  */
-const NODE_FIELDS = ['id', 'type', 'model', 'name', 'lat', 'lon'];
+const NODE_FIELDS = ['id', 'type', 'model', 'name', 'lat', 'lon', 'ratio'];
 const SPAN_FIELDS = ['id', 'from', 'to', 'cable', 'lengthM', 'strands', 'splices', 'closures',
   'bundles', 'dropReserveM', 'purpose', 'route', 'feedsOnts', 'feedsSplitters'];
 

@@ -62,7 +62,9 @@ test('a misspelt node name is refused - the printed plan titled the node by its 
   assert.strictEqual(errors.length, 1);
   assert.ok(/node "o1" carries a field "nmae" this model does not read/.test(errors[0]), errors[0]);
   assert.ok(/did you mean "name"\?/.test(errors[0]), errors[0]);
-  assert.ok(/a node carries id, type, model, name, lat, lon\./.test(errors[0]), errors[0]);
+  // The list is the model's own (`network.NODE_FIELDS`), so a field added to the node carries into
+  // the sentence without a second copy of it here - `ratio` (a splitter's echo) is the latest.
+  assert.ok(errors[0].indexOf('a node carries ' + network.NODE_FIELDS.join(', ') + '.') !== -1, errors[0]);
 });
 
 test('a key that is no near miss is a caller\'s own bookkeeping, and still passes', function () {
