@@ -131,6 +131,31 @@ test('a move-node names the key a map library sent, and half a pair for what it 
   assert.strictEqual(moved.project.nodes[0].lon, -0.11);
 });
 
+test('a move-node with neither axis names the fields it lacks, not "got undefined"', function () {
+  // A move that carries no coordinate at all - a drag handler whose payload lost its keys, a script
+  // that sent only the id - used to answer "move-node.lat must be a number between -90 and 90, got
+  // undefined": a value the caller never wrote, and no field named as the thing missing. The two
+  // nearest refusals already name the key (`operation.id is required`, `span.from and span.to are
+  // required`); this is the same sentence for the same mistake. An explicit null is a different
+  // answer (and still refused - a move is not the op that unplaces a node), so only the absent keys
+  // are covered here.
+  const placed = add({ type: 'olt', model: 'gpon-c-plus-8', name: 'OLT', lat: 51.5, lon: -0.1 }).project;
+  const bare = engine.project.apply(placed, { op: 'move-node', id: 'n1' }, { now: NOW });
+  assert.ok(bare.error, 'a move with no coordinates was accepted, so the node was placed at nothing');
+  assert.ok(bare.error.indexOf('undefined') === -1, bare.error);
+  assert.ok(bare.error.indexOf('move-node.lat and move-node.lon are required') === 0, bare.error);
+  // The plant is untouched: a refused edit leaves the node where it was.
+  assert.strictEqual(placed.nodes[0].lat, 51.5);
+  assert.strictEqual(placed.nodes[0].lon, -0.1);
+  // A move with one axis present is still the half-pair sentence, and a null pair is still refused
+  // rather than read as "unplace" - only the absent pair changed its wording.
+  const noLon = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: 51.51 }, { now: NOW });
+  assert.ok(noLon.error.indexOf('node "n1" is placed with a latitude and no longitude') === 0, noLon.error);
+  const nulls = engine.project.apply(placed, { op: 'move-node', id: 'n1', lat: null, lon: null }, { now: NOW });
+  assert.ok(nulls.error, 'a move to a null pair was accepted, and there is no such placement');
+  assert.ok(nulls.error.indexOf('got null') !== -1, nulls.error);
+});
+
 test('validate names half a pair in a stored or PUT plant, and accepts two nulls', function () {
   // The write gate is `validate` - a hand-edited file and a `PUT` body come through here, not through
   // `apply`, so the rule has to hold on the plant itself.
