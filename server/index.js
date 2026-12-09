@@ -543,6 +543,12 @@ async function handle(req, res, ctx) {
       // model: 400, naming the field, before anything is written.
       const nameFault = engine.network.nameProblem(body.name);
       if (nameFault) return fail(req, res, 400, nameFault);
+      // The same field one value further in: spaces are a string (so `nameProblem` passes them) and
+      // not a name. A 201 with it stores a project `GET /api/projects` draws as an empty row and
+      // `GET /print/project/:id` titles "<spaces> - plan". An empty string is an untouched field and
+      // is still defaulted below; `rename` refuses the same value with the same sentence.
+      const blankNameFault = engine.network.blankProjectNameProblem(body.name);
+      if (blankNameFault) return fail(req, res, 400, blankNameFault);
       // Before anything is written, for the same reason the name and the OLT model are checked here:
       // a create that answered 201 for a plant it dropped is a project that looks saved and is empty.
       // The refusal names what could not be stored and the endpoint that can store it, so the caller

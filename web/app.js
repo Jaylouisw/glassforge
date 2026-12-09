@@ -112,6 +112,10 @@
     if (!name) return Promise.resolve();
     return api('/api/projects', { method: 'POST', body: JSON.stringify({ name: name }) }).then(function (project) {
       return openProject(project.id);
+    }).catch(function (err) {
+      // The create refuses a name that is only spaces - and any field it cannot store - with a 400,
+      // and a refusal nobody draws is a button that did nothing. `prompt` can return "   ".
+      banner(err.message);
     });
   }
 

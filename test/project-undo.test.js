@@ -74,7 +74,11 @@ test('bad edits are refused with a reason and change nothing', function () {
     [{ op: 'add-node', node: { type: 'olt', model: 'gpon-c-plus-8' } }, 'already has an OLT'],
     [{ op: 'add-node', node: { type: 'nonsense' } }, 'node.type must be'],
     [{ op: 'move-node', id: 'nope', lat: 1, lon: 2 }, 'unknown node'],
-    [{ op: 'rename', name: '   ' }, 'needs a name'],
+    // This used to expect 'needs a name' for a name the caller *did* send: a run of spaces is
+    // the field's value, not a missing field, and the refusal now quotes it (and the create and
+    // `PUT` refuse the same value instead of storing it). An absent name still says so.
+    [{ op: 'rename', name: '   ' }, 'has no non-space character'],
+    [{ op: 'rename' }, 'needs a name'],
     [{ op: 'fly' }, 'unknown op']
   ];
   for (const [operation, needle] of cases) {
