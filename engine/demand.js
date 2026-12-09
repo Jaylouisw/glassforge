@@ -402,6 +402,7 @@ function sepDirective(line) {
  */
 function parseCsv(text, opts) {
     const o = opts || {};
+    assertDelimiter(o.delimiter);
     const raw = String(text || '').replace(/\r\n?/g, '\n');
     // Records before lines: a quoted field may carry a line break, so the record splitter has to see
     // the quote before the newline means anything. `null` means the quotes never balanced.
@@ -640,7 +641,59 @@ function parseArray(rows) {
     });
     return { points: points, rejected: rejected };
 }
+/**
+ * The decimal places a coordinate key is written to - refused by name when the caller named one
+ * `toFixed` cannot write.
+ *
+ * A point's identity in `dedupe` is `lat.toFixed(p) + ',' + lon.toFixed(p)`, and `precision` reached
+ * `toFixed` exactly as the caller wrote it. Measured on main: `dedupe(points, -1)` and
+ * `dedupe(points, 101)` threw `RangeError: toFixed() digits argument must be between 0 and 100` - a
+ * refusal that names a language function rather than the option the caller sent - and `1.5` and
+ * `"6"` were coerced to 1 and 6, a dedupe radius nobody asked for. The range is `toFixed`'s own,
+ * because the key is the only thing `precision` decides: a whole number of decimal places from none
+ * to a hundred. The default (6, about 0.11 m) is unchanged.
+ */
+function assertPrecision(value) {
+    if (value === undefined)
+        return;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {
+        throw new TypeError('precision must be a whole number of decimal places between 0 and 100 - a ' +
+            'point\'s identity is its coordinate written with toFixed(precision), so a precision the key ' +
+            'cannot be written at is refused rather than run - got ' + describeJson(value));
+    }
+}
+/**
+ * The separator a CSV row is split on - refused by name when the caller named one that cannot match.
+ *
+ * `splitRow` compares a single character, so a multi-character `delimiter` matches nothing, the file
+ * is read as one column, and the caller hears a sentence about their header instead of their option:
+ * measured on main, `parseCsv('lat;lon\n51.5;-0.1\n', { delimiter: 'xx' })` answered "the CSV needs a
+ * header naming a latitude and a longitude column (...) - found: lat;lon", printing the very row it
+ * claimed named neither axis. Any one character works (`|`, a tab, even `x`), so the rule is exactly
+ * "one character" - not "one of the four the sniffer knows". An absent, `null` or empty option is
+ * "no option", the reading `parseCsv` has always given it (`o.delimiter ||` below), so it is
+ * sniffed from the header and the `sep=` directive rather than refused here.
+ */
+function assertDelimiter(value) {
+    if (value === undefined || value === null || value === '')
+        return;
+    if (typeof value !== 'string' || value.length !== 1) {
+        throw new TypeError('delimiter must be a single character - a row is split on one separator, so ' +
+            describeJson(value) + ' matches none and the file is read as one column, which then reaches ' +
+            'the caller as a header that names no latitude column - got ' + describeJson(value) +
+            '. Send the one separator the export uses, e.g. ";" or "|".');
+    }
+}
+/**
+ * Fold the points that sit at one coordinate onto the first of them, naming every drop.
+ *
+ * `precision` is the number of decimal places the key is written to (6 by default, about 0.11 m), so
+ * two points closer than that are one place and one ONT. It is refused by `assertPrecision` when the
+ * caller names a count `toFixed` cannot write, rather than allowed to throw a `RangeError` about
+ * `toFixed`.
+ */
 function dedupe(points, precision) {
+    assertPrecision(precision);
     const p = precision === undefined ? 6 : precision;
     const seen = new Map();
     const out = [];
