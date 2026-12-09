@@ -809,10 +809,21 @@ function worstVerdict(verdicts) {
  * routed along the 6-edge duct/street graph" beside `legs: 1` and its own "there is one leg and no
  * protection" note. The count here is the one the answer reports, so the two cannot disagree.
  */
-function linkRouteNote(stats, legCount) {
-  return (legCount > 1 ? 'Both legs are' : 'The leg is') +
+function linkRouteNote(stats, legCount, spurM) {
+  const routed = (legCount > 1 ? 'Both legs are' : 'The leg is') +
     ' routed along the ' + stats.edges + '-edge duct/street graph (' + stats.lengthKm +
-    ' km of network); no length in this result is a straight-line estimate.';
+    ' km of network); ';
+  // `ownM` is the cable a leg buys, and it carries both site drops as well as the routed duct - the
+  // straight-line gap from a set-back building to the centreline it snapped to. The sentence said
+  // "no length in this result is a straight-line estimate" beside a leg that billed 44.48 m of it,
+  // a claim the answer itself contradicts in `legs[].spurM` and in the geometry `route` draws. The
+  // site drops are named instead, with the metres, and only when there are any: a site on the duct
+  // has nothing to disclose and keeps the routed-only sentence.
+  if (spurM > 0) {
+    return routed + 'no routed metre is a straight-line estimate, but ownM also bills the ' + spurM +
+      ' m of site drop between the sites and the duct, and those metres are straight-line.';
+  }
+  return routed + 'no length in this result is a straight-line estimate.';
 }
 
 /**
@@ -1108,11 +1119,13 @@ function design(input, registry) {
     diversity = { requested: opts.protection, method: 'straight-line', disjoint: false, shared: [], sharedM: null, sharedNodes: [] };
   }
 
-  if (graphNoteAt >= 0) notes[graphNoteAt] = linkRouteNote(context.network, routedLegs.length);
-
   const spurA = graph ? snaps.a.spurM : 0;
   const spurB = graph ? snaps.b.spurM : 0;
   const spurM = round(spurA + spurB, 2);
+
+  // After the spurs are known: the note says whether the leg bills a straight-line site drop, so it
+  // cannot be written while the graph is parsed, before anything was snapped or measured.
+  if (graphNoteAt >= 0) notes[graphNoteAt] = linkRouteNote(context.network, routedLegs.length, spurM);
   const legs = [];
 
   routedLegs.forEach(function (routed, index) {
