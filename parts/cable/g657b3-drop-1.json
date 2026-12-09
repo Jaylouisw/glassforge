@@ -1,0 +1,32 @@
+{
+  "kind": "cable",
+  "model": "g657b3-drop-1",
+  "vendor": "3M",
+  "label": "3M Clear Fiber Drop 1F, G.657.B3 ultra bend-insensitive, indoor/outdoor",
+  "fiberCount": 1,
+  "fibersPerTube": 1,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.B3",
+  "use": [
+    "drop",
+    "indoor"
+  ],
+  "drumM": 762,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.25,
+    "1550": 0.22
+  },
+  "sourceUrl": "https://multimedia.3m.com/mws/media/1083719O/3m-clear-fiber-drop-cable-data-sheet.pdf",
+  "notes": "3M Clear Fiber Drop Cable data sheet 80-6114-8792-9 (3M 2018): a single 900 um clear-buffered ultra-bend-insensitive fibre (ITU-T G.657.B3, backward compatible with G.652.D) between two parallel FRP strength members in an all-dielectric LSZH jacket, 2.5 x 4.0 mm section, 10 kg/km, cable bend radius 50 mm dynamic / 25 mm static, and the fibre itself specified at a 5 mm minimum radius. Ordering: CLR-DRP-2500-01-000-BL, single fibre, no termination, 2,500 ft (762 m) spool, 1 spool minimum. The sheet also lists factory-terminated SC/APC patch cords at 25/50/75/100 ft (CLR-DRP-0xx-01-SCA2-BL) - a different, pre-connectorised product and not this row. Riser rated OFNR / FT-4, listed to UL 1685 OFNR-LS and CSA C22.2 No. 2556 OFNR-FT4-ST1, built to Telcordia GR-20 and ICEA S-110-717; -40 to +70 C; UV resistance conformant to 4000 h ASTM G-155 cycle 1 on the jacket and 720 h on the 900 um fibre; a T25 staple test (Verizon TPR-9424) passes with 20 staples at <0.1 dB at 1550 nm. Not recommended for aerial spans or below-grade conduit; pulls into a 7 mm duct.\n\nWHY THE ROW EXISTS. Until this part the catalogue's tightest glass was G.657.A2 at a 7.5 mm minimum radius (g657a2-drop-*, the Prysmian ResiLink sheet) and no cable carried G.657.B3 at all, so the one run a planner actually makes round a door frame, a skirting board or into a wall plate - the drop pulled on the outside of a house that then continues indoors with no splice point - had nothing to select. This cable exists to exploit the grade: the two jacket halves peel back to the bare 900 um fibre, which is laid into a surface pathway and terminated at the wall, which is why the row is drop and indoor at once. Nothing in the engine budgets macrobend loss, so the 5 mm radius is a craft rule the crew has to hold, not a figure the BOM charges; fiberStandard records which grade the attenuation figures belong to, nothing more.\n\nATTENUATION, and exactly what kind of figure. The sheet publishes the 900 um fibre as a MAXIMUM at four windows - 0.35 dB/km at 1310 nm, 0.25 at 1490, 0.22 at 1550, 0.24 at 1625 - and this row carries the first three exactly as printed, because the sheet publishes no typical figure to prefer and the maxima are what the vendor will stand behind. It is the catalogue's first cable whose 1490 nm figure is a citation rather than an interpolation: every other row carries 0.22 there because no sheet prints a 1490 value, while 3M prints 0.25. Nothing moves: measured by driving budget.opticalBudget on a 100 m single-fibre GPON design at 1490 nm with no splices, splitters or connectors, this row answers odnLossDb 0.025 against 0.022 for g657a2-drop-1 - 100 m x 0.25 = 0.025 against 100 m x 0.22 = 0.022, a 0.003 dB difference - and at the 300 m drop ceiling 0.075 against 0.066, 0.009 dB. Neither moves a verdict: the same design holds 32.98 dB of headroom. Read the as-built OTDR, not this row, for any 1490 figure that gets signed.\n\nTHE SPOOL IS THE TRAP. drumM 762 is the sheet's only put-up (2,500 ft) and it binds long before the length does: a 60 m drop buys the whole spool. That is the right shape for a pulled indoor run, where the spare is slack for the pathway, and the wrong row for the per-house aerial drop (g657a2-drop-1, an 800 m reel) or a drum-fed duct run (g657a1-drop-8, 4,000 m). Set drumM to the cut length for a single install.\n\nDEFAULT LADDER. engine/design.js DEFAULT_LADDER names g657a2-drop-2 and g657a2-drop-1 and no B3 rung, so auto-design does not reach this row until the caller's ladder names it; whether the default should carry a B3 rung is the open gh#155 question and this part does not answer it.\n\nSELECTION IS A TIE-BREAK, measured by driving design.cableForSpan. With both 1-fibre drops on the ladder, cableForSpan(1, 100, [g652d-loose-12, g657a2-drop-2, g657a2-drop-1, g657b3-drop-1]) answers g657a2-drop-1, because a tie on fibre count breaks on model id and g657a2- sorts before g657b3-; take the A2 1F rung out of the ladder and the same call answers this row. So naming this part beside g657a2-drop-1 does not select it - this row is for a plant whose ladder carries one 1-fibre drop and whose grade is B3, or whose BOM is priced against the 762 m spool. At 301 m both are refused by the drop ceiling and cableForSpan floors to the 12-fibre rung.\n\nOne vendor's data sheet for one cable, not a measured install: replace every figure here - and the grade, if the build is bought on G.652.D glass - with the cable actually purchased and its as-built attenuation before construction.",
+  "tags": [
+    "3m",
+    "clear-fiber-drop",
+    "drop",
+    "indoor",
+    "g.657.b3",
+    "b3",
+    "bend-insensitive",
+    "1f"
+  ]
+}

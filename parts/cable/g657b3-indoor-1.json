@@ -1,0 +1,30 @@
+{
+  "kind": "cable",
+  "model": "g657b3-indoor-1",
+  "vendor": "3M",
+  "label": "3M B3T-RPI-01 plenum riser 1F, G.657.B3 ultra bend-insensitive",
+  "fiberCount": 1,
+  "fibersPerTube": 1,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.B3",
+  "use": [
+    "indoor"
+  ],
+  "attenuationDbPerKm": {
+    "1310": 0.4,
+    "1490": 0.34,
+    "1550": 0.3
+  },
+  "sourceUrl": "https://multimedia.3m.com/mws/media/875557O/3m-high-performance-singlemode-fiber-cable-datasheet.pdf",
+  "notes": "3M High Performance Singlemode Fiber Cable data sheet 80-6113-8681-6 (3M 2015), indoor plenum table: one 900 um tight-buffered G.657.B3 fibre (5.0 mm minimum bend radius) in a 2.9 mm (0.114 in) round plenum jacket over aramid yarn, yellow jacket printed in feet, 50 lb (220 N) installation pull and 15 lb (66 N) maximum operating load. Part B3T-RPI-01, 3M ID 80-6114-8492-6. Plenum rated OFNP/OFCP/FT-6; built to Telcordia GR-409-2, ANSI/ICEA S-83-596, UL-1685, UL-1666, NFPA-262, CSA C22.2 No 230 and TIA 568-C.3; shipping and storage -40 to +80 C, installation 0 to +60 C, operation 0 to +80 C; cutoff wavelength <= 1260 nm; the 900 um tight buffer takes a field-installable connector directly, with no fan-out.\n\nWHY THE ROW EXISTS. The catalogue's indoor rows are 12, 24, 36, 48 and 72 fibre (g657a2-indoor-*, Belden GIMTF, a riser cable), so a one- or two-flat plenum spur - a shaft drop to a single work area, a tie between two cabinets in the same telecom room - had to be bought as a 12-fibre riser that then left eleven strands dark. The engine's 12-fibre floor in cableForSpan is a rule about spans over the drop ceiling, not a reason to buy twelve fibres for one pair inside a building, and cableFor takes the SMALLEST rung that fits, so a one-fibre span on a ladder naming this row and a 12F riser answers this row. A 2.9 mm round cable is also the smallest thing that pulls through a plenum return without a pathway, which is what a single-fibre indoor spur is for.\n\nATTENUATION, and exactly what kind of figure. The sheet publishes this cable at 0.4/0.4/0.3 dB/km at 1310/1383/1550 nm as a MAXIMUM and prints no 1490 nm figure. This row carries 0.40 at 1310, 0.34 at 1490 and 0.30 at 1550. The two published windows are the sheet's own maxima, NOT the 0.35/0.22/0.21 typical row every other cable here carries: 3M prints a ceiling and no typical, and inventing a typical would be a number with no owner. A 100 m riser at 1310 budgets 0.040 dB where the other rows budget 0.035 - 0.005 dB, lost inside a 3 dB margin. The 1490 figure is INTERPOLATED and is a citation of neither 3M nor ITU-T: a straight read between the published 0.4 dB/km at 1383 nm and 0.3 dB/km at 1550 nm, 0.4 - (1490 - 1383) / (1550 - 1383) x 0.1 = 0.4 - 0.064 = 0.336, rounded to 0.34. A GPON downstream budget at 1490 nm needs a figure there and invariant 2 will not let a window stay empty, so the row states the interpolation in the open instead of leaving the budget to throw; replace 0.34 with the as-built OTDR number before anything is signed.\n\nNO PUT-UP, SO NO drumM. The sheet prints no reel or drum length for the plenum table, so this row states none and the BOM falls back to the engine's drumM option (the 2,000 m default). That is a guess about packaging, not a fact about this cable, and on a small job it shows: a 15 m riser prices as one 2,000 m drum until drumM is set from the purchase order. Add it before quoting.\n\nBEND. G.657.B3 is the 5 mm-radius grade; the sheet's induced loss at that radius and one turn is <= 0.15 dB at 1550 nm and <= 0.45 dB at 1625 nm. Nothing in the engine charges macrobend loss, so the grade is worth exactly what the crew's radius discipline is worth.\n\nOne vendor's data sheet for one cable, not a measured install: replace the diameter, the ratings and every attenuation figure with the cable actually purchased before pricing a build.",
+  "tags": [
+    "3m",
+    "plenum",
+    "indoor",
+    "riser",
+    "g.657.b3",
+    "b3",
+    "bend-insensitive",
+    "1f"
+  ]
+}
