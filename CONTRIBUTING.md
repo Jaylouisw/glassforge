@@ -10,7 +10,7 @@ compare URL — or by hand with `git push -q origin HEAD:refs/heads/<branch>`.
 ```bash
 git clone https://github.com/jaylouisw/glassforge.git
 cd glassforge
-npm install   # devDependencies only — the TypeScript compiler; nothing is installed at runtime
+npm install   # devDependencies only — the TypeScript compiler and its Node type definitions; nothing is installed at runtime
 npm test
 ```
 

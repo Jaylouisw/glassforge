@@ -39,7 +39,11 @@ real types at its boundary anyway (`distanceM(a: unknown, b: unknown)` validates
 
 ## Consequences
 
-- The compiler is the project's only dependency, and it is a devDependency: runtime stays zero-dependency.
+- The compiler and its Node type definitions are the project's only dependencies, and both are
+  devDependencies (`typescript` and `@types/node` in `package.json`; `@types/node` is a build input, not
+  an editor convenience, because `tsconfig.json` sets "types": ["node"] and the `.ts` sources import
+  Node's own modules): runtime stays zero-dependency, which is the claim that matters - `package.json`
+  has no `dependencies` key at all.
 - Two languages coexist, so `npm test` (no install) stays the fast local gate and `npm run verify` is the
   one command that runs CI's test-job guards, plus `scripts/check-dockerfile.js` and the compiler. CI runs
   those guards as separate workflow steps and never calls `verify`, and it adds the porcelain assertion
