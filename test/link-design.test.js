@@ -311,9 +311,10 @@ test('a cable that cannot carry the fibres asked for is refused, not bought shor
 
   // 400 fibres on the default 144-fibre ladder is still a refusal, but it now names a cable that
   // carries the count: this assertion used to be the "nothing in the catalogue is big enough" case,
-  // when the top rung was the 288-fibre ribbon. g652d-ribbon-432 is that answer now (432 is the
-  // highest count a closure here can joint - the FOSC 600-D holds 504 splices), and naming a cable
-  // by hand designs the link.
+  // when the top rung was the 288-fibre ribbon. g652d-ribbon-432 is that answer now, and naming a
+  // cable by hand designs the link. (This comment used to call 432 "the highest count a closure here
+  // can joint - the FOSC 600-D holds 504 splices"; the FOSC 450 D6 at 576 splices and the
+  // g652d-ribbon-576 rung above it landed after that, and neither moves the 400-fibre case.)
   const over400 = throws(function () {
     link.design({ sites: { a: A, b: B }, optics: ER, fibres: 400 }, registry);
   }, 'carries 144 fibres but this link asks for 400');
@@ -322,10 +323,19 @@ test('a cable that cannot carry the fibres asked for is refused, not bought shor
   assert.strictEqual(big.ok, true, String(big.reasons));
   assert.strictEqual(big.legs[0].fiberCount, 432, '400 fibres on the 432-fibre ribbon');
 
-  // Nothing in the catalogue is big enough: say so instead of inventing a suggestion.
-  throws(function () {
+  // 500 fibres now names the cable that carries it: the assertion here used to be the "nothing in the
+  // catalogue is big enough" case, while the catalogue topped out at g652d-ribbon-432. The 576-fibre
+  // rung landed with fosc-450d6-inline-576 (gh#812), so the refusal points at it instead.
+  const over500 = throws(function () {
     link.design({ sites: { a: A, b: B }, optics: ER, fibres: 500 }, registry);
-  }, 'no cable in the catalogue carries 500 fibres');
+  }, 'carries 144 fibres but this link asks for 500');
+  assert.ok(String(over500.message).indexOf('g652d-ribbon-576') !== -1, over500.message);
+
+  // Nothing in the catalogue is big enough: say so instead of inventing a suggestion. Driven above the
+  // largest rung (576) so the branch still has a count no cable carries.
+  throws(function () {
+    link.design({ sites: { a: A, b: B }, optics: ER, fibres: 1000 }, registry);
+  }, 'no cable in the catalogue carries 1000 fibres');
 
   // Fewer strands than the cable carries is normal - a 24-fibre cable used for 24 fibres passes.
   const fits = link.design({ sites: { a: A, b: B }, optics: ER, fibres: 24, cable: 'g652d-loose-24' }, registry);
