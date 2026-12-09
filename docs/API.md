@@ -948,10 +948,13 @@ depends on where the tuple was:
 - **lost between two readable ones** — the `LineString` is **refused, not joined**. Keeping the points
   either side would draw one straight run over the bend the file put at the missing tuple and stop the
   vertex there being a node, so a property beside it would be routed from somewhere it is not. The
-  line appears in `skipped` with its name and the reason, which names the tuple
-  (`a LineString whose coordinate 2 of 4 ("") is not a lon,lat pair - keeping the points either side
-  would join the street across the gap and measure a route that is not there`), and the file's other
-  routes still import.
+  line appears in `skipped` with its name and the reason, which names the tuple **as the text the file
+  wrote**: a gap left as a bare comma quotes the comma
+  (`a LineString whose coordinate 2 of 4 (",") is not a lon,lat pair - keeping the points either side
+  would join the street across the gap and measure a route that is not there`, the fixture in
+  `test/kml-coordinate-gap.test.js`), and one with a blank cell quotes the whole tuple
+  (`"-0.1004,,0"`). The reader splits on whitespace, so no tuple it judges is empty and the quoted
+  text is never `""`: what it names is the gap, and where. The file's other routes still import.
 - **a `Point` whose own tuple is unreadable** (KML gives a Point one coordinate) — refused by name
   rather than moved to a later tuple in the same element.
 
