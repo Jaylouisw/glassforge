@@ -32,8 +32,8 @@ says "OK" and does not light.
 Not every shipped row is a typical, and the difference is what the sheet prints rather than a view
 this file takes. The duct micro-cables carry a **maximum after cabling**, because a blown cable takes a
 hard bend at a chamber and the figure being bought is the sheet's promise; the three G.657.B3 rows
-carry the sheet's **maximum** because it prints no typical at all; and the ultra-low-loss rung carries
-one window:
+carry the sheet's **maximum** because it prints no typical at all; and each of the two ultra-low-loss
+G.654.E rungs carries one window:
 
 | Parts | Fibre | 1310 nm | 1490 nm | 1550 nm | Kind of figure |
 |---|---|---|---|---|---|
@@ -42,6 +42,7 @@ one window:
 | `g657b3-drop-1` | G.657.B3 | 0.35 | 0.25 | 0.22 | datasheet maximum, no typical printed |
 | `g657b3-indoor-1`, `-2` | G.657.B3 | 0.40 | 0.34 | 0.30 | datasheet maximum, 1490 interpolated |
 | `g654e-txf-12` | G.654.E | — | — | 0.17 | fibre-specification maximum |
+| `g654e-pureadvance-125` | G.654.E | — | — | 0.16 | fibre-specification maximum |
 
 Neither blown family's sheet prints a 1490 nm figure, so the catalogue interpolates one between the
 two published maxima and says so in the row's `notes`: `atlas-lite-airblown-*` carries
@@ -63,6 +64,16 @@ cable cutoff is at or below 1520 nm, so 1310 and 1490 nm do not propagate in it.
 refused by name rather than budgeted on invented glass — `cable "g654e-txf-12" publishes no
 attenuation at 1490 nm (it publishes 1550 nm) - refusing to assume a fibre loss` — so a PON downstream
 budget on that rung is a refusal, not a zero-loss answer.
+
+The second G.654.E row, `g654e-pureadvance-125`, is the same shape at a lower figure: Sumitomo's
+PureAdvance-125 record publishes one **0.16 dB/km maximum at 1550 nm** (0.156 typical, which the row
+does not budget), and the same two windows are refused with the same sentence carrying its own model
+name. So a ladder that names either G.654.E rung is a ladder a PON cannot be budgeted on, and the
+0.01 dB/km between them moves reach rather than shape: 80 km at 1550 nm answers ODN **13.6 dB** and
+headroom **−3.6 dB** on `g654e-txf-12` against **12.8 dB** and **−2.8 dB** on
+`g654e-pureadvance-125` — `budget.pointToPoint` with `qsfp-dd-400g-zr-80km` at both ends, 80 × 0.17
+against 80 × 0.16 — and `fail` on both, because the optic class is the verdict at that length and not
+the glass.
 
 ## Splice and connector loss
 
