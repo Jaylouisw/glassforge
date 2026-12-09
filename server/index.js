@@ -82,6 +82,26 @@ const CREATE_UNSTORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'nodes', 'spans'
 const CREATE_READ_FIELDS = ['name', 'olt'];
 const CREATE_NEAR_MISS_FIELDS = CREATE_READ_FIELDS;
 
+/**
+ * The two keys POST /api/design/synthesise reads *itself*, before and after the design runs:
+ * `demand` is the first argument `engine.design.synthesise` takes, and `applyToProject` names the
+ * project the step after the design replaces. Both are deliberately outside the design's option
+ * fields - `demand` is not a design option, and `applyToProject` writes a project rather than
+ * changing how the plant is built - so `DESIGN_OPTION_FIELDS`' near-miss guard can never see a typo
+ * of either. Measured on main at 851d86a, against the real server:
+ *
+ *   {"applyToproject":"<id>"}  -> 200, `ok: true`, no `applied`, the project untouched. The caller
+ *                                 asked for a plant to be swapped in and the answer never mentions
+ *                                 that it was not.
+ *   {"demnd":"A,51.5,-0.1 ..."} -> 400 "demand is required" for a demand the caller did send, one
+ *                                 letter out - sending them to look for a missing field instead of
+ *                                 a misspelt one.
+ *
+ * Same narrow matcher as the create and the PUT (`engine/design-fields.js` suggestField, case,
+ * singular/plural, a prefix, one edit, a swapped pair), so a caller's own `notes` still passes.
+ */
+const SYNTHESISE_READ_FIELDS = ['demand', 'applyToProject'];
+
 const staticCache = new Map();
 
 function etagOf(body) {
@@ -844,6 +864,23 @@ async function handle(req, res, ctx) {
 
   if (pathname === '/api/design/synthesise' && method === 'POST') {
     const body = await readJsonBody(req, MAX_UPLOAD_BYTES);
+    // Before the required-field check, because a misspelt key and a missing one are different
+    // mistakes: "demand is required" for a body carrying "demnd" describes the symptom and hides the
+    // cause, and a misspelt "applyToProject" answers 200 with the plant never written. The endpoint's
+    // own two keys are the ones this guard owns - the design's options have their own.
+    const envelopeTypo = Object.keys(body).filter(function (key) {
+      return SYNTHESISE_READ_FIELDS.indexOf(key) === -1 &&
+        designFields.suggestField(key, SYNTHESISE_READ_FIELDS) !== null;
+    });
+    if (envelopeTypo.length) {
+      const field = envelopeTypo[0];
+      const meant = designFields.suggestField(field, SYNTHESISE_READ_FIELDS);
+      return fail(req, res, 400, 'POST /api/design/synthesise does not read the field "' + field +
+        '" - did you mean "' + meant + '"? This endpoint reads "demand" (the list it designs) and ' +
+        '"applyToProject" (the only key that writes the plant) itself, so without this refusal the ' +
+        'key is dropped and the design runs over the demand it did receive while the project the ' +
+        'caller named as "' + field + '" is never touched.');
+    }
     if (body.demand === undefined) return fail(req, res, 400, 'demand is required: a CSV string or an array of { lat, lon } rows');
     // The design reads its options off the caller's body - minus the two keys that are this
     // endpoint's own envelope: `demand` is the first argument, and `applyToProject` is the step after
