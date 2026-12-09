@@ -993,34 +993,196 @@ function mergeCandidate(A, B, ratio, maxDropM, between) {
  * Largest union first. Packing grows the blocks it already has; a pass that preferred the closest
  * pair instead built long thin strips on a grid, which then could not merge sideways and left the
  * 1:32 ladder at nearly twice the sites k-means found.
+ *
+ * The winner used to be found by re-testing every pair of live clusters after every merge - one merge
+ * per iteration, O(m²) pair tests per iteration, and most of them the same two clusters as the
+ * iteration before. That is O(n³) in the house count and it dominated a design run: 11 s in this pass
+ * alone for 1,600 houses on a 40-wide grid (gh#815). A pair's score depends only on its two clusters,
+ * so it is computed once and kept; after a merge no pair changes except the ones that name the union.
+ * The bookkeeping is a max-heap of pairs with lazy invalidation - a pair carries the two clusters'
+ * versions and a dead cluster's pair is skipped when it reaches the top - which lowers the pass to
+ * O(n² log n) without moving a single cluster.
+ *
+ * `pairOutranks` is the old scan's comparison, kept whole and used by the heap, so the winner is the
+ * one the scan picked: largest union, then the closest medoids (within 1e-9 m treated as a tie), then
+ * the coordinate, then the `radialOrder` position of the medoid, then the two clusters' positions.
+ * The last key is what the scan got from iterating `a` ascending, then `b`: of two candidates the
+ * scan could not separate, the earlier pair won.
  */
 function mergeClusters(points, ratio, maxDropM, between) {
   if (!isNum(ratio) || ratio < 1) return points.map(function (p, i) { return { members: [i], medoid: i }; });
-  const clusters = points.map(function (p, i) { return { members: [i], medoid: i }; });
+
+  const n = points.length;
+  // One record per cluster for the whole pass, addressed by a stable id, so a pair can be cached
+  // against two ids instead of against two offsets that `splice` moves under it.
+  const members = [];
+  const medoid = [];
+  const pos = [];
+  const version = [];
+  const live = [];
+  for (let i = 0; i < n; i++) {
+    members[i] = [i];
+    medoid[i] = i;
+    pos[i] = i;
+    version[i] = 0;
+    live[i] = true;
+  }
+
+  // The score currently believed for each unordered pair of clusters. A pair goes stale when either
+  // cluster is merged; the version stamps catch that, and deleting the entry is what lets the pair be
+  // scored again. Key: the smaller id times `n`, plus the larger.
+  const pairs = new Map();
+  function pairKey(i, j) { return (i < j ? i : j) * n + (i < j ? j : i); }
+
+  /** The candidate for `first` and `second` (given in `radialOrder` position order), or null. */
+  function pairEntry(first, second) {
+    const A = { members: members[first], medoid: medoid[first] };
+    const B = { members: members[second], medoid: medoid[second] };
+    const candidate = mergeCandidate(A, B, ratio, maxDropM, between);
+    if (!candidate) return null;
+    return {
+      a: first,
+      b: second,
+      va: version[first],
+      vb: version[second],
+      size: candidate.size,
+      gap: candidate.gap,
+      medoid: candidate.medoid,
+      posA: pos[first],
+      posB: pos[second]
+    };
+  }
+
+  const heap = pairHeap(points);
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const entry = pairEntry(i, j);
+      if (!entry) continue;
+      pairs.set(pairKey(i, j), entry);
+      heap.append(entry);
+    }
+  }
+  // One O(m) screen for the O(n²) start-up pairs; `append` left them in iteration order.
+  heap.build();
+
   for (;;) {
     let best = null;
-    for (let a = 0; a < clusters.length; a++) {
-      for (let b = a + 1; b < clusters.length; b++) {
-        const candidate = mergeCandidate(clusters[a], clusters[b], ratio, maxDropM, between);
-        if (!candidate) continue;
-        let better = false;
-        if (!best) better = true;
-        else if (candidate.size !== best.size) better = candidate.size > best.size;
-        else if (Math.abs(candidate.gap - best.gap) > 1e-9) better = candidate.gap < best.gap;
-        else if (cmpCoords(points[candidate.medoid], points[best.medoid]) !== 0) {
-          better = cmpCoords(points[candidate.medoid], points[best.medoid]) < 0;
-        } else better = candidate.medoid < best.medoid;
-        if (better) best = { a: a, b: b, medoid: candidate.medoid, size: candidate.size, gap: candidate.gap };
+    for (;;) {
+      if (!heap.size()) break;
+      const entry = heap.top();
+      // Stale entries are dropped when they surface: a cluster that has merged since the pair was
+      // scored, or an entry another score for the same pair has replaced.
+      if (!live[entry.a] || !live[entry.b] ||
+          version[entry.a] !== entry.va || version[entry.b] !== entry.vb ||
+          pairs.get(pairKey(entry.a, entry.b)) !== entry) {
+        heap.pop();
+        continue;
       }
+      best = entry;
+      break;
     }
     if (!best) break;
-    const keep = clusters[best.a];
-    const drop = clusters[best.b];
-    keep.members = keep.members.concat(drop.members).sort(function (x, y) { return x - y; });
-    keep.medoid = best.medoid;
-    clusters.splice(best.b, 1);
+    heap.pop();
+    pairs.delete(pairKey(best.a, best.b));
+
+    const keep = best.a;
+    const drop = best.b;
+    members[keep] = members[keep].concat(members[drop]).sort(function (x, y) { return x - y; });
+    medoid[keep] = best.medoid;
+    version[keep] += 1;
+    live[drop] = false;
+
+    // Only pairs that name `keep` or `drop` have moved. Every other pair still scores exactly what it
+    // scored, which is the whole point of the cache (gh#815).
+    for (let x = 0; x < n; x++) {
+      if (!live[x] || x === keep) continue;
+      pairs.delete(pairKey(keep, x));
+      pairs.delete(pairKey(drop, x));
+    }
+    for (let x = 0; x < n; x++) {
+      if (!live[x] || x === keep) continue;
+      const first = pos[keep] < pos[x] ? keep : x;
+      const second = first === keep ? x : keep;
+      const entry = pairEntry(first, second);
+      if (!entry) continue;
+      pairs.set(pairKey(first, second), entry);
+      heap.push(entry);
+    }
   }
-  return clusters;
+
+  // The partition, in the order the array used to hold it: ascending `radialOrder` position, which is
+  // what every caller saw before the pass kept its clusters by id.
+  const out = [];
+  for (let x = 0; x < n; x++) if (live[x]) out.push(x);
+  out.sort(function (a, b) { return pos[a] - pos[b]; });
+  return out.map(function (id) { return { members: members[id], medoid: medoid[id] }; });
+}
+
+/**
+ * The merge's ordering, as one comparison: `x` outranks `y`.
+ *
+ * This is the body the old full scan ran against its running best, lifted out unchanged so the heap
+ * and the scan cannot drift apart. `posA`/`posB` are the last resort: the scan walked `a` ascending
+ * and then `b`, so of two candidates it could not separate on size, gap or medoid the earlier pair
+ * won. Without that key a heap is free to answer a different pair on a symmetric estate - the same
+ * partition, a different merge order - and the order is pinned by test/design-clustering-order.test.js.
+ */
+function pairOutranks(points, x, y) {
+  if (x.size !== y.size) return x.size > y.size;
+  if (Math.abs(x.gap - y.gap) > 1e-9) return x.gap < y.gap;
+  const byCoord = cmpCoords(points[x.medoid], points[y.medoid]);
+  if (byCoord !== 0) return byCoord < 0;
+  if (x.medoid !== y.medoid) return x.medoid < y.medoid;
+  if (x.posA !== y.posA) return x.posA < y.posA;
+  return x.posB < y.posB;
+}
+
+/** A max-heap of merge candidates, ordered by `pairOutranks`. */
+function pairHeap(points) {
+  const data = [];
+  function outranks(x, y) { return pairOutranks(points, x, y); }
+  function up(i) {
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (!outranks(data[i], data[parent])) return;
+      const swap = data[i];
+      data[i] = data[parent];
+      data[parent] = swap;
+      i = parent;
+    }
+  }
+  function down(i) {
+    for (;;) {
+      const left = 2 * i + 1;
+      const right = left + 1;
+      let top = i;
+      if (left < data.length && outranks(data[left], data[top])) top = left;
+      if (right < data.length && outranks(data[right], data[top])) top = right;
+      if (top === i) return;
+      const swap = data[i];
+      data[i] = data[top];
+      data[top] = swap;
+      i = top;
+    }
+  }
+  return {
+    size: function () { return data.length; },
+    top: function () { return data[0]; },
+    /** Unordered append, for the start-up pass that follows it with `build`. */
+    append: function (entry) { data.push(entry); },
+    push: function (entry) { data.push(entry); up(data.length - 1); },
+    /** Floyd's bottom-up build, O(m): one screen over the start-up pairs, not n² log n of sifts. */
+    build: function () { for (let i = (data.length >> 1) - 1; i >= 0; i--) down(i); },
+    pop: function () {
+      const top = data[0];
+      const last = data.pop();
+      if (data.length) {
+        data[0] = last;
+        down(0);
+      }
+      return top;
+    }
+  };
 }
 
 /** Every cluster within `maxDropM` of its own medoid. */
@@ -2684,6 +2846,10 @@ module.exports = {
   synthesise: synthesise,
   minimumSpanningTree: minimumSpanningTree,
   clusterPoints: clusterPoints,
+  // Exported with `clusterPoints` so a test can drive the merge and its scoring directly:
+  // the partition the merge answers is pinned, not only the plant it leads to (gh#815).
+  mergeClusters: mergeClusters,
+  mergeCandidate: mergeCandidate,
   pointDistances: pointDistances,
   POINT_TABLE_MAX: POINT_TABLE_MAX,
   cableFor: cableFor,
