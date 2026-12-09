@@ -103,7 +103,58 @@ const CREATE_NEAR_MISS_FIELDS = CREATE_READ_FIELDS;
  */
 const SYNTHESISE_READ_FIELDS = ['demand', 'applyToProject'];
 
+/**
+ * The keys `POST /api/import/demand` reads: the rows, under any of the three names a caller uses.
+ *
+ * The same near-miss rule as the synthesise envelope, one endpoint down and for the same reason:
+ * `{"demnd": "label,lat,lon ..."}` answered `400 demand is required: a CSV string or an array of
+ * rows` for a demand the body held, one letter out, which sends the caller to add a field that is
+ * already there. `csv` and `text` are the aliases the endpoint also reads, so a misspelt `CSV` is
+ * refused by the alias it meant rather than by the one it does not. A caller's own `notes` is not
+ * near any of the three and still passes.
+ */
+const DEMAND_READ_FIELDS = ['demand', 'csv', 'text'];
+
 const staticCache = new Map();
+
+/**
+ * Whether the caller accepts a gzip-coded body.
+ *
+ * `Accept-Encoding` is a comma-separated list of codings, each with an optional `q` weight (RFC 9110
+ * section 12.5.3). This used to be a word-boundary search for `gzip` over the raw header, and that
+ * reads `gzip;q=0` - the caller saying it does NOT accept gzip - as a request for it; it also missed
+ * `GZIP`, though coding names are case-insensitive. Measured on this server before the fix:
+ * `curl -H 'Accept-Encoding: gzip;q=0' /api/parts` answered 973 kB of `Content-Encoding: gzip` to a
+ * client that had just said it could not decode it.
+ *
+ * One definition for both compressed doors (`sendJson` and `serveStatic`), for the reason the
+ * cascade has one: two copies of a header rule drift on the next change. A coding the list does not
+ * name is not acceptable - only `identity` is implicit - so `br` alone is an identity answer, and a
+ * `*` entry is every coding the server offers. `x-gzip` is the historical alias and reads as `gzip`.
+ */
+function acceptsGzip(header) {
+  let explicit = null;
+  let wildcard = null;
+  for (const part of String(header || '').split(',')) {
+    const bits = part.split(';');
+    const token = bits[0].trim().toLowerCase();
+    if (!token) continue;
+    let q = 1;
+    for (const param of bits.slice(1)) {
+      const text = param.trim().toLowerCase();
+      if (text.slice(0, 2) !== 'q=') continue;
+      // A weight the server cannot read is not a weight it may assume is 1: the coding is refused
+      // rather than sent as if the caller had asked for it.
+      const weight = Number(text.slice(2));
+      q = isFinite(weight) && weight >= 0 ? weight : 0;
+    }
+    if (token === 'gzip' || token === 'x-gzip') explicit = q;
+    else if (token === '*') wildcard = q;
+  }
+  if (explicit !== null) return explicit > 0;
+  if (wildcard !== null) return wildcard > 0;
+  return false;
+}
 
 function etagOf(body) {
   return '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 27) + '"';
@@ -118,6 +169,10 @@ function sendJson(req, res, status, value, extraHeaders) {
     'ETag': etag
   }, extraHeaders || {});
 
+  // The representation is selected on `Accept-Encoding`, so the identity answer, the gzip answer
+  // and the 304 all say so: a cache that loses `Vary` revalidates the variant it did not store.
+  if (body.length > 512) headers['Vary'] = 'Accept-Encoding';
+
   const inm = req.headers['if-none-match'];
   if (inm && inm === etag) {
     res.writeHead(304, headers);
@@ -125,11 +180,9 @@ function sendJson(req, res, status, value, extraHeaders) {
     return;
   }
 
-  const acceptsGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-  if (acceptsGzip && body.length > 512) {
+  if (body.length > 512 && acceptsGzip(req.headers['accept-encoding'])) {
     const gz = zlib.gzipSync(body);
     headers['Content-Encoding'] = 'gzip';
-    headers['Vary'] = 'Accept-Encoding';
     headers['Content-Length'] = gz.length;
     res.writeHead(status, headers);
     res.end(gz);
@@ -169,6 +222,14 @@ function fail(req, res, status, message, extra, headers) {
  *
  * 404 keeps its own meaning: the path is not an endpoint at all. `HEAD` follows `GET`.
  */
+/**
+ * The five actions a project answers. `/api/projects/:id/<action>` is these and nothing else, and the
+ * list is read by the project route below to tell an action that is not an endpoint from one that is:
+ * the method table above cannot, because it cannot say a path is both a known action and an unknown
+ * one.
+ */
+const PROJECT_ACTIONS = ['/ops', '/undo', '/budget', '/bom', '/strands'];
+
 const ENDPOINT_METHODS = [
   { pattern: /^\/api\/health$/, methods: ['GET'] },
   { pattern: /^\/api\/parts$/, methods: ['GET'] },
@@ -204,6 +265,17 @@ function allowedMethods(pathname) {
     }
   }
   return null;
+}
+
+/**
+ * The one sentence a URL that is not an endpoint answers with, whichever door it reached.
+ *
+ * A 404 from the routing table's fallthrough and a 404 for a project path whose action is not one of
+ * the five are the same fact - the path is not an endpoint - so they are one sentence. Two copies
+ * drift, and the action check in the project route was about to carry its own.
+ */
+function noSuchEndpoint(req, res, pathname) {
+  return fail(req, res, 404, 'no such endpoint: ' + pathname);
 }
 
 function methodNotAllowed(req, res, pathname, methods) {
@@ -296,17 +368,17 @@ function serveStatic(req, res, urlPath) {
   }
 
   const headers = { 'Content-Type': entry.type, 'Cache-Control': 'no-cache', 'ETag': entry.etag };
+  // Same rule as `sendJson`: `Vary` on every variant this response can take, the 304 included.
+  if (entry.body.length > 512) headers['Vary'] = 'Accept-Encoding';
   const inm = req.headers['if-none-match'];
   if (inm && inm === entry.etag) {
     res.writeHead(304, headers);
     res.end();
     return;
   }
-  const acceptsGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-  if (acceptsGzip && entry.body.length > 512) {
+  if (entry.body.length > 512 && acceptsGzip(req.headers['accept-encoding'])) {
     const gz = zlib.gzipSync(entry.body);
     headers['Content-Encoding'] = 'gzip';
-    headers['Vary'] = 'Accept-Encoding';
     headers['Content-Length'] = gz.length;
     res.writeHead(200, headers);
     res.end(gz);
@@ -315,6 +387,37 @@ function serveStatic(req, res, urlPath) {
   headers['Content-Length'] = entry.body.length;
   res.writeHead(200, headers);
   res.end(entry.body);
+}
+
+/**
+ * Whether a path outside `/api` names something this server actually serves.
+ *
+ * The read-only method gate below used to ask "is the method wrong" before "is the path there", so
+ * a write to a path that does not exist answered `405 ... it answers GET, HEAD`: `POST /api`
+ * advertised a method list for a path whose own `GET` is `404 not found`, and `POST /nope.txt`
+ * promised a file that is not on disk. docs/API.md: "an unknown path is still the `404` above,
+ * whatever method it is asked with." These are the rules `serveStatic` and the plan route use,
+ * asked without reading the file.
+ */
+function readOnlyPathExists(urlPath, dataRoot) {
+  if (urlPath === '/fiber.js') return true;
+  if (urlPath.indexOf('/print/project/') === 0) {
+    try {
+      store.readProject(urlPath.slice('/print/project/'.length), dataRoot);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+  const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  if (rel.indexOf('..') !== -1) return false;
+  const file = path.join(WEB_DIR, rel);
+  if (!CONTENT_TYPES[path.extname(file)]) return false;
+  try {
+    return fs.statSync(file).isFile();
+  } catch (err) {
+    return false;
+  }
 }
 
 function serveEngineFile(req, res, name) {
@@ -550,6 +653,17 @@ async function handle(req, res, ctx) {
   if (projectMatch) {
     const id = projectMatch[1];
     const action = projectMatch[2] || '';
+    // A path is checked before a file. `/api/projects/:id/<action>` is five endpoints, and any other
+    // action is a URL that is not one - docs/API.md names `/api/projects/:id/nope` as a `404 no such
+    // endpoint`. Reading the project first answered the store's sentence for a URL that should not
+    // have got that far: measured on the real server, `/api/projects/<real>/nope` was `no such
+    // endpoint` while `/api/projects/absent/nope` was `no project with id "absent"`, so the answer to
+    // one URL depended on whether an unrelated file existed. The second spent the caller's first fix
+    // on the id and only named the action on the second request. The method gate above still answers
+    // first - a known action asked with the wrong method is a 405 carrying `Allow` - and a known
+    // action on a missing file is still the store's `no project with id`, because there the path is
+    // right and the file is the fault.
+    if (action && PROJECT_ACTIONS.indexOf(action) === -1) return noSuchEndpoint(req, res, pathname);
     // DELETE asks the store for the *file*, not for a project: `readProject` refuses a file whose
     // root is not a project (a `null` from an interrupted save, an array from an export), and
     // deleting that file is one of the two ways to fix it - so checking it out of existence must
@@ -957,6 +1071,25 @@ async function handle(req, res, ctx) {
   if (pathname === '/api/import/demand' && method === 'POST') {
     // Parse and report only: the caller sees which rows were rejected before anything is designed.
     const body = await readJsonBody(req, MAX_UPLOAD_BYTES);
+    // A misspelt key is refused by its spelling before the rows are looked for. Without this,
+    // `{"demnd": ...}` answered "demand is required" - the symptom the synthesise envelope guard
+    // above exists to stop naming instead of the cause. Only a plain object is inspected: an array
+    // body (whose keys are `0`, `1`, ...) has no field names to misspell.
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      const envelopeTypo = Object.keys(body).filter(function (key) {
+        return DEMAND_READ_FIELDS.indexOf(key) === -1 &&
+          designFields.suggestField(key, DEMAND_READ_FIELDS) !== null;
+      });
+      if (envelopeTypo.length) {
+        const field = envelopeTypo[0];
+        const meant = designFields.suggestField(field, DEMAND_READ_FIELDS);
+        return fail(req, res, 400, 'POST /api/import/demand does not read the field "' + field +
+          '" - did you mean "' + meant + '"? The endpoint reads its rows under "demand", or the two ' +
+          'aliases "csv" and "text", and a key one keystroke from one of them is dropped: the rows ' +
+          'it holds are never parsed, and the import is refused as though no demand were sent at ' +
+          'all. Fields it reads: ' + DEMAND_READ_FIELDS.join(', '));
+      }
+    }
     const input = body.demand !== undefined ? body.demand : (body.csv !== undefined ? body.csv : body.text);
     if (input === undefined) return fail(req, res, 400, 'demand is required: a CSV string or an array of rows');
     let parsed;
@@ -1127,12 +1260,23 @@ async function handle(req, res, ctx) {
     return sendJson(req, res, 200, Object.assign({ name: parsed.name, unsupported: parsed.unsupported }, classified));
   }
 
-  if (pathname.startsWith('/api/')) return fail(req, res, 404, 'no such endpoint: ' + pathname);
+  if (pathname.startsWith('/api/')) return noSuchEndpoint(req, res, pathname);
   // docs/API.md promises every 405 names the path and carries `Allow`. The plan page and the static
   // files are read-only surfaces outside `/api`, and this fallthrough answered a bare
   // `method not allowed`: a script that POSTed a plan learned neither the path nor the method to
-  // send instead. A GET to a file that is not there is still a 404 - Allow is about the method.
-  if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed(req, res, pathname, ['GET', 'HEAD']);
+  // send instead.
+  //
+  // The path is settled before the method, because a 405 says "this resource exists and answers
+  // these methods" - a promise a path that is not there cannot keep. `POST /api` answered
+  // `405 ... it answers GET, HEAD` while `GET /api` answered `404 not found`, and `POST /nope.txt`
+  // advertised a file that does not exist; docs/API.md: an unknown path is the 404 whatever method
+  // it is asked with. A traversal is the 400 the read door gives it, on either method.
+  if (method !== 'GET' && method !== 'HEAD') {
+    const traversal = pathname === '/' ? '' : pathname.replace(/^\/+/, '');
+    if (traversal.indexOf('..') !== -1) return fail(req, res, 400, 'bad path');
+    if (!readOnlyPathExists(pathname, ctx.dataRoot)) return fail(req, res, 404, 'not found');
+    return methodNotAllowed(req, res, pathname, ['GET', 'HEAD']);
+  }
   if (pathname.indexOf('/print/project/') === 0) {
     const id = pathname.slice('/print/project/'.length);
     let project;

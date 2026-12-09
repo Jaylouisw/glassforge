@@ -53,3 +53,32 @@ test('a # note carrying a comma is a rejected row, so the note is visible', func
   assert.strictEqual(parsed.rejected[0].row, 2);
   assert.strictEqual(parsed.rejected[0].reason, 'latitude or longitude is empty');
 });
+
+test('a headerless list of # rows finds its own separator before it skips them', function () {
+  // The comment rule above is exact only once the file's separator is known, and the sniffer asked it
+  // with a comma. A pipe- or semicolon-delimited list whose labels start with `#` (`#12 Calle 3|51.5|-0.1`)
+  // therefore had every line skipped *while sniffing*, the sniffer fell through to its comma default,
+  // and the row filter - now reading commas - called every `#...|...` line a comment and dropped it:
+  // nine houses answered `the demand list is empty`. A row is placed or refused, never swallowed, and a
+  // separator is a property of the file, not of the reader's default.
+  const pipe = demand.prepare('#12 Calle 3|51.5|-0.1\n#14 Calle 5|51.501|-0.1\n');
+  assert.strictEqual(pipe.meta.delimiter, '|', 'the pipe the rows are written in is the pipe they are read with');
+  assert.strictEqual(pipe.meta.assumedHeader, true);
+  assert.deepStrictEqual(pipe.points.map(function (p) { return p.label; }), ['#12 Calle 3', '#14 Calle 5']);
+
+  // A semicolon survey, the shape `sep=;` exists for: 51.5 and -0.1 are the coordinates of row 1.
+  const semi = demand.prepare('#12 Calle 3;51.5;-0.1\n#14 Calle 5;51.501;-0.1\n');
+  assert.strictEqual(semi.meta.delimiter, ';');
+  assert.deepStrictEqual(semi.points.map(function (p) { return p.lat; }), [51.5, 51.501]);
+});
+
+test('a # header row over a pipe list is a header, not a comment', function () {
+  // A survey that marks its key column `#id` still names both axes beside it. The sniffer skipped the
+  // header line as a comment, defaulted to a comma, and then every line of the file was "a # sentence
+  // with no comma" - an empty list for a file that states its own columns.
+  const parsed = demand.prepare('#id|Lat|Lon\n#12 Calle 3|51.5|-0.1\n#14 Calle 5|51.501|-0.1\n');
+  assert.strictEqual(parsed.meta.delimiter, '|');
+  assert.strictEqual(parsed.meta.assumedHeader, false, 'the file named its columns');
+  assert.deepStrictEqual(parsed.points.map(function (p) { return p.lat; }), [51.5, 51.501]);
+  assert.strictEqual(parsed.rejected.length, 0);
+});

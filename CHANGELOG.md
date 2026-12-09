@@ -8,9 +8,10 @@ chain is 13 / 107 (0.1.0) → 16 / 141 (0.2.0) → 17 / 156 (0.3.0) → 18 / 174
 **309 suites / 2028 assertions** on 2026-12-08 at `24ac16a`; `node scripts/run-tests.js` prints the figure
 for today. A count in a section is a snapshot, never a promise, and one that is easy to leave behind:
 the 37 / 395 recorded here at `6f46a81` on 2026-11-24 was accurate when it was written and wrong
-thirteen days later, because 114 of the 309 suites are now `parts-*` (8 of 37 then) and the rest
-arrived with behaviour fixes. The 283 / 1858 written here this morning at `6d62fb2` went the same way
-inside eight hours, 44 commits of `main` later.
+thirteen days later, because a `parts-*` name covers 114 of the 309 suites at `24ac16a` and
+`api-parts-path-case`, which tests the parts endpoint, makes 115 (8 of 37 at `6f46a81`) - the rest
+arrived with behaviour fixes. The 283 / 1858 written here this morning at `6d62fb2`
+went the same way inside eight hours, 44 commits of `main` later.
 
 ## [Unreleased]
 
@@ -173,14 +174,15 @@ and the checks, and a PNG of the drawing at a stated scale.
   `metrics.upstreamFailOnts` - the count of ONT links that fail ONT → OLT - was missing everywhere.
   On the 12-house C+ estate the auto-design suite builds, the winner by fibre-metres (PON 1:8) is
   **12 of 12 ONTs failed upstream** while the 1:16 and 1:32 candidates on the same estate are 0 of
-  12 (#185): the trade-off that decides whether the plan needs a pad was invisible in the table that
-  offers it. Both columns are read from the response (`Cost` appears only when `objective` is
-  `cost`, directly after `Fibre-m`; `Up fail` is a warning class on a non-zero count, never an error,
-  because whether the upstream direction should gate feasibility is the open decision in #185 and
-  this table does not move a verdict). Header and rows are built from one key list and one value
-  function in the new `web/auto.ts` (compiled in place to `web/auto.js`, committed, no `any`), so a
-  column cannot be in the header and missing from the row - the infeasible-reason row was hard-coded
-  to `colspan: 8`. An absent count on an older payload is a dash, not a zero. Tests:
+  12 (#6, the upstream verdict): the trade-off that decides whether the plan needs a pad was
+  invisible in the table that offers it. Both columns are read from the response (`Cost` appears
+  only when `objective` is `cost`, directly after `Fibre-m`; `Up fail` is a warning class on a
+  non-zero count, never an error, because whether the upstream direction should gate feasibility is
+  the open decision in #6 and this table does not move a verdict). Header and rows are built from
+  one key list and one value function in the new `web/auto.ts` (compiled in place to `web/auto.js`,
+  committed, no `any`), so a column cannot be in the header and missing from the row - the
+  infeasible-reason row was hard-coded to `colspan: 8`. An absent count on an older payload is a
+  dash, not a zero. Tests:
   `auto-candidate-table` (5 cases: header/row alignment for both objectives, the cost cell is the
   engine's own figure, 12/12 flagged as a warning on a feasible design beside 0/12 unflagged, a
   payload without the count), and `ui-dom-contract` loads the new script.

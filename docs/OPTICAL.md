@@ -32,8 +32,8 @@ says "OK" and does not light.
 Not every shipped row is a typical, and the difference is what the sheet prints rather than a view
 this file takes. The duct micro-cables carry a **maximum after cabling**, because a blown cable takes a
 hard bend at a chamber and the figure being bought is the sheet's promise; the three G.657.B3 rows
-carry the sheet's **maximum** because it prints no typical at all; and the ultra-low-loss rung carries
-one window:
+carry the sheet's **maximum** because it prints no typical at all; and each of the two ultra-low-loss
+G.654.E rungs carries one window:
 
 | Parts | Fibre | 1310 nm | 1490 nm | 1550 nm | Kind of figure |
 |---|---|---|---|---|---|
@@ -42,6 +42,7 @@ one window:
 | `g657b3-drop-1` | G.657.B3 | 0.35 | 0.25 | 0.22 | datasheet maximum, no typical printed |
 | `g657b3-indoor-1`, `-2` | G.657.B3 | 0.40 | 0.34 | 0.30 | datasheet maximum, 1490 interpolated |
 | `g654e-txf-12` | G.654.E | — | — | 0.17 | fibre-specification maximum |
+| `g654e-pureadvance-125` | G.654.E | — | — | 0.16 | fibre-specification maximum |
 
 Neither blown family's sheet prints a 1490 nm figure, so the catalogue interpolates one between the
 two published maxima and says so in the row's `notes`: `atlas-lite-airblown-*` carries
@@ -63,6 +64,16 @@ cable cutoff is at or below 1520 nm, so 1310 and 1490 nm do not propagate in it.
 refused by name rather than budgeted on invented glass — `cable "g654e-txf-12" publishes no
 attenuation at 1490 nm (it publishes 1550 nm) - refusing to assume a fibre loss` — so a PON downstream
 budget on that rung is a refusal, not a zero-loss answer.
+
+The second G.654.E row, `g654e-pureadvance-125`, is the same shape at a lower figure: Sumitomo's
+PureAdvance-125 record publishes one **0.16 dB/km maximum at 1550 nm** (0.156 typical, which the row
+does not budget), and the same two windows are refused with the same sentence carrying its own model
+name. So a ladder that names either G.654.E rung is a ladder a PON cannot be budgeted on, and the
+0.01 dB/km between them moves reach rather than shape: 80 km at 1550 nm answers ODN **13.6 dB** and
+headroom **−3.6 dB** on `g654e-txf-12` against **12.8 dB** and **−2.8 dB** on
+`g654e-pureadvance-125` — `budget.pointToPoint` with `qsfp-dd-400g-zr-80km` at both ends, 80 × 0.17
+against 80 × 0.16 — and `fail` on both, because the optic class is the verdict at that length and not
+the glass.
 
 ## Splice and connector loss
 
@@ -132,7 +143,9 @@ because the arithmetic budgets the figure you will actually get, not the worst o
 | `mpo-24-apc` | MPO-24/APC | vendor standard loss | 0.25 dB | 1.00 dB |
 | `mpo-24-apc-lowloss` | MPO-24/APC | vendor low loss | 0.15 dB | 0.35 dB |
 | `sc-apc-field` | SC/APC, field-installable | vendor (SENKO XP Fit Plus, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
+| `sc-upc-field` | SC/UPC, field-installable | vendor (SENKO XP Fit Plus SC, no-epoxy / no-polish); 0.20 typical and 0.50 max both printed on the sheet | 0.20 dB | 0.50 dB |
 | `lc-apc-field` | LC/APC, field-installable | vendor (SENKO XP Fit Plus LC, no-epoxy / no-polish) | 0.30 dB | 0.75 dB |
+| `lc-upc-field` | LC/UPC, field-installable | vendor (SENKO XP Fit Plus LC, no-epoxy / no-polish); 0.20 typical on the sheet, 0.50 max from the product page | 0.20 dB | 0.50 dB |
 | `hardened-sc-apc` | hardened SC/APC (SeeChange) | vendor, one published maximum | 0.20 dB | 0.20 dB |
 | `hardened-sc-apc-optitap` | hardened full-size SC/APC (OptiTap-compatible) | vendor typical / maximum (CommScope MST) | 0.16 dB | 0.40 dB |
 | `hardened-sc-apc-field-optitap` | hardened full-size SC/APC (OptiTap), field-installable | vendor (Corning OptiTap field-installable, no-epoxy / no-polish) | 0.40 dB | 0.75 dB |
@@ -215,13 +228,28 @@ on site, and they are not grades of the rows above them:
   **exactly `sc-apc-field`'s 0.30 dB** - 0.05 dB more per mating than the factory `lc-apc` pair's 0.25,
   so 0.2 dB over four matings - against the same **0.75 dB ceiling**, a third above grade C, and it is
   one mating: the internal mechanical splice is inside the assembly figure, so the row is not also a
-  `mechanical` splice node. APC only, so it mates with neither a UPC row nor a UPC optic, and no indoor
-  ferrule mates with a hardened NAP or MST port.
+  `mechanical` splice node. APC only, so it mates with neither a UPC row nor a UPC optic - its UPC twin
+  is `lc-upc-field` below - and no indoor ferrule mates with a hardened NAP or MST port.
+- **`sc-upc-field` and `lc-upc-field` are the UPC half of that field-installable family** (SENKO XP Fit
+  Plus SC and LC): the same pre-polished ferrule and internal mechanical splice, in the polish the active
+  side of this catalogue actually runs. Every duplex optic here declares `polish: "upc"`, and an OLT
+  card's FlexPON port is SC/UPC, so before these rows a plant terminated on site at a UPC end had to name
+  an APC part that cannot plug in. The four MPO-terminated parallel rows are the exception, and say so
+  themselves: `osfp-800g-dr8-500m`, `qsfp-dd-400g-dr4-500m`, `qsfp-dd-800g-lr8-10km` and
+  `qsfp56-200g-dr4-500m` declare `polish: "apc"`, because an MPO-12 or MPO-16 ferrule is angled, and
+  each is budgeted with `mpo-12-apc` rather than with a duplex row. DS-IP-000027 prints the SC UPC
+  column with **0.20 dB typical against a 0.50 dB maximum** and >= 55 dB return loss; DS-LC-000023
+  prints the LC PC/UPC column at 0.20 dB typical with the product page's 0.50 dB maximum, the source `lc-apc-field` already records for its 0.75 dB
+  ceiling. The charge is 0.10 dB below the factory `sc-upc` row (0.30) and 0.05 below `lc-upc` (0.25);
+  the 0.50 dB ceiling is grade C's, two and a half times the typical, so a signed budget charges the
+  ceiling, and 55 dB / 50 dB of return loss is 5-10 dB below the APC rows, which is why an RFoG or
+  analogue-video plant names APC. One mating each, the internal splice inside the assembly figure.
 
 Driven with `budget.opticalBudget` on 540 m of G.652.D at 1490 nm and two matings (`connectors: 2`,
 500 m `g652d-loose-12` plus a 40 m `g657a2-drop-2` drop): ODN **0.719 dB** on `sc-apc`,
 `sc-apc-field` and `lc-apc-field` (0.6 dB of connectors), **0.619 dB** on `cs-apc` (0.5 dB) and
-**0.359 dB** on `cs-apc-lowloss` (0.24 dB), **0.519 dB** on `hardened-sc-apc` (0.4 dB),
+**0.359 dB** on `cs-apc-lowloss` (0.24 dB), **0.519 dB** on `hardened-sc-apc` (0.4 dB) and on the two UPC field rows
+`sc-upc-field` / `lc-upc-field` (0.40 dB each), and **0.619 dB** on `lc-upc` (0.5 dB),
 **0.439 dB** on `hardened-sc-apc-optitap` and `hardened-prodigy-sc-apc` (0.32 dB each),
 **0.819 dB** on `hardened-mpo-apc` (0.7 dB) and
 **0.919 dB** on `hardened-sc-apc-field-optitap` (0.8 dB).

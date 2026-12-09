@@ -31,8 +31,8 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 304, byKind: { cable: 74, splitter: 31, olt: 60, ont: 43, transceiver: 37,
-                                   closure: 30, connector: 24, splice: 5 } },
+    parts: { total: 315, byKind: { cable: 76, splitter: 32, olt: 60, ont: 47, transceiver: 39,
+                                   closure: 30, connector: 26, splice: 5 } },
     projects: 0, uptimeS: 3 }
 ```
 <!-- health:end -->
@@ -700,8 +700,7 @@ that is present and unusable is a `400` naming the field (`{"allowanceDb":-1}`, 
 A launch outside the module's own window is not a mistake - it is budgeted and answered with a warning
 naming the range - so only a value that is not a number is refused.
 `spliceModel` and `connectorModel` are looked up per ONT instead, so an unknown model answers a row `{ ont, name, error }`
-naming the models that exist — `unknown splice model "nope" - known models: fusion, mechanical` — because
-a missing figure stays missing, and the rest of the plant is still budgeted.
+naming the models that exist — the catalogue's list, quoted here in its own string order: `unknown splice model "nope" - known models: fibrlok-2529, fibrlok-2529-as, fusion, fusion-ribbon, mechanical`. That list grows when a splice row is added — it read `fusion, mechanical` until the Fibrlok and ribbon rungs landed — so a parts PR has to move this sentence with the catalogue it quotes, the same rule SPEC §8 states for a cable's known-models list. The row is a per-ONT `error` rather than a plant-level refusal, because a missing figure stays missing and the rest of the plant is still budgeted.
 
 `/api/design/budget` runs the **PON** budget and nothing else: it calls `budget.opticalBudget`, so
 `design.olt.model` is required. A design with no OLT model — including a point-to-point body of

@@ -261,12 +261,16 @@ same ascending strand index `fiber.bundleAddressFor` writes into the tray label.
 
 ## 7. Projects and undo
 
-`engine/project.js` is pure data in, pure data out: `apply(project, op)` returns a **new** project and
-never mutates its input, and refused edits return `{ error }` with a reason and no project.
+`engine/project.js` is pure data in, pure data out: `apply(project, op)` returns `{ project }` — a
+**new** project, with the input it was given left untouched — and a refused edit returns `{ error }`
+with a reason and no project. Unwrap the field, not the return: `applied.project` is the state and
+`applied.error` is the refusal, which is how the `/ops` handler in `server/index.js` tells them apart.
 
-History keeps the last **50** states. `undo(project)` pops one and returns the previous state, so the
-fifty-first edit is the one that becomes permanent. The server persists projects as JSON under
-`GF_DATA/projects/<id>.json`, written to a temp file and renamed.
+History keeps the last **50** states. `undo(project)` pops one and returns `{ project, undone }`, the
+`undone` entry being the history step it took back (`null` when there was nothing left to undo, and
+the project comes back unchanged), so the fifty-first edit is the one that becomes permanent. The
+server persists projects as JSON under `GF_DATA/projects/<id>.json`, written to a temp file and
+renamed.
 
 ## 8. What the engine refuses to guess
 

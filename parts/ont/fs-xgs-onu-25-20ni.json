@@ -1,0 +1,26 @@
+{
+  "kind": "ont",
+  "model": "fs-xgs-onu-25-20ni",
+  "vendor": "FS",
+  "label": "FS XGS-ONU-25-20NI XGS-PON ONU stick, SFP+ with MAC, class N1, SC/APC",
+  "pon": "xgs-pon",
+  "txPowerDbmMin": 4,
+  "txPowerDbmMax": 9,
+  "rxSensitivityDbm": -28.5,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "10ge": 1
+  },
+  "notes": "THE OPTICS ARE FS'S, AND THEY ARE NOT THE CLASS PAIR. XGS-ONU-25-20NI data sheet (9.953G XGSPON Stick with MAC, industrial): transmitter burst average power 4-9 dBm over 1260-1280 nm, SMSR >= 30 dB, extinction ratio >= 6 dB; receiver APD+TIA over 1575-1580 nm, sensitivity -28.5 dBm, overload -8 dB in a unit cell that reads a bare 'dB' where its neighbours say dBm. The catalogue's class row, xgs-pon-ont-1xge, carries the G.9807.1 ONU window (+4..+9 dBm launch, -28 dBm sensitivity, -9 dBm overload), so this module is half a decibel better on the receiver and one decibel more tolerant at the top: both in the safe direction, and neither is a class the label can claim beyond the vendor's own words.\n\nWHY THE LABEL SAYS N1. FS's product page (SKU 185594) titles the part 'XGSPON ONU Stick with MAC SFP+ ... Class N1 20km DOM Simplex SC/APC ... (Industrial)' and its comparison table prints Class N1; the data sheet itself prints no class. N1 is an ODN class (14-29 dB in G.9807.1 Table B.9.2), not a receiver, and an ont row here carries no class field - the class verdict is computed from the root's OLT row - so N1 is the vendor's prose in the label and in tags, not a figure this row budgets.\n\nWAS THE HALF DECIBEL WORTH A ROW - measured. budget.opticalBudget on xgs-pon-n2-16, 5 km of g652d-loose-12 (5 x 0.22 = 1.10), one plc-1x32-sca (15.05 + 2.05 = 17.10), four fusion splices (0.40) and two SC/APC matings (0.60) at 1490 nm: ODN 19.20 dB, receive 4.00 - 19.20 = -15.20 dBm, headroom 13.30 dB here against 12.80 dB on xgs-pon-ont-1xge, class headroom 31 - 19.20 = 11.80 dB on both. Upstream the two rows are the same part: +4..+9 dBm is the class launch window, and 5 km at 1310 nm (5 x 0.35 = 1.75) over the same splitter, splices and matings gives ODN 19.85 dB and headroom 12.15 dB on either. So the row buys 0.5 dB downstream and a product name; it flips no verdict on a plant that a class row would otherwise pass, and both are 'ok' at 13.30 and 12.80 dB.\n\nTHE OVERLOAD TOLERANCE, AND THE PAD IT SAVES. -8 dBm overload is one decibel more tolerant than the class's -9 dBm minimum, and the pad the engine names on a short tail is sized from it: 1 km of g652d-loose-12 at 1490 nm is 0.22 dB, so the +4 dBm floor arrives at 3.78 dBm - over both overload points - and the engine answers 'fail' with an inline pad sized at the OLT's 7 dBm ceiling: 7 - (-8) = 15 dB here against 7 - (-9) = 16 dB on the class row. At that ceiling the receiver would see 6.78 dBm, and the engine reports `overDb` 14.78 dB here against 15.78 dB on the class row. A short tail needs a pad, not more reach, whichever CPE ends it.\n\nWHY THE ROW EXISTS. The catalogue's XGS-PON customer ends were Nokia's XS-010S-Q (SFP+ cage) and XS-010X-Q (an RJ-45 SFU), Calix's GP4201X, Fiberhome's AN5221-F8UPX, Huawei's HN8255WS, ZTE's F8648P, Nokia's XS-2426G-B, Ubiquiti's UISP Fiber XGS and Adtran's SDX 630 - all on the class window at the receiver or, for the UISP box, 2 dB worse - while its FS rows were OLT SFPs (fs-gsfp-43-20c, fs-xg-sfp-52-20n2i) with no FS customer end behind them, so an FS plant could be rooted and split in FS and had to end on another vendor's CPE. Its printed -28.5 dBm joins dzs-5311xp (also -28.5/-8) as one of only two rows here that beat the class at the receiver; Adtran's SDX 630 moves the launch ceiling instead (+4..+8), which is the one figure a downstream budget never reads.\n\nCONNECTOR: SC/APC simplex on FS's product page for this P/N (the data sheet's optical table prints no connector row). The FS XGS-PON OLT SFP row, fs-xg-sfp-52-20n2i, is SC/UPC, so the all-FS pairing meets APC at the customer and UPC at the root and needs hybrid leads; the engine charges the connector model the design names and cannot see the mismatch. 2.1 W from the cage, -40 to +85 C, SFP+ with 10GE to the host, DDM per SFF-8472, OMCI stack - a switch or router with a spare SFP+ cage becomes a PON customer end, and the cage has to supply 2.1 W. ports['10ge'] is that host interface; the engine reports it and does not budget it.\n\nKind ont, not transceiver: CPE with a PON MAC and OMCI behind it, and the link budget reads transceiver rows only. Replace every figure with the unit actually purchased and its test report before pricing a build.",
+  "sourceUrl": "https://resource.fs.com/mall/resource/xgs-onu-25-20ni-datasheet.pdf",
+  "tags": [
+    "xgs-pon",
+    "n1",
+    "fs",
+    "sfp-plus",
+    "onu",
+    "stick",
+    "omci",
+    "industrial"
+  ]
+}

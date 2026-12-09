@@ -18,6 +18,9 @@ const partsModule = require('./parts');
 const fiber = require('./fiber');
 const geo = require('./geo');
 const cableClass = require('./cable-class');
+// One decimal grammar for every text figure a caller can write (#759, #840, #848): a strand
+// index is a decimal figure too, and `Number('0x7')` is 7.
+const decimal = require('./decimal');
 // The near-miss matcher every other refusal in the engine answers a one-keystroke type with
 // (`engine/design-fields.ts`). A node type is a field-like token from the same vocabulary, so a
 // typo in it is the same question: which word was meant (#584).
@@ -535,6 +538,74 @@ function plantIndex(plant) {
 }
 
 /**
+ * The spans that close a cycle, in plant order: each joins two nodes the spans before it had already
+ * joined.
+ *
+ * A plant is a tree (SPEC section 1) because the budget, the splice diagram and the BOM all derive
+ * from the OLT path; a span off that path is a cable somebody buys and no loss figure charges. The
+ * check here used to be arithmetic - "n nodes should have n - 1 spans" - and a count cannot see a
+ * cycle that a loose node cancels: four nodes and three spans read as a tree whether they are a
+ * triangle plus an isolated ONT (a cycle, masked) or a chain plus a branch (a tree). Measured on
+ * main at 81d7cf5, `n1-n2-n3-n1` beside an unconnected ONT validated with `errors: []` and one
+ * warning about the ONT, and the BOM priced the third span while `trace` walked two.
+ *
+ * Union-find over the nodes, reading spans in the plant's own order, answers the span itself rather
+ * than a difference, so the warning names the cable to remove and two plants with the same counts
+ * are told apart. Deterministic: the first span that closes a cycle is the first in the file.
+ */
+function spansClosingCycles(nodes, spans) {
+  const parent = new Map();
+  nodes.forEach(function (node) { if (isEntry(node)) parent.set(node.id, node.id); });
+  function find(id) {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root);
+    // Path compression: a long chain of spans stays one lookup per end after the first walk.
+    let cursor = id;
+    while (parent.get(cursor) !== root) {
+      const next = parent.get(cursor);
+      parent.set(cursor, root);
+      cursor = next;
+    }
+    return root;
+  }
+  const closing = [];
+  spans.forEach(function (span) {
+    if (!isEntry(span) || !parent.has(span.from) || !parent.has(span.to)) return;
+    const a = find(span.from);
+    const b = find(span.to);
+    if (a === b) closing.push(span);
+    else parent.set(a, b);
+  });
+  return closing;
+}
+
+/**
+ * The sentence a span that closes a cycle gets.
+ *
+ * A cycle is drawn in two everyday shapes and the remedy is not the same words. A **parallel span** -
+ * two cables between the same pair of nodes - is fixed by deleting the second one, so the sentence
+ * can point at its twin by id. A **shortcut** - `n1 -> n2 -> n3 -> n1`, where the closing span joins
+ * two nodes a run already joins - duplicates no single span at all, and the sentence used to say
+ * "remove it, or the span it duplicates" for both: a planner fixing a triangle went looking for a
+ * span the file does not hold. The closing span is the right one to remove in either shape, because
+ * `spansClosingCycles` only names a span whose two ends were already joined without it (the plant
+ * stays connected), so only the reason has to be the one that is true.
+ */
+function cycleClosingProblem(span, spans) {
+  const twin = spans.filter(function (other) {
+    return other !== span && isEntry(other) &&
+      ((other.from === span.from && other.to === span.to) ||
+        (other.from === span.to && other.to === span.from));
+  })[0] || null;
+  return 'span "' + span.id + '" closes a cycle between "' + span.from + '" and "' + span.to + '" - ' +
+    'the path from the OLT to a customer is one path, so this cable is bought by the bill of materials ' +
+    'and charged by no budget or splice diagram: ' +
+    (twin
+      ? 'remove it, or the span it duplicates ("' + twin.id + '")'
+      : 'remove it, or the run it shortcuts');
+}
+
+/**
  * The path from the OLT to one ONT.
  *
  * Depth-first from the single OLT node, carrying the trail. A node reached twice is a cycle and the
@@ -971,14 +1042,17 @@ function allOntBudgets(plant, registry, opts) {
  *
  * `spans[].strands` is a list of 1-based indices on **that cable**, and the list is written by a
  * hand-edited project as often as by a builder, so an entry is checked as a value and not trusted to
- * be a number. Text that is a whole number is the index it spells (`'7'`), because the splice sheet
- * has always converted with `Number()` and the ledger must count the same strand the sheet addresses.
- * `true`, `null`, `''`, `[]` and `'x'` name nothing.
+ * be a number. Text that is a whole number is the index it spells (`'7'`), read through the decimal
+ * grammar every other text figure in the engine is read through (`engine/decimal.ts`): `Number()`
+ * reads three syntaxes a planner never writes, so `"0x7"` was counted as strand 7, addressed by the
+ * splice sheet as `T01-F07` and answered `validate` clean - a fibre on a tray nobody wrote. `'7'`,
+ * `' 7 '`, `'7.0'` and `'+7'` still read; a radix spelling names no strand, as `'x'`, `true`,
+ * `null`, `''` and `[]` never have.
  */
 function strandIndexOf(raw) {
   if (typeof raw === 'number') return Number.isInteger(raw) && raw >= 1 ? raw : null;
-  if (typeof raw === 'string' && raw.trim() !== '') {
-    const n = Number(raw);
+  if (typeof raw === 'string') {
+    const n = decimal.decimalLiteral(raw);
     return Number.isInteger(n) && n >= 1 ? n : null;
   }
   return null;
@@ -1597,6 +1671,37 @@ function validate(plant, registry) {
         ' } to the path and splice it into this ' + node.type + '. A budget that never walks that ' +
         'node charges no splitter loss, so the plan quotes an ODN short by the cassette.');
     }
+    // A splitter node's `ratio` is the part's figure or it is a different part - and it used to be
+    // dropped in silence.
+    //
+    // `budget.js` refuses a disagreeing ratio on a design entry (`design.splitters[0] carries
+    // "ratio" 16, but plc-1x8-sca is 1:8 ... a splitter with a different ratio is a different model`)
+    // because the part is what the budget cascades. The saved plant is the same figure one surface
+    // over: `capacity()` reads `registry.get('splitter', node.model).ratio`, `designForOnt` charges
+    // the part's split loss and the splice sheet numbers that many ports, so a node carrying
+    // `ratio: 16` beside a 1:8 cassette validated clean, stored, and was budgeted as 1:8 - measured on
+    // main at 70648f2, that plant answered `capacity().splitterPorts[0].ratio: 8` and an ODN of
+    // 11.319 dB, the 1:8 split, for a file that says 1:16. A 1:16 cassette is 3 dB more split loss and
+    // half the ports per site, so the plant would be designed, ranked and bought on a figure the file
+    // does not state, with nothing said on any surface.
+    //
+    // Refused rather than honoured (the part is the model - SPEC section 1), and refused rather than
+    // ignored, for the reason the budget gives: a plant that says 1:16 is a different plant. An
+    // agreeing figure is accepted, exactly as the budget entry accepts a re-sent answer, so a site
+    // lifted out of a `capacity()` row and written back is not refused; `null` is this model's spelling
+    // of "not set", so a template that always emits the key is still accepted. A model that does not
+    // exist is already an error above, and is not blamed on a ratio for a part that is not there.
+    if (node.type === 'splitter' && node.ratio !== undefined && node.ratio !== null &&
+        typeof node.model === 'string' && registry.has('splitter', node.model)) {
+      const part = registry.get('splitter', node.model);
+      if (node.ratio !== part.ratio) {
+        errors.push('node "' + node.id + '" carries "ratio" ' + showValue(node.ratio) + ', but ' +
+          node.model + ' is 1:' + part.ratio + ' - the plant names the part, and the ratio the part ' +
+          'publishes is what the cascade limit, the split loss and the splice sheet ports are read ' +
+          'from. A disagreeing ratio would be ignored and the part budgeted instead, so it is refused ' +
+          'rather than dropped: a splitter with a different ratio is a different model');
+      }
+    }
     // `null` means "not placed on a map yet", which is a legitimate state for a node added from the
     // palette. Only a present-but-wrong value is an error - and one coordinate is not "not placed
     // yet": `lat` and `lon` are one placement, and `web/scene.js` draws a node it cannot place at the
@@ -1814,10 +1919,19 @@ function validate(plant, registry) {
           'list is refused rather than read as a line the readers draw straight');
       } else {
         for (let point = 0; point < span.route.length; point++) {
-          if (geo.isCoordinate(span.route[point])) continue;
-          errors.push('span "' + span.id + '" route point ' + point + ' is not a { lat, lon } coordinate - ' +
-            'the canvas and the printed plan project every point of the route, so a point they cannot ' +
-            'place is refused rather than drawn as a straight line');
+          const at = span.route[point];
+          if (geo.isCoordinate(at)) continue;
+          // gh#895, the drawn-route form's rule (`engine/length.js`) one surface over: a point placed
+          // under `lng` or `latitude` is a coordinate one key from where the readers look, not a point
+          // with no axis - and `lng` is the key every map library but GeoJSON writes. The alias
+          // sentence names the key the caller wrote; a point that really is short an axis keeps the
+          // shape sentence below, which no suggestion improves.
+          const where = 'span "' + span.id + '" route point ' + point;
+          errors.push(designFields.latitudeAliasProblem(at, where) ||
+            designFields.longitudeAliasProblem(at, where) ||
+            (where + ' is not a { lat, lon } coordinate - the canvas and the printed plan project ' +
+              'every point of the route, so a point they cannot place is refused rather than drawn ' +
+              'as a straight line'));
           break;
         }
       }
@@ -1847,10 +1961,11 @@ function validate(plant, registry) {
     for (const node of nodes) {
       if (!seen.has(node.id)) warnings.push('node "' + node.id + '" is not connected to ' + rootNoun(roots[0]));
     }
-    const edges = spans.reduce(function (n, s) { return n + 1; }, 0);
-    if (edges !== Math.max(0, nodes.length - 1)) {
-      warnings.push('a tree of ' + nodes.length + ' nodes should have ' + Math.max(0, nodes.length - 1) + ' spans, found ' + edges + ' (a cycle or an isolated node)');
-    }
+    // A cycle is named by the span that closes it, because the count that used to stand here could
+    // not see one an isolated node cancelled (see `spansClosingCycles`). One sentence, one span.
+    spansClosingCycles(nodes, spans).forEach(function (span) {
+      warnings.push(cycleClosingProblem(span, spans));
+    });
 
     for (const node of nodes) {
       if (node.type !== 'ont') continue;

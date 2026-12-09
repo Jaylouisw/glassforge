@@ -71,9 +71,23 @@ const DEFAULTS = {
 };
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
+/**
+ * A figure rounded to the places it is reported at - or, when scaling it for that rounding would
+ * overflow the double, the figure as it arrived.
+ *
+ * `1e308 * 100` is Infinity, and `JSON.stringify` writes Infinity as `null`: a caller's finite price
+ * multiplied by the drums a design buys (8e306 for `1e304`/m over an 800 m drum) came back as
+ * `metrics.cost: null` under `objective: "cost"`, and the rationale beside it read `costs Infinity
+ * against Infinity`. `engine/budget.js` and `engine/length.js` already carry this guard for the same
+ * measured defect; a figure this large is already whole at one decimal, so it is handed back rather
+ * than destroyed by the scaling. A term that really overflowed is refused where the money model is
+ * priced (`synthesise`).
+ */
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 1 : places);
-  return Math.round(n * f) / f;
+  const scaled = n * f;
+  if (!isFinite(scaled)) return n;
+  return Math.round(scaled) / f;
 }
 function cmpIds(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
 
@@ -1815,14 +1829,28 @@ function emitFeederTree(plant, tree, cfg, registry) {
     // The patch is a real span, so it is billed like one - the same 12-fibre floor `euclidTree`
     // applies to the root's own 1 m edge into a site that stands on it.
     const patch = cableFor(12, cfg.ladder, registry);
+    // The head end's own gap to the street, when the exchange is set back from it. `attachHeadEnd`
+    // charges that gap to every edge that leaves the root; a site standing on the root's own street
+    // vertex leaves by no edge, so this patch is the one cable out of the OLT and it crosses the gap
+    // like any other cable does. Emitted at a hard-coded 1 m on the note that "the gap is 0 m" -
+    // true only when the exchange stands on the street - an exchange 200.151 m up its own drive
+    // answered `feasible` with a 1 m feeder and the same `cableM` as the on-street design: 200 m of
+    // duct missing from the BOM and nothing in the report saying so. `streetTree` measures the gap
+    // as `rootSpurM`; a tree that never snapped a head end (`euclidTree`) has none and keeps the
+    // 1 m floor, because without a graph there is no kerb to be set back from.
+    const gapM = isNum(tree.rootSpurM) && tree.rootSpurM > 0 ? round(tree.rootSpurM, 2) : 0;
+    const headEnd = plant.nodes.filter(function (n) { return n.id === cfg.rootPlantId; })[0];
     plant.spans.push({
       id: cfg.prefix + 'f-' + rootNode.key + '-self',
       from: cfg.rootPlantId, to: rootClosureId,
-      cable: patch.model, lengthM: 1, bundles: 1,
+      cable: patch.model, lengthM: Math.max(1, gapM), bundles: 1,
       strands: strandList(12, patch.fiberCount), purpose: 'feeder',
       feedsSplitters: rootNode.attachTerminals.length,
-      // The gap is 0 m, so there is no geometry to draw - the same reading a 0 m spur's drop gets.
-      route: null
+      // The gap is the line from the exchange to the street vertex it snapped to; a 0 m gap has no
+      // geometry to draw - the same reading a 0 m spur's drop gets.
+      route: gapM > 0 && headEnd
+        ? [{ lat: headEnd.lat, lon: headEnd.lon }, { lat: rootNode.lat, lon: rootNode.lon }]
+        : null
     });
   }
 
@@ -2340,6 +2368,11 @@ function evaluate(plant, opts, registry, meta) {
   let costBreakdown = null;
   const unpricedCable = [];
   const unpricedTerms = [];
+  // Terms a caller *did* price that this design still cannot put a number on: a finite price times
+  // the drums it buys can leave the range a double holds, and a sum of finite terms can do the same.
+  // Recorded by name, like the unpriced terms beside them, because `synthesise` refuses the request
+  // once every candidate has been built.
+  const costOverflows = [];
   if (opts.costs) {
     // Every cable the BOM builds with must carry a price. A model that leaves one out is not a
     // money model - charging it 0 makes the design that uses it look free - so the models are
@@ -2354,7 +2387,18 @@ function evaluate(plant, opts, registry, meta) {
     for (const line of bom.lines) {
       const perM = opts.costs.cablePerM[line.model];
       if (perM === undefined) { unpricedCable.push(line.model); continue; }
-      cableCost += perM * line.purchaseM;
+      const priced = perM * line.purchaseM;
+      // `1e308/m x 2000 m` is Infinity: a price `costModel` accepted as a finite non-negative number
+      // still prices this purchase past what a double holds. The term is named with the figure it
+      // multiplied, because the price is what the caller has to lower - the metres are the design.
+      if (!isFinite(priced)) {
+        costOverflows.push('costs.cablePerM["' + line.model + '"] x ' + line.purchaseM + ' m is Infinity');
+        continue;
+      }
+      cableCost += priced;
+    }
+    if (!isFinite(cableCost)) {
+      costOverflows.push('the priced cable (each model is finite, their sum is Infinity)');
     }
     // A term the model does not price is not a term that costs nothing. The three labour/parts terms
     // are optional on the shape, and a missing one was multiplied by its count as 0 - so a cable-only
@@ -2370,7 +2414,24 @@ function evaluate(plant, opts, registry, meta) {
     if (splices > 0 && !isNum(opts.costs.splice)) unpricedTerms.push('splice');
     if (closures > 0 && !isNum(opts.costs.closure)) unpricedTerms.push('closure');
     if (splitters > 0 && !isNum(opts.costs.splitter)) unpricedTerms.push('splitter');
-    if (unpricedCable.length || unpricedTerms.length) {
+    // The three counted terms are the same multiplication as cable: `1e308` a splice over 26 splices
+    // is Infinity, and the count is the design's, so only the price can be fixed.
+    const counted = [
+      { field: 'costs.splice', value: spliceCost, count: splices },
+      { field: 'costs.closure', value: closureCost, count: closures },
+      { field: 'costs.splitter', value: splitterCost, count: splitters }
+    ];
+    for (const term of counted) {
+      if (term.count > 0 && !isFinite(term.value)) {
+        costOverflows.push(term.field + ' x ' + term.count + ' is Infinity');
+      }
+    }
+    const pricedTotal = cableCost + spliceCost + closureCost + splitterCost;
+    if (!isFinite(pricedTotal) && isFinite(cableCost) && isFinite(spliceCost) &&
+        isFinite(closureCost) && isFinite(splitterCost)) {
+      costOverflows.push('the priced total (each term is finite, their sum is Infinity)');
+    }
+    if (unpricedCable.length || unpricedTerms.length || costOverflows.length) {
       cost = null;
     } else {
       // A ranked-by-money verdict without its terms is as unreviewable as a budget without its
@@ -2472,6 +2533,9 @@ function evaluate(plant, opts, registry, meta) {
     // The same contract for the other three terms: read by `synthesise` to refuse the request, never
     // part of the candidate table.
     unpricedTerms: Array.from(new Set(unpricedTerms)).sort(),
+    // The third hole in a money model: a term the caller priced, which this design prices past
+    // what a double holds. `synthesise` refuses the request before anything is ranked.
+    costOverflows: Array.from(new Set(costOverflows)).sort(),
     // Read by `synthesise` for the run notes when this candidate is not the winner, and already part
     // of `warnings` - one computation, two surfaces, never two sentences about one span.
     shortfalls: shortfalls,
@@ -2720,6 +2784,30 @@ function synthesise(demandInput, userOptions, registry) {
         'builds ' + (named.length > 1 ? 'them' : 'it') + ' - a money objective that charges an unsaid ' +
         'term as 0 quotes a total short of what the design costs, so price the term or write 0 to say ' +
         'it costs nothing; omit costs to rank by fibre-metres');
+    }
+    // The third way a priced term fails: a finite price that this design multiplies past what a
+    // double holds. Measured on main before this guard, three houses priced at 1e308 per metre
+    // answered `200`, `objective: "cost"`, `best.metrics.cost: null` and a rationale reading
+    // `feasible but costs Infinity against Infinity` - the ranking compared two Infs and the plan
+    // quoted a total nobody can pay. `JSON.stringify` writes Infinity as `null`, which on this
+    // surface is the one thing a price is not: "no price was supplied". So the term is named, with
+    // the figure it multiplied, and the request refused before anything is ranked - the same rule
+    // `engine/budget.js` (`priceable`) and `engine/link.js` keep for a leased total.
+    // One entry per priced field: the count beside it is the design's, and two candidates building
+    // a different number of splices is one price to lower, not two mistakes to fix.
+    const overflowed = new Map();
+    for (const candidate of candidates) {
+      for (const term of candidate.costOverflows || []) {
+        const field = term.split(' x ')[0];
+        if (!overflowed.has(field)) overflowed.set(field, term);
+      }
+    }
+    if (overflowed.size) {
+      throw new TypeError('the cost model prices this design past what a double holds: ' +
+        Array.from(overflowed.values()).sort().join('; ') + '. A money objective that cannot print its total ' +
+        'is refused rather than ranked on null: the answer would still say objective "cost", with no ' +
+        'cost in it and every candidate compared as Infinity. Lower that price, or omit costs to ' +
+        'rank by fibre-metres.');
     }
   }
 

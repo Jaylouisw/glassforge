@@ -53,6 +53,14 @@ const DEFAULTS = {
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 2 : places);
+  // `n * f` overflows to Infinity before the division brings it back, for a finite `n` above
+  // ~1.8e306 at two decimals. A leased figure a caller wrote then came back as Infinity, and the
+  // budget it was handed to refused it as "design.thirdParty[0].lengthM must be a non-negative
+  // number" - a field the link caller never wrote, and a value that *is* a number (gh#899). At that
+  // magnitude the figure is already whole at this resolution, so it is handed back unchanged; a
+  // value that is genuinely non-finite stays non-finite and is refused where the sum is priced,
+  // which names the sum (`the leased length on this path is beyond what this budget can price`).
+  if (!isFinite(n) || Math.abs(n) * f >= Number.MAX_VALUE) return n;
   return Math.round(n * f) / f;
 }
 function sum(list, pick) {
@@ -278,6 +286,39 @@ function assertOpticPair(value) {
 }
 
 /**
+ * The site pair, or a refusal naming the shape the link reads.
+ *
+ * `sites` is the other nested block the link reads, and it had no shape guard: the block was read as
+ * `o.sites || { a: o.a || o.from, b: o.b || o.to }` and then `sitesInput.a`, so anything that did not
+ * spell `a`/`b` was not a pair the link rejected - it was a pair with an end missing, and the answer
+ * said so. Measured on main, a request that named both ends in the shape `/api/design/synthesise`
+ * uses for `demand` answered as if it had named none:
+ *
+ *   {"sites":[A,B], "optics":{...}}
+ *     -> 400 "sites.a { lat, lon } is required - a link has two ends"
+ *
+ * The caller sent two sites and was told one was missing, with no sign that the list was the fault.
+ * `optics` one field over had already learned this (assertOpticPair): a pair the engine cannot read
+ * is refused by the shape that arrived, never read as a missing half.
+ *
+ * `null` stays "not supplied", because a form that always sends the key still falls back to the
+ * top-level `a`/`b` (or `from`/`to`) shorthands, and an object with no `a`/`b` keeps the ends-missing
+ * sentence below - that one is about the ends being absent, not about the block's shape.
+ */
+function assertSitePair(value) {
+  if (value === undefined || value === null) return;
+  if (typeof value === 'object' && !Array.isArray(value)) return;
+  const got = typeof value === 'string' ? JSON.stringify(value)
+    : (Array.isArray(value) ? 'a list' : 'a ' + typeof value);
+  const example = '{"a":{"lat":51.5,"lon":-0.1},"b":{"lat":51.5,"lon":-0.09}}';
+  throw new TypeError('the link design reads "sites" as { a: { lat, lon }, b: { lat, lon } } - one ' +
+    'site at each end - and got ' + got + '. A pair of another shape is refused rather than read as ' +
+    'a missing end: the ends are named under "a" and "b" (or as the top-level "a"/"b", "from"/"to" ' +
+    'shorthands), so a request that already carries both sites must not be told one is absent. ' +
+    'Name both ends, e.g. ' + example + ', or send them as the top-level "a" and "b".');
+}
+
+/**
  * Refuse a splitter on a circuit, in the words the caller needs.
  *
  * An absent key, `null` or an empty list is not a splitter: a form that always sends
@@ -437,6 +478,7 @@ function options(input, registry) {
       'fractional count is rounded into the BOM: 3 joints at 2.5 splices is 7.5, and the answer quotes ' +
       '8 splices for joints that make 2 or 3.');
   }
+  assertSitePair(o.sites);
   const sitesInput = o.sites || { a: o.a || o.from, b: o.b || o.to };
   const sites = {
     a: siteOf(sitesInput && sitesInput.a, 'Site A'),
@@ -767,10 +809,21 @@ function worstVerdict(verdicts) {
  * routed along the 6-edge duct/street graph" beside `legs: 1` and its own "there is one leg and no
  * protection" note. The count here is the one the answer reports, so the two cannot disagree.
  */
-function linkRouteNote(stats, legCount) {
-  return (legCount > 1 ? 'Both legs are' : 'The leg is') +
+function linkRouteNote(stats, legCount, spurM) {
+  const routed = (legCount > 1 ? 'Both legs are' : 'The leg is') +
     ' routed along the ' + stats.edges + '-edge duct/street graph (' + stats.lengthKm +
-    ' km of network); no length in this result is a straight-line estimate.';
+    ' km of network); ';
+  // `ownM` is the cable a leg buys, and it carries both site drops as well as the routed duct - the
+  // straight-line gap from a set-back building to the centreline it snapped to. The sentence said
+  // "no length in this result is a straight-line estimate" beside a leg that billed 44.48 m of it,
+  // a claim the answer itself contradicts in `legs[].spurM` and in the geometry `route` draws. The
+  // site drops are named instead, with the metres, and only when there are any: a site on the duct
+  // has nothing to disclose and keeps the routed-only sentence.
+  if (spurM > 0) {
+    return routed + 'no routed metre is a straight-line estimate, but ownM also bills the ' + spurM +
+      ' m of site drop between the sites and the duct, and those metres are straight-line.';
+  }
+  return routed + 'no length in this result is a straight-line estimate.';
 }
 
 /**
@@ -877,20 +930,47 @@ function thirdPartyReport(opts, legIds) {
   const attached = segments.filter(function (seg) { return seg.attached; });
   const unattached = segments.filter(function (seg) { return !seg.attached; });
   function allPriced(list) { return list.every(function (seg) { return seg.cost !== null; }); }
-  function costOf(list) {
+  /**
+   * A total the answer has to be able to print, or a refusal naming it.
+   *
+   * Each lease is finite, but their sum need not be: a lease of 1e308 m on each leg is priced by
+   * its own leg's budget (`budget.computeOdn` sums one leg at a time) and then summed here across
+   * both, and JSON writes the Infinity as `null`. On `cost` that silence was worse than silence -
+   * two priced leases answered `cost: null` beside `costComplete: true`, a circuit reported as fully
+   * priced with no price. The budget already has this rule for the sums it makes ("the leased
+   * length on this path is beyond what this budget can price"); this report is the one other reader
+   * of a leased sum, so it names the term and refuses rather than dropping the figure (gh#900).
+   *
+   * A `null` that means "a segment is unpriced" is a legitimate answer and never reaches here:
+   * `costOf` only sums a list where every segment stated a price, and answers null otherwise.
+   */
+  function printableTotal(value, what) {
+    if (isFinite(value)) return value;
+    throw new TypeError(what + ' sums to Infinity: a total the report cannot print is refused, ' +
+      'not answered as null');
+  }
+  function totalOf(list, pick, places, what) {
+    return round(printableTotal(sum(list, pick), what), places);
+  }
+  function costOf(list, what) {
     if (!list.length) return 0;
-    return allPriced(list) ? sum(list, function (seg) { return seg.cost; }) : null;
+    if (!allPriced(list)) return null;
+    return printableTotal(sum(list, function (seg) { return seg.cost; }), what);
   }
   return {
     segments: segments,
-    totalM: round(sum(attached, function (seg) { return seg.lengthM; }), 2),
-    lossDb: round(sum(attached, function (seg) { return seg.lossDb; }), 3),
-    cost: costOf(attached),
+    totalM: totalOf(attached, function (seg) { return seg.lengthM; }, 2,
+      'the leased length on this circuit'),
+    lossDb: totalOf(attached, function (seg) { return seg.lossDb; }, 3,
+      'the leased loss on this circuit'),
+    cost: costOf(attached, 'the leased cost on this circuit'),
     costComplete: allPriced(attached),
     unattached: unattached,
-    unattachedM: round(sum(unattached, function (seg) { return seg.lengthM; }), 2),
-    unattachedLossDb: round(sum(unattached, function (seg) { return seg.lossDb; }), 3),
-    unattachedCost: costOf(unattached),
+    unattachedM: totalOf(unattached, function (seg) { return seg.lengthM; }, 2,
+      'the leased length not on this circuit'),
+    unattachedLossDb: totalOf(unattached, function (seg) { return seg.lossDb; }, 3,
+      'the leased loss not on this circuit'),
+    unattachedCost: costOf(unattached, 'the leased cost not on this circuit'),
     unattachedCostComplete: allPriced(unattached),
     costUnit: 'unspecified: the caller states cost in whatever unit it buys in; this tool never invents a price',
     inCableBom: false
@@ -1039,11 +1119,13 @@ function design(input, registry) {
     diversity = { requested: opts.protection, method: 'straight-line', disjoint: false, shared: [], sharedM: null, sharedNodes: [] };
   }
 
-  if (graphNoteAt >= 0) notes[graphNoteAt] = linkRouteNote(context.network, routedLegs.length);
-
   const spurA = graph ? snaps.a.spurM : 0;
   const spurB = graph ? snaps.b.spurM : 0;
   const spurM = round(spurA + spurB, 2);
+
+  // After the spurs are known: the note says whether the leg bills a straight-line site drop, so it
+  // cannot be written while the graph is parsed, before anything was snapped or measured.
+  if (graphNoteAt >= 0) notes[graphNoteAt] = linkRouteNote(context.network, routedLegs.length, spurM);
   const legs = [];
 
   routedLegs.forEach(function (routed, index) {

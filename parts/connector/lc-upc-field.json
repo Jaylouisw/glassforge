@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "model": "lc-upc-field",
+  "vendor": "SENKO",
+  "label": "LC/UPC field-installable connector, no-epoxy / no-polish (mated pair)",
+  "lossDb": 0.2,
+  "maxLossDb": 0.5,
+  "polish": "upc",
+  "sourceUrl": "https://www.senko.com/wp-content/uploads/2026/05/DS-LC-000023-RevA-EN.pdf",
+  "tags": [
+    "senko",
+    "lc",
+    "upc",
+    "field-installable",
+    "no-epoxy",
+    "no-polish",
+    "datacentre",
+    "active"
+  ],
+  "notes": "THE UPC HALF OF THE FIELD-INSTALLABLE FAMILY, IN THE SMALL FORM FACTOR. SENKO XP Fit Plus LC, Series 951, part 951-191-111 (XPFit Plus LC Connector SM UPC 900 um, blue housing), data sheet DS-LC-000023-RevA-EN: pre-polished ferrule, index-matching gel, internal mechanical grip, terminated with a cleaver in under two minutes, no epoxy and no polishing, LC interface to IEC 61754-20, simplex, 900 um coated / 2 mm / 3 mm cable, 500 matings, -40 to +75 C, 95% relative humidity, tensile to TIA/EIA 568-C.3. FIGURES. The sheet's optical table prints single-mode PC - that is UPC, the column the sheet labels PC - at 0.20 dB typical insertion loss and 50 dB typical return loss, against APC 0.30 / 60 and multimode PC 0.10 / 35. lossDb 0.20 is that typical, which is what the engine charges per mating; the sheet prints no maximum, and the 0.50 dB UPC maximum is SENKO's product-page figure for the same part - the source the sibling lc-apc-field already records for its 0.75 dB APC ceiling - so maxLossDb 0.50 is a vendor maximum and not a sheet table entry. The sheet's own note 3 says the connector performance specifications include the internal mechanical splice, so the 0.20 dB is a terminated assembly measured mated and no splice is charged on top of it. WHY THE ROW EXISTS. Every optic in the catalogue declares polish upc - the whole 1G/10G/25G/40G/50G/100G/200G/400G/800G ladder is UPC duplex LC or MPO/APC - and the field-installable rows were APC only (sc-apc-field, lc-apc-field and the hardened OptiTap row), so a DC-to-DC or in-building run terminated on site at a UPC LC end had no row to name: it bought a factory patch cord and a fusion splice, or it named a part that cannot mate. An LC/UPC ferrule will not mate an LC/APC one - mixing loses several dB and can damage both endfaces - so a UPC link needs a UPC end. WHAT IT IS WORTH, measured. On the four-mating fixture (gpon-c-plus-8 to a connectorised plc-1x8-sca-conn, then gpon-ont-4ge, 500 m + 40 m) lc-upc charges 4 x 0.25 = 1.000 dB against 4 x 0.20 = 0.800 dB here. On an active circuit - budget.pointToPoint on two SFP+ 10GBASE-LR optics, a 6.2 dB budget, two matings - the pair is 2 x 0.05 = 0.10 dB: 7.9 km of G.652.D is 2.765 dB of fibre, so lc-upc reads ODN 3.265 dB / headroom 2.94 dB / fail and this row reads 3.165 dB / 3.04 dB / marginal, and the last length inside the default 3 dB margin moves from 7.71 km (0.35L + 0.50 <= 3.20) to 8.00 km (0.35L + 0.40 <= 3.20). TRAPS. 0.20 is the sheet's typical at 23 +/- 5 C and the vendor's maximum is 0.50 - two and a half times it - so one badly cleaved end is worth more than every connector saving on the path; charge 0.50 on a design that gets signed, or measure every end. The typical return loss is 50 dB against the APC rows' 60 to 65 dB, so an RFoG or analogue-video overlay should not name a UPC end at all. This row terminates LC/UPC fibre in the field; it must not be used on an APC pigtail or into an APC adapter. Replace 0.20 dB with the loss measured on the ends you install and 0.50 dB with the acceptance limit in the contract you buy them under."
+}

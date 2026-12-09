@@ -124,9 +124,36 @@ function listOf(value) {
  * `(unreadable)`), so the picker, the detail, the printed plan and every `/ops` edit agree.
  */
 function projectProblem(value) {
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return null;
-  return 'does not hold a project - a project is a JSON object with an id, nodes and spans, and ' +
-    'this file holds ' + shapeOf(value);
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return 'does not hold a project - a project is a JSON object with an id, nodes and spans, and ' +
+      'this file holds ' + shapeOf(value);
+  }
+  // An object root is a project root, and the plant inside it is `nodes` + `spans`. A file carrying
+  // neither list - a GeoJSON export dropped in the data directory, a saved API error - is still an
+  // object, and it used to be read as a project: `GET /api/projects/<id>` answered 200 for a body
+  // with no `nodes` or `spans` at all, `/print/project/<id>` printed a plant with none, and the
+  // picker drew a row with no name and no error. That is the blank row a `null`, an array and a bare
+  // string were already refused for, one shape further out (`{"type":"FeatureCollection",...}`
+  // measured exactly so). One list is enough to be a project with a fault the validator names
+  // (`spans must be an array`), so the rule is "no plant list at all" - never "not a clean plant",
+  // which would refuse the half-written files `/ops` can still repair.
+  if (!Array.isArray(value.nodes) && !Array.isArray(value.spans)) {
+    return 'does not hold a project - a project is a JSON object with an id, nodes and spans, and ' +
+      'this file holds an object with neither a "nodes" nor a "spans" list';
+  }
+  return null;
+}
+
+/**
+ * The sentence both readers of one file answer with when its root is not a project.
+ *
+ * `readProject` and the picker row describe the same fault, and docs/API.md says the row carries
+ * "that sentence". Built in two places they drifted: the row began at "does not hold a project",
+ * a clause naming no file, where the door answered `the project file "x.json" does not hold a
+ * project`. One fault, one sentence, two readers.
+ */
+function notProjectProblem(file, rootProblem) {
+  return 'the project file "' + file + '" ' + rootProblem;
 }
 
 /** How a value looks in that sentence: `null`, `an array`, `a string`, `the number 42`. */
@@ -252,7 +279,7 @@ function listProjects(root) {
       // The file's root is the value a project is; a `null`, an array or a bare string is the
       // fault named here rather than a row the picker draws with no id and no error.
       const rootProblem = projectProblem(parsed);
-      if (rootProblem) throw new Error(rootProblem);
+      if (rootProblem) throw new Error(notProjectProblem(file, rootProblem));
       // Readable entries only: a `null` among the nodes is a fault `validate` names by position, not
       // a node, and counting it as one plus crashing on its `.type` are the same mistake twice.
       // The row is addressed by the id a reader will open, so a file with no `id` of its own is
@@ -296,7 +323,7 @@ function readProject(id, root) {
   // file instead of a 500 out of a reader that expected an object.
   const rootProblem = projectProblem(parsed);
   if (rootProblem) {
-    const err = new Error('the project file "' + safeId(id) + '.json" ' + rootProblem);
+    const err = new Error(notProjectProblem(safeId(id) + '.json', rootProblem));
     err.code = 'ENOTPROJECT';
     throw err;
   }
