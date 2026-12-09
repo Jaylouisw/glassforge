@@ -932,9 +932,19 @@ A `lon,lat[,alt]` tuple whose longitude or latitude cell is blank, non-numeric o
 bend on the Greenwich meridian and a route length nobody can defend. What happens to the geometry
 depends on where the tuple was:
 
-- **lost at either end** — the route is trimmed to the points it still has and quotes their length.
-  Nothing is joined, so this is a shortening the caller can see: `routes[].dropped` says how many
-  tuples that route lost, and `droppedCoordinates` counts them for the whole file.
+- **lost at either end** — the route is trimmed to the points it still has and quotes their length,
+  **while at least two survive**. Nothing is joined, so this is a shortening the caller can see:
+  `routes[].dropped` says how many tuples that route lost, and `droppedCoordinates` counts them for
+  the whole file.
+- **too few points survive** — trimming a `LineString` below two readable coordinates (or a
+  `Polygon` below three) leaves nothing to measure, so the geometry is refused and reported as
+  `unsupported` in `skipped`, named by the first rejected tuple with the axis that failed and its
+  range: `a LineString whose coordinate 2 of 2 ("-0.1,91,0") is not a lon,lat pair: its latitude 91
+  is outside -90..90 - 1 of its 2 coordinates is readable, and a line needs two` (a `Polygon` reads
+  `... and a polygon needs three`). The count alone is the whole sentence only when no tuple was
+  present to reject - a one-point `<coordinates>` is `a LineString with fewer than two readable
+  coordinates` - because a coordinate that is on the line with the wrong value must not read as a
+  missing one. `droppedCoordinates` counts the tuple either way.
 - **lost between two readable ones** — the `LineString` is **refused, not joined**. Keeping the points
   either side would draw one straight run over the bend the file put at the missing tuple and stop the
   vertex there being a node, so a property beside it would be routed from somewhere it is not. The
