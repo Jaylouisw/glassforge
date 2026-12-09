@@ -395,6 +395,16 @@ cable`. Every candidate carries that sentence in its own `warnings`; a candidate
 buying parallel cables also appears in `notes` (`<label>: <sentence>`), because `best.warnings` holds
 the winner's only. Supplying the rung removes the bundle and the sentence together.
 
+`pon.maxDropM` (default 500, metres) is the longest run from a splitter site to a house, and it is
+enforced twice: the clusterer groups houses within it as the crow flies, and when `network` is supplied
+the built tree is measured too - the distribution legs plus the house's own drop spur - so a house the
+streets put further out refuses the candidate by name (`1 drop(s) are further than pon.maxDropM 500 m
+along the street: "E" (d2) 821.9 m from its splitter site - the limit follows the route when a network
+is supplied`). Without a graph the straight-line distance the clusterer measured *is* the length the
+design quotes, so a cluster inside the limit is not re-judged. A candidate refused this way carries
+`feasible: false` and the sentence in `reasons`; when no candidate meets the limit the run is `ok: false`,
+and where a tighter ratio does meet it that candidate wins instead (gh#810).
+
 `kmeansIterations` (default 8, a whole number ≥ 1) is the number of Lloyd passes the PON clusterer runs
 after the merge has decided how many splitter sites the demand needs. The count comes from the merge
 (see [AUTO-DESIGN.md](AUTO-DESIGN.md#pon)), so extra passes move each site inside its cluster rather than
