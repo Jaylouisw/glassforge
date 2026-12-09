@@ -538,6 +538,48 @@ function plantIndex(plant) {
 }
 
 /**
+ * The spans that close a cycle, in plant order: each joins two nodes the spans before it had already
+ * joined.
+ *
+ * A plant is a tree (SPEC section 1) because the budget, the splice diagram and the BOM all derive
+ * from the OLT path; a span off that path is a cable somebody buys and no loss figure charges. The
+ * check here used to be arithmetic - "n nodes should have n - 1 spans" - and a count cannot see a
+ * cycle that a loose node cancels: four nodes and three spans read as a tree whether they are a
+ * triangle plus an isolated ONT (a cycle, masked) or a chain plus a branch (a tree). Measured on
+ * main at 81d7cf5, `n1-n2-n3-n1` beside an unconnected ONT validated with `errors: []` and one
+ * warning about the ONT, and the BOM priced the third span while `trace` walked two.
+ *
+ * Union-find over the nodes, reading spans in the plant's own order, answers the span itself rather
+ * than a difference, so the warning names the cable to remove and two plants with the same counts
+ * are told apart. Deterministic: the first span that closes a cycle is the first in the file.
+ */
+function spansClosingCycles(nodes, spans) {
+  const parent = new Map();
+  nodes.forEach(function (node) { if (isEntry(node)) parent.set(node.id, node.id); });
+  function find(id) {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root);
+    // Path compression: a long chain of spans stays one lookup per end after the first walk.
+    let cursor = id;
+    while (parent.get(cursor) !== root) {
+      const next = parent.get(cursor);
+      parent.set(cursor, root);
+      cursor = next;
+    }
+    return root;
+  }
+  const closing = [];
+  spans.forEach(function (span) {
+    if (!isEntry(span) || !parent.has(span.from) || !parent.has(span.to)) return;
+    const a = find(span.from);
+    const b = find(span.to);
+    if (a === b) closing.push(span);
+    else parent.set(a, b);
+  });
+  return closing;
+}
+
+/**
  * The path from the OLT to one ONT.
  *
  * Depth-first from the single OLT node, carrying the trail. A node reached twice is a cycle and the
@@ -1853,10 +1895,14 @@ function validate(plant, registry) {
     for (const node of nodes) {
       if (!seen.has(node.id)) warnings.push('node "' + node.id + '" is not connected to ' + rootNoun(roots[0]));
     }
-    const edges = spans.reduce(function (n, s) { return n + 1; }, 0);
-    if (edges !== Math.max(0, nodes.length - 1)) {
-      warnings.push('a tree of ' + nodes.length + ' nodes should have ' + Math.max(0, nodes.length - 1) + ' spans, found ' + edges + ' (a cycle or an isolated node)');
-    }
+    // A cycle is named by the span that closes it, because the count that used to stand here could
+    // not see one an isolated node cancelled (see `spansClosingCycles`). One sentence, one span.
+    spansClosingCycles(nodes, spans).forEach(function (span) {
+      warnings.push('span "' + span.id + '" closes a cycle between "' + span.from + '" and "' +
+        span.to + '" - the path from the OLT to a customer is one path, so this cable is bought by ' +
+        'the bill of materials and charged by no budget or splice diagram: remove it, or the span it ' +
+        'duplicates');
+    });
 
     for (const node of nodes) {
       if (node.type !== 'ont') continue;
