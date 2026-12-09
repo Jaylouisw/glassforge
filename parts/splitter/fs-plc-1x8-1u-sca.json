@@ -1,0 +1,25 @@
+{
+  "kind": "splitter",
+  "model": "fs-plc-1x8-1u-sca",
+  "vendor": "FS",
+  "label": "FS PLC-108-1U-SCA 1x8 1U 19-inch rack mount, SC/APC",
+  "ratio": 8,
+  "splitLossDb": 9.03,
+  "excessLossDb": 1.47,
+  "uniformityDb": 0.8,
+  "termination": "connectorised",
+  "technology": "plc",
+  "sourceUrl": "https://www.fs.com/products/11946.html",
+  "tags": [
+    "plc",
+    "1x8",
+    "1u",
+    "rack-mount",
+    "shelf",
+    "sc-apc",
+    "fs",
+    "connectorised",
+    "centralised-split"
+  ],
+  "notes": "THE SHALLOWEST RUNG OF FS'S 1U RACK-MOUNT FAMILY, and the ratio most centralised GPON splits are actually built at. FS PLC-108-1U-SCA (SKU 11946), a 1x8 symmetrical PLC in the same 19-inch 1U metal shelf as fs-plc-1x16-1u-sca, fs-plc-1x32-1u-sca and fs-plc-1x64-1u-sca - 44 x 482.6 x 250 mm (1.73 x 19.00 x 9.84 in), eight SC/APC adapters on the outputs and one on the input. Why the row exists: the catalogue's 1U family started at 1x16, so an eight-way centralised split had no shelf to name - fs-plc-1x8-lgx-sca is the right chip but it is an LGX cassette and needs an LGX chassis or an ODF subrack that this catalogue does not model (the 1x16 shelf's note makes that point against the cassette), fs-plc-1x8-bare arrives as fibre to splice into a tray, and plc-1x8-sca / plc-1x8-sca-conn are ITU-T G.671 requirements for a branching component, not products. FS sells the 1x8 in the 1U package - its product pages' Models selector links 1x8, 1x16, 1x32 and 1x64 to SKUs 11946, 121407, 121406 and 31958 - so the gap was the catalogue's, not the market's.\n\nFIGURES, AND WHAT KIND THEY ARE. FS prints 'Insertion Loss with Connectors <= 10.5 dB' in the SKU 11946 specification table, and the 1U Rack Mount PLC Splitter datasheet (resource.fs.com/mall/resource/1u-rack-mount-plc-splitter-datasheet.pdf) prints <= 10.5 dB in its 1x8 column, so both pages agree and 10.5 is the figure this row holds. It is a MAXIMUM, not a typical; excessLossDb is 10.5 - 9.03 = 1.47 dB, derived by subtraction because FS publishes the total and not the excess, and 10*log10(8) = 9.03 dB is the ideal split. Carried alongside from the same table: uniformity <= 0.8 dB, PDL <= 0.3 dB, return loss >= 55 dB APC, directivity >= 55 dB, wavelength dependent loss <= 0.3 dB, temperature dependent loss <= 0.5 dB, 500 mW maximum input power, 1260-1650 nm, G.657.A1 glass, -40 to +85 C at 5-95% RH, 8 output ports on SC/APC adapters, tested to Telcordia GR-1209-CORE and GR-1221-CORE.\n\nTHE CONNECTOR BASIS, AND WHY THIS ROW DOES NOT SUBTRACT 0.6 dB. The page labels its figure 'Insertion Loss with Connectors', the same field the 1x64 page carries and the reason fs-plc-1x64-1u-sca subtracts two matings and stores a 20.1 dB chip. This row does not subtract, and the evidence is the family's own arithmetic: every rack rung's printed maximum sits 0.3-0.4 dB above the bare steel-tube module of the same ratio - 1x8 10.5 against 10.2 (fs-plc-1x8-bare), 1x16 13.8 against 13.5, 1x32 17.0 against 16.6, 1x64 20.7 against 20.4. A real 0.6 dB of mated adapters inside each figure would make every shelf's chip 0.3 dB BETTER than the bare module it contains, on all four rungs at once, while the 1x8 page carries the same 'with Connectors' label as the 1x64 page - so the label is boilerplate across the family and not a statement that differs per rung. Holding 10.5 as the chip measure charges 11.1 dB for a shelf whose vendor maximum is 10.5: 0.6 dB pessimistic if the label is literally true, exact if it is not. Pessimism is the only direction a budget may drift, which is why fs-plc-1x16-1u-sca stores its 13.8 as the chip measure too. If the test report of the shelf actually bought states the bare module, that figure replaces this one and the row stops arguing from a family pattern.\n\nMEASURED, one fixture across the 1x8 family - OLT gpon-c-plus-8, 500 m of g652d-loose-12, the splitter, 40 m of g657a2-drop-1, ONT gpon-ont-4ge, 1490 nm: fibre 500 x 0.22 = 0.110 plus 40 x 0.22 = 0.0088, four matings 4 x 0.3 = 1.2, chip 10.5, ODN 11.8188 dB - the same number plc-1x8-sca-conn and fs-plc-1x8-lgx-sca read on that fixture, because 9.03 + 1.47 is the same 10.5 for all three. The row buys the shelf, not a decibel. The spliced twins are cheaper by design: plc-1x8-sca reads 11.3188 and fs-plc-1x8-bare 11.0188 (two matings and one 0.1 dB splice instead of four matings, and the bare module's chip is 10.2). POST /api/design/budget charges no splitter termination at all (gh#552, still open), so that path answers the chip maximum alone; trust the traced figure until it lands.\n\nHand-select: engine/design.js resolves a synthesised splitter as plc-1x<ratio>-sca, so this row changes no existing design, BOM or auto-design outcome - it is for a plant drawn by hand, or a centralised split whose eight-way shelf is bought as one product, where the next size up today is a 1x16 shelf with eight adapters nobody lights. Replace every figure - and the chip-versus-chain basis with it - with the test report of the shelf actually purchased before pricing a build."
+}

@@ -1,5 +1,5 @@
 "use strict";
-// FS's 1U rack-mount range is two shelves, not one. The 1:64 member landed as
+// FS's 1U rack-mount range is four rungs (1x8, 1x16, 1x32, 1x64), and this is the 1:32 member. The 1:64 member landed as
 // parts/splitter/fs-plc-1x64-1u-sca.json (the deepest ratio); this is the 1:32 member, which is the
 // ratio a centralised GPON split is actually built at and the one every row in the catalogue had only
 // as a generic class requirement (plc-1x32-sca / plc-1x32-sca-conn are ITU-T G.671 requirements for a
