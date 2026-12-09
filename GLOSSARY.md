@@ -42,8 +42,11 @@ point-to-point or active-over-tree design. The root node type selects the budget
 **Splitter site** — a closure that holds a splitter, reached by a 1 m **splitter tail** so a feeder
 cable passing three sites is not mistaken for three cascaded splitters.
 
-**Splitter ports** — a cassette's output count is its ratio: a 1:8 PLC has eight. A port is one fibre,
-so ports are counted **per site** in fibres: one per ONT below that splitter, one per downstream
+**Splitter ports** — a cassette's output count is its ratio: a 1:8 PLC has eight. A splitter **node**
+may echo that figure as `ratio` (a `null`, or no key, means "not set"), and a node whose figure
+disagrees with its part is a contradiction refused by name rather than ignored — nothing on the path
+reads the node, so the alternative is a file that says 1:16 budgeted as 1:8 (SPEC §1). A port is one
+fibre, so ports are counted **per site** in fibres: one per ONT below that splitter, one per downstream
 splitter (where the count stops, so a downstream splitter costs its parent one port however many ONTs
 sit behind it — the cascade rule one level down). Counting cabled branches instead read a site whose
 customers share one distribution cable — eight ONTs on one span — as "1 of 8 used". More fibres than
@@ -244,11 +247,18 @@ and names the field that was meant, because a silently ignored key removes the l
 splitter sent as `splitter` budgeted a 15 km GPON B+ ODN at 4.3 dB instead of 14.8 dB, and the
 verdict was computed on fibre that will not light. A key that is not a near miss — `name`, `notes`, a
 caller's own bookkeeping — is still ignored, because refusing it would refuse a caller who is not
-wrong. The same rule guards the cable calculation's options, the bill of materials', the design's
-own top-level options and its `costs` price list (a `spliter` there is refused by name, gh#765), and
-the site-to-site link's options (`engine/link.js`
+wrong — with one exception a reader cannot guess, because it is a figure the engine can check rather
+than a spelling: a splitter node's `ratio` is read and compared with its part's, so `ratio: 16` beside
+a 1:8 cassette is refused (SPEC §1). The same rule guards the cable calculation's options, the bill of
+materials', the design's own top-level options and its `costs` price list (a `spliter` there is
+refused by name, gh#765), and the site-to-site link's options (`engine/link.js`
 `LINK_OPTION_FIELDS`), each against its own list — and, since gh#667, the fields a **node and a span**
 carry (`engine/network.js` `NODE_FIELDS`, `SPAN_FIELDS`, refused by `network.validate`), so `bundle`
-for `bundles` is refused on the way into a stored project, not only on a design. Over HTTP it is a
-`400` from `POST /api/design/budget`, `/api/design/length`, `/api/design/synthesise` and
-`/api/design/link`, and `400 the design does not validate` from `PUT /api/projects/:id`.
+for `bundles` is refused on the way into a stored project, not only on a design — and, since gh#914, the
+**envelope** of the two endpoints a demand arrives in: `POST /api/import/demand` reads its rows under
+`demand` or the aliases `csv` and `text`, and `POST /api/design/synthesise` reads `demand` and
+`applyToProject`, so a body sent as `{"demnd": …}` is answered
+`POST /api/import/demand does not read the field "demnd" - did you mean "demand"? …` rather than the
+`demand is required` that blamed the caller for a field the body held. Over HTTP it is a `400` from
+`POST /api/design/budget`, `/api/design/length`, `/api/design/synthesise`, `/api/design/link` and
+`/api/import/demand`, and `400 the design does not validate` from `PUT /api/projects/:id`.

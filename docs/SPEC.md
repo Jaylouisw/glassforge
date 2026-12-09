@@ -64,6 +64,19 @@ Rules the engine enforces:
   site: a downstream splitter costs its parent one port, and a ninth drop on a 1:8 is a contradiction,
   because the OLT-level checks (deepest cascade, total ONTs) cannot see it — nine ONTs behind one 1:8
   is a cascade of 8, well inside any `maxSplitRatio`.
+- **A splitter node's `ratio` is the part's figure, or the plant is refused.** A splitter node may
+  echo the number `capacity().splitterPorts` prints — `ratio: 8` beside `plc-1x8-sca` — and `null`
+  (or no key at all) is this model's spelling of "not set". Any other value is a contradiction refused
+  by name: `node "n2" carries "ratio" 16, but plc-1x8-sca is 1:8 - the plant names the part, and the
+  ratio the part publishes is what the cascade limit, the split loss and the splice sheet ports are
+  read from. A disagreeing ratio would be ignored and the part budgeted instead, so it is refused
+  rather than dropped: a splitter with a different ratio is a different model`. Nothing on the path
+  reads the node's figure — `capacity()`, `designForOnt` and the splice sheet all read the part — so
+  the choice is to say so or to budget a file that names 1:16 as 1:8, and a 1:16 cassette is 3.01 dB
+  more split loss (10 × log10 16 against 10 × log10 8) with twice the ports at every site. The
+  comparison is against the number the part publishes, not the figure it denotes: `"8"` beside a 1:8
+  is refused too, so a template that always emits the key writes a number, and a `ratio` on any other
+  node type is ignored because nothing reads it (gh#915).
 - **A customer end is a leaf.** The drop reaches the customer and stops, so a span that *leaves* an ONT
   is a contradiction refused by name — the span to move, and the closure or splitter the far customer
   has to hang from. A plant drawn *through* a customer hides everything beyond it from every count
