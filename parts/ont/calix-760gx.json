@@ -1,0 +1,28 @@
+{
+  "kind": "ont",
+  "model": "calix-760gx",
+  "vendor": "Calix",
+  "label": "Calix 760GX MDU ONT, GPON 8 POTS + 4 GE + 5 RF video (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "pots": 8,
+    "rf": 5
+  },
+  "sourceUrl": "https://www.scribd.com/document/496525918/Calix-MDU-ONT-Datasheet",
+  "notes": "THE CATALOGUE'S FIRST MDU ROW, and the reason it exists: every other ONT here is a single-family unit - 1 to 4 GE and at most 2 POTS (calix-813g, calix-gp4201x) - so a planner costing a block of flats had no CPE to name, and the nearest row (calix-813g, 2 POTS / 4 GE) is a gateway per dwelling, not one terminal serving eight. Calix's '760GX MDU and SBU ONTs' product datasheet prints the line as 'Calix offers four models', and the 760GX as 'eight POTS lines, four Gigabit Ethernet (GE) ports, four discrete RF video ports, and one shared high-power RF port' - ordering code 100-01485, '8 POTS, 4 Gigabit Ethernet, 4 RF Video, 1 High-Power RF Video'. ports therefore carries ge 4, pots 8 and rf 5 (four discrete RF video ports plus the one shared high-power port); the engine reports those counts and budgets none of them, because an ONT's ports move no decibel.\n\nWHY A ROW AND NOT A UNITS FIELD: the engine puts one ONT at one property (a demand row is one ONT), so an eight-unit building is either eight drops to eight gpon-ont-4ge rows, or one drop to this row with the in-building wiring on the customer's side. Both are real builds and the catalogue could only describe the first. Nothing synthesises this row: engine/design.js defaults every demand row to gpon-ont-4ge (DEFAULTS.pon.ont), so it is hand-selected where a project names its ONT model, and no stored design moves when it is added.\n\nWHAT KIND OF FIGURES THESE ARE: the three optical figures are class limits, not one unit's measurement - ITU-T G.984.2 (08/2019) Table A.1 class B+ ONU windows are mean launched power +0.5..+5 dBm, minimum sensitivity -27 dBm, minimum overload -8 dBm - and the Calix sheet prints the same block for the line: 'GPON - Class B+, 28 dB', max split 64, max reach 60 km (37 miles), '1490 +/- 10 nm optical receiver: -27.0 to -8.0 dBm', '1310 +/- 20 nm optical transmitter: 0.5 to 5.0 dBm'. So this row banks no decibel the class does not promise: gpon-ont-b-plus-4ge carries the same three numbers and this row moves no optical verdict against it, while against gpon-ont-4ge (-30 dBm C+ receiver) the identical plant reads 3 dB less downstream headroom - the receiver's figure, not the OLT class's. The sheet also prints a Class C+ 32 dB ODN row beside the B+ 28 dB one; this row does not claim it, because the receiver the sheet publishes is -27 dBm and a C+ mode on a C+ line card is a deploy-time FEC decision rather than a catalogue default. The 60 km reach is the vendor's headline distance, not a class limit, and `ont` has no reach field, so the engine records it nowhere and enforces it nowhere.\n\nReplace these figures with the sensitivity and test report of the Calix unit actually purchased before pricing a build, and confirm with the operator whether the eight voice lines are SIP or TDM - an eight-line voice block is the whole commercial reason for this terminal, and the engine prices none of it.",
+  "tags": [
+    "calix",
+    "mdu",
+    "gpon",
+    "b+",
+    "8pots",
+    "4ge",
+    "rf-video",
+    "multidwelling"
+  ]
+}
