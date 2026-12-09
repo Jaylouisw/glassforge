@@ -29,7 +29,10 @@ test('a patch key with no close match separates the field from the list it reads
   // The defect: `"nam" Fields it reads:` - no full stop and no clause dash. Derive the expectation
   // from the sentence itself: whatever follows the closing quote must be ". " or " - ".
   assert.ok(/"nam"(\.\s| - )/.test(applied.error), 'the field and the list run together: ' + applied.error);
-  assert.ok(applied.error.indexOf('name, model, lat, lon') !== -1, 'the fields it reads are listed: ' + applied.error);
+  // The list is `UPDATE_NODE_READS`; `ratio` joined it when the ops writer learned the splitter
+  // node's echoed figure (a field it could store but never correct was half a writer).
+  assert.ok(applied.error.indexOf('name, model, lat, lon, ratio') !== -1,
+    'the fields it reads are listed: ' + applied.error);
 });
 
 test('a patch key with a close match still suggests it and separates the list', function () {
@@ -39,7 +42,10 @@ test('a patch key with a close match still suggests it and separates the list', 
   assert.ok(applied.error, 'a misspelt patch field was accepted');
   assert.ok(applied.error.indexOf('did you mean "name"') !== -1, applied.error);
   assert.ok(/\?(\s|$)/.test(applied.error), 'the suggestion and the list run together: ' + applied.error);
-  assert.ok(applied.error.indexOf('name, model, lat, lon') !== -1, 'the fields it reads are listed: ' + applied.error);
+  // The list is `UPDATE_NODE_READS`; `ratio` joined it when the ops writer learned the splitter
+  // node's echoed figure (a field it could store but never correct was half a writer).
+  assert.ok(applied.error.indexOf('name, model, lat, lon, ratio') !== -1,
+    'the fields it reads are listed: ' + applied.error);
 });
 
 done();

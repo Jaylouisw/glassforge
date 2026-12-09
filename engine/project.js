@@ -124,7 +124,12 @@ function opIdProblem(operation, op, action) {
  * nothing while saying 200 is how a rename goes missing. `type` and `lng` are left to the two
  * refusals in `update-node` itself, whose sentences name the node and the field they belong to.
  */
-const UPDATE_NODE_READS = ['name', 'model', 'lat', 'lon'];
+// `ratio` is on the node model (`network.NODE_FIELDS`) because a splitter may echo its part's
+// figure, so it is patchable for the same reason `model` is: correcting a stale echo must not be a
+// remove and an add, and `remove-node` deletes every span attached to the node. A figure that
+// disagrees with the part is stored and refused by `network.validate`, the same write gate that
+// reads an unknown `model`; ops does not validate a plant.
+const UPDATE_NODE_READS = ['name', 'model', 'lat', 'lon', 'ratio'];
 
 /**
  * The fields the two `add-*` ops store, and the refusal for a key they do not.
@@ -184,7 +189,7 @@ function describeValue(value) {
 
 function patchProblem(operation) {
   const example = '{"op":"update-node","id":"<node>","patch":{"name":"NAP 12"}}';
-  const reads = "patch takes name, model, lat and lon (a node’s type is a remove and an add)";
+  const reads = "patch takes name, model, lat, lon and ratio (a node’s type is a remove and an add)";
   // The op's envelope is `op`, `id`, `patch`; anything else is a field that was meant for the patch
   // and is answered rather than dropped.
   const stray = Object.keys(operation).filter(function (key) {
@@ -544,6 +549,11 @@ function apply(project, operation, opts) {
         lat: input.lat === undefined ? null : input.lat,
         lon: input.lon === undefined ? null : input.lon
       };
+      // The splitter's echoed ratio, carried the way `add-span` carries `bundles`: it is a field of
+      // the node model (`network.NODE_FIELDS`), `PUT` stores it whole, and `validate` refuses an echo
+      // that disagrees with the part. A figure the plant cannot hold is not this op's refusal - it
+      // does not check `model` either - but dropping the key made the two writers disagree.
+      if (input.ratio !== undefined) node.ratio = input.ratio;
       if (next.nodes.some(function (n) { return n.id === node.id; })) return fail('node id "' + node.id + '" already exists');
       next.history = snapshot(project, operation.op + ' ' + node.id, o.now);
       next.nodes.push(node);
@@ -673,7 +683,7 @@ function apply(project, operation, opts) {
         // already answers `has type "olt", not "ont"` for the same reason, so a caller reading either
         // sentence sees one wording.
         return fail('node "' + node.id + '" has type "' + node.type + '", not "' + String(patch.type) +
-          '" - update-node cannot change the type of a node; patch takes name, model, lat and lon, and a node of another kind is a remove and an add');
+          '" - update-node cannot change the type of a node; patch takes name, model, lat, lon and ratio, and a node of another kind is a remove and an add');
       }
       // The pair as the patch would leave it, not just the keys it names: setting one axis of an
       // unplaced node is the same half an `add-node` refuses, and `lng` here is a patch that moves
@@ -688,7 +698,7 @@ function apply(project, operation, opts) {
         }, 'node "' + node.id + '"');
         if (placedFault) return fail(placedFault);
       }
-      for (const key of ['name', 'model', 'lat', 'lon']) {
+      for (const key of ['name', 'model', 'lat', 'lon', 'ratio']) {
         if (patch[key] !== undefined) node[key] = patch[key];
       }
       next.history = snapshot(project, operation.op + ' ' + node.id, o.now);
