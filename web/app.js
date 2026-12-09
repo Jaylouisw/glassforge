@@ -558,14 +558,42 @@
     }
   }
 
+  /**
+   * A head-end box, read as the decimal literal the planner typed.
+   *
+   * `Number()` is not a reader of a typed figure: it answers 51 for `0x33`, 15 for `0o17` and 0
+   * for `'   '` - and 51 and 0 are inside every range check downstream, so a hex spelling put the
+   * design a degree from the house and a blank box put it on the equator, with nothing in the
+   * request saying so (gh#852). The demand CSV refuses the same spellings
+   * (`latitude/longitude are not numbers`), so this is the browser half of one grammar, and
+   * `test/ui-head-end-coordinate.test.js` holds the two to the same spellings.
+   */
+  const DECIMAL_FIGURE = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
+
+  function headEndFigure(id, name) {
+    const text = String($(id).value).trim();
+    if (text === '') {
+      throw new Error('the head-end ' + name + ' box is empty - type the place the design starts ' +
+        'from, as 51.5000');
+    }
+    if (!DECIMAL_FIGURE.test(text)) {
+      throw new Error('the head-end ' + name + ' is ' + JSON.stringify(text) + ', which is not a ' +
+        'decimal figure - type it as 51.5000 (a hex spelling such as 0x33 reads as 51, a value ' +
+        'nobody typed)');
+    }
+    const value = Number(text);
+    if (!isFinite(value)) {
+      throw new Error('the head-end ' + name + ' is ' + JSON.stringify(text) + ', which is too ' +
+        'large to be a coordinate - type it as 51.5000');
+    }
+    return value;
+  }
+
   function autoPayload() {
     const text = $('#demand-input').value.trim();
     if (!text) throw new Error('paste a demand list first (label,lat,lon per line)');
-    const lat = Number($('#he-lat').value);
-    const lon = Number($('#he-lon').value);
-    if (!isFinite(lat) || !isFinite(lon) || $('#he-lat').value === '' || $('#he-lon').value === '') {
-      throw new Error('the head-end needs a latitude and a longitude');
-    }
+    const lat = headEndFigure('#he-lat', 'latitude');
+    const lon = headEndFigure('#he-lon', 'longitude');
     const payload = {
       demand: text,
       headEnd: { lat: lat, lon: lon, name: 'Head-end' },
