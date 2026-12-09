@@ -1,0 +1,29 @@
+{
+  "kind": "cable",
+  "model": "g654e-pureadvance-125",
+  "vendor": "Sumitomo",
+  "label": "Sumitomo PureAdvance-125 G.654.E 12F, ultra-low-loss long haul",
+  "fiberCount": 12,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.654.E",
+  "use": [
+    "feeder"
+  ],
+  "attenuationDbPerKm": {
+    "1550": 0.16
+  },
+  "sourceUrl": "https://sumitomoelectric.com/sites/default/files/2026-01/download_documents/TR-23158A_PureAdvance-125.pdf",
+  "notes": "Sumitomo Electric technical record TR-23158A (issued May 2023) for PureAdvance-125, a pure-silica-core ultra-low-loss fibre compliant with ITU-T G.654.E: attenuation at 1550 nm <= 0.16 dB/km (MAXIMUM) with 0.156 dB/km typical, at 1625 nm <= 0.19 dB/km, point discontinuity <= 0.05 dB, mode field diameter 12.5 +/- 0.5 um, effective area 125 um2 typical, chromatic dispersion 17-23 ps/(nm.km) at 1550 nm with slope 0.050-0.070 ps/(nm2.km), cable cutoff wavelength <= 1520 nm, individual-fibre PMD <= 0.1 ps/sqrt(km) and PMD link design value <= 0.06 ps/sqrt(km), cladding 125.0 +/- 0.7 um, coating 242 +/- 5 um natural and 250 +/- 15 um coloured, proof test 1.2 % (0.86 GPa), macrobending <= 0.1 dB at a 30 mm radius over 100 turns at both 1550 and 1625 nm, and induced attenuation <= 0.05 dB/km under IEC 60793-1-52 temperature cycling (-60 to +85 C), -10 to +85 C/98 %RH humidity cycling, +23 C water immersion (IEC 60793-1-53), +85 C heat aging (IEC 60793-1-51) and +85 C/85 %RH damp heat (IEC 60793-1-50). WHY THE ROW EXISTS: g654e-txf-12 (Corning TXF, 0.17 dB/km maximum at 1550 nm) says so in its own note - a rival G.654.E publishes <= 0.16 max and 0.156 typical at 1550 nm, 'a better cable than this one exists and this row does not claim to be the floor of the family'. This is that floor. Before this row a planner who had bought the Sumitomo fibre had no way to describe it, and the only alternative was to overstate the loss of the glass on the drum by 0.01 dB/km and buy reach it already owns. WHAT KIND OF FIGURE EACH ONE IS: 0.16 is the record's MAXIMUM and that is the figure carried, for the same reason g654e-txf-12 carries Corning's 0.17 - on an ultra-low-loss fibre the specification limit is the promise being purchased, while 0.156 is the typical to expect on the drum, not a number to budget. Every other figure above is the record's own, and the environmental and bending entries are limits, not measurements. ONE WINDOW, AND IT IS PHYSICAL: G.654.E's cable cutoff is <= 1520 nm, so light at 1310 and 1490 nm does not propagate in this fibre and a figure at either would be invented for glass that cannot carry it. The engine refuses them by name - budget.cableAttenuation answers cable \"g654e-pureadvance-125\" publishes no attenuation at 1490 nm (it publishes 1550 nm) - refusing to assume a fibre loss. So this row, like its Corning twin, is a cable no PON can be budgeted on: a GPON downstream at 1490 nm or upstream at 1310 nm is refused, by design, and the refusal is the correct answer. The record also publishes 1625 nm <= 0.19 dB/km, the OTDR test window, which the catalogue cannot carry at all: engine/parts.js accepts only 1310, 1490 and 1550 in attenuationDbPerKm, so that promise is recorded here in prose rather than as a field a budget could read. WHAT IT CHANGES, MEASURED: drive budget.pointToPoint with qsfp-dd-400g-zr-80km at both ends and one span carrying each row in turn. The 400G-ZR class is 10 dB, so an 80 km span fails on the budget long before reach is reached: 80 km answers ODN 13.60 dB and -3.60 dB of headroom on the Corning row, 12.80 dB and -2.80 dB on this one (both measured) - 0.8 dB apart, neither of them green, at the length people quote for a ZR. The 0.01 dB/km shows at the class own boundary, which is short: the fail/marginal line (the default 3 dB margin) sits at 41.2 km on 0.17 glass and 43.75 km on this one. Measured at 43 km, the Corning row answers ODN 7.31 dB, headroom 2.69 dB, verdict fail; this row answers 6.88 dB, 3.12 dB, marginal; at 41 km both are marginal (6.97/3.03 against 6.56/3.44) and by 44 km this row is back to fail (7.04/2.96). So 0.01 dB/km moves the refusal line by 2.5 km and turns one refused 43 km leg into a marginal one. It does not turn an 80 km design green: the class is the verdict there, not the glass. NO drumM, deliberately: the record's 6.3-50.4 km is a FIBRE delivery length per spool, not a cable reel, and a put-up invented from it would be the procurement fiction g654e-txf-12's note warns against, so engine/length.js rounds this row up to its own default drum and the BOM row prints that as the engine's assumption. fibreCount 12 is the ladder's floor rung - cableForSpan sends any span over DROP_CABLE_MAX_M (300 m) to a 12-fibre rung - and the same convention the Corning row uses; the count, the jacket and the construction belong to whatever cable the buyer's supplier builds around this fibre, not to this record, and are the first thing to correct when the real part arrives. Tie-break, measured: design.cableForSpan(2, 2000, [g657a2-universal-12, g654e-txf-12, g652d-adss-12]) answers g652d-adss-12, because a tie on fibre count breaks on model id and g652d- sorts first, so neither G.654.E row is picked for a PON ladder that still names a G.652.D 12-fibre rung - but a ladder that names only G.654.E rows gets them, and the budget then refuses the PON by name. One vendor's fibre specification, not a measured link: replace these figures, and the reel length, with the attenuation measured on the cable actually purchased before pricing a build.",
+  "tags": [
+    "sumitomo",
+    "pureadvance",
+    "g.654.e",
+    "g654e",
+    "ultra-low-loss",
+    "ull",
+    "long-haul",
+    "12f",
+    "1550nm"
+  ]
+}
