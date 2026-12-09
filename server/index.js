@@ -427,7 +427,7 @@ async function handle(req, res, ctx) {
     // records the same defect on the validator and the BOM, fixed one sentence at a time.
     if (!registry.has(kind, model)) {
       return fail(req, res, 404, 'no ' + kind + ' part with model "' + model + '"' +
-        registry.knownModelsTail(kind));
+        registry.wrongKindClause(model, kind) + registry.knownModelsTail(kind));
     }
     return sendJson(req, res, 200, registry.get(kind, model));
   }
@@ -513,7 +513,8 @@ async function handle(req, res, ctx) {
       // blamed for a typo made in the first one. A write is validated before it lands, and the
       // refusal names the models that exist.
       if (body.olt && !registry.has('olt', body.olt)) {
-        return fail(req, res, 400, 'no olt part with model "' + body.olt + '" - known: ' +
+        return fail(req, res, 400, 'no olt part with model "' + body.olt + '"' +
+          registry.wrongKindClause(body.olt, 'olt') + ' - known: ' +
           registry.all('olt').map(function (part) { return part.model; }).join(', '));
       }
       if (body.olt) {
