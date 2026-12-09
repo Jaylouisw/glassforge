@@ -59,13 +59,17 @@ test('a re-sent answer that disagrees is refused, naming the field and both figu
 });
 
 test('an answer key is not a near miss, so the typo guard still reads only the options it reads', function () {
-  // The refusal's own tail must stay the nine options - an answer key is not something the
-  // calculation reads, so listing it would be a second lie.
+  // The refusal's own tail stays the nine priced options, in order - an answer key is not something
+  // the calculation reads, so listing one would be a second lie. The route form's own key follows
+  // them (gh#998): 'points' is read, by 'cableToBuyForRoute', and naming it is what makes a
+  // singular 'point' a near miss rather than a key the guard has never heard of.
   const refusal = throws(function () { length.cableToBuy({ routeM: 1000, drumm: 500 }); },
     'did you mean "drumM"');
   assert.ok(refusal.message.indexOf('Fields it reads: routeM, overlengthPct, splices, spliceReserveM, ' +
     'closures, closureReserveM, dropReserveM, drumM, minimumPurchaseM') !== -1,
-  'the option list does not grow an answer key: ' + refusal.message);
+  'the nine priced options lead the list: ' + refusal.message);
+  assert.ok(refusal.message.indexOf('drums') === -1,
+    'and the list carries no answer key: ' + refusal.message);
   throws(function () { length.cableToBuy({ routeM: 1000, overlengthpct: 10 }); },
     'did you mean "overlengthPct"');
   throws(function () { length.cableToBuy({ routeM: 1000, overlenghtPct: 10 }); },
