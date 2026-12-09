@@ -81,8 +81,14 @@ test('it is the bottom rung of the hardened splitter family, two drops below the
   assert.strictEqual(boxes[0].model, BOX, 'smallest cable count in the class: ' + boxes[0].model);
   assert.strictEqual(boxes[0].ports, 3);
   // Before this row the bottom rung was 5 cables: two drop adapters nobody lights on a two-house spur.
-  assert.strictEqual(boxes[1].model, OPTI4, 'the next rung up: ' + boxes[1].model);
-  assert.strictEqual(boxes[1].ports, 5);
+  // The rung above the 3-port is still five cables, but it is now two vendors' twins: this suite used
+  // to assert the OptiSheath was the only 5-cable box, and mst-4-splitter-hardened (gh#812-era, the
+  // CommScope 4-port of the MST with Splitter family) sorts ahead of it on model id. Both are 5-port
+  // rows, so the claim is the size of the rung, not one vendor's name.
+  assert.strictEqual(boxes[1].ports, 5, 'the next rung up is five cables');
+  const fives = boxes.filter(function (b) { return b.ports === 5; }).map(function (b) { return b.model; });
+  assert.deepStrictEqual(fives, ['mst-4-splitter-hardened', OPTI4],
+    'two 5-cable hardened boxes: the CommScope 4-port MST and the Corning 4-port OptiSheath');
 });
 
 test('two drops plus the feeder is three cables and silent; the third drop is the one over', function () {
