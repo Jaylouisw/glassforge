@@ -1,0 +1,23 @@
+{
+  "kind": "splitter",
+  "model": "optcore-plc-1x128-abs-sca",
+  "vendor": "optcore",
+  "label": "OPTCORE PLC-AB-1128-20-SCA-15 1x128 ABS box, 2.0 mm SC/APC pigtails",
+  "ratio": 128,
+  "splitLossDb": 21.07,
+  "excessLossDb": 2.93,
+  "uniformityDb": 2.5,
+  "termination": "connectorised",
+  "technology": "plc",
+  "sourceUrl": "https://www.optcore.net/product/plc-ab-1128-20-sca-15/",
+  "tags": [
+    "plc",
+    "1x128",
+    "abs-box",
+    "sc-apc",
+    "optcore",
+    "connectorised",
+    "centralised-split"
+  ],
+  "notes": "OPTCORE PLC-AB-1128-20-SCA-15, the 1:128 PLC in an ABS module: 140 x 115 x 18 mm, 2.0 mm SC/APC pigtails 1.5 m long, G.657.A1 glass, 1260-1650 nm, 0..70 C operating and -40..85 C storage. WHAT EACH FIGURE IS. 24.6 dB is the product page's MAXIMUM insertion loss for the module as delivered with its SC/APC pigtails - a ceiling to hold a supplier to, not a typical; the page prints no typical, no grade and no test-report column. Loss uniformity < 2.5 dB, return loss >= 55 dB, PDL <= 0.5 dB, directivity >= 55 dB and WDL <= 0.5 dB are that page's maxima too. 21.07 dB is arithmetic, 10*log10(128), and excessLossDb 2.93 = 24.6 - 0.6 - 21.07: the two SC/APC matings the engine charges a connectorised row (2 x the catalogue's sc-apc typical 0.3 dB) are taken out of the sheet's figure because the sheet measures the module through those pigtails. That is the same arithmetic, and the same one assumption, as fs-plc-1x64-1u-sca - and it is why the note there warns against copying it onto a sheet that does not say whether connectors are in the figure. This one does: the module ships terminated, so its loss is a terminated loss. What the assumption is worth: if the test report of the module bought prints the bare chip, put that figure in excessLossDb and the row stops assuming a connector grade; as written it is 0.6 dB optimistic against a report that excludes the pigtails, and 0.2 dB pessimistic against the class row plc-1x128-sca-conn (24.4 dB = 21.07 + 2.73 chip + 0.6 matings), which is the direction a budget is allowed to drift. WHY THE ROW EXISTS. 128 is the one ratio in the catalogue with no product behind it. Every rung from 1:2 to 1:64 names an FS row (fs-plc-1x2-bare through fs-plc-1x64-1u-sca) and the Ubiquiti family covers 4, 8, 16 and 32, while 1:128 carried only the class rows: plc-1x128-sca (a spliced chip at Precision OT's 23.8 dB) and plc-1x128-sca-conn (that chip with a terminated tail). The conn row's note already names this module as the buyer's alternative at the top of a 1 dB vendor band - Browave 23.5 dB with connectors, LG Optic <= 24.0 dB and this sheet 24.6 dB - so the note was quoting a product the catalogue could not be asked for. Measured by driving network.designForOnt and budget.opticalBudget on a 500 m g652d-loose-12 feeder plus a 40 m g657a2-drop-1 and gpon-ont-4ge: ODN 25.319 dB (24.0 of chip, 1.2 of four sc-apc matings, 0.119 of fibre), headroom 7.68 dB, class headroom 6.68 dB against gpon-c-plus-8's 32 dB, verdict ok - and 25.119 dB on plc-1x128-sca-conn, so naming the product costs 0.20 dB, which is the sheet's own 0.8 dB spread over the class chip less the matings. On gpon-b-plus-8 the same plant reads class headroom 2.68 dB: a 1:128 spends 24.6 of a 28 dB class before a metre of fibre, so the ratio is a C+ or C++ decision, not a B+ one (measured, not assumed). A 10 km feeder still clears C+ at 27.409 dB and 4.59 dB of class headroom. NOT CHOSEN BY AUTO-DESIGN, and that is not a gap in the ladder: engine/design.js resolves a synthesised splitter site's model from the ratio as plc-1x<ratio>-sca, so a 1:128 plant designed by the engine buys the spliced chip and this row is named by a hand-drawn plant, a purchase order or an imported design. gh#552 is the trap when the row is priced through the API: POST /api/design/budget does not charge a connectorised splitter's termination at all, so it answers the 24.0 dB chip where a traced plant answers 25.319 dB - trust the traced figure until that lands. Datasheet figures for one module family, not a purchase-tested part: replace 24.6 dB with the bought module's test report, and the pigtail length with the one ordered, before pricing a build."
+}
