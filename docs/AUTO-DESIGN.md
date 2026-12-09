@@ -442,9 +442,11 @@ that splits and rejoins, so both legs have to use the same trunk — the second 
 When the graph has only **one** route between the sites — one corridor into the building, the normal
 case — there is no second leg to draw: the fewest-shared-metres search would answer with the first
 route again, and two copies of one trench are not a pair. `street.diversePaths` returns that route
-alone (`method: "single-route"`, `legs` 1, `sharedM` 0, `shared: []`), the circuit reads `one leg
-only: the graph offers a single route between the sites, so the circuit is unprotected`, and the cable
-is bought once rather than twice (gh#497).
+alone (`method: "single-route"`, one leg, `shared: []`, and its own `sharedM` 0 because nothing was
+compared), the circuit reads `one leg only: the graph offers a single route between the sites, so the
+circuit is unprotected`, and the cable is bought once rather than twice (gh#497). On the circuit the
+figure is `diversity.sharedM: null`, not 0 - one leg has no second leg to share with, so there is no
+comparison to report, and `link.design` answers `null` whenever it built one leg.
 
 A protected request whose legs share anything carries a warning quoting the same metres. Site drops
 (the snap distance from each building to the duct) are counted as shared, because both legs enter the
