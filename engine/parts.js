@@ -329,6 +329,18 @@ function validateSpec(spec) {
   return { ok: errors.length === 0, errors: errors, warnings: warnings, issues: issues };
 }
 
+/**
+ * The words a search box query is made of, lowercased.
+ *
+ * Splitting is the whole of the grammar: a word is a run of non-whitespace, so a trailing space, a
+ * double space or a tab between words leaves no empty word behind (`'  '` is no words, which is the
+ * whole catalogue) and a model with a hyphen in it stays one word. A comma is not a separator on
+ * purpose - `1x8, sca` is a query with a comma in it, and punctuation is not grammar this box reads.
+ */
+function searchWords(term) {
+  return String(term || '').toLowerCase().split(/\s+/).filter(function (word) { return word !== ''; });
+}
+
 function searchKey(spec) {
   // Cached on the spec object rather than on a name->key map: the key is a property of the part,
   // and recomputing it per keystroke over the whole catalogue is the difference between a search
@@ -456,13 +468,35 @@ class Registry {
     return Array.from(table.values()).sort(function (a, b) { return a.label < b.label ? -1 : a.label > b.label ? 1 : 0; });
   }
 
+  /**
+   * Every part whose key holds every word of the query, in any order and at any distance.
+   *
+   * The query used to be one substring of the key, so two words were found only when they happened
+   * to sit next to each other in the key's own order: `nokia fx` answered nothing while `fx nokia`
+   * answered nine parts, `huawei 16` nothing while the same two words in the key's order matched
+   * three, and `1x8 sca` nothing while `sca 1x8` matched one (gh#870). A planner types the words
+   * they are thinking of - a vendor then a port count, a ratio then a polish - and was told the
+   * catalogue held no such part on a query whose every word is in it.
+   *
+   * The words are ANDed, never ORed: widening to "either word" would answer a query with parts that
+   * match one of them, which reads as an answer to a question nobody asked. They need not be
+   * adjacent, because a part is found by its key and not by a phrase - `alpha labs` finds a part
+   * whose vendor is that and whose model mentions neither word side by side. One word, an empty
+   * query and a whitespace-only one answer exactly what they did.
+   */
   search(term, kind) {
-    const needle = String(term || '').trim().toLowerCase();
+    const words = searchWords(term);
     const kinds = kind ? [kind] : KINDS;
     const out = [];
     for (const k of kinds) {
       for (const spec of this.byKind[k].values()) {
-        if (!needle || searchKey(spec).indexOf(needle) !== -1) out.push(spec);
+        if (!words.length) { out.push(spec); continue; }
+        const key = searchKey(spec);
+        let all = true;
+        for (const word of words) {
+          if (key.indexOf(word) === -1) { all = false; break; }
+        }
+        if (all) out.push(spec);
       }
     }
     return out;
