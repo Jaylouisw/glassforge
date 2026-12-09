@@ -649,6 +649,48 @@ function rowText(row) {
     const value = row.address || row.label || '';
     return typeof value === 'string' ? value : describeJson(value);
 }
+/**
+ * The keys a demand row is read through - and the rule that a near miss of one is refused by name.
+ *
+ * A row is read through this list and nothing else, so a key off it is not a setting the importer
+ * rejected: it is not a key at all, the value is dropped, and the answer looked complete. Measured on
+ * this engine at 545a0a1, `parseArray([{ lable: 'H1', lat: 51.5, lon: -0.1 }])` answered one point
+ * with `label: null`, `rejected: []`, and the design that drew it named the ONT "point 1" - the
+ * caller's label on no node, in no plan and on no splice sheet. `POST /api/design/synthesise` with
+ * the same row answered `200`, `ok: true`.
+ *
+ * Every other envelope in the engine already refuses the same slip by name: a budget span, a link
+ * option, a leased segment, and `add-node { lable: 'House A' }` (`400 ... does not read the field
+ * "lable"`). The axes were guarded here too (`latitude`/`longitude`/`lng` are named by the alias
+ * check above), so the label and the address were the two fields the rule never reached - and they are
+ * the two a plan prints: the node's name and the string a crew navigates by. gh#967.
+ *
+ * The rule is the caller's-own-key rule, not a whitelist: only a key close enough to be a slip of one
+ * of these is refused, only when the field it suggests is **absent** from the row (a row carrying both
+ * `address` and `address2` is not missing `address`, and every export that splits the street number
+ * off has one of those), and a key that is no near miss at all (`postcode`, `unit`) is still ignored.
+ */
+const DEMAND_ROW_FIELDS = ['label', 'name', 'address', 'lat', 'lon'];
+/** The near-miss refusal for one row's keys, or null when every key is read or is the caller's own. */
+function nearMissKeyProblem(row, rowNumber) {
+    for (const key of Object.keys(row)) {
+        if (DEMAND_ROW_FIELDS.indexOf(key) !== -1)
+            continue;
+        const suggestion = (0, design_fields_1.suggestField)(key, DEMAND_ROW_FIELDS);
+        if (suggestion === null)
+            continue;
+        // The field is already there: a caller's own column beside the one the importer read.
+        const present = row[suggestion];
+        if (present !== undefined && present !== null)
+            continue;
+        return 'demand row ' + rowNumber + ' does not read the field "' + key + '" - did you mean "' +
+            suggestion + '"? A key the importer ignores is a value the design never prints: a misspelt label ' +
+            'leaves every house named "point 1", and a misspelt address leaves the plan without the string the ' +
+            'crew navigates by. A near miss is refused rather than skipped. Fields it reads: ' +
+            DEMAND_ROW_FIELDS.join(', ');
+    }
+    return null;
+}
 /** The JSON/array path: rows are whatever the caller sent, so every field is read as `unknown`. */
 function parseArray(rows) {
     const points = [];
@@ -674,6 +716,15 @@ function parseArray(rows) {
             (0, design_fields_1.longitudeAliasProblem)(rec, 'demand row ' + (i + 1));
         if (aliasFault) {
             rejected.push({ row: i + 1, reason: aliasFault, text: rowText(rec) });
+            return;
+        }
+        // After the alias guard, because that sentence is the specific one for an axis (`latitude`,
+        // `lng`) and this rule would otherwise describe the same body as an unnamed key.
+        const keyFault = nearMissKeyProblem(rec, i + 1);
+        if (keyFault) {
+            // The row as JSON, not `rowText`: that reads a label or an address, and the row's label is the
+            // very field the caller misspelt - the quote would be empty on the row this refusal is for.
+            rejected.push({ row: i + 1, reason: keyFault, text: describeJson(rec).slice(0, 120) });
             return;
         }
         if (isMissing(rec.lat) || isMissing(rec.lon)) {
