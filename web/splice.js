@@ -83,10 +83,20 @@
   }
 
   /**
-   * The rows of one splice point, in the order the caller lists the spans and their strands.
+   * The rows of one splice point: the caller's span order, and **fibre order inside each span**.
+   *
+   * Fibre order is the printed schedule's order, and the two readers share it the way they share the
+   * addressing. `carriedStrands` sorts a span's strands ascending because `strands: [12, 3, 1]` is
+   * what an edit that appended 12 first leaves behind, and P1 on fibre 12 beside a closure printing
+   * F01 first is exactly the defect gh#791 fixed for the printed schedule. The tab walked
+   * the array as it found it, so one plant printed `T01-F01` first on paper and `T01-F12` first on
+   * screen - the same defect one reader over, invisible to the sheet's own test (gh#808). The span
+   * order is the caller's and is not sorted globally: the table has a Span column and reads across a
+   * cable, and interleaving two cables into one ascending list is a sheet nobody can work from.
+   *
    * `spans` are the spans touching the node ({ id, cable, bundles, strands }); `cables` is the
-   * catalogue's cable list. A row is { span, index, label, fiberColor }; `skipped` counts the
-   * entries that are not a strand the cable carries, which the tab does not draw.
+   * catalogue's cable list. A row is { span, index, label, fiberColor }; `skipped` counts the entries
+   * that are not a strand the cable carries, which the tab does not draw.
    */
   function thread(spans, cables) {
     const GFFiber = fiberOf();
@@ -98,6 +108,7 @@
       if (!span || !Array.isArray(span.strands)) continue;
       const geometry = geometryFor(span, index);
       const seen = new Set();
+      const carried = [];
       for (const raw of span.strands) {
         const strand = strandIndex(raw);
         if (strand === null) {
@@ -113,6 +124,12 @@
           skipped++;
           continue;
         }
+        carried.push(strand);
+      }
+      // The printed schedule's order: `carriedStrands` sorts ascending, and a row's port, tube and
+      // tray position are all read in that order (gh#808).
+      carried.sort(function (a, b) { return a - b; });
+      for (const strand of carried) {
         const at = GFFiber.bundleAddressFor(strand, geometry.fiberCount, geometry.bundles,
           geometry.fibersPerTube === null ? undefined : { fibersPerTube: geometry.fibersPerTube });
         rows.push({ span: span.id, index: strand, label: at.label, fiberColor: at.address.fiberColor });
