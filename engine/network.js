@@ -922,6 +922,19 @@ function designForOnt(plant, ontId, registry, opts, index) {
         'so this path cannot be budgeted');
     }
   }
+  // Every span on the path needs a measured length before its fibre loss can be priced. `computeOdn`
+  // accepts `lengthM >= 0`, so a zero travelled into the budget as "0 dB of fibre" while `validate`,
+  // `derived.errors` and the `/bom` scan all answered `measuredLengthProblem`'s sentence for the same
+  // span - a verdict on two connectors and no cable, which is the optimistic answer this project
+  // refuses everywhere else (gh#980). Reading the path's spans here gives `/budget` the same sentence,
+  // by the same fallback name (`#<n>`, the BOM's name for an id-less span), before a design exists.
+  // This is the project reader's check, not `computeOdn`'s: `/api/design/budget` is handed a design
+  // figure and a 0 m design span may be a measured zero (test/budget-zero-span.test.js pins both).
+  for (const span of path.spans) {
+    const fallback = '#' + listOf(plant, 'spans').indexOf(span);
+    const fault = measuredLengthProblem(span, fallback);
+    if (fault) throw new Error(fault);
+  }
   const spans = path.spans.map(function (s) { return { cable: s.cable, lengthM: s.lengthM }; });
   const splitters = [];
   let splices = 0;
