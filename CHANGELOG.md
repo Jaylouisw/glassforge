@@ -8,9 +8,9 @@ chain is 13 / 107 (0.1.0) → 16 / 141 (0.2.0) → 17 / 156 (0.3.0) → 18 / 174
 **309 suites / 2028 assertions** on 2026-12-08 at `24ac16a`; `node scripts/run-tests.js` prints the figure
 for today. A count in a section is a snapshot, never a promise, and one that is easy to leave behind:
 the 37 / 395 recorded here at `6f46a81` on 2026-11-24 was accurate when it was written and wrong
-thirteen days later, because 114 of the 309 suites are now `parts-*` (8 of 37 then) and the rest
-arrived with behaviour fixes. The 283 / 1858 written here this morning at `6d62fb2` went the same way
-inside eight hours, 44 commits of `main` later.
+thirteen days later, because 115 of the 309 suites at `24ac16a` are `parts-*` (8 of 37 at `6f46a81`)
+and the rest arrived with behaviour fixes. The 283 / 1858 written here this morning at `6d62fb2`
+went the same way inside eight hours, 44 commits of `main` later.
 
 ## [Unreleased]
 
