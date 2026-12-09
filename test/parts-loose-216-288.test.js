@@ -44,12 +44,19 @@ test('the 216F loose-tube row is 18 tubes of 12 and names its provenance', funct
   assert.strictEqual(fiber.addressFor(216, part).label, 'T18-F12');
 });
 
-test('the 288F loose-tube row is 24 tubes of 12 and addresses to T24-F12', function () {
+// This row used to claim 24 tubes of 12 and address to T24-F12. That is not the build its sheet
+// offers: Prysmian H09 prints "24 fibres/tube for > 144 fibres" and "up to 12 tubes in 1 layer", and
+// its physical table gives 288 as 12x24f. A 24-tube layout named tubes the bought cable does not
+// have, and the splice diagram reads fibersPerTube off the row, so it drew the wrong tray plan.
+test('the 288F loose-tube row is 12 tubes of 24 and addresses to T12-F24', function () {
   const part = registry.get('cable', 'g652d-loose-288');
   assert.strictEqual(part.fiberCount, 288);
-  assert.strictEqual(fiber.tubeCount(288, part), 24, '288 / 12 = 24 tubes');
-  assert.strictEqual(fiber.addressFor(288, part).label, 'T24-F12');
+  assert.strictEqual(part.fibersPerTube, 24, 'H09: 24 fibres/tube above 144 fibres');
+  assert.strictEqual(fiber.tubeCount(288, part), 12, '288 / 24 = 12 tubes, within the 12-tube limit');
+  assert.strictEqual(fiber.addressFor(288, part).label, 'T12-F24');
+  assert.strictEqual(fiber.addressFor(25, part).label, 'T02-F01', 'tube 2 starts at strand 25');
   assert.deepStrictEqual(part.use, ['feeder']);
+  assert.ok(part.sourceUrl.indexOf('H09_e.pdf') !== -1, 'the row cites the cable sheet, not a fibre recommendation: ' + part.sourceUrl);
   assert.ok(/replace/i.test(part.notes), 'notes carry the replacement caveat');
   const check = engine.parts.validateSpec(part);
   assert.ok(check.ok, 'g652d-loose-288 validates: ' + check.errors.join('; '));
