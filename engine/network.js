@@ -1451,6 +1451,33 @@ function nameProblem(name, what) {
   return (what || 'the project name') + ' must be a string, got ' + jsonTypeName(name);
 }
 
+/**
+ * A present project name that carries no non-space character - spaces and nothing else.
+ *
+ * `nameProblem` above is about the *shape*: an object or a number is refused, and an absent name is
+ * fine because `createProject` defaults it and a design candidate has none. A name made only of
+ * whitespace passes that check and is not a name either, because every surface reads it as empty:
+ * the picker draws a row with no text, and the printed plan - the page a crew takes to site -
+ * titles itself "<spaces> - plan" instead of the project (`server/index.js` titles it from
+ * `project.name || project.id`, and a run of spaces is truthy).
+ *
+ * The value was already refused at one door: `rename` has said `rename needs a name` for it since
+ * #129, which is the sentence for a field the caller did not send, so the caller looking for it
+ * finds it present. The create and `PUT` stored it. One rule at the three doors that write the
+ * name, and the refusal quotes the value so the caller can see what they sent.
+ *
+ * The empty string is not this rule: a create reads it as an untouched field and defaults it, and
+ * `rename` calls it no name at all. A *node's* name is a label on a drawing - a demand list's label
+ * column may be spaces - so this is read for `plant.name` only.
+ */
+function blankProjectNameProblem(name) {
+  if (typeof name !== 'string' || name === '' || name.trim() !== '') return null;
+  return 'the project name is ' + JSON.stringify(name) + ', which has no non-space character - a ' +
+    'name is what the project list and the printed plan show, so a project saved with it is a row ' +
+    'with no text and a page titled ' + JSON.stringify(name + ' - plan') + '. Send a name with at ' +
+    'least one non-space character, or omit the field';
+}
+
 function jsonTypeName(value) {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'an array';
@@ -1582,6 +1609,10 @@ function validate(plant, registry) {
   if (!plant || typeof plant !== 'object') return { ok: false, errors: ['plant is not an object'], warnings: warnings };
   const nameFault = nameProblem(plant.name);
   if (nameFault) errors.push(nameFault);
+  // The shape above; this is the value a shape check cannot see - spaces are a string and are not
+  // a name (the create and `PUT` used to store it, and `rename` refused it as a missing field).
+  const blankNameFault = blankProjectNameProblem(plant.name);
+  if (blankNameFault) errors.push(blankNameFault);
   // The lists, by the same helper the derived surfaces answer with: a validator sentence and a
   // /budget sentence for one file must be the same words (see `listShapeProblems`).
   for (const problem of listShapeProblems(plant)) errors.push(problem);
@@ -2343,6 +2374,7 @@ module.exports = {
   capacity: capacity,
   validate: validate,
   nameProblem: nameProblem,
+  blankProjectNameProblem: blankProjectNameProblem,
   listShapeProblems: listShapeProblems,
   entryShapeProblems: entryShapeProblems,
   isSpanCount: isSpanCount,

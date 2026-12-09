@@ -753,6 +753,11 @@ function apply(project, operation, opts) {
       if (operation.name === undefined || operation.name === null) return fail('rename needs a name');
       const nameFault = network.nameProblem(operation.name);
       if (nameFault) return fail(nameFault);
+      // A run of spaces is a name this op has refused since #129, but as `rename needs a name` - the
+      // sentence for a field that was not sent, for a field the caller sent. The create and `PUT`
+      // stored the same value; the sentence now quotes it, and the three doors share it.
+      const blankFault = network.blankProjectNameProblem(operation.name);
+      if (blankFault) return fail(blankFault);
       if (!operation.name.trim()) return fail('rename needs a name');
       next.history = snapshot(project, operation.op, o.now);
       next.name = operation.name.trim();
