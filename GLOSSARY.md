@@ -162,7 +162,8 @@ pair, the answer whenever the graph has one), `fewest-shared-metres` (no disjoin
 distinct route, so the second leg is the one that shares the least), `coincident` (both sites snapped to one node —
 **Coincident pair**, below), `shortest-path` (a `protection: "single"` request, which builds the first
 route and no second), `straight-line` (no graph supplied) and `single-route` (no disjoint pair and no
-distinct second route at all: the corridor is one leg, `sharedM` 0, and it is bought once — gh#497).
+distinct second route at all: the corridor is one leg, `sharedM` is `null` — one leg has no
+second leg to share with, and it is bought once — gh#497).
 `protection.method` mirrors `diversity.method` on the circuit.
 
 **Coincident pair** — both sites snap to one node of the network: two buildings across a street whose
