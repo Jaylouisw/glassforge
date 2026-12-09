@@ -123,10 +123,16 @@ test('add-span accepts the whole span model, including what a design writes', fu
   assert.strictEqual(span.feedsSplitters, 1, 'the annotation a design writes is stored');
 });
 
-test('a span that is not an object still gets the field sentence', function () {
+test('a span that is not an object is refused by the span, not by two of its fields', function () {
+  // This suite used to assert the opposite - that a string span "still gets the field sentence"
+  // (`span.from and span.to are required`). That sentence names two fields of a value that cannot
+  // hold them: the span is what is missing, so the refusal now says so and quotes the value
+  // (`project-op-payload-shape.test.js`). The old claim is recorded here rather than deleted,
+  // because the sentence it pinned is what a caller was sent to fix.
   const applied = engine.project.apply(projectWithRoot(), { op: 'add-span', span: 'n1->n2' });
   assert.ok(applied.error, 'a string span was accepted');
-  assert.ok(applied.error.indexOf('span.from') !== -1, applied.error);
+  assert.ok(applied.error.indexOf('must be a span object') !== -1, applied.error);
+  assert.ok(applied.error.indexOf('span.from and span.to') === -1, applied.error);
 });
 
 // ---------------------------------------------------------------- the door the caller uses
