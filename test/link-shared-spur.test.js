@@ -58,11 +58,37 @@ test('two edge-disjoint legs are still not achieved when each site needs a drop,
   // The share is that figure once, not once per leg: 27.68 m of building entry, not 55.36 m.
   assert.strictEqual(r.diversity.sharedM, r.legs[0].spurM);
   close(r.diversity.sharedM, 27.68, 0.02, 'shared metres');
+  // Two drops, one per site - this asserted ONE 27.68 m entry, because that is what the report used
+  // to carry: a single `site-spur` segment whose `from`/`to` were the two sites. A segment in this
+  // list is one physical run everywhere else (a duct's endpoints), so that entry drew a cable
+  // between DC-West and DC-East: 443.0 m of geometry quoted at the 27.68 m of the two drops it stood
+  // for, across the block the router refused to cross (gh#989). The shared metres were always the
+  // two drops; only the entries were wrong.
   const spurs = r.diversity.shared.filter(function (s) { return s.kind === 'site-spur'; });
-  assert.strictEqual(spurs.length, 1, JSON.stringify(r.diversity.shared));
-  assert.strictEqual(spurs[0].lengthM, r.diversity.sharedM);
+  assert.strictEqual(spurs.length, 2, JSON.stringify(r.diversity.shared));
+  let spurSum = 0;
+  for (const spur of spurs) {
+    const site = spur.site === 'a' ? OFF_STREET.a : OFF_STREET.b;
+    const onNetwork = (spur.site === 'a' ? r.sites.a : r.sites.b).onNetwork;
+    close(spur.lengthM, 13.84, 0.02, 'drop at site ' + spur.site);
+    // The entry's geometry is the run it quotes: site -> where it joins the network, not site->site.
+    close(engine.geo.distanceM(spur.from, spur.to), spur.lengthM, 0.02,
+      'site ' + spur.site + ' spur geometry matches its metres');
+    close(spur.from.lat, site.lat, 1e-9, 'the spur starts at the site');
+    close(spur.from.lon, site.lon, 1e-9, 'the spur starts at the site');
+    close(spur.to.lat, onNetwork.lat, 1e-9, 'the spur lands on the network');
+    close(spur.to.lon, onNetwork.lon, 1e-9, 'the spur lands on the network');
+    assert.ok(spur.name === (spur.site === 'a' ? 'DC-West' : 'DC-East'), 'the entry names its site: ' + spur.name);
+    spurSum += spur.lengthM;
+  }
+  close(spurSum, r.diversity.sharedM, 0.02, 'the entries add up to the shared metres');
   assert.strictEqual(r.diversity.achieved, false, 'a shared building entry is not diversity');
-  assert.ok(r.diversity.sentence.indexOf('27.68 m of site drop shared by both legs') !== -1,
+  // One sentence naming both drops, not the same anonymous line twice.
+  assert.ok(r.diversity.sentence.indexOf('27.68 m across 2 shared segment(s)') !== -1,
+    r.diversity.sentence);
+  assert.ok(r.diversity.sentence.indexOf('13.84 m of site drop at DC-West shared by both legs') !== -1,
+    r.diversity.sentence);
+  assert.ok(r.diversity.sentence.indexOf('13.84 m of site drop at DC-East shared by both legs') !== -1,
     r.diversity.sentence);
   assert.ok(r.diversity.sentence.indexOf('diverse except') === 0, r.diversity.sentence);
 });
@@ -88,5 +114,24 @@ test('protection "single" builds one leg, so a drop is bought but never reported
   assert.deepStrictEqual(r.diversity.shared, []);
   assert.strictEqual(r.diversity.achieved, false);
 });
+
+test('only the site that needs a drop contributes a site-spur entry', function () {
+  // A site on the duct joins it at a vertex, so it has no drop to share and no entry to draw. The
+  // report used to answer one entry whatever the split, so this pins the per-site count as well as
+  // the sum: with A on the street and B 13.84 m off it, 13.84 m is shared, not 27.68 m.
+  const r = circuit({ a: ON_STREET.a, b: OFF_STREET.b });
+  assert.strictEqual(r.legs.length, 2);
+  const spurs = r.diversity.shared.filter(function (s) { return s.kind === 'site-spur'; });
+  assert.strictEqual(spurs.length, 1, JSON.stringify(r.diversity.shared));
+  assert.strictEqual(spurs[0].site, 'b');
+  close(spurs[0].lengthM, 13.84, 0.02, 'the one drop');
+  close(r.diversity.sharedM, 13.84, 0.02, 'shared metres is the one drop, not both sites\'');
+  assert.strictEqual(r.diversity.achieved, false);
+  assert.ok(r.diversity.sentence.indexOf('13.84 m of site drop at DC-East shared by both legs') !== -1,
+    r.diversity.sentence);
+  assert.ok(r.diversity.sentence.indexOf('DC-West shared by both legs') === -1,
+    'a site on the duct has no drop to name: ' + r.diversity.sentence);
+});
+
 
 done();
