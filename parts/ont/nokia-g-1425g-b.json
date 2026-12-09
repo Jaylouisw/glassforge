@@ -1,0 +1,28 @@
+{
+  "kind": "ont",
+  "model": "nokia-g-1425g-b",
+  "vendor": "Nokia",
+  "label": "Nokia ONT G-1425G-B, GPON residential gateway, 4x GE + 1x POTS + dual-band Wi-Fi 5 (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -27,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 4,
+    "pots": 1,
+    "wifi": 1
+  },
+  "notes": "Four kinds of figure sit in this row, and the note keeps them apart.\n\nWHAT NOKIA PRINTS: the Nokia data sheet for the G-1425G-B (onestore.nokia.com/asset/f/211032, the document itself, not a distributor copy) gives the GPON uplink as 1490 nm downstream / 1310 nm upstream at 2.488 Gbit/s down and 1.244 Gbit/s up, GEM encapsulation, G.984.3-compliant dynamic bandwidth reporting and AES, FEC, G.988 OMCI Appendix 1 and 2, remote image download, and a BOSA-on-board laser on an SC/APC connector; the interfaces as four RJ-45 10/100/1000Base-T ports, one FXS/POTS port on RJ-11 with an integrated SIP analogue telephone adapter, up to two USB 2.0 ports depending on variant, concurrent dual-band 802.11b/g/n (2.4 GHz) plus 802.11ac (5 GHz) with 2x2 MIMO on both, Wi-Fi 5 and Wi-Fi EasyMesh, TR-069 and the optional Corteca Home Controller; and the housing as 138 x 180 x 37 mm, desk or wall mount, local 12 V power with dying gasp, <18 W, -5 to 45 C, 10-90% relative humidity, CE and FCC. What the sheet prints NO FIGURE OF is dBm: no launch power, no sensitivity, no overload point, and no class either. Every other Nokia ONT row here can quote its own sheet's optical line (nokia-g-440g-a carries Nokia's own '0.5 dBm ~ 5.0 dBm launch power, -28 dBm ~ -8 dBm for receiving'); Nokia's residential-gateway sheets leave the optics out entirely, so this row cannot quote one, and invents none.\n\nSO THE OPTICAL FIGURES ARE THE CLASS'S, AND THE ROW SAYS SO: +0.5..+5 dBm ONU mean launched power, -27 dBm minimum sensitivity, -8 dBm minimum overload - ITU-T G.984.2 (08/2019) Table A.1, the class B+ ONU column, which is what gpon-ont-b-plus-4ge and calix-813g carry too. The launch window is the upstream direction, and this engine's PON budget computes downstream (the OLT's launch into the ONT receiver), so those two figures are carried for completeness and charged by nothing; the receiver is what a verdict moves, and -27 dBm is 1 dB worse than the -28 dBm the sibling g-010g-q prints for itself. That is the safe direction and the honest one: the sheet this row cites publishes no figure at all, so the row takes the class floor rather than borrowing a different unit's test data. B+ rather than C+ for the same reason - B+ is the floor every GPON CPE meets, and a plant that ends on this box is limited by the ONT's receiver, not by what the OLT cage is fitted with.\n\nMEASURED by driving budget.opticalBudget rather than read off the class. A plant rooted on nokia-fx16-fglt-bplus at 1490 nm with 12 km of g652d-loose-12 (12 x 0.22 = 2.64 dB of fibre), one plc-1x8-sca (9.03 + 1.47 = 10.50 dB), four fusion splices (0.40 dB) and two SC/APC matings (0.60 dB) is an ODN of 14.14 dB: the OLT's 1.5 dBm launch floor arrives at -12.64 dBm, 14.36 dB of headroom against this row's -27 dBm, verdict ok, with 13.86 dB of the B+ class's 28 dB still unspent. Stretch the same plant to 25 km through a 1:32 (5.50 dB of fibre + 17.10 dB of splitter + 1.00 dB of joints = 23.60 dB) and the answer is -22.10 dBm, 4.90 dB of headroom, verdict marginal: inside the class's remaining 4.40 dB but inside the 3 dB design margin plus the engine's 2 dB band, which is the case a B+ ONT reaches before the class refuses anything. Overload is the short-plant trap and it is the class's own 13 dB: a bare 0 m drop with two matings (0.60 dB of ODN) reads +0.90 dBm against the -8 dBm overload point, verdict fail, and the budget proposes a 13 dB inline pad sized from the 5 dBm top of the OLT's window - up to 24 dB of ODN still passes the margin and the class, so the pad never costs a design.\n\nWHY THE ROW EXISTS: the catalogue's Nokia GPON CPE were a one-port bridge (nokia-g-010g-q), two SFP sticks (nokia-g-010s-a, nokia-g-010s-q) and one hardened outdoor box (nokia-g-440g-a) - none of them the dual-band residential gateway a GPON order actually ships with four LAN ports, a phone port and Wi-Fi. The shelf side is fully Nokia (nokia-fx16-fglt-bplus, fx16-fglt-cplus, fx4, fx8, fx16-fwlt-c), so an all-Nokia plant had to end on another vendor's gateway (huawei-eg8145v5, zte-f660, calix-813g, dzs-2426a1) or on a one-port bridge. What choosing this row buys is a product name, four LAN ports, one POTS port and Wi-Fi 5 with EasyMesh - never a decibel: it budgets identically to gpon-ont-b-plus-4ge, and the port map is a label the engine reports and does not budget. It is CPE, not a slot optic: as kind ont it cannot be the transceiver at a site-to-site link end, and the link budget refuses it by name. Replace this row with the ONT actually purchased and its own test report before construction, because the receiver figure is what the headroom is computed against; if the order code confirms a C+ optic, replace all three figures together rather than one of them.",
+  "sourceUrl": "https://onestore.nokia.com/asset/f/211032/",
+  "tags": [
+    "gpon",
+    "b+",
+    "nokia",
+    "4ge",
+    "pots",
+    "wifi5",
+    "gateway",
+    "residential"
+  ]
+}
