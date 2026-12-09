@@ -1,0 +1,21 @@
+{
+  "kind": "closure",
+  "model": "3m-2178-xsb-6port",
+  "vendor": "3M",
+  "label": "3M 2178-XSB butt closure with 6-port drop grommet, 48 splices",
+  "type": "inline",
+  "ports": 8,
+  "spliceCapacity": 48,
+  "trays": 2,
+  "sourceUrl": "https://media.digikey.com/pdf/data%20sheets/3m%20pdfs/2178_fiber_optic_splice_closure.pdf",
+  "tags": [
+    "butt",
+    "fttp",
+    "pedestal",
+    "handhole",
+    "48",
+    "3m",
+    "grommet"
+  ],
+  "notes": "Three kinds of figure, kept apart. THE PORTS ARE THE KIT'S: the 2178-XSB body has two 1 in ports and one 1.4 in port, and 3M's multiport-grommet kits put a 6-port grommet in the 1.4 in port for drop additions (3M instruction 78-8135-0094-5-K, section 5, 'Multiport Grommet 6-Port (1.4 in) Installation' - three drops on either side), so a grommet kit takes 2 + 6 = 8 cables. That is the count here, because `ports` counts cables and a drop is a cable (docs/PARTS.md: nap-8 carries 9 for eight drops plus the feeder). A plain kit with the 1.4 in plug takes three cables and this row would then overstate it, so order the 6-port-grommet variant (3M's ordering line carries a '6PGA' suffix for it) when the box is meant to serve drops; confirm the order code with the distributor. THE SPLICES ARE THE TRAY ARITHMETIC: the closure takes two 3M 2532 trays and a 2532 holds 24 single fusion, so 2 x 24 = 48 single-fusion splices - what 78-8135-0094-5-K prints ('developed to accommodate up to 48 single fusion splices, and 144 mass fusion splices'). 3M's own outside-plant catalogue prints 72 single fusion for the same body and one distributor brochure prints 48 single / 288 mass; 72 is three trays' worth in a box that takes two, so this row takes 48 and leaves the ribbon figure (144 by the instruction sheet, 288 by the brochure) unconfirmed. 'Butt splicing only' is the closure's own description, and it is why `type` is `inline` - the vocabulary's splice-joint type, as coyote-drop-6 carries it; the 2181-XB adapter adds an in-line position where a branch cable has to pass through. A 48-fibre through-joint plus one drop is 49 splices in a 48-splice box and the engine names it, which is the honest reading: this is a 48-splice joint with drop entries, not a 54-splice hub. These are the instruction sheet's published capacities, not a measured tray count: replace this row with the closure and the tray type actually bought before construction."
+}
