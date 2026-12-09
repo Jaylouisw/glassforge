@@ -1,0 +1,26 @@
+{
+  "kind": "ont",
+  "model": "genexis-fibertwist-g2110c",
+  "vendor": "Genexis",
+  "label": "Genexis FiberTwist G2110C GPON ONT, 1x GE, SC/APC (class B+)",
+  "pon": "gpon",
+  "txPowerDbmMin": 0.5,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -28,
+  "rxOverloadDbm": -8,
+  "ports": {
+    "ge": 1
+  },
+  "sourceUrl": "https://genexis.eu/wp-content/uploads/2024/08/FiberTwist-G2110C-GPON-Datasheet-v9.0-NAR.pdf",
+  "tags": [
+    "genexis",
+    "fibertwist",
+    "gpon",
+    "class-b-plus",
+    "sfu",
+    "demarcation",
+    "europe",
+    "diy-install"
+  ],
+  "notes": "Genexis FiberTwist G2110C (GPON), vendor data sheet rev. 9.0 dated 15-01-2024 (sourceUrl), WAN interface block: 1x GPON interface to ITU-T G.984.1/2/3/5 and G.988, SC/APC connector, Class B+ optics - 'TX (upstream) power +0.5 ... +5 dBm', 'RX (downstream) power -8 ... -28 dBm', TX wavelength 1310 nm, RX wavelength 1490 nm - 128 GEM ports and 32 T-CONTs, and a LAN block of one 1000/100/10BASE-T port with link/activity LEDs. Mechanical and environmental figures, for the record and not modelled by the planner: 4.33 x 4.33 x 1.81 in, 12 Vdc, 2.3 W on mode (EU-CoC-BBE), 0-40 C operating, CE/UKCA/FCC/ISED, IEC EN 62368-1 and IEC EN 60825-1 Class 1 laser, ITU-T K.21 basic surge.\n\nWHAT KIND OF FIGURE EACH ONE IS. The vendor prints the receive block as one input window, '-8 ... -28 dBm', and this row reads it the way every ONT row here does: -28 dBm is the minimum sensitivity and -8 dBm the overload point. Those are ITU-T G.984.2 class B+ ONU numbers (+0.5/+5 dBm launch, -8 dBm overload), printed by the manufacturer rather than measured on a unit - with one exception worth knowing: G.984.2 Table A.1 sets class B+ minimum sensitivity at -27 dBm, and Genexis declares -28 dBm, 1 dB better. The row carries the manufacturer's figure because that is the part's published number, but a design sitting within 1 dB of the margin should be re-checked against the -27 dBm class floor, exactly as the note on nokia-g-440g-a says for the same reason.\n\nWHY THE ROW EXISTS. The catalogue carried no Genexis ONT at all, and FiberTwist is the demarcation a number of European operators (NL/DE/BE) actually install: a twist-on unit that mounts on an FTU or bracket with no tools and no fusion splicing at the wall, so the end user can fit the active unit themselves. A plant handed over on Genexis had to name an Adtran, Nokia or Calix box the operator does not own - the BOM named a product that would never be ordered, which is the same failure hardened-sc-apc records for a NAP drop port. What the row buys is a product name, the SC/APC interface and the mounting, never a decibel.\n\nMEASURED, driving budget.opticalBudget on this engine (gpon-b-plus-8, plc-1x32-sca as 15.05 dB split + 2.05 dB excess, 20 km of g652d-loose-12 with 4 fusion splices and 2 SC/APC matings): downstream at 1490 nm the ODN is 4.4 + 17.1 + 0.4 + 0.6 = 22.5 dB, the receiver arrives at -21.0 dBm, headroom is 1.5 + 28 - 22.5 = 7.0 dB and class headroom 5.5 dB - verdict ok, and the same plant on nokia-g-010g-q reads the same 7.0 / 5.5, so the row is free downstream against the Nokia 1x GE bridge ONT. Upstream at 1310 nm the same fibre is 7.0 dB, the ODN 25.1 dB, and the pair is 0.5 dB tighter than the Nokia row: 3.4 dB of headroom and 2.9 dB of class headroom, marginal on the default 3 dB margin, where the Nokia reads 3.9 dB - because Genexis prints the class floor +0.5 dBm and Nokia prints +1.0 dBm, and that 0.5 dB is the whole difference between two units with the same -28 dBm receiver.\n\nTHE OTHER END IS THE CLASS FLOOR, NOT A DEFECT. Launch ceiling +5 dBm into a -8 dBm overload point is exactly the 13 dB that class B+ lists as its minimum ODN (13..28 dB). Measured: a 20 m patch with two splices is 0.204 dB of ODN, the verdict is fail on overload and the pad the budget asks for is 13 dB, sized at the top of the launch window - the same verdict, and the same arithmetic, as gpon-ont-b-plus-4ge. A short drop is padded, never lengthened.\n\nCAVEATS TRAVELLING WITH THE ROW. It is a layer-2 demarcation, not a gateway: one GE port, no POTS, no Wi-Fi, so a triple-play order needs a residential gateway behind it and the engine budgets neither voice nor radio. The integrated CATV receiver is an option on the C model and no RF overlay is budgeted here (the engine has no RF path). The optical port is SC/APC and APC only - a UPC patch cord mated to it loses several dB and can damage both endfaces. 0-40 C operating makes it an indoor unit: an outdoor or garage-cabinet drop still needs the temperature-hardened nokia-g-440g-a. This is CPE, not a slot optic: as kind ont it cannot be either end of a site-to-site link, and engine/link.js refuses it by name. One vendor's data sheet, not a measured unit: replace the row with the ONT actually purchased and confirm its receiver before construction."
+}
