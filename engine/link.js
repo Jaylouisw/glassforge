@@ -919,20 +919,47 @@ function thirdPartyReport(opts, legIds) {
   const attached = segments.filter(function (seg) { return seg.attached; });
   const unattached = segments.filter(function (seg) { return !seg.attached; });
   function allPriced(list) { return list.every(function (seg) { return seg.cost !== null; }); }
-  function costOf(list) {
+  /**
+   * A total the answer has to be able to print, or a refusal naming it.
+   *
+   * Each lease is finite, but their sum need not be: a lease of 1e308 m on each leg is priced by
+   * its own leg's budget (`budget.computeOdn` sums one leg at a time) and then summed here across
+   * both, and JSON writes the Infinity as `null`. On `cost` that silence was worse than silence -
+   * two priced leases answered `cost: null` beside `costComplete: true`, a circuit reported as fully
+   * priced with no price. The budget already has this rule for the sums it makes ("the leased
+   * length on this path is beyond what this budget can price"); this report is the one other reader
+   * of a leased sum, so it names the term and refuses rather than dropping the figure (gh#900).
+   *
+   * A `null` that means "a segment is unpriced" is a legitimate answer and never reaches here:
+   * `costOf` only sums a list where every segment stated a price, and answers null otherwise.
+   */
+  function printableTotal(value, what) {
+    if (isFinite(value)) return value;
+    throw new TypeError(what + ' sums to Infinity: a total the report cannot print is refused, ' +
+      'not answered as null');
+  }
+  function totalOf(list, pick, places, what) {
+    return round(printableTotal(sum(list, pick), what), places);
+  }
+  function costOf(list, what) {
     if (!list.length) return 0;
-    return allPriced(list) ? sum(list, function (seg) { return seg.cost; }) : null;
+    if (!allPriced(list)) return null;
+    return printableTotal(sum(list, function (seg) { return seg.cost; }), what);
   }
   return {
     segments: segments,
-    totalM: round(sum(attached, function (seg) { return seg.lengthM; }), 2),
-    lossDb: round(sum(attached, function (seg) { return seg.lossDb; }), 3),
-    cost: costOf(attached),
+    totalM: totalOf(attached, function (seg) { return seg.lengthM; }, 2,
+      'the leased length on this circuit'),
+    lossDb: totalOf(attached, function (seg) { return seg.lossDb; }, 3,
+      'the leased loss on this circuit'),
+    cost: costOf(attached, 'the leased cost on this circuit'),
     costComplete: allPriced(attached),
     unattached: unattached,
-    unattachedM: round(sum(unattached, function (seg) { return seg.lengthM; }), 2),
-    unattachedLossDb: round(sum(unattached, function (seg) { return seg.lossDb; }), 3),
-    unattachedCost: costOf(unattached),
+    unattachedM: totalOf(unattached, function (seg) { return seg.lengthM; }, 2,
+      'the leased length not on this circuit'),
+    unattachedLossDb: totalOf(unattached, function (seg) { return seg.lossDb; }, 3,
+      'the leased loss not on this circuit'),
+    unattachedCost: costOf(unattached, 'the leased cost not on this circuit'),
     unattachedCostComplete: allPriced(unattached),
     costUnit: 'unspecified: the caller states cost in whatever unit it buys in; this tool never invents a price',
     inCableBom: false
