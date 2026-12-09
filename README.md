@@ -28,7 +28,7 @@ starts with no build — see
 [ADR 0004](docs/adr/0004-typescript-hybrid-and-no-any.md) and [Development](#development).
 
 <!-- parts:start -->
-**315 parts across 8 kinds** — 76 cables, 32 splitters, 60 OLTs, 47 ONTs, 39 transceiver, 30 closures, 26 connectors, 5 splices.
+**316 parts across 8 kinds** — 76 cables, 32 splitters, 61 OLTs, 47 ONTs, 39 transceiver, 30 closures, 26 connectors, 5 splices.
 <!-- parts:end -->
 
 ## What it does today
