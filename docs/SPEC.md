@@ -347,6 +347,14 @@ renamed.
   same total decides whether the `, ...` appears at all). An empty catalogue for that kind says so
   instead: `unknown cable model "nope" - the cable catalogue is empty`.
 - A split ratio beyond the OLT's `maxSplitRatio` → **error**.
+- **A plant that spends more PON ports than its OLT has → error.** A port is one fibre leaving the
+  OLT, and it ends on a splitter's input or on a customer fed straight from the OLT: a second splitter
+  fed by the first one's output rides its parent's port, and a customer behind a splitter or an
+  enclosure is that node's output. `capacity().ponPorts` counts it, and nine splitter sites on an
+  eight-port `gpon-c-plus-8` answer `the plant needs 9 PON port(s) - 9 splitter sites, one fibre each -
+  but gpon-c-plus-8 has 8: ...`, with nine home-run ONTs reading `9 customers fed straight from the
+  OLT` in place of the first term (gh#636, gh#1087). Before both fixes the save gate accepted a plant
+  whose fibre landed on no port, while `engine/design.js` refused the same topology by name.
 - **A span's `lengthM` is refused by the value that arrived**, and missing is only one of the states.
   A key absent, `null` or `0` is `span "s1" has no measured length - measure the route in metres`;
   `"300"` is `span "s1" has measured length "300", which is not a number of metres - the quotes are
