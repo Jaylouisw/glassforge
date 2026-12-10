@@ -395,6 +395,17 @@ a 1:64 is `fail` upstream at 1310 nm — 16.0 km × 0.35 = 5.60 dB of fibre, ODN
 1.40 dB against a 3 dB margin — and would read `marginal` at 1550 nm (16.0 × 0.21 = 3.36 dB, ODN
 24.86 dB, headroom 3.64 dB). Downstream may be 1490 nm or 1550 nm, the RF overlay carrier.
 
+An active link is not bound by that direction/wavelength pairing. It is budgeted at the window of the
+optic transmitting in the direction asked for - the head end downstream, the customer optic upstream -
+and its pair is tested cross-handed: each receiver on the other end's transmit window. A duplex pair
+therefore prices both passes at its one window; a single-fibre (BiDi) pair prices the same strand at
+0.35 dB/km down on 1310 nm and 0.22 dB/km up on 1490 nm. On 1 km of G.652.D with
+`sfp-plus-10g-lr-10km`'s launch and sensitivity (the BiDi fixture in
+`test/point-to-point-bidi.test.js`), that is ODN 0.35 dB down against 0.22 dB up, headroom 5.85 dB
+against 5.98 dB on the pair's 6.2 dB budget. An explicit `wavelength` that is not the transmitting
+optic's is refused: `a 1310 nm optic cannot be budgeted at 1550 nm - a link is budgeted at the
+wavelength it transmits on`.
+
 ## A worked example
 
 GPON C+, 3.0 km of 24F G.652.D, one 1:8 splice-terminated cassette, 4 fusion splices, 2 connectors:

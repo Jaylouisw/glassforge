@@ -21,8 +21,9 @@ One engine, one passive-loss calculation (`computeOdn`), two verdicts selected b
 - `headend` → active: launch power minus sensitivity with the transceiver's own figures, plus reach and
   overload checks.
 
-Transceivers are catalogue parts (`kind: transceiver`) with `speedMbps`, `wavelengthNm`, `reachM`,
-launch power, sensitivity and overload.
+Transceivers are catalogue parts (`kind: transceiver`) with `speedMbps`, a window, `reachM`, launch
+power, sensitivity and overload; the window is `wavelengthNm` for a duplex optic and the
+`txWavelengthNm`/`rxWavelengthNm` pair for a single-fibre one (amendment below).
 
 ## Amendment, 2026-12-07
 
@@ -32,6 +33,17 @@ at 28/32/35 dB and XG-PON and XGS-PON N1/N2/E1/E2 at 29/31/33/35 dB — and `doc
 with the recommendation it comes from. The decision is unchanged: the root still selects the model and
 the class budget still checks ODN loss. Only the list of classes it checks against was narrower than
 this line first recorded.
+
+## Amendment, 2026-12-10
+
+A transceiver's window is one of two shapes, never both: `wavelengthNm` (duplex - launched and heard
+both ways) or `txWavelengthNm` + `rxWavelengthNm` (single-fibre / BiDi - 1000BASE-BX10-U transmits
+1310 nm and receives 1490 nm, its partner the reverse, both on one strand). The pairing rule is
+cross-handed - each receiver on the other end's transmit window - and a span is budgeted at the window
+of the optic transmitting in the direction asked for, not at a per-plant carrier. The decision is
+unchanged: the root still selects the technology and there is still one loss calculation. What changed
+is that one field could not describe a single-fibre circuit, which gh#1006 needed and gh#1007 shipped
+(`engine/optic-window.ts`).
 
 ## Consequences
 
