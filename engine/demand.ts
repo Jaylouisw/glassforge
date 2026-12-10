@@ -13,7 +13,7 @@
  *   - KML points, via `kml.parseKml` + `kml.classify`, converted by the caller
  */
 
-import { bbox, centroid, isCoordinate, type BBox, type Coordinate } from './geo';
+import { bbox, centroid, isCoordinate, lonDelta, wrapLon, type BBox, type Coordinate } from './geo';
 import { latitudeAliasProblem, longitudeAliasProblem, suggestField } from './design-fields';
 import { decimalLiteral } from './decimal';
 
@@ -877,8 +877,9 @@ export function parseArray(rows: readonly unknown[]): ParsedRows {
  * The decimal places a coordinate key is written to - refused by name when the caller named one
  * `toFixed` cannot write.
  *
- * A point's identity in `dedupe` is `lat.toFixed(p) + ',' + lon.toFixed(p)`, and `precision` reached
- * `toFixed` exactly as the caller wrote it. Measured on main: `dedupe(points, -1)` and
+ * A point's identity in `dedupe` is `coordinateKey`, which writes the latitude and the
+ * seam-measured longitude with `toFixed(p)`, and `precision` reached `toFixed` exactly as the caller
+ * wrote it. Measured on main: `dedupe(points, -1)` and
  * `dedupe(points, 101)` threw `RangeError: toFixed() digits argument must be between 0 and 100` - a
  * refusal that names a language function rather than the option the caller sent - and `1.5` and
  * `"6"` were coerced to 1 and 6, a dedupe radius nobody asked for. The range is `toFixed`'s own,
@@ -917,12 +918,36 @@ function assertDelimiter(value: unknown): void {
 }
 
 /**
+ * The identity of one point, as a key: its latitude and its longitude measured from a reference.
+ *
+ * Longitude 180 and longitude -180 are one meridian (`geo.wrapLon`), so keying a point on the raw
+ * figure made one property written either side of the antimeridian two demand points - two ONTs,
+ * two drops and two cables for one house. Measured on `288cce2`, a two-row list at (-16.5, 180) and
+ * (-16.5, -180) designed two home-runs of 127.9 m to a place `geo.distanceM` puts 1.5e-9 m apart.
+ * `geo.lonDelta` measures the short way round from the first point read, so the seam sits inside the
+ * arithmetic rather than at its edge: the two spellings answer 0, a pair 2 cm either side of the
+ * line is inside the 0.11 m a 6-place key resolves and answers 0 too, and two houses 0.02 deg apart
+ * answer 0.02 because that gap is real and 2.1 km wide.
+ *
+ * The reference is the first point's longitude, wrapped, so a list that *starts* at 180 folds the
+ * same way as one that starts at -180. `Number(...) + 0` folds `-0` into `0`: a coordinate a hair
+ * west of the reference is written `-0.000000`, the same figure as `0.000000`, and must not be a
+ * second key.
+ */
+function coordinateKey(point: DemandPoint, refLon: number, precision: number): string {
+  const lat = Number(point.lat.toFixed(precision)) + 0;
+  const lon = Number(lonDelta(refLon, point.lon).toFixed(precision)) + 0;
+  return lat + ',' + lon;
+}
+
+/**
  * Fold the points that sit at one coordinate onto the first of them, naming every drop.
  *
  * `precision` is the number of decimal places the key is written to (6 by default, about 0.11 m), so
  * two points closer than that are one place and one ONT. It is refused by `assertPrecision` when the
  * caller names a count `toFixed` cannot write, rather than allowed to throw a `RangeError` about
- * `toFixed`.
+ * `toFixed`. The coordinate itself is compared the short way round the antimeridian - see
+ * `coordinateKey` - because 180 and -180 are one meridian and one property is one ONT.
  */
 export function dedupe(points: readonly DemandPoint[], precision?: number): { points: DemandPoint[]; duplicates: number; dropped: DroppedDuplicate[] } {
   assertPrecision(precision);
@@ -930,8 +955,11 @@ export function dedupe(points: readonly DemandPoint[], precision?: number): { po
   const seen = new Map<string, DemandPoint>();
   const out: DemandPoint[] = [];
   const dropped: DroppedDuplicate[] = [];
+  // One reference for the whole list, not one per point: a key measured from its own point would
+  // answer 0 for every row and fold the entire demand onto the first address.
+  const refLon = points.length ? wrapLon(points[0].lon) : 0;
   points.forEach(function (point, index) {
-    const key = point.lat.toFixed(p) + ',' + point.lon.toFixed(p);
+    const key = coordinateKey(point, refLon, p);
     const kept = seen.get(key);
     if (kept) {
       // The row the parser recorded, or the position in a caller's own list - a name a planner can
