@@ -22,7 +22,9 @@ function site(model, drops, feeders) {
   ];
   const spans = [];
   for (let f = 1; f <= (feeders || 1); f++) {
-    spans.push({ id: 'f' + f, from: 'olt1', to: 'hub', cable: 'g652d-loose-12', lengthM: 300 + f });
+    // 36 fibres a feed, so the hub's 32 drops are fibres the cable carries and not a fan with no
+    // splitter node behind it (gh#1102).
+    spans.push({ id: 'f' + f, from: 'olt1', to: 'hub', cable: 'g652d-loose-36', lengthM: 300 + f });
   }
   for (let i = 1; i <= drops; i++) {
     nodes.push({ id: 'ont' + i, type: 'ont', model: 'gpon-ont-1ge', name: 'Casa ' + i });

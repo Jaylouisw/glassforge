@@ -56,7 +56,10 @@ function cascadedNap(dropCount) {
     { id: 'nap2', type: 'closure', model: 'nap-16', name: 'NAP 16' }
   ];
   const spans = [
-    { id: 's-in', from: 'olt1', to: 'nap1', cable: 'g652d-loose-12', lengthM: 800 },
+    // 24 drops on 24 fibres: the feeder carries every drop, so the box can be loaded to its 26
+    // cable ports without a splitter node on the path (gh#1102 - a box that fans more customers
+    // than its feeder carries is refused, because 24 drops down 12 fibres has no light path).
+    { id: 's-in', from: 'olt1', to: 'nap1', cable: 'g652d-loose-24', lengthM: 800 },
     { id: 's-out', from: 'nap1', to: 'nap2', cable: 'g652d-loose-12', lengthM: 200 }
   ];
   for (let i = 1; i <= dropCount; i++) {
