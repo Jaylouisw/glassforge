@@ -10,6 +10,12 @@
  *
  * The grammar is the one a spreadsheet writes - sign, digits, optional fraction, optional exponent
  * - and nothing else. `8`, `8.0`, `1e1` and `+0.10` read; `0x10` does not.
+ *
+ * The module also carries the two helpers a *refusal* needs to read a figure the same way every time:
+ * `assertPrecision`, the decimal-place count `demand.dedupe` and `kml.classify` both key on, and
+ * `describeJson`, the quote a refusal writes. A refusal is a second reading of the caller's figure,
+ * and it drifted exactly like the first one did - `assertPrecision` lived in `demand` alone until
+ * `kml.classify` was found handing the same option to `toFixed` unguarded (gh#1133).
  */
 const DECIMAL_LITERAL = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
 
@@ -25,4 +31,48 @@ export function decimalLiteral(text: string): number | null {
   if (!DECIMAL_LITERAL.test(trimmed)) return null;
   const n = Number(trimmed);
   return isFinite(n) ? n : null;
+}
+
+/**
+ * A value as the JSON a refusal can quote, never `[object Object]`.
+ *
+ * A refusal that quotes what it refused is only useful if the quote is the caller's value. `NaN`
+ * and `Infinity` have no JSON spelling (`JSON.stringify(NaN)` is the string `null`), so a refusal
+ * that ran them through it answered "got null" for a figure the caller plainly sent - the same
+ * species of wrong name as a `RangeError` about `toFixed`. They are printed as what they are.
+ */
+export function describeJson(value: unknown): string {
+  if (typeof value === 'number' && !isFinite(value)) return String(value);
+  try {
+    const text = JSON.stringify(value);
+    return text === undefined ? String(value) : text;
+  } catch (err) {
+    return String(value);
+  }
+}
+
+/**
+ * The decimal places a coordinate key is written to - refused by name when the caller named one
+ * `toFixed` cannot write.
+ *
+ * A point's identity in `demand.dedupe` is `coordinateKey` and in `kml.classify` is `keyOf` /
+ * `routeKey`, and every one of them writes the latitude and the longitude with `toFixed(p)`.
+ * `precision` reached `toFixed` exactly as the caller wrote it, so one option was read two ways in
+ * one engine: measured on main, `dedupe(points, -1)` and `classify(parsed, { precision: -1 })` threw
+ * `RangeError: toFixed() digits argument must be between 0 and 100` - a refusal that names a
+ * language function rather than the option the caller sent - while `1.5` and `'6'` were coerced to
+ * 1 and 6 places, a dedupe radius nobody asked for, and `NaN` to 0 places, which folded two houses
+ * 400 m apart into one point, one ONT and one drop (gh#827, then gh#1133 for `kml`).
+ *
+ * The range is `toFixed`'s own, because the key is the only thing `precision` decides: a whole
+ * number of decimal places from none to a hundred. The default (6, about 0.11 m) is unchanged, and
+ * `undefined` is "no option" on both paths. One definition, so the two importers cannot drift apart.
+ */
+export function assertPrecision(value: unknown): void {
+  if (value === undefined) return;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {
+    throw new TypeError('precision must be a whole number of decimal places between 0 and 100 - a ' +
+      'point\'s identity is its coordinate written with toFixed(precision), so a precision the key ' +
+      'cannot be written at is refused rather than run - got ' + describeJson(value));
+  }
 }

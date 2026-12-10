@@ -667,16 +667,6 @@ function textField(value) {
         return String(value);
     return undefined;
 }
-/** A value as the JSON a refusal can quote, never `[object Object]`. */
-function describeJson(value) {
-    try {
-        const text = JSON.stringify(value);
-        return text === undefined ? String(value) : text;
-    }
-    catch (err) {
-        return String(value);
-    }
-}
 /**
  * The row a refusal quotes, as text.
  *
@@ -693,7 +683,7 @@ function rowText(row) {
     // by the same string the design would have printed: before this, `{ name: 'Casa 1', lat: 51.5 }`
     // was refused with `text: ""`, and the refusal that names its rows could name it only as `row 1`.
     const value = row.address || row.label || row.name || '';
-    return typeof value === 'string' ? value : describeJson(value);
+    return typeof value === 'string' ? value : (0, decimal_1.describeJson)(value);
 }
 /**
  * The keys a demand row is read through - and the rule that a near miss of one is refused by name.
@@ -770,7 +760,7 @@ function parseArray(rows) {
         if (keyFault) {
             // The row as JSON, not `rowText`: that reads a label or an address, and the row's label is the
             // very field the caller misspelt - the quote would be empty on the row this refusal is for.
-            rejected.push({ row: i + 1, reason: keyFault, text: describeJson(rec).slice(0, 120) });
+            rejected.push({ row: i + 1, reason: keyFault, text: (0, decimal_1.describeJson)(rec).slice(0, 120) });
             return;
         }
         if (isMissing(rec.lat) || isMissing(rec.lon)) {
@@ -805,41 +795,19 @@ function parseArray(rows) {
             const addressBad = address === undefined;
             const which = labelBad && addressBad ? 'label and address' : (labelBad ? 'label' : 'address');
             const got = labelBad && addressBad
-                ? 'label ' + describeJson(labelValue) + ', address ' + describeJson(rec.address)
-                : describeJson(labelBad ? labelValue : rec.address);
+                ? 'label ' + (0, decimal_1.describeJson)(labelValue) + ', address ' + (0, decimal_1.describeJson)(rec.address)
+                : (0, decimal_1.describeJson)(labelBad ? labelValue : rec.address);
             rejected.push({
                 row: i + 1,
                 reason: which + ' must be text - a label or an address is printed as the node name in the ' +
                     'design, and got ' + got,
-                text: describeJson(rec).slice(0, 120)
+                text: (0, decimal_1.describeJson)(rec).slice(0, 120)
             });
             return;
         }
         points.push({ label: label, address: address, lat: lat, lon: lon, row: i + 1 });
     });
     return { points: points, rejected: rejected };
-}
-/**
- * The decimal places a coordinate key is written to - refused by name when the caller named one
- * `toFixed` cannot write.
- *
- * A point's identity in `dedupe` is `coordinateKey`, which writes the latitude and the
- * seam-measured longitude with `toFixed(p)`, and `precision` reached `toFixed` exactly as the caller
- * wrote it. Measured on main: `dedupe(points, -1)` and
- * `dedupe(points, 101)` threw `RangeError: toFixed() digits argument must be between 0 and 100` - a
- * refusal that names a language function rather than the option the caller sent - and `1.5` and
- * `"6"` were coerced to 1 and 6, a dedupe radius nobody asked for. The range is `toFixed`'s own,
- * because the key is the only thing `precision` decides: a whole number of decimal places from none
- * to a hundred. The default (6, about 0.11 m) is unchanged.
- */
-function assertPrecision(value) {
-    if (value === undefined)
-        return;
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {
-        throw new TypeError('precision must be a whole number of decimal places between 0 and 100 - a ' +
-            'point\'s identity is its coordinate written with toFixed(precision), so a precision the key ' +
-            'cannot be written at is refused rather than run - got ' + describeJson(value));
-    }
 }
 /**
  * The separator a CSV row is split on - refused by name when the caller named one that cannot match.
@@ -858,8 +826,8 @@ function assertDelimiter(value) {
         return;
     if (typeof value !== 'string' || value.length !== 1) {
         throw new TypeError('delimiter must be a single character - a row is split on one separator, so ' +
-            describeJson(value) + ' matches none and the file is read as one column, which then reaches ' +
-            'the caller as a header that names no latitude column - got ' + describeJson(value) +
+            (0, decimal_1.describeJson)(value) + ' matches none and the file is read as one column, which then reaches ' +
+            'the caller as a header that names no latitude column - got ' + (0, decimal_1.describeJson)(value) +
             '. Send the one separator the export uses, e.g. ";" or "|".');
     }
 }
@@ -895,7 +863,7 @@ function coordinateKey(point, refLon, precision) {
  * `coordinateKey` - because 180 and -180 are one meridian and one property is one ONT.
  */
 function dedupe(points, precision) {
-    assertPrecision(precision);
+    (0, decimal_1.assertPrecision)(precision);
     const p = precision === undefined ? 6 : precision;
     const seen = new Map();
     const out = [];

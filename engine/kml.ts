@@ -18,7 +18,7 @@
  */
 
 import * as zlib from 'zlib';
-import { decimalLiteral } from './decimal';
+import { assertPrecision, decimalLiteral } from './decimal';
 import { isCoordinate, lonDelta, pathLengthM, wrapLon, type Coordinate } from './geo';
 
 /** A coordinate as KML writes it, `lon,lat[,alt]`, with the altitude kept when the file prints one. */
@@ -773,9 +773,17 @@ function routeKey(coords: KmlCoordinate[], precision: number): string {
  *
  * `dedupe` drops a line it has already read, vertex for vertex (a KMZ exported twice), and reports
  * how many it dropped. Two routes that share only their ends are different streets and both survive.
+ *
+ * `precision` is the number of decimal places a point or a vertex is keyed at (6 by default, about
+ * 0.11 m), and it is refused by `decimal.assertPrecision` when the caller names a count `toFixed`
+ * cannot write - the same guard, and the same sentence, that `demand.dedupe` applies. Before
+ * gh#1133 it reached `toFixed` raw: `NaN` was written as 0 places, so two points 400 m apart became
+ * one key and one ONT, `'6'` and `1.5` were coerced to a radius nobody asked for, and `-1` threw a
+ * `RangeError` about `toFixed` rather than a refusal naming the option.
  */
 export function classify(parsed: ParsedKml | null | undefined, opts?: ClassifyOptions): ClassifiedKml {
   const o = opts || {};
+  assertPrecision(o.precision);
   const precision = o.precision === undefined ? 6 : o.precision;
   const seen = new Set<string>();
   const routes: KmlRoute[] = [];
