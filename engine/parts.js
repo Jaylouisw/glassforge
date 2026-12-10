@@ -18,6 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const opticWindow = require('./optic-window');
 
 const ROOT = path.join(__dirname, '..');
 const DEFAULT_PARTS_DIR = path.join(ROOT, 'parts');
@@ -262,9 +263,14 @@ function validateTransceiver(spec, issues) {
   if (!isPosInt(spec.speedMbps) || spec.speedMbps > 1600000) {
     pushIssue(issues, 'error', 'speedMbps', 'speedMbps must be a positive integer (1000, 10000, 25000, 100000, ...)');
   }
-  if (!isNum(spec.wavelengthNm) || spec.wavelengthNm < 1260 || spec.wavelengthNm > 1675) {
-    pushIssue(issues, 'error', 'wavelengthNm', 'wavelengthNm must be a number in [1260, 1675] - the usable window of single-mode fibre');
-  }
+  // A duplex optic publishes one window; a single-fibre (BiDi) one publishes the launch and the
+  // receive window as a pair, because each end of such a circuit hears the other end's launch
+  // (gh#1006). The rule and its sentences live in `engine/optic-window.ts`, which the budget reads
+  // through the same definition - a validator and a reader with two ideas of "this optic's window"
+  // is how a row gets accepted here and mispriced there.
+  opticWindow.wavelengthIssues(spec).forEach(function (issue) {
+    pushIssue(issues, issue.level, issue.field, issue.message);
+  });
   if (!isPosInt(spec.reachM) || spec.reachM > 200000) {
     pushIssue(issues, 'error', 'reachM', 'reachM must be a positive integer no more than 200 km');
   }

@@ -166,7 +166,14 @@
           // read, which would have drawn it as a label and an empty line.
           : (kind === 'transceiver') ? [
             (part.speedMbps ? (part.speedMbps / 1000) + 'G' : null),
-            (part.wavelengthNm ? part.wavelengthNm + 'nm' : null),
+            // A duplex optic has one window; a single-fibre (BiDi) one launches at one and hears
+            // at the other, so the palette must print both or the row reads as having neither
+            // (gh#1006).
+            (part.wavelengthNm
+              ? part.wavelengthNm + 'nm'
+              : (part.txWavelengthNm && part.rxWavelengthNm
+                ? part.txWavelengthNm + '/' + part.rxWavelengthNm + 'nm'
+                : null)),
             (part.reachM ? (part.reachM / 1000) + ' km' : null)
           ].filter(Boolean).join(' · ')
           : (part.lossDb !== undefined ? part.lossDb + ' dB' : '');
