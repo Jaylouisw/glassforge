@@ -1,0 +1,27 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-plus-10g-bx40-u",
+  "vendor": "fs",
+  "label": "FS SFP-10G-BX40 10GBASE-BX40-U 40 km (1270 nm tx / 1330 nm rx, single fibre)",
+  "speedMbps": 10000,
+  "txWavelengthNm": 1270,
+  "rxWavelengthNm": 1330,
+  "reachM": 40000,
+  "txPowerDbmMin": 1,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -15,
+  "rxOverloadDbm": 0.5,
+  "polish": "upc",
+  "sourceUrl": "https://img-en.fs.com/file/datasheet/bidi-sfp-plus-1270tx1330rx-40km-transceiver-datasheet.pdf",
+  "tags": [
+    "10000",
+    "10g",
+    "1270nm",
+    "1330nm",
+    "40km",
+    "bidi",
+    "single-fibre",
+    "fs"
+  ],
+  "notes": "FS SFP-10G-BX40, the 1270 nm TX / 1330 nm RX member of the 10G single-fibre family, from the FS datasheet https://img-en.fs.com/file/datasheet/bidi-sfp-plus-1270tx1330rx-40km-transceiver-datasheet.pdf - a vendor data sheet, not a measurement of the module in the rack, so replace every figure below with the test report for the part actually purchased. WHAT KIND OF FIGURE: a module datasheet throughout - the 16 dB budget, +1..+5 dBm launch, -15 dBm sensitivity, +0.5 dBm overload and 40 km are FS's declared limits for the SKU, not IEEE 802.3 class limits (10GBASE-BX40 is not an IEEE class; the sheet lists 802.3ae 10GBASE-LR/LW and SFF-8431 as the standards it complies with), so a second vendor's 40 km BiDi will not match these numbers and must have its own row. Figures, read field for field: maximum supported link length 40 km over OS2; printed power budget 16 dB (\"power budget 16dB at least\" in the features); transmitter centre wavelength 1260-1280 nm (nominal 1270); average output power +1 to +5 dBm into 9/125 SMF; receiver sensitivity -15 dBm (PIN, PRBS 2^31-1, BER <= 1e-12, worst ER); receiver overload +0.5 dBm; LOS assert -30 dBm, de-assert -18 dBm; extinction ratio >= 3.5 dB, SMSR >= 30 dB, spectral width <= 1 nm; <= 1.5 W, 0..70 C. THE LAUNCH FLOOR IS THE FIGURE THAT DECIDES TWO THINGS: 16 dB of arithmetic width (+1 minus -15), and an overload point (+0.5 dBm) that sits BELOW the launch floor, so this pair can be too loud at the top of its window on a short run. Driven through budget.pointToPoint on a 500 m span at 1270 nm with two SC/APC matings: ODN 0.80 dB, receive +0.20 dBm at the +1 dBm floor - inside the +0.5 dBm overload by 0.3 dB - and 3.7 dB over it at the +5 dBm ceiling, which the engine answers with the launchWindowPad clause, \"fit a 4 dB inline pad (up to 12 dB still passes the 3 dB margin and the 16 dB this optic pair can afford)\". A pad, not a longer route. THE BUDGET, NOT THE SHEET REACH, IS WHAT STOPS THIS ROW (the opposite of sfp-1g-bx40-u): on the 0.40 dB/km O-band drop ceiling the 3 dB margin is gone at 31.0 km (31 km reads ODN 13.00 dB, -12.00 dBm, exactly 3.00 dB of headroom), 32.5 km reads 2.40 dB and fails, and 40 km reads ODN 16.60 dB, -15.60 dBm and -0.60 dB of headroom while the 40 km reach check still passes. At a loose-tube 0.35 dB/km the same 3 dB point is 35.4 km, so the declared 40 km needs about 0.31 dB/km of glass - a promise about the fibre, not about this module. Note also that 30 km already reads marginal rather than ok (ODN 12.60, -11.60 dBm, 3.40 dB), because the ok band starts 2 dB above the margin. RECEIVE WINDOW: this row states 1330 nm because the product is cross-handed (1270 TX / 1330 RX, per the order information on the sheet); no table on the FS sheets prints this end's receive band correctly - the -U table's receiver row repeats 1260-1280, which is its own transmit band, and 1320-1340 appears only as the -D transmit band - so the nominal is the product's and the band edges are inferred by symmetry, and this note says which is which rather than presenting an inference as a printed figure. PAIRING: this row must not meet another -U, because two U ends both launch 1270 nm and cannot hear each other; the budget refuses that pair by name (\"a link needs each receiver on the other end's transmit window\"). It mates with sfp-plus-10g-bx40-d, and with sfp-plus-10g-bx10-d across reaches (same windows, different declared reach). STILL REFUSED ON A CATALOGUE CABLE: no cable sheet this catalogue cites prints the O-band, so a circuit on this pair throws \"cable g652d-loose-12 publishes no attenuation at 1270 nm (it publishes 1310, 1490, 1550 nm) - refusing to assume a fibre loss\" rather than defaulting a loss (SPEC section 8; test/parts-10g-bx10-o-band.test.js proves the refusal and the suite this row ships with drives it on a labelled fixture). Why the row exists: the 10G single-fibre ladder held 10 km (sfp-plus-10g-bx10-u/-d) and 80 km at 1490/1550 (sfp-plus-10g-bx80-u/-d) and nothing between, so a DC-to-DC circuit over a 20-35 km duct run had either the 10 km rung or an 80 km optic with a pad; the 40 km rung is the ordinary part for that span."
+}

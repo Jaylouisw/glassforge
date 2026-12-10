@@ -1,0 +1,27 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-plus-10g-bx40-d",
+  "vendor": "fs",
+  "label": "FS SFP-10G-BX40 10GBASE-BX40-D 40 km (1330 nm tx / 1270 nm rx, single fibre)",
+  "speedMbps": 10000,
+  "txWavelengthNm": 1330,
+  "rxWavelengthNm": 1270,
+  "reachM": 40000,
+  "txPowerDbmMin": 1,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -15,
+  "rxOverloadDbm": 0.5,
+  "polish": "upc",
+  "sourceUrl": "https://img-en.fs.com/file/datasheet/bidi-sfp-plus-1330tx1270rx-40km-transceiver-datasheet.pdf",
+  "tags": [
+    "10000",
+    "10g",
+    "1330nm",
+    "1270nm",
+    "40km",
+    "bidi",
+    "single-fibre",
+    "fs"
+  ],
+  "notes": "FS SFP-10G-BX40, the 1330 nm TX / 1270 nm RX mirror of sfp-plus-10g-bx40-u, from its own sheet https://img-en.fs.com/file/datasheet/bidi-sfp-plus-1330tx1270rx-40km-transceiver-datasheet.pdf - a vendor data sheet and not a measurement, so replace every figure below with the test report for the module actually purchased. WHAT KIND OF FIGURE: FS's declared limits for the SKU, not an IEEE class (10GBASE-BX40 is not an 802.3 class; the sheet cites 802.3ae 10GBASE-LR/LW and SFF-8431 as compliance), so another vendor's 40 km BiDi needs its own row rather than these numbers. Figures, read field for field: maximum supported link length 40 km over OS2; printed power budget 16 dB; transmitter centre wavelength 1320-1340 nm (nominal 1330); average output power +1 to +5 dBm; receiver centre 1260-1280 nm - this table's receiver row IS the O-band one and is printed correctly, unlike the -U sheet, whose receiver row repeats its own transmit band; sensitivity -15 dBm; receiver overload +0.5 dBm; LOS assert -30 dBm, de-assert -18 dBm; extinction ratio >= 3.5 dB, SMSR >= 30 dB; <= 1.5 W, 0..70 C. Both ends carry identical power figures because FS prints one table shape for both, so the pair is symmetric in the budget and asymmetric only in glass: this end launches on 1330 nm and prices the upstream pass there (0.38 dB/km on the G.657.A2 drop ceiling, 0.33 on a loose-tube G.652) while the downstream pass on the -U is priced at 1270 (0.40 / 0.35). Driven through budget.pointToPoint with two SC/APC matings: at 30 km downstream reads ODN 12.60 dB, receive -11.60 dBm, headroom 3.40 dB (marginal), upstream ODN 12.00 dB, -11.00 dBm, headroom 4.00 dB (marginal) - the two directions differ by 0.6 dB (30 km x 0.02 dB/km), not by the 2 dB a 1310/1550 pair shows, because the O-band's windows are only 60 nm apart. At 40 km both directions fail on the budget and not on the declared reach: downstream ODN 16.60 dB, -15.60 dBm, -0.60 dB of headroom; upstream ODN 15.80 dB, -14.80 dBm, +0.20 dB. The low window binds, as on every BiDi pair here, but only by about 0.8 dB - so quote this pair for a 30 km duct run; 35 km reads ODN 14.60 dB, -13.60 dBm and 1.40 dB of headroom, which fails, so the 40 km on the sheet is a fibre promise of about 0.31 dB/km rather than a span to quote without a loss test. OVERLOAD: the +1 dBm launch floor and the +0.5 dBm overload make the top of this window a pad on any short span - at 500 m upstream the far end sits at +0.21 dBm at the floor launch (0.29 dB inside overload) and 3.71 dB over it at the +5 dBm ceiling, which the engine answers with the launchWindowPad clause and a 4 dB pad, not with a pass. PAIRING: this row states rxWavelengthNm 1270 because the product is cross-handed, and it mates with sfp-plus-10g-bx40-u (and with sfp-plus-10g-bx10-u across reaches) and with nothing else - a -D against a -D is refused by name, and so is a -D against a duplex 10GBASE-LR optic. STILL REFUSED ON A CATALOGUE CABLE: no cited cable sheet prints 1270/1330 attenuation, so a circuit throws the sentence that names the window instead of assuming a loss (SPEC section 8). Why the row exists: it fills the 40 km rung between sfp-plus-10g-bx10 (10 km, 1270/1330) and sfp-plus-10g-bx80 (80 km, 1490/1550), the span a DC-to-DC duct run most often lands on."
+}
