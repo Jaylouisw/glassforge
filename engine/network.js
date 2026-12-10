@@ -324,6 +324,14 @@ function measuredLengthProblem(span, fallbackLabel) {
  * when either figure cannot be read (the span's own fault, which `measuredLengthProblem` and
  * `bundlesCountProblem` already name).
  *
+ * A product that is *unrepresentable* is not an unreadable field: 10 m over 1e308 cables is
+ * `Infinity`, because neither figure is odd on its own (a normal route, a whole count a double
+ * holds) and only the multiplication leaves the doubles. Folding that into `null` put it in the
+ * "unreadable field" channel, which both readers skip as already named, so `validate` answered
+ * `errors: [], warnings: []` for a span `length.billOfMaterials` refuses outright (gh#1071).
+ * It is returned here as the non-finite figure it is, and each reader says which side of the
+ * purchase order it is on.
+ *
  * This is the figure `length.billOfMaterials` prices, and `routeRoundsAwayM` below is the one place
  * the two decimal places a purchase order is quoted in are decided, so the BOM's refusal and the
  * validator's warning cannot disagree about which spans are priceable (gh#743).
@@ -331,8 +339,7 @@ function measuredLengthProblem(span, fallbackLabel) {
 function pulledRouteM(span) {
   const bundles = span.bundles === undefined ? 1 : span.bundles;
   if (!isNum(span.lengthM) || !isBundleCount(bundles)) return null;
-  const routeM = span.lengthM * bundles;
-  return isFinite(routeM) ? routeM : null;
+  return span.lengthM * bundles;
 }
 
 /**
@@ -2036,7 +2043,20 @@ function validate(plant, registry) {
       // disagreement is reported where it is made rather than left for the purchase order to find.
       // The threshold is `routeRoundsAwayM`, the same predicate the BOM refuses on.
       const pulled = pulledRouteM(span);
-      if (pulled !== null && routeRoundsAwayM(pulled)) {
+      // The product half of the same rule (gh#1071). `1e308 m` alone prices - the figure is finite -
+      // but `10 m x 1e308 cables` leaves the doubles, and `length.billOfMaterials` refuses the span
+      // by name with "overflows to Infinity". Before this the validator was silent, so the project
+      // page called healthy what the purchase order and the printed plan both refuse. Saved, and
+      // named where it is made, like the rounding half: a positive length and a whole bundle count
+      // are each a valid field, and only their product is beyond a price.
+      if (pulled !== null && !isFinite(pulled)) {
+        const bundles = span.bundles === undefined ? 1 : span.bundles;
+        warnings.push('span "' + span.id + '" runs ' + showValue(bundles) + ' cable(s) over ' +
+          showValue(span.lengthM) + ' m, so it pulls ' + showValue(pulled) + ' m, which is beyond ' +
+          'what a purchase order can carry - the product overflows to Infinity. The span is saved, ' +
+          'because each figure is valid on its own, but the bill of materials and the printed plan ' +
+          'refuse it, so this plant cannot be bought until the length or the bundles count is corrected');
+      } else if (pulled !== null && routeRoundsAwayM(pulled)) {
         const measured = span.bundles === undefined || span.bundles === 1
           ? 'measures ' + showValue(pulled) + ' m'
           : 'runs ' + span.bundles + ' cables over ' + showValue(span.lengthM) + ' m, so it pulls ' + showValue(pulled) + ' m';
@@ -2652,6 +2672,7 @@ module.exports = {
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,
   measuredLengthProblem: measuredLengthProblem,
+  pulledRouteM: pulledRouteM,
   routeRoundsAwayM: routeRoundsAwayM,
   SPAN_PURPOSES: SPAN_PURPOSES,
   purposeProblem: purposeProblem,

@@ -583,7 +583,10 @@ function billOfMaterials(plant, registry, opts) {
     // line reading `{ routeM: 0, designM: 0 }` and a row reading `drums: 0, purchaseM: 0`, so the
     // trace-back line disagreed with the map it is there to explain. Refused by the figure it
     // measured, the way the drawn-route form refuses one that rounds away.
-    const spanRouteM = span.lengthM * bundles;
+    // `network.pulledRouteM` is the one place the product is taken, so this refusal and the warning
+    // `network.validate` raises about the same span (gh#1071) read the same figure - the shape
+    // `routeRoundsAwayM` below already has (gh#743).
+    const spanRouteM = network.pulledRouteM(span);
     // Two finite figures, an unrepresentable product: 1e308 m over two cables is Infinity. It used to
     // arrive at `cableToBuy` as `routeM: Infinity`, which refused with "routeM is required and must
     // be a non-negative number" - a missing field named for a span that has one - and at
