@@ -745,6 +745,61 @@ function subtreeWeights(edges, rootId, nodeIds, weightOf) {
 // ---------------------------------------------------------------- cables
 
 /**
+ * A span's fibre count, read as the quantity the cable is chosen from.
+ *
+ * `cableForSpan` is an exported engine entry point (`link.design` prices every leg through it, the
+ * design builders call it from five places, and tests drive it directly) and it used to read this
+ * number only by comparing it: `0`, `-2` and `NaN` bought a one-fibre drop, and `2.5` bought twelve
+ * fibres. A strand count is a count - one for a single-fibre circuit, two for a duplex pair - so a
+ * value that is not one is refused by name, before `cableFor`'s "largest rung when nothing fits"
+ * fallback reads it as a span wider than any cable. That fallback is a real answer (auto-design
+ * splits such a span into `bundles`), which is exactly why a nonsense count must not reach it.
+ */
+function assertSpanFibres(fibres, what) {
+  if (typeof fibres !== 'number' || !isFinite(fibres) || !Number.isInteger(fibres) || fibres < 1) {
+    throw new TypeError(what + ' reads a span\'s fibre count ("fibres") as a positive whole number and got ' +
+      spanValue(fibres) + ' - a strand count is 1 (a single-fibre circuit), 2 (a duplex pair) or ' +
+      'more, and the cable a span is bought on is chosen from it, so a value that is not one is ' +
+      'refused rather than read as the smallest rung');
+  }
+}
+
+/**
+ * A span's measured length, read as metres.
+ *
+ * The drop rule and the 12-fibre floor are decided by comparing this figure with
+ * `DROP_CABLE_MAX_M`, so a value a JS comparison coerces is a cable choice nobody can defend:
+ * `-100`, `null` and `"100"` all compare as short and were priced as drop cable, and `NaN` compares
+ * as long and took the distribution floor. `network.measuredLengthProblem` already owns this refusal
+ * for the BOM, and this is the other reader of the same figure. Zero is a measured nothing - a drop
+ * that lands on the centreline - and stays accepted; the span model refuses it at the BOM, not here.
+ */
+function assertSpanLength(lengthM, what) {
+  if (typeof lengthM !== 'number' || !isFinite(lengthM)) {
+    throw new TypeError(what + ' reads a span\'s length ("lengthM") as a number of metres and got ' +
+      spanValue(lengthM) + (typeof lengthM === 'string'
+        ? ' - the quotes are the fault, not a missed measurement'
+        : ' - a length is a finite number of metres, and this is not one') +
+      '. The drop rule and the 12-fibre floor are decided by this figure, so a length it cannot ' +
+      'compare is refused rather than read as short or long by a coercion');
+  }
+  if (lengthM < 0) {
+    throw new TypeError(what + ' reads a span\'s length ("lengthM") as a number of metres and got ' +
+      spanValue(lengthM) + ' - a route runs forward from where it starts, so a negative is not a ' +
+      'distance in metres, and the drop rule is decided by this figure');
+  }
+}
+
+/**
+ * A figure as a refusal quotes it: a number as itself, so `NaN` and `Infinity` print as themselves
+ * rather than as the `null` `JSON.stringify` writes for both, and anything else as the JSON that
+ * carried it (so a quoted `"100"` shows its quotes).
+ */
+function spanValue(value) {
+  return typeof value === 'number' ? String(value) : showOption(value);
+}
+
+/**
  * What a value is, for a refusal that has to say so: "a string", "an object", "a number".
  *
  * The same words design-fields.kindOf uses, so the engine caller and the HTTP caller are told the
@@ -814,6 +869,9 @@ function readLadder(ladder, what) {
  * a `join` that is not a function, telling the caller nothing they sent (gh#1124).
  */
 function cableFor(requiredFibres, ladder, registry) {
+  // The count is read before the scan, so a nonsense figure cannot reach the "largest rung" fallback
+  // below and be widened in silence (gh#1130).
+  assertSpanFibres(requiredFibres, 'cableFor');
   // Before the scan: a ladder that is absent, empty or not a list names nothing to buy from, and the
   // catalogue-miss sentence below would read as a miss with an empty list after the colon. One read
   // for both entry points, so the long branch of `cableForSpan` refuses the same values here.
@@ -915,6 +973,11 @@ const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
  * (gh#1124). The length decides the cable, never how a caller's mistake is reported.
  */
 function cableForSpan(fibres, lengthM, ladder, registry) {
+  // Both figures are read before either branch decides anything: a length the comparison coerces
+  // picked a drop or the 12-fibre floor by accident, and a count that is not a count was widened by
+  // the "largest rung" fallback (gh#1130).
+  assertSpanFibres(fibres, 'cableForSpan');
+  assertSpanLength(lengthM, 'cableForSpan');
   // Read once, before the branch chooses a path: a span one metre past the drop limit is not a
   // different answer about the same ladder (gh#1124).
   ladder = readLadder(ladder, 'cableForSpan');
