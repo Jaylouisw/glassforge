@@ -365,8 +365,15 @@ renamed.
   from this closure, so one fibre serves the branch, or feed the box from a cable with at least 16
   fibres` (gh#1102). The gate is the fibre count, not the presence of a box: twelve drops on a 12-fibre
   feeder are twelve direct fibres and validate clean, and a box behind a splitter is the cassette's
-  outputs, counted at that site. Like the two rules above it is a `capacity.problems` entry, so a `PUT`
-  answers `400 the design does not validate`.
+  outputs, counted at that site. **The count does not stop at the next box.** A downstream box is
+  transparent to the fibre count: its drops are fibres of their own the whole way back, so they load
+  the feeder of every box above them and not only the one they land on. OLT → 200 m of
+  `g657a2-drop-4` → Box A → 150 m of `g652d-loose-12` → Box B → twelve 40 m drops answers `closure
+  "Box A" (A) fans 12 customers onto a 4-fibre feeder (g657a2-drop-4) with no splitter on the path:
+  12 drops need 12 fibres from the OLT and the cable carries 4, ...` although Box A holds no drop of
+  its own, where the same chain on a 12-fibre spine validates clean; a splitter still ends the walk,
+  because its outputs share the one fibre that feeds it (gh#1138). Like the two rules above it is a
+  `capacity.problems` entry, so a `PUT` answers `400 the design does not validate`.
 - **A span's `lengthM` is refused by the value that arrived**, and missing is only one of the states.
   A key absent, `null` or `0` is `span "s1" has no measured length - measure the route in metres`;
   `"300"` is `span "s1" has measured length "300", which is not a number of metres - the quotes are

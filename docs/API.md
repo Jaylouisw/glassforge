@@ -330,7 +330,10 @@ feeder and no splitter on the path answers `closure "NAP 1" (nap) fans 16 custom
 feeder (g652d-loose-12) with no splitter on the path: 16 drops need 16 fibres from the OLT and the
 cable carries 12, ...` (gh#1102). A box fed by a cable that carries its drops - sixteen drops on a
 24-fibre feeder, twelve on twelve - is a chassis question, not a plant that cannot be built, and
-validates clean.
+validates clean. A downstream box does not hide its drops from the feeder above it: those twelve drops
+behind a second box still need twelve fibres in every cable on the chain, so the same pair on a
+4-fibre spine is refused and names the box above (`closure "Box A" ... fans 12 customers onto a
+4-fibre feeder`) even though that box holds no drop of its own (gh#1138).
 
 ## Auto-design
 
