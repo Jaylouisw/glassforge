@@ -827,7 +827,17 @@ async function handle(req, res, ctx) {
         const roots = engine.network.listOf(project, 'nodes').filter(function (n) {
           return n && (n.type === 'olt' || n.type === 'headend');
         });
-        if (roots.length === 1 && roots[0].type === 'olt') engine.budget.assertPonWavelength(body);
+        // The root's row goes with the body, because the refusal has to name the *plant's* windows: an
+        // XG-PON / XGS-PON plant transmits 1270 nm up and 1577 nm down, so a caller who sent the window
+        // their own plant uses must not be told "a PON transmits ... upstream at 1310 nm" (that
+        // sentence was false about the plant in front of them). A model the registry does not hold is
+        // read as no row - `assertPonWavelength` keeps the GPON sentence for that, and `validate`
+        // is what names the model.
+        if (roots.length === 1 && roots[0].type === 'olt') {
+          const oltModel = roots[0].model;
+          const oltRow = registry.has('olt', oltModel) ? registry.get('olt', oltModel) : null;
+          engine.budget.assertPonWavelength(body, oltRow);
+        }
       } catch (err) {
         throw asBadRequest(err);
       }

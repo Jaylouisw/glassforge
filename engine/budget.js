@@ -51,6 +51,40 @@ const DEFAULT_WAVELENGTH = { down: '1490', up: '1310' };
 const PON_WAVELENGTH_BY_DIRECTION = { down: ['1490', '1550'], up: ['1310'] };
 
 /**
+ * The windows an XG-PON / XGS-PON plant really uses, which this engine does not price.
+ *
+ * GPON's pair is 1310 nm upstream and 1490 nm downstream; an XG-PON or XGS-PON plant is 1270 nm
+ * upstream and 1577 nm downstream (ITU-T G.987 / G.9807.1 - the figures the XGS-PON rows in
+ * `parts/olt/` state in their own notes). `PON_WAVELENGTH_BY_DIRECTION` above is therefore *the
+ * GPON pair this engine budgets every PON at*, not a claim about the plant in hand, and a refusal
+ * that quoted it as "a PON transmits..." told an XGS-PON caller their ONT launches at 1310 nm - a
+ * figure their plant does not use, offered as the reason their own 1270 nm request was refused.
+ *
+ * The rows here carry the two facts the refusal needs to tell the truth about the plant: its own
+ * pair and the Recommendation it comes from. Budgeting at those windows is a separate change (a
+ * cable has to publish an attenuation figure there first, and none does yet), so this table changes
+ * words only - no loss, verdict or cable choice reads it.
+ */
+const PON_OWN_WINDOWS = {
+  'xg-pon': { down: 1577, up: 1270, name: 'an XG-PON plant', standard: 'ITU-T G.987' },
+  'xgs-pon': { down: 1577, up: 1270, name: 'an XGS-PON plant', standard: 'ITU-T G.9807.1' }
+};
+
+/**
+ * The windows the plant in hand uses, when the OLT row says it is not GPON, or `null`.
+ *
+ * `olt` may be absent, a model name the caller sent instead of a row, or a row with no `pon`: all
+ * three are "no plant known here", which is what a caller with a request body and no registry has.
+ * Never throws, because this is read to word a refusal that has already been decided.
+ */
+function ownWindowsOf(olt) {
+  if (!olt || typeof olt !== 'object') return null;
+  const pon = typeof olt.pon === 'string' ? olt.pon : '';
+  if (Object.prototype.hasOwnProperty.call(PON_OWN_WINDOWS, pon)) return PON_OWN_WINDOWS[pon];
+  return null;
+}
+
+/**
  * The windows a PON *plant* is budgeted at, downstream first - what its cable has to carry.
  *
  * `PON_WAVELENGTH_BY_DIRECTION.down` holds two legal windows because an RF video overlay rides 1550 nm;
@@ -103,17 +137,44 @@ function assertWavelengthValue(design) {
 }
 
 /**
+ * The OLT row a PON design names, or `null` when this design cannot be read that far.
+ *
+ * Only used to word a refusal, so it never throws: a design whose `olt` is absent, is a model name,
+ * or names a model the registry does not hold is "no plant known here", which is exactly what a
+ * caller holding a request body and no plant is. Resolving it separately keeps the *order* of
+ * refusals unchanged - the pair rule still fires before `designEnd` names a missing model.
+ */
+function namedOltOf(design, registry) {
+  const input = design && design.olt;
+  if (!input || typeof input !== 'object') return null;
+  const model = input.model;
+  if (typeof model !== 'string' || !model) return null;
+  if (!registry.has('olt', model)) return null;
+  try {
+    return registry.get('olt', model);
+  } catch (err) {
+    return null;
+  }
+}
+
+/**
  * Refuse a PON budget whose `wavelength` and `direction` do not describe a link.
  *
  * The value's readability is `assertWavelengthValue` above, which this calls first and which any
- * budget can call on its own. This adds the pair rule on top: a PON transmits downstream at 1490 nm
+ * budget can call on its own. This adds the pair rule on top: a PON is budgeted downstream at 1490 nm
  * (or 1550 for an RF overlay) and upstream at 1310 nm, and an active link is not bound by it.
+ *
+ * **The pair is the engine's, the windows are the plant's.** `olt` is optional and is the row the
+ * design names, used for one thing: naming the plant's own windows when it is an XG-PON or XGS-PON
+ * one, whose carriers are 1270 nm up and 1577 nm down (`PON_OWN_WINDOWS`). Without it the sentence is
+ * the GPON one this function has always printed, which is right for GPON and is what a caller with no
+ * registry gets.
  *
  * `/api/projects/:id/budget` calls this once, before any ONT is budgeted, so an impossible pair is
  * one 400 naming the rule rather than a row repeating it. A plant with no root yet has no pair to
  * break and is not put through it; the value's readability is still checked, by the reader above.
  */
-function assertPonWavelength(design) {
+function assertPonWavelength(design, olt) {
   const direction = design.direction === 'up' ? 'up' : 'down';
   const wavelength = assertWavelengthValue(design);
   if (wavelength === undefined) return;
@@ -122,9 +183,28 @@ function assertPonWavelength(design) {
   const label = direction === 'up' ? 'upstream' : 'downstream';
   throw new Error(label + ' is budgeted at ' +
     (legal.length > 1 ? legal.join(' or ') : legal[0]) + ' nm, not ' + wavelength +
-    ' nm - a PON transmits downstream at 1490 nm (or 1550 for an RF overlay) and upstream at 1310 nm, ' +
-    'so an ODN measured at ' + wavelength + ' nm in the ' + label +
-    ' direction describes a link that does not exist');
+    ' nm - ' + ponPairWords(label, wavelength, ownWindowsOf(olt)));
+}
+
+/**
+ * Why the pair was refused, in the plant's own terms when the OLT row says they are not GPON's.
+ *
+ * Two sentences, because the two plants have two answers. A GPON plant (or a caller that handed no
+ * row at all) gets the sentence this function has always printed: 1490 nm down, 1310 nm up, and a
+ * pair outside them describes a link that does not exist. An XG-PON / XGS-PON plant gets its own
+ * windows and the engine's limitation named: 1270 nm *is* the window that ONT launches on, so the
+ * request is refused for the window this budget can price, not for a window the plant lacks.
+ */
+function ponPairWords(label, wavelength, own) {
+  if (!own) {
+    return 'a PON transmits downstream at 1490 nm (or 1550 for an RF overlay) and upstream at 1310 nm, ' +
+      'so an ODN measured at ' + wavelength + ' nm in the ' + label +
+      ' direction describes a link that does not exist';
+  }
+  return own.name + ' transmits downstream at ' + own.down + ' nm and upstream at ' + own.up +
+    ' nm (' + own.standard + '), and this engine budgets every PON at the GPON pair - 1490 nm ' +
+    'downstream (1550 for an RF overlay) and 1310 nm upstream - so ' + wavelength + ' nm is the ' +
+    'window this plant really uses in the ' + label + ' direction, and the engine cannot price it yet';
 }
 
 /**
@@ -1849,8 +1929,10 @@ function opticalBudget(design, registry) {
   assertCountsAreOnTheDesign(design, PON_DESIGN_FIELDS, 'the PON budget');
 
   // The pair (wavelength, direction) is checked here rather than left to the caller: a downstream
-  // wavelength on an upstream verdict quotes a loss the link never sees.
-  assertPonWavelength(design);
+  // wavelength on an upstream verdict quotes a loss the link never sees. The OLT row is resolved
+  // first, and only so the refusal can name a non-GPON plant's own windows (`namedOltOf` returns
+  // null for anything it cannot read, so the order of refusals does not move).
+  assertPonWavelength(design, namedOltOf(design, registry));
   const direction = design.direction === 'up' ? 'up' : 'down';
   const wavelength = design.wavelength === undefined || design.wavelength === null
     ? DEFAULT_WAVELENGTH[direction]
