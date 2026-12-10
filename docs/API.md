@@ -251,9 +251,13 @@ itself, not an error surfaced by the next `GET`:
 - `lng` is refused by name rather than dropped: `node.lng is not a field this model reads - did you mean
   "lon"?` A node is placed at `lat` and `lon`; a longitude under the key most map libraries use was
   stored as a node with no longitude and answered `200`.
-- one axis without the other — `add-node` with `lat` alone or `lon` alone, and an `update-node` patch
-  that sets one axis of an unplaced node: `node "n1" is placed with a latitude and no longitude - lat and
-  lon are one placement (null on both means "not on a map yet"), so a node is placed at both or neither`.
+- one axis without the other — `add-node` with `lat` alone or `lon` alone, and an `update-node` or
+  `move-node` that sets one axis of a node it already holds. The sentence names the node when there is
+  one: `node "n5" is placed with a latitude and no longitude - lat and lon are one placement (null on
+  both means "not on a map yet"), so a node is placed at both or neither, and half a pair is drawn at
+  the centre of the canvas`. An `add-node` carrying half a pair has no node to name yet and answers the
+  same sentence under the subject `node` alone — `node is placed with a longitude and no latitude - …`
+  (gh#687: the clause used to open `move-node is placed …`, an operation that stands nowhere).
   `{ "lat": null, "lon": null }` is still how a node is taken off the map.
 - a coordinate that is not a number in range: `lat: "51.5"` → `node.lat must be a number between -90 and
   90, got "51.5"`; `lat: 91` → `... got 91`. `move-node` applies the same rule to both axes (`move-node.lat
