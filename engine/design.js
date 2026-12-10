@@ -2968,16 +2968,17 @@ function synthesise(demandInput, userOptions, registry) {
     }
   }
 
-  // The PON port limit is a plant-level constraint the validator cannot see, because it belongs to
-  // the OLT part rather than to the tree.
+  // A PON port count is a fact about the design, not a second refusal.
+  //
+  // A plant with more splitter sites than the OLT has ports is refused by `network.capacity`, and
+  // therefore by `network.validate`, whose errors `evaluate` has already copied into this
+  // candidate's reasons (gh#636). The sentence is the gate's because it is the one a planted and
+  // saved file gets, and a second wording pushed here described one fault two ways: the candidate
+  // report said "needs 13 PON port(s) but gpon-b-plus-8 has 8" while the same plant, opened in the
+  // app, said the longer sentence with its way out. One count, one sentence.
   for (const candidate of candidates) {
     if (candidate.technology !== 'pon') continue;
-    const olt = registry.get('olt', opts.pon.olt);
     candidate.settings.ponPortsNeeded = candidate.metrics.splitters;
-    if (candidate.metrics.splitters > olt.ports) {
-      candidate.feasible = false;
-      candidate.reasons.push('needs ' + candidate.metrics.splitters + ' PON port(s) but ' + olt.model + ' has ' + olt.ports);
-    }
   }
 
   const feasible = candidates.filter(function (c) { return c.feasible; });

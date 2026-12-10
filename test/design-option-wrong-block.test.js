@@ -7,9 +7,9 @@
 // Measured on this engine, 24 houses on a 6 x 4 grid at 100 m pitch, head end at 51.4995,-0.1005,
 // `technology: "pon"`:
 //
-//   { pon: { ratios: [8], maxDropM: 50 } }   ok: false - 24 sites, "needs 24 PON port(s) but
-//                                            gpon-c-plus-8 has 8": the caller's own limit is what
-//                                            tells them that OLT cannot serve this estate
+//   { pon: { ratios: [8], maxDropM: 50 } }   ok: false - 24 sites, "the plant needs 24 PON
+//                                            port(s) ... but gpon-c-plus-8 has 8": the caller's
+//                                            own limit is what tells them that OLT cannot serve it
 //   { ratios: [8], maxDropM: 50 }            ok: true, PON 1:8, 3 sites, settings.maxDropM 500
 //
 //   { pon: { ratios: [16] } }                one candidate, "PON 1:16 with 2 splitter site(s)"

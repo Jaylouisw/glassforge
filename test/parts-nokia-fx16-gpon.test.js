@@ -77,7 +77,7 @@ test('a 150-site plant is refused by the 128-port root by name, and not by this 
   assert.strictEqual(fx8.metrics.splitters, 150, 'the plant the refusal is measured on');
   const refusal = fx8.reasons.filter(function (r) { return /PON port\(s\)/.test(r); });
   assert.strictEqual(refusal.length, 1, 'one port refusal: ' + fx8.reasons.join(' / '));
-  assert.strictEqual(refusal[0], 'needs 150 PON port(s) but nokia-fx8-fglt-bplus has 128');
+  assert.strictEqual(refusal[0], 'the plant needs 150 PON port(s) - one feeder fibre per splitter site - but nokia-fx8-fglt-bplus has 128: feed one site from another splitter, which spends one port for the pair, or name an OLT with 150 ports');
   const row = design(BPLUS);
   assert.strictEqual(row.metrics.splitters, 150, 'the same plant, on the new row');
   assert.deepStrictEqual(row.reasons.filter(function (r) { return /PON port\(s\)/.test(r); }), [],

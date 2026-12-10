@@ -3,7 +3,7 @@
 // `network.validate` refuses a second OLT, so an estate that needs 17 to 32 splitter sites cannot be
 // drawn as two sixteen-port chassis - it is refused, and no ladder, ratio or cost model can help it:
 //
-//   needs 32 PON port(s) but gpon-c-plus-16 has 16
+//   the plant needs 32 PON port(s) ... but gpon-c-plus-16 has 16
 //
 // Measured on this engine at 1:32, maxDropM 500, after the merge-down behind gh#486 replaced the
 // k-means escalation: 390 houses on a 15 x 26 grid at 0.0015 deg steps find 18 splitter sites and are
@@ -93,7 +93,7 @@ test('the estate the 16-port rows refuse is designed on the 32-port rows', funct
       row.sibling + ' finds ' + row.sites + ' sites');
     assert.strictEqual(before.ok, false, row.sibling + ' cannot hold ' + row.sites + ' PON ports');
     const reason = before.candidates[0].reasons.join('; ');
-    assert.ok(reason.indexOf('needs ' + row.sites + ' PON port(s) but ' + row.sibling + ' has 16') !== -1,
+    assert.ok(reason.indexOf('the plant needs ' + row.sites + ' PON port(s) - one feeder fibre per splitter site - but ' + row.sibling + ' has 16: feed one site from another splitter, which spends one port for the pair, or name an OLT with ' + row.sites + ' ports') !== -1,
       'refused by name and by count: ' + reason);
 
     // Same estate, same ratio, same ONT: the only change is the root's port capacity.

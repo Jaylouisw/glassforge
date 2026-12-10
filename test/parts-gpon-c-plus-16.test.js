@@ -1,7 +1,8 @@
 'use strict';
 // The GPON OLT ladder was class B+ 8 ports, C+ 8 ports, C++ 16 ports. A plant is a tree with exactly
 // one root (SPEC §1), so a C+ site that needs 9 to 16 PON ports had no row to stand on:
-// gpon-c-plus-8 refused the design by name - "needs 14 PON port(s) but gpon-c-plus-8 has 8" - and the
+// gpon-c-plus-8 refused the design by name - "the plant needs 14 PON port(s) ... but
+// gpon-c-plus-8 has 8" - and the
 // only 16-port row was gpon-c-plus-plus-16, whose class buys 35 dB where a C+ line card buys 32 and
 // whose launch tops at +10 dBm against +7. Three dB of ODN loss the purchased card does not have, on
 // the one card shape a dense C+ chassis ships. gpon-c-plus-16 is that row: the same class as the
@@ -83,7 +84,7 @@ test('an estate needing nine to sixteen PON ports is refused by the 8-port card 
 
   const eight = designOn('gpon-c-plus-8');
   assert.strictEqual(eight.best, null, '8 ports cannot serve ' + sites + ' splitter sites');
-  assert.ok(eight.notes.join(' ').indexOf('needs ' + sites + ' PON port(s) but gpon-c-plus-8 has 8') !== -1,
+  assert.ok(eight.notes.join(' ').indexOf('the plant needs ' + sites + ' PON port(s) - one feeder fibre per splitter site - but gpon-c-plus-8 has 8: feed one site from another splitter, which spends one port for the pair, or name an OLT with ' + sites + ' ports') !== -1,
     'the refusal names the port shortage: ' + eight.notes.join('; '));
 
   const candidate = sixteen.candidates[0];

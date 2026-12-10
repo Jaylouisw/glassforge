@@ -1308,6 +1308,7 @@ function capacity(plant, registry) {
       splitterCascade: 1,
       theoreticalMaxOnts: null,
       splitterPorts: [],
+      ponPorts: null,
       problems: ['capacity needs exactly one olt/headend root, found ' + roots.length]
     };
   }
@@ -1336,6 +1337,7 @@ function capacity(plant, registry) {
       splitterCascade: 1,
       theoreticalMaxOnts: null,
       splitterPorts: [],
+      ponPorts: null,
       problems: []
     };
   }
@@ -1394,6 +1396,7 @@ function capacity(plant, registry) {
   // drawn but never connected to the root is not behind the splitter at all, keeps its own "not
   // connected" warning from `validate`, and is not charged to a port here.
   const splitterPorts = [];
+  let ponPorts = null;
   {
     const parentOf = new Map();
     const seen = new Set();
@@ -1443,6 +1446,35 @@ function capacity(plant, registry) {
         overbooked: used > part.ratio
       });
     }
+
+    // The OLT's ports, counted in feeder fibres (gh#636).
+    //
+    // A splitter site is fed by one fibre from one OLT port - that is what a PON port is, and
+    // `engine/design.js` counts the same figure for the candidates it ranks
+    // (`settings.ponPortsNeeded`). The gate did not, so a plant with nine splitter sites on an
+    // eight-port OLT validated clean, budgeted nine ONTs `ok` and priced a bill of materials: a
+    // plant with a fibre that lands on no port. Measured on this engine before this check, a
+    // `gpon-c-plus-8` (8 ports) with nine `plc-1x8-sca` sites each fed directly from the OLT:
+    // `validate()` answered `errors: []`, the bill of materials bought the twelve-fibre feeders,
+    // and `/budget` answered a verdict for every ONT.
+    //
+    // A port is a fibre that leaves the OLT and ends on a splitter input. The count is of splitter
+    // *sites*, not of splitter nodes, because a cascade is legal and shares a port: the second
+    // splitter is fed by the first one's output, so the pair spends one feeder fibre. A splitter
+    // with a splitter anywhere above it is therefore not a port of its own; a closure on the way
+    // changes nothing, because a closure only splices a fibre through. A splitter drawn but not
+    // connected to the root is not a port either - nothing feeds it yet, it already carries
+    // validate's "not connected" warning, and charging it would refuse a drawing that is still in
+    // progress.
+    ponPorts = 0;
+    for (const node of listOf(plant, 'nodes')) {
+      if (!isEntry(node) || node.type !== 'splitter' || !parentOf.has(node.id)) continue;
+      let ancestralSplitter = false;
+      for (let up = parentOf.get(node.id); up !== undefined; up = parentOf.get(up)) {
+        if (typeOf.get(up) === 'splitter') { ancestralSplitter = true; break; }
+      }
+      if (!ancestralSplitter) ponPorts += 1;
+    }
   }
 
   const ports = olt ? olt.ports : null;
@@ -1471,6 +1503,17 @@ function capacity(plant, registry) {
   if (theoreticalMax !== null && onts.length > theoreticalMax) {
     problems.push(onts.length + ' ONTs exceed ' + ports + ' ports x 1:' + limitRatio + ' = ' + theoreticalMax);
   }
+  // The other limit the chassis has, and the one gh#636 found missing: a splitter site needs a
+  // port of its own, so a plant with more sites than the OLT has ports cannot be built. The
+  // sentence names the count, the model and its ports, and both ways out - cascade two sites
+  // behind one (legal, and one port), or buy a bigger chassis. It is an error, like every other
+  // `capacity` problem, because `validate` pushes these onto its own list: a warning would leave
+  // a saveable plant whose printed plan looks reviewed.
+  if (typeof ports === 'number' && ponPorts !== null && ponPorts > ports) {
+    problems.push('the plant needs ' + ponPorts + ' PON port(s) - one feeder fibre per splitter ' +
+      'site - but ' + olt.model + ' has ' + ports + ': feed one site from another splitter, which ' +
+      'spends one port for the pair, or name an OLT with ' + ponPorts + ' ports');
+  }
 
   return {
     technology: 'pon',
@@ -1482,6 +1525,7 @@ function capacity(plant, registry) {
     splitterCascade: maxCascade,
     theoreticalMaxOnts: theoreticalMax,
     splitterPorts: splitterPorts,
+    ponPorts: ponPorts,
     problems: problems
   };
 }

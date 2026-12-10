@@ -9,7 +9,7 @@
 //
 // Measured on this engine with 360 houses on a 20 x 18 grid at 0.0012 deg lat and lon steps (about
 // 200 m x 125 m), technology pon, 1:32, maxDropM 500, straight-line x1.2: the clustering finds 40
-// splitter sites, gpon-b-plus-32 answers "needs 40 PON port(s) but gpon-b-plus-32 has 32" and
+// splitter sites, gpon-b-plus-32 answers "the plant needs 40 PON port(s) ... gpon-b-plus-32 has 32" and
 // gpon-c-plus-32 the same, and both Nokia rows design it at 40 sites with 360 ONTs. The estate was
 // 300 houses on 15 rows (41 sites) before the coordinate tie-break behind gh#479 moved the clustering;
 // the claim - a 33-to-64-site estate is the rung these rows exist for - is the site count, not the
@@ -112,7 +112,7 @@ test('the 520-house estate the 32-port rows refuse is designed on both Nokia row
     assert.strictEqual(before.candidates[0].metrics.splitters, 36, row.sibling + ' finds 40 sites');
     assert.strictEqual(before.ok, false, row.sibling + ' cannot hold 40 PON ports');
     assert.ok(before.candidates[0].reasons.join('; ').indexOf(
-      'needs 36 PON port(s) but ' + row.sibling + ' has 32') !== -1,
+      'the plant needs 36 PON port(s) - one feeder fibre per splitter site - but ' + row.sibling + ' has 32: feed one site from another splitter, which spends one port for the pair, or name an OLT with 36 ports') !== -1,
     'refused by name and by count: ' + before.candidates[0].reasons.join('; '));
 
     const after = designOn(row.model);
