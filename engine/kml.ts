@@ -156,6 +156,9 @@ interface RefusedGeometry {
   reason: string;
 }
 
+/** One field of a tuple as this reader will accept it: the decimal literal, nothing else. */
+const DECIMAL_FIELD = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
+
 function escapeTag(tag: string): string {
   return String(tag).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -349,6 +352,11 @@ function tupleProblem(bits: string[], lon: number | null, lat: number | null): s
  * looks ordinary in the file a planner is being asked to fix - so the join happens here, before a
  * tuple is judged.
  *
+ * The slip is symmetric. A file written `-0.1 , 51.5` - the space typed *before* the comma, as
+ * `printf "%s , %s"` and hand edits do - splits the same way, into `-0.1`, `,` and `51.5`, and
+ * none of those is a pair; so a token that opens with a comma continues the tuple before it under
+ * the same rules (gh#1031).
+ *
  * The join is bounded by the tuple's own arity: a tuple has at most three fields, so
  * `-0.1,51.5, -0.2,51.6` (a missing altitude written as a trailing comma) stays two pairs rather
  * than reading `-0.2` as the first one's altitude. A token with no value at all - the bare `,` the
@@ -360,6 +368,24 @@ function coordinateTokens(text: string | null | undefined): string[] {
   const tuples: string[] = [];
   for (let i = 0; i < raw.length; i += 1) {
     let tuple = raw[i];
+    // A token that *opens* with a comma is the same slip with the space typed on the other side
+    // ('printf "%s , %s"', a hand edit): it continues the tuple before it, but only when that
+    // tuple is all numeric fields, the union stays within three, and the token either carries the
+    // value it opens with or is a bare comma a following number will fill. A bare comma between
+    // two complete tuples is still a lost coordinate, never a separator the file did not write.
+    if (tuple.startsWith(',') && tuples.length > 0) {
+      const previous = tuples[tuples.length - 1];
+      const fields = previous.split(',');
+      const numeric = fields.every(function (field) { return DECIMAL_FIELD.test(field.trim()); });
+      const carriesValue = /^,[0-9+\-.]/.test(tuple);
+      const withinArity = (previous + tuple).split(',').length <= 3;
+      const filled = carriesValue || (i + 1 < raw.length && /^[0-9+\-.]/.test(raw[i + 1]) &&
+        (previous + tuple + raw[i + 1]).split(',').length <= 3);
+      if (numeric && withinArity && filled) {
+        tuple = previous + tuple;
+        tuples.pop();
+      }
+    }
     // A token that carries a value and ends with a comma has an empty slot a following field fills.
     // Only a number-shaped token continues it, and only while the tuple stays within three fields.
     while (tuple.endsWith(',') &&
