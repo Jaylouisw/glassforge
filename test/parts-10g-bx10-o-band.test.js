@@ -124,4 +124,23 @@ test('over a cable with no O-band figure the budget refuses by naming the window
     'and says what the cable does publish: ' + message);
 });
 
+
+test('a PON is still refused in the O-band: the carriers did not widen with the windows', function () {
+  // Widening WAVELENGTHS must not widen the PON carrier rule. A GPON downstream is 1490 nm (or 1550
+  // for an RF overlay) and upstream is 1310 nm; 1270 is a legal *window* the catalogue can now hold,
+  // and still not a carrier this plant transmits on.
+  const message = (function () {
+    try {
+      budget.opticalBudget({
+        olt: { model: 'gpon-c-plus-8' },
+        ont: { model: 'gpon-ont-4ge' },
+        wavelength: '1270',
+        spans: [{ cable: 'fixture-o-band-drop', lengthM: 1000 }]
+      }, fixtureRegistry);
+    } catch (err) { return String(err && err.message); }
+    return null;
+  })();
+  assert.ok(message !== null, 'a PON budgeted at 1270 nm must be refused');
+  assert.ok(message.indexOf('not 1270 nm') !== -1, 'the refusal must name the carrier rule: ' + message);
+});
 done();
