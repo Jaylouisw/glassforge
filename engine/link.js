@@ -1257,10 +1257,27 @@ function design(input, registry) {
     // a pad sized from one receiver, and a second pad sentence for the same glass reads as a second
     // pad to buy. When both directions name a pad, the sentence says which size to buy - if a size
     // that clears both exists at all.
+    //
+    // The launch-window *range* sentence is not that sentence and is not the same fault twice: it
+    // says the launch the caller asked for is outside an optic's own published window. `txDbm` is one
+    // launch for both passes, and the pass that transmits it is the customer's optic - a duplex pair
+    // forces both ends to publish the same window, so there the two directions say the same thing, but
+    // a single-fibre pair does not. Dropped with the pad band, a circuit priced at a launch the far
+    // module cannot make answered `ok` in silence: -2 dBm from a BX10-U whose ceiling is -3 dBm over
+    // 7 km of glass is clean downstream, clean upstream, and no sentence anywhere on the report.
     const up = opts.direction === 'up' ? budgetResult : budget.pointToPoint(budgetInputs('up'), registry);
     if (up !== budgetResult && up.verdict === 'fail') {
       warnings.push(label + ': fails upstream over the same path - ' + up.reasons.join('; ') +
         sharedPadSentence(budgetResult, up));
+    }
+    // One row at both ends is one optic, so the near end's sentence already named it and the window it
+    // publishes; a second copy would report one fault twice.
+    if (up !== budgetResult && opts.optics.a !== opts.optics.b) {
+      up.warnings.forEach(function (w) {
+        // The band, not the window check: the pad sentence is about one receiver and is appended
+        // last by `pointToPoint`, so only the launch-range warning is taken from the far pass.
+        if (w.indexOf('requested transmit power ') === 0) warnings.push(label + ': ' + w);
+      });
     }
 
     legs.push({
