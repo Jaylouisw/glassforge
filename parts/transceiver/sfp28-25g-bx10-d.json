@@ -1,0 +1,27 @@
+{
+  "kind": "transceiver",
+  "model": "sfp28-25g-bx10-d",
+  "vendor": "cisco",
+  "label": "Cisco SFP-10/25G-BXD-I 25GBASE-BR10 10 km (1330 nm tx / 1270 nm rx, single fibre)",
+  "speedMbps": 25000,
+  "txWavelengthNm": 1330,
+  "rxWavelengthNm": 1270,
+  "reachM": 10000,
+  "txPowerDbmMin": -7,
+  "txPowerDbmMax": 2,
+  "rxSensitivityDbm": -15,
+  "rxOverloadDbm": 2,
+  "polish": "upc",
+  "sourceUrl": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736950.pdf",
+  "tags": [
+    "25000",
+    "25g",
+    "1330nm",
+    "1270nm",
+    "10km",
+    "bidi",
+    "single-fibre",
+    "cisco"
+  ],
+  "notes": "Cisco SFP-10/25G-BXD-I, read at its 25G row of Table 4 (transmit and receive power) in the Cisco 25GBASE SFP28 Modules data sheet, C78-736950-16: average launch power -7.0 to +2.0 dBm, average receive power -15.0 to +2.0 dBm. The pair budget is therefore 8.0 dB (-7.0 minus -15.0), the same 8.0 dB as its partner because the two ends are the same module in mirror. What 8.0 dB buys is the sheet's 10 km class length, not a loss promise: at the 0.35 dB/km this catalogue's G.652.D rows carry at 1310 nm, 10 km would be 3.5 dB of glass and 4.5 dB of headroom - marginal against a 3 dB margin - and no cable row publishes an O-band figure yet, which is the refusal named at the end of this note. Wavelengths: the module transmits 1320-1340 nm (nominal 1330) and receives 1260-1280 nm (nominal 1270) - the mirror of sfp28-25g-bx10-u, which is the end it must be bought with. It publishes txWavelengthNm and rxWavelengthNm and no wavelengthNm, because one window cannot describe a BiDi optic (engine/optic-window.ts, gh#1006); two D ends launch 1330 nm into each other and are refused by name, as is a D end against a duplex optic. Reach: 10 km is the sheet's class length on G.652 SMF, and Cisco's 15 km engineered-link allowance (channel insertion loss under 8 dB, RS-FEC on) is a link budget the planner has to make, not something this row asserts. These are vendor product figures, NOT an IEEE 802.3 class: 802.3cp Clause 159 standardises the 40 km single-fibre 25G link (25GBASE-BR40) at 1289/1314 nm, and the 10 km 1270/1330 device is a vendor part. A different vendor's 25GBASE-BR10 module is a different row: FS SFP28-25G-BX prints launch -2 to +4 dBm and sensitivity -13 dBm, so replace this row with the part actually purchased. The module is dual-rate; this row is the 25G reading, and its 10G reading on the same sheet (-8.2..+0.5 dBm launch, -16.2..+0.5 dBm receive) is budgeted by the sfp-plus-10g-bx10-* rows instead. The row is selectable now, but a circuit will not budget until the cable it rides publishes attenuation at both 1270 and 1330 nm: no cable sheet this catalogue cites prints the O-band, so the budget refuses by naming the window instead of defaulting a fibre loss (SPEC section 8), and the figure has to arrive from a sheet that prints it (gh#1041)."
+}
