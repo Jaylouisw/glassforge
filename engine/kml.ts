@@ -20,6 +20,7 @@
 import * as zlib from 'zlib';
 import { decimalLiteral } from './decimal';
 import { isCoordinate, lonDelta, pathLengthM, wrapLon, type Coordinate } from './geo';
+import { assertCoordinatePrecision } from './design-fields';
 
 /** A coordinate as KML writes it, `lon,lat[,alt]`, with the altitude kept when the file prints one. */
 export interface KmlCoordinate extends Coordinate {
@@ -776,6 +777,10 @@ function routeKey(coords: KmlCoordinate[], precision: number): string {
  */
 export function classify(parsed: ParsedKml | null | undefined, opts?: ClassifyOptions): ClassifiedKml {
   const o = opts || {};
+  // The same rule the demand importer reads (gh#827, gh#1133): `precision` is a count of decimal places, and
+  // `toFixed` coerced `'6'`, `1.5` and `NaN` (to 0 - every point in a degree became one ONT) while
+  // throwing its own RangeError for -1 and 101. See `assertCoordinatePrecision`.
+  assertCoordinatePrecision(o.precision);
   const precision = o.precision === undefined ? 6 : o.precision;
   const seen = new Set<string>();
   const routes: KmlRoute[] = [];

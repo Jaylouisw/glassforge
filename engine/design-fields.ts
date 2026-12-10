@@ -269,6 +269,37 @@ export function assertSingleEntry(entry: unknown, what: string, wording?: Single
 }
 
 /**
+ * The decimal places a coordinate key is written to - refused by name when the caller named a count
+ * `toFixed` cannot write.
+ *
+ * A point's identity, in `demand.dedupe` and in `kml.classify`, is its coordinate written with
+ * `toFixed(precision)` (longitude measured the short way round the antimeridian). `precision`
+ * reached `toFixed` exactly as the caller wrote it in both readers. Measured on this engine:
+ *
+ *   dedupe(points, -1)                     RangeError: toFixed() digits argument must be between 0 and 100
+ *   dedupe(points, 1.5)                    coerced to one place - a dedupe radius nobody asked for
+ *   classify(parsed, { precision: NaN })   coerced to zero places: two houses 400 m apart answered
+ *                                          one point and `duplicates: 1` - one ONT, one drop
+ *
+ * The second reader is why the rule lives here rather than inside `demand.ts`. gh#827 fixed the
+ * demand importer and the KML importer went on coercing, and throwing, the same language sentence:
+ * one option, two readings, and only one of them a refusal. `precision` is a count of decimal
+ * places - a whole number from none to a hundred, which is `toFixed`'s own range - and one
+ * definition is what keeps the two importers from drifting back apart. The KML half is gh#1133.
+ *
+ * `value` is `unknown` because it arrives as API JSON and from JS callers. An absent option is the
+ * reader's default (6 places, about 0.11 m) and is not this guard's business.
+ */
+export function assertCoordinatePrecision(value: unknown): void {
+  if (value === undefined) return;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {
+    throw new TypeError('precision must be a whole number of decimal places between 0 and 100 - a ' +
+      'point\'s identity is its coordinate written with toFixed(precision), so a precision the key ' +
+      'cannot be written at is refused rather than run - got ' + showValue(value));
+  }
+}
+
+/**
  * A block a caller can name options in - `pon`, `active` - and the fields that block reads.
  *
  * `fields` is what the caller's own defaults object holds (`Object.keys(DEFAULTS.pon)`), so a field

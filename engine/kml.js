@@ -26,6 +26,7 @@ exports.parseKmz = parseKmz;
 const zlib = require("zlib");
 const decimal_1 = require("./decimal");
 const geo_1 = require("./geo");
+const design_fields_1 = require("./design-fields");
 /** One field of a tuple as this reader will accept it: the decimal literal, nothing else. */
 const DECIMAL_FIELD = /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/;
 function escapeTag(tag) {
@@ -635,6 +636,10 @@ function routeKey(coords, precision) {
  */
 function classify(parsed, opts) {
     const o = opts || {};
+    // The same rule the demand importer reads (gh#827, gh#1133): `precision` is a count of decimal places, and
+    // `toFixed` coerced `'6'`, `1.5` and `NaN` (to 0 - every point in a degree became one ONT) while
+    // throwing its own RangeError for -1 and 101. See `assertCoordinatePrecision`.
+    (0, design_fields_1.assertCoordinatePrecision)(o.precision);
     const precision = o.precision === undefined ? 6 : o.precision;
     const seen = new Set();
     const routes = [];
