@@ -1667,10 +1667,44 @@ function assertCountsAreOnTheDesign(design, known, what) {
  * class. A lease is a path figure the budget design and the link price, not a setting a project has,
  * so it is refused here by name rather than dropped (gh#963).
  *
+ * The three the plant supplies that this list was missing are the **spans** and the **two ends**.
+ * `network.designForOnt` builds all three from the plant - the route it traced, the root node's OLT
+ * model and the ONT (or transceiver) at the far end - and reads none of them off the body, so a
+ * caller who reused a design's shape had them dropped in silence. Measured on this engine: a plant
+ * of `gpon-b-plus-8` - 240 m of g652d-loose-12 - `plc-1x8-sca` - 60 m of g657a2-drop-2 -
+ * `gpon-ont-1ge` answers ODN 11.266 dB, and `{"spans":[{"cable":"g652d-loose-12","lengthM":20000}]}`
+ * answered the same 11.266 dB and `ok` - a 20 km feeder, 4.40 dB of fibre, priced by nothing, where
+ * the same spans as a design answer **15.613 dB**. A body naming an OLT and an ONT model answered
+ * `200` too, with the plant's own models echoed back under `olt` and `ont`: the request and the
+ * answer disagreed, and neither said so.
+ *
+ * The spans are the one that costs a design - a route is the figure the whole answer hangs on, and a
+ * body that reads complete while pricing a different plant is the shape gh#784 refused one level
+ * down. The rule is the one the rest of this block keeps: the field is refused by name, where the
+ * value belongs is named, and the empty state (`[]`, `null`, `undefined`) still passes.
+ *
  * The empty state is not a claim: `undefined`, `null` and an empty list pass, the rule the active
  * budget's `splitters: []` set, so a form that always sends the key is not refused for sending it.
  */
 const PLANT_SUPPLIED_FIELDS = {
+  spans: {
+    why: 'the spans it prices are the plant\'s own - each ONT\'s route to the OLT, measured on ' +
+      'the nodes and spans the project holds',
+    where: 'POST /api/design/budget takes spans on a design; PUT /api/projects/:id (or an /ops ' +
+      'edit) moves a route the plant holds'
+  },
+  olt: {
+    why: 'the OLT it budgets at is the project\'s root node - its model, launch power, ' +
+      'sensitivity and PON class are that node\'s part',
+    where: 'change the root node\'s model in the plant (PUT /api/projects/:id, or a node edit ' +
+      'on /ops), or budget a design with POST /api/design/budget'
+  },
+  ont: {
+    why: 'the customer end it budgets is the ONT (or transceiver) node at the other end of the ' +
+      'traced path - its model and receiver are that node\'s part',
+    where: 'change the node\'s model in the plant (PUT /api/projects/:id, or a node edit on ' +
+      '/ops), or budget a design with POST /api/design/budget'
+  },
   splices: {
     why: 'the splices it charges come from the plant - one at each closure node, and one at a ' +
       'fusion splice on each splitter',
@@ -1693,6 +1727,35 @@ const PLANT_SUPPLIED_FIELDS = {
       'prices a leased segment on the leg it is bought for'
   }
 };
+
+/**
+ * Refuse a **near miss of a plant-supplied field** by the name it meant.
+ *
+ * `designFields.assertKnownFields` above matches the eight fields a project budget body is *read*
+ * through, and the plant-supplied names are deliberately not on that list - they are refused, not
+ * read - so a near miss of one was suggested by nothing and dropped without a word: `{"span": [...]}`
+ * and `{"splitter": {...}}` read as keys this endpoint has never heard of. Measured on this engine,
+ * the singular `splitter` - the 15 km B+ slip docs/API.md names one endpoint over, where the design
+ * budget answers ODN 4.3 dB against 14.8 dB - answered `200` here with no splitter charged, and
+ * `{"span": [...]}` answered the plant's own spans.
+ *
+ * A key that is an exact member of either list is skipped: the first is a field the budget reads and
+ * the second is refused by the loop below with the sentence that says where it belongs. The refusal
+ * here carries that same sentence, because the caller's next request will carry the name.
+ */
+function assertNoNearMissOfAPlantSuppliedField(body) {
+  const supplied = Object.keys(PLANT_SUPPLIED_FIELDS);
+  for (const key of Object.keys(body)) {
+    if (supplied.indexOf(key) !== -1) continue;
+    if (PROJECT_BUDGET_FIELDS.indexOf(key) !== -1) continue;
+    const suggestion = designFields.suggestField(key, supplied);
+    if (suggestion === null) continue;
+    const entry = PLANT_SUPPLIED_FIELDS[suggestion];
+    throw new TypeError('the project budget does not read "' + key + '" - did you mean "' +
+      suggestion + '"? ' + entry.why + ', so a value in this body would be dropped and every ' +
+      'verdict computed without it; ' + entry.where);
+  }
+}
 
 function assertNoUnreadableValuesOnTheBody(body) {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return;
@@ -1720,6 +1783,11 @@ function assertNoUnreadableValuesOnTheBody(body) {
  */
 function assertProjectBudgetFields(body) {
   designFields.assertKnownFields(body, PROJECT_BUDGET_FIELDS, 'the project budget');
+  // A near miss of a field the plant supplies is named, not dropped - the sentence says where
+  // the value the caller wrote is read.
+  if (typeof body === 'object' && body !== null && !Array.isArray(body)) {
+    assertNoNearMissOfAPlantSuppliedField(body);
+  }
   assertNoUnreadableValuesOnTheBody(body);
 }
 
