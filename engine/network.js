@@ -2118,8 +2118,17 @@ function validate(plant, registry) {
   }
 
   const roots = nodes.filter(function (n) { return n && ROOT_TYPES.indexOf(n.type) !== -1; });
+  // A plant with nothing in it has no root to contradict, and it is a state this API makes on
+  // purpose: `POST /api/projects` takes a name alone ("omit olt, or send null, for a project with no
+  // root yet", docs/API.md) and the shipped UI creates every project that way before anything is
+  // drawn. The rule is about *which* root a derived number belongs to, so it only has work to do
+  // once there is a plant; refusing the empty one made the first edit after the create - a rename -
+  // a 400 reading "exactly one olt or headend node is required, found 0", a sentence about a plant
+  // the write never touched. A plant *with* nodes and no root, or with two roots, is still the
+  // contradiction it always was.
   if (roots.length !== 1) {
-    errors.push(rootCountMessage(roots.length));
+    // ... and only once there is a plant to root: see the comment above.
+    if (nodes.length) errors.push(rootCountMessage(roots.length));
   } else {
     const active = roots[0].type === 'headend';
     if (active && nodes.some(function (n) { return isEntry(n) && n.type === 'splitter'; })) {
@@ -2198,9 +2207,10 @@ function validate(plant, registry) {
       }
     }
   }
-  // From here the root count is either exactly one or already an error, and the per-ONT pass further
-  // down lives inside `if (!errors.length)`. That ordering is what keeps a root-count fault a *plant*
-  // fault: no customer ONT can ever be blamed for it, so the message a caller greps for is unambiguous.
+  // From here the root count is exactly one, nothing is planted yet, or it is already an error - and
+  // the per-ONT pass further down lives inside `if (!errors.length && nodes.length)`. That ordering is
+  // what keeps a root-count fault a *plant* fault: no customer ONT can ever be blamed for it, so the
+  // message a caller greps for is unambiguous.
 
   const spanIds = new Set();
   for (let index = 0; index < spans.length; index++) {
@@ -2416,7 +2426,11 @@ function validate(plant, registry) {
     }
   }
 
-  if (!errors.length) {
+  // Nothing planted means nothing to derive: an empty plant is valid (see the root rule above), and
+  // the passes below are about the root - `capacity()` refuses to report ports for a plant with no
+  // root, which is the right answer for a signal page and the wrong one to save as an error on a
+  // project somebody has only named.
+  if (!errors.length && nodes.length) {
     // Connectivity and cycles, from the OLT outward. One index for this pass: the tree walk, the
     // per-ONT drop check and the per-box splice count below all read the same shape.
     const shape = plantIndex(plant);
