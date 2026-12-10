@@ -2247,7 +2247,17 @@ function validate(plant, registry) {
         const path = traceIndexed(shape, node.id);
         const last = path.spans[path.spans.length - 1];
         const label = node.name || node.id;
-        if (last && last.lengthM > 500) warnings.push('drop to "' + label + '" is ' + last.lengthM + ' m - check the run');
+        // The 500 m figure is the PON's own - `pon.maxDropM`, "the longest run from a splitter site to a
+        // house" (docs/API.md) - and an active plant has neither a splitter nor a drop. Its customer end
+        // is a site the head end is cabled to, so a multi-kilometre run is a normal circuit. The note was
+        // pushed for every `ont` whatever the root was, so a 1 520 m BiDi circuit validated with
+        // 'drop to "Customer 1" is 1520 m - check the run' - on the printed plan, in PON language for a
+        // plant that holds no PON element, and calling a route inside its optic's reach one to "check"
+        // (gh#1035). Reach is `budget.pointToPoint`'s verdict and already refuses a route past `reachM`
+        // by name, so an active plant loses nothing by dropping the sentence.
+        if (roots[0].type === 'olt' && last && last.lengthM > 500) {
+          warnings.push('drop to "' + label + '" is ' + last.lengthM + ' m - check the run');
+        }
       } catch (err) {
         errors.push('ont "' + node.id + '": ' + err.message);
       }

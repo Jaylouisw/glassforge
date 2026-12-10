@@ -187,6 +187,30 @@ test('a long drop is a warning', function () {
   assert.ok(engine.network.validate(p, registry).warnings.some(function (w) { return w.indexOf('check the run') !== -1; }));
 });
 
+// gh#1035: the 500 m note is the PON's own - `pon.maxDropM`, "the longest run from a splitter site to
+// a house" - and an active plant has neither a splitter nor a drop. Its customer end is a site the head
+// end is cabled to, so a multi-kilometre run is a normal circuit. The note was pushed for every `ont`
+// node whatever the root was, so a 1 520 m BiDi site-to-site circuit validated with
+// 'drop to "Customer 1" is 1520 m - check the run' - printed on the plan under Checks, in PON language
+// for a plant that contains no PON element, and calling a route inside its optic's reach (10 km) one to
+// "check". Reach is `budget.pointToPoint`'s verdict, which already refuses a route past `reachM` by
+// name, so nothing is lost by dropping the sentence.
+test('an active plant has no drop, so a long customer leg is not warned about as one', function () {
+  const p = {
+    nodes: [
+      { id: 'h1', type: 'headend', model: 'sfp-1g-bx10-u', lat: 51.5, lon: -0.1 },
+      // 0.0219 deg of longitude at 51.5 is 1 516 m; the span carries its own 1 520 m, so the length
+      // under test is the one written, not a measurement this fixture only approximates.
+      { id: 'c1', type: 'ont', model: 'sfp-1g-bx10-d', lat: 51.5, lon: -0.0781, name: 'Customer 1' }
+    ],
+    spans: [{ id: 's1', from: 'h1', to: 'c1', cable: 'g652d-loose-12', lengthM: 1520 }]
+  };
+  const result = engine.network.validate(p, registry);
+  assert.deepStrictEqual(result.errors, [], result.errors.join(' | '));
+  const drop = result.warnings.filter(function (w) { return w.indexOf('check the run') !== -1; });
+  assert.deepStrictEqual(drop, [], 'an active plant has no drop to check: ' + result.warnings.join(' | '));
+});
+
 test('a span splice count that is not a count is refused, naming the span and the field', function () {
   // `billOfMaterials` feeds span.splices straight into cableToBuy, which refuses text. Nothing
   // checked the field at save time, so a plant with splices: 'two' validated clean and every /bom
