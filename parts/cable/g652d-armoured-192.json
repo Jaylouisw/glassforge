@@ -1,0 +1,30 @@
+{
+  "kind": "cable",
+  "model": "g652d-armoured-192",
+  "vendor": "Corning",
+  "label": "Corning ALTOS gel-free single-armoured 192F G.652.D, direct buried",
+  "fiberCount": 192,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "notes": "THE 192-FIBRE RUNG OF THE SAME CORNING ALTOS GEL-FREE, DOUBLE-JACKET, SINGLE-ARMORED DIRECT-BURIED FAMILY as g652d-armoured-12/24/36/48/60/72/96/144/216/288: part number 192EU5-T4101D20, single-mode OS2, performance option 01, on the same ecatalog family page as 144EU5-T4101D20 and 216EU5-T4101D20.\n\nCONSTRUCTION, PRODUCT-PAGE FIGURES: SIXTEEN active 12-fibre buffer tubes plus TWO filling elements in EIGHTEEN tube positions - the core the 216 fills with eighteen live tubes, here carrying sixteen and two fillers, which is why the two rows share a jacket - 2.5 mm buffer tubes, blue/orange/green/brown/slate/white/red/black/yellow/violet/rose/aqua Telcordia colour code, dielectric central element, water-swellable tape in three layers, corrugated steel tape armor between an inner and an outer polyethylene jacket, three ripcords, 19.9 mm nominal outer diameter, 312 kg/km, 890 N long-term and 2,700 N short-term tensile, minimum bend diameter 598 mm installation / 398 mm operation (299 mm and 199 mm radius), installation -30 to +70 C, operation and storage -40 to +70 C, Telcordia GR-20 and ICEA-640 design and test criteria, USDA Rural Development listing, RoHS. The sheet's installation methods are aerial and direct buried; there is no aerial value in CABLE_USES, so aerial-ness lives in this note and in the tags, and nothing on the sheet is self-supporting - an aerial run needs a messenger or a duct, not a pole bracket.\n\nWHY THE ROW EXISTS: measured on this engine before it was added, design.cableForSpan on the armoured ladder answered g652d-armoured-216 for every span from 145 to 216 strands, because cableFor takes the SMALLEST cable that fits and no rung sat between 144 and 216 - a 145-strand span bought a cable with 71 spare fibres, and a 192-strand span bought 24 more fibres than the route uses. The family page prints 192, and g652d-loose-192 now claims the same count on the duct ladder (Prysmian H09, eight tubes of twenty-four), so the armoured ladder no longer has a reason to skip it: 145-192 strands is one 192, 193-216 is one 216, 217-288 is one 288. Above 288 the design still bundles 2 x 288 and warns.\n\nATTENUATION, AND WHAT KIND OF FIGURE IT IS: the product page publishes MAXIMUM 0.4 dB/km at 1310 nm, 0.4 at 1383 nm and 0.3 at 1550 nm - maxima, not typicals - and no 1490 nm figure at all. This row carries 0.35 / 0.22 / 0.21, the same typical installed row every other G.652.D cable here carries, deliberately: budgeting one buried span at a factory maximum while its duct neighbours are budgeted at typicals prices the same design two ways. 1490 nm is interpolated between the two published windows and is not a citation from Corning or from ITU-T. Hold the supplier to 0.4 dB/km at 1310 nm in the acceptance test and read the as-built OTDR for the budget that gets signed.\n\nTHE DRUM: drumM 2,000 is the catalogue reel and NOT a figure the product page prints, so enter the reel actually ordered before the BOM is priced. The engine rounds drums once per cable model on the aggregated design length, not per span, so a 2,500 m run of this model bills two 2,000 m reels where a 1,500 m run bills one.\n\nOne product data sheet, not a measured build: replace this row with the cable actually purchased, its fibre data sheet and the reel put-up before ordering.",
+  "sourceUrl": "https://ecatalog.corning.com/optical-communications/US/en/Fiber-Optic-Cables/Outdoor/Outdoor-Direct-Buried-Cables/ALTOS%C2%AE-Loose-Tube,-Gel-Free,-Double-Jacket,-Single-Armored-Cable/p/192EU5-T4101D20",
+  "tags": [
+    "corning",
+    "altos",
+    "armoured",
+    "direct-buried",
+    "g.652.d",
+    "192f"
+  ]
+}
