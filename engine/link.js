@@ -38,8 +38,10 @@ const designFields = require('./design-fields');
 // candidate, `network` to warn about a saved plant, and this module to price a leg.
 const cableClass = require('./cable-class');
 // The pair's own windows: a single-fibre pair is one strand, and the default fibre count
-// below reads that fact from the catalogue instead of assuming a duplex pair.
-const opticWindow = require('./optic-window');
+// below reads that fact from the catalogue instead of assuming a duplex pair. The rule lives in
+// `engine/optic-strands.ts` so the auto-designer reads the same one (gh#1020's `link` half landed
+// first; `design.js` bought two-fibre drop cable for the same BiDi pair until it did).
+const opticStrands = require('./optic-strands');
 
 const DEFAULTS = {
   fibres: 2,
@@ -123,14 +125,9 @@ function partModelOption(registry, kind, value, field) {
  * this reader falls back to the duplex default rather than reporting that fault as a fibre count.
  */
 function defaultFibres(optics, registry) {
-  try {
-    const a = opticWindow.of(registry.get('transceiver', optics.a));
-    const b = opticWindow.of(registry.get('transceiver', optics.b));
-    // One strand only when *both* ends are single-fibre; a mixed pair is refused by the budget.
-    return a.tx !== a.rx && b.tx !== b.rx ? 1 : DEFAULTS.fibres;
-  } catch (err) {
-    return DEFAULTS.fibres;
-  }
+  // One strand only when *both* ends are single-fibre; a mixed pair is refused by the budget, and an
+  // unreadable row answers `DEFAULTS.fibres` so the budget raises it with its own sentence.
+  return opticStrands.strandsFor(optics.a, optics.b, registry);
 }
 
 function protectionOf(value) {

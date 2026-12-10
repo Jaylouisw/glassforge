@@ -37,6 +37,10 @@ const cableClass = require('./cable-class');
 const lengthModule = require('./length');
 const street = require('./street');
 const budgetModule = require('./budget');
+// How many strands an optic pair crosses: one for a single-fibre (BiDi) pair, two for duplex. The
+// link planner and this module must not disagree - a BiDi circuit is one fibre, and buying two-fibre
+// cable for it is a purchase order the crew cannot justify. The rule is `engine/optic-strands.ts`'s.
+const opticStrands = require('./optic-strands');
 
 const DEFAULT_LADDER = [
   'g652d-loose-144', 'g652d-loose-96', 'g652d-loose-48', 'g652d-loose-24', 'g652d-loose-12',
@@ -1889,15 +1893,19 @@ function buildActiveTree(demand, opts, registry, optic, graph) {
   const tree = graph
     ? streetTree(graph, opts.headEnd, demand.points, opts, true)
     : euclidTree(opts.headEnd, demand.points, opts.routeFactor);
+  // One strand a terminal for a single-fibre (BiDi) pair, two for duplex: a BiDi circuit rides one
+  // fibre both ways, so a tree of eight BiDi ONTs is an eight-strand trunk, not sixteen, and every
+  // drop is one-fibre cable (gh#1020's `link` half; this builder still assumed duplex).
+  const strands = opticStrands.strandsFor(active.headEndOptic, active.cpeOptic, registry);
 
   emitTerminalTree(plant, tree, {
     rootPlantId: 'n-headend',
     prefix: '',
     pointById: new Map(demand.points.map(function (p) { return [p.id, p]; })),
     terminalModel: active.cpeOptic,
-    terminalFibres: 2,
-    fibresPerTerminal: 2,
-    minFibres: 2,
+    terminalFibres: strands,
+    fibresPerTerminal: strands,
+    minFibres: strands,
     distribution: false,
     purpose: 'tree',
     dropPurpose: 'drop',
@@ -1917,6 +1925,10 @@ function buildActiveHomeRun(demand, opts, registry, optic, graph) {
   const active = Object.assign({}, opts.active, optic);
   const plant = { name: 'Active home-run', nodes: [headEndNode(opts, 'active', active.headEndOptic)], spans: [] };
   const unresolved = [];
+  // One strand a customer for a single-fibre (BiDi) pair, two for duplex: the circuit rides one fibre
+  // both ways, so a home-run is one-fibre drop cable and one strand on the span (gh#1020's `link`
+  // half; this builder hard-coded the duplex pair and billed two strands per customer).
+  const strands = opticStrands.strandsFor(active.headEndOptic, active.cpeOptic, registry);
 
   if (graph) {
     const rootSnap = street.snap(graph, opts.headEnd, { maxSnapM: opts.maxSnapM });
@@ -1942,8 +1954,8 @@ function buildActiveHomeRun(demand, opts, registry, optic, graph) {
         id: 's-' + (i + 1), from: 'n-headend', to: 'n-ont-' + point.id,
         // The drop/ladder rule is `cableForSpan`'s. Restating it here as a magic 300 and a hard-coded
         // model ignored the caller's ladder, so a design could be billed for a cable it excluded.
-        cable: cableForSpan(2, lengthM, opts.ladder, registry).model,
-        lengthM: lengthM, strands: [1, 2], purpose: 'home-run', feedsOnts: 1,
+        cable: cableForSpan(strands, lengthM, opts.ladder, registry).model,
+        lengthM: lengthM, strands: strandList(strands, strands), purpose: 'home-run', feedsOnts: 1,
         route: route
       });
     });
@@ -1956,8 +1968,8 @@ function buildActiveHomeRun(demand, opts, registry, optic, graph) {
       });
       plant.spans.push({
         id: 's-' + (i + 1), from: 'n-headend', to: 'n-ont-' + point.id,
-        cable: cableForSpan(2, lengthM, opts.ladder, registry).model,
-        lengthM: lengthM, strands: [1, 2], purpose: 'home-run', feedsOnts: 1,
+        cable: cableForSpan(strands, lengthM, opts.ladder, registry).model,
+        lengthM: lengthM, strands: strandList(strands, strands), purpose: 'home-run', feedsOnts: 1,
         route: [{ lat: opts.headEnd.lat, lon: opts.headEnd.lon }, { lat: point.lat, lon: point.lon }]
       });
     });
