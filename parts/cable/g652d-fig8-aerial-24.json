@@ -1,0 +1,31 @@
+{
+  "kind": "cable",
+  "model": "g652d-fig8-aerial-24",
+  "vendor": "Prysmian",
+  "label": "Prysmian AeroLink Figure-8 self-supporting aerial cable 24F, G.652.D",
+  "fiberCount": 24,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-503-0124_AeroLink%20Figure-8%20Self-Supporting%20Cable.pdf",
+  "notes": "THE CABLE THIS ROW IS: Prysmian AeroLink Figure-8, dry-tube self-supporting aerial cable - data sheet TLS-DS-A-504-1024 (published as TLS-DS-A-503-0124), ordering example F8D1JKT-12-HB-012-E3, where F8D is the AeroLink Figure-8 dry-tube family, 1JKT the single jacket, 12 the fibres per tube, HB the fibre code (ITU-T G.652.C and .D) and E3 the attenuation code. Construction, from the sheet: 2.5 mm dry (gel-free) buffer tubes of up to twelve fibres round a central strength member, water-blocking tape, an MDPE outer jacket with a ripcord, and an integral 1/4 in EHS (6.6M) galvanized steel messenger bonded to the cable by the jacket web - \"self-supporting design requires no over-lashing, allowing installation in a single pass\". That is the whole reason the product exists: on a wood or concrete pole route the messenger carries the span, so no lashing wire, no lasher and no separate strand is bought with the cable. BUILD: two buffer tubes of twelve - 24 / 12 = 2 - in the sheet's \"4 to 60\" row: 5 buffer tubes, 10.1 x 21.8 mm (0.40 x 0.86 in), 282 kg/km (189 lb/kft), 10,380 m maximum reel. This is the rung an aerial distribution route is usually built on: up to twenty-four drops from one messenger span, and twenty-four strands is four tubes short of the 48 F build, so the same drum carries it.\n\nFIGURES, AND WHAT KIND EACH ONE IS. The sheet prints NO attenuation per window: it prints two fibre/attenuation codes against 1310/1383/1550 nm - E1 = 0.40/0.40/0.30 dB/km and E3 = 0.35/0.35/0.25, both maxima - so the values this row charges (0.35 / 0.22 / 0.21) are the catalogue's G.652.D typical row, the convention g652d-ribbon-36 follows for a sheet that prints the same 0.35/0.35/0.25 set: an aerial span has to budget like the duct rows it competes with, and the maxima are named above so a worse build can be priced from them. 1490 nm is printed nowhere on this sheet at all; 0.22 is the G.652.D typical this catalogue uses at that window on every G.652.D row. A build ordered at E1 is 0.30 at 1550, 0.09 dB/km worse than this row - replace the row with the grade actually ordered. The rest of this note is the sheet's: dynamic bend radius 20 x OD and static 10 x OD (436 mm and 218 mm on this 21.8 mm section), maximum rated cable load with the messenger 14,923 N (3,350 lbf), installation load without it 2,700 N and residual 800 N, crush 220/110 N/cm, operation -40..+70 C and installation -30..+60 C, and typical sag on a 150 ft span of 0.78 / 0.58 / 0.47 ft at 750 / 1,000 / 1,250 lbf. Meets Telcordia GR-20, ICEA 640 and RUS PE90.\n\nWHY THE ROW EXISTS. Aerial plant here was ADSS (g652d-adss-12 through -288, all-dielectric) or a figure-8 DROP (g657a2-fig8-drop-1/2/4/6, six fibres and 300 m at most). The common aerial DISTRIBUTION build - three to forty-eight fibres on a pole route with an integral messenger - had no product at all: ADSS is the dielectric cable for long spans and HV corridors, priced and tensioned as such, and a BOM naming it for a messenger build buys a cable the crew is not installing.\n\nWHAT IT DOES NOT DO. use is feeder and distribution and never drop, so isDropCable is false and cableForSpan's 300 m drop rule can never send a span here (measured below in test/parts-aerolink-fig8.test.js); the row is not in design.js's DEFAULT_LADDER, so no auto-design, BOM total or verdict moves. drumM 2000 is the catalogue's typical putup, NOT the sheet's figure: 35,522 ft / 10,380 m is the MAXIMUM reel length for this build (9,749 m at 72 F, 7,989 m at 96 F), the longest single length shipped rather than a drum anyone stocks - state the drum bought. And the messenger is a cable rating, not a span design: 14,923 N and the sag table are inputs to the pole-and-stay calculation, which this tool does not do. Replace this row with the cable, its fibre grade code and its drum actually purchased before ordering.",
+  "tags": [
+    "aerial",
+    "figure-8",
+    "self-supporting",
+    "messenger",
+    "g652d",
+    "prysmian",
+    "24"
+  ]
+}
