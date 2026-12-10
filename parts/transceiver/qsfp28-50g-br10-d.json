@@ -1,0 +1,29 @@
+{
+  "kind": "transceiver",
+  "model": "qsfp28-50g-br10-d",
+  "vendor": "smartoptics",
+  "label": "Smartoptics SO-QSFP28-50GE-BX10D-3327 50GBASE-BR10 10 km (1330 nm tx / 1270 nm rx, single fibre)",
+  "speedMbps": 50000,
+  "txWavelengthNm": 1330,
+  "rxWavelengthNm": 1270,
+  "reachM": 10000,
+  "txPowerDbmMin": -4.5,
+  "txPowerDbmMax": 4.2,
+  "rxSensitivityDbm": -10.8,
+  "rxOverloadDbm": 4.2,
+  "polish": "upc",
+  "sourceUrl": "https://smartoptics.com/wp-content/uploads/2022/12/so-qsfp28-50ge-bx10d-xxxx.pdf",
+  "tags": [
+    "50000",
+    "50g",
+    "1330nm",
+    "1270nm",
+    "10km",
+    "bidi",
+    "single-fibre",
+    "br10",
+    "802.3cp",
+    "smartoptics"
+  ],
+  "notes": "Smartoptics SO-QSFP28-50GE-BX10D-3327, the 1330 nm transmitting end of the single-fibre 50G pair Smartoptics datasheet 5.0 sells as SO-QSFP28-50GE-BX10D-2733 / -3327, read from that sheet. One vendor's datasheet, not a measurement of the module in the rack: replace every figure here - the launch window, the FEC setting and the as-built losses - with the test report for the module actually purchased before construction, because a second vendor's 50G BiDi prints its own numbers and needs its own row.\n\nWHY THE ROW EXISTS: the mirror of qsfp28-50g-br10-u, and the same gap - the catalogue's 50G ladder was duplex only, so a 50G link with one strand in the duct had nothing to buy on that strand. IEEE 802.3cp-2021 Clause 160 defines 50GBASE-BR10 as a pair: the -D end transmits 1330 nm and hears 1270 nm, the -U end does the reverse, and the class is 6.3 dB of channel insertion loss over 10 km on one 26.5625 GBd PAM4 carrier. Both windows are keys every cable here publishes (gh#1041), so this row budgets on the catalogue rather than on a missing O-band figure.\n\nWHAT THE SHEET PRINTS: the same envelope as the U end - 50GbE, 52.125 Gbps electrical / 53.125 Gbps line, PAM4 QSFP28 on one LC simplex single-mode strand, transmit at 1330 nm (range 1320-1340), receive at 1270 nm (range 1260-1280), average output power per lane -4.5..+4.2 dBm, receiver minimum input power -10.8 dBm, receiver overload +4.2 dBm, power budget 0-6.3 dB, typical reach 10 km, under 4.5 W, 0..70 C, SFF-8472 DDM. The sheet quotes its optical parameters at BER 2.4E-5 and states that 50GbE REQUIRES FEC in the host: a pre-FEC figure, not a post-FEC guarantee, so plan with FEC enabled and read the as-built pre-FEC BER.\n\nFOUR SHEETS CARRY THE SAME FIGURES: this sheet, HUBER+SUHNER CQB-700A07-32 (1271 / 1331 nm channels, launch -4.5..+4.2, average receive -10.8..+4.2, OMA sensitivity better than -8.4), Gigalight GBS-3327500-LRT and E-link LNK-SFP50G-BX10. The row keeps the AVERAGE receive minimum (-10.8 dBm) rather than the OMA sensitivity (-8.4 dBm) because a budget subtracts an average launch from an average receive, so the pair is -4.5 - (-10.8) = 6.3 dB - the class channel loss, and the same 6.3 dB 50GBASE-LR spends.\n\nWHAT THE ENGINE DOES WITH THIS END: launching at 1330 nm is the cheaper direction. On g652d-loose-12 (0.40 dB/km at 1330 from the O-band table, 0.47 at 1270) with two SC/APC matings, 10 km reads ODN 4.60 dB (10 x 0.40 = 4.00 + 0.60), receive -9.10 dBm and 1.70 dB of headroom - inside reach, under the 3 dB margin, so a FAIL. Budget the circuit on the U end's 1270 nm pass (ODN 5.30 dB, 1.00 dB of headroom, measured); this end being 0.7 dB more comfortable is not the circuit being comfortable. The ok band ends at 1.49 km on the 1270 pass: at 1,400 m that pass reads 1.258 dB of ODN and 5.04 dB of headroom, just over the boundary, while the 1330 pass reads 1.16 dB and 5.14 dB. On installed G.652 at 0.33-0.35 dB/km the same 10 km is a 3.5 dB span, which is what the class was written for; the catalogue's O-band ceiling is a worst case, not a measurement.\n\nNO PAD NEEDED: launch ceiling +4.2 dBm equals the receive maximum, so a 500 m span arrives at 3.37 dBm at the loudest launch, still under overload, and the engine answers ok without an attenuator. Reach is refused by name past 10,000 m.\n\nPAIRING: cross-handed - only qsfp28-50g-br10-u transmits 1270 nm and hears this end's 1330 nm. Two D ends are refused by name, a 25G end is refused on rate, and a duplex 50G row (1310 nm) does not pair with a BiDi row. Smartoptics names both ends \"BX10D\" and distinguishes them only by -2733 (1270 tx) and -3327 (1330 tx), so the direction goes on the purchase order as the suffix; that is the opposite of the IEEE U/D convention these rows are named by. The sheet's \"Interface standards\" line says IEEE 802.3cd; the bidirectional 50G device is 802.3cp Clause 160 - the figures are what this row keeps.\n\nHand-select: engine/design.js does not resolve transceivers, so no auto-design moves to this row and no BOM changes. Replace the row with the module actually purchased, its FEC setting and its DDM limits, before pricing a build."
+}
