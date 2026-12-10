@@ -28,7 +28,7 @@ test("the universal 36 F row is three subunits of twelve, rated for both sides o
   assert.strictEqual(part.vendor, "belden", "vendor");
   assert.deepStrictEqual(part.use, ["distribution", "indoor"], "both sides of the wall");
   assert.strictEqual(part.use.indexOf("drop"), -1, "not a drop cable: isDropCable stays false");
-  assert.deepStrictEqual(part.attenuationDbPerKm, { "1310": 0.35, "1490": 0.22, "1550": 0.21 },
+  assert.deepStrictEqual(part.attenuationDbPerKm, { "1270": 0.47, "1310": 0.35, "1330": 0.40, "1490": 0.22, "1550": 0.21 },
     "typical installed row, same as its 12- and 24-fibre siblings");
   assert.strictEqual(part.drumM, 650, "the family 650 m putup for the 36/48/72 counts");
   assert.ok(/GUMTF36/.test(part.sourceUrl), "cites its own Belden sheet: " + part.sourceUrl);

@@ -141,14 +141,16 @@ test('a short span is a pad, not a fail: the launch ceiling is 3.7 dB over overl
 });
 
 test('a catalogue cable still refuses the O-band by name rather than assuming a loss', function () {
+  // g652d-loose-12 used to be the example here; since gh#1041 the G.652.D rows publish the
+  // O-band, so the case uses G.657.B3 (g657b3-drop-1), a class the source table does not name.
   const err = throws(function () {
     budget.pointToPoint({
       headEnd: { model: 'sfp-plus-10g-bx40-u' },
       cpe: { model: 'sfp-plus-10g-bx40-d' },
-      spans: [{ cable: 'g652d-loose-12', lengthM: 20000 }],
+      spans: [{ cable: 'g657b3-drop-1', lengthM: 20000 }],
       connectors: 2
     }, registry);
-  }, 'publishes no attenuation at 1270 nm', 'a 1270 nm circuit on a C-band cable');
+  }, 'publishes no attenuation at 1270 nm', 'a 1270 nm circuit on a cable with no O-band figure');
   // The sentence also names what the cable does publish, so the reader can see the gap is data.
   assert.ok(err.message.indexOf('1310, 1490, 1550') !== -1, err.message);
 });

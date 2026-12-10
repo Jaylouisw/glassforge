@@ -34,8 +34,8 @@ test('the catalogue carries a 2F and a 4F armoured direct-buried drop', function
   // The sheet publishes MAXIMUM 0.40 / 0.30 at 1310 / 1550 and no 1490 figure; both rows carry the
   // family typical row with 1490 interpolated, exactly as the SST-Drop buried rows do against their
   // own 0.40 / 0.40 / 0.30 maximum.
-  assert.deepStrictEqual(two.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
-  assert.deepStrictEqual(four.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(two.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(four.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   // 2 km +/-5% wooden drums: the reel the sheet ships, entered as whole metres.
   assert.strictEqual(two.drumM, 2000);
   assert.strictEqual(four.drumM, 2000);

@@ -36,7 +36,7 @@ test('the flat-drop family is the ResiLink ADF sheet, five counts in one 12-posi
     // The sheet's 18 in reel is 800 m (the other package is 2,450 m); the row used to declare a
     // round 1,000 m no sheet printed.
     assert.strictEqual(part.drumM, 800, model + ' drum');
-    assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+    assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
       model + ' carries the catalogue typical row');
     assert.ok(/E3/.test(part.notes) && /0\.25/.test(part.notes), model + ' quotes the sheet E3 ceiling');
     assert.ok(/replace/i.test(part.notes) && /bought/i.test(part.notes),

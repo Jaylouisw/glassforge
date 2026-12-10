@@ -51,7 +51,7 @@ test('the two rows are the sheet: 96 F in eight tubes, 144 F in twelve', functio
     assert.strictEqual(part.fiberStandard, 'G.652.D', row[0] + ' fibre standard');
     assert.strictEqual(part.vendor, 'Corning', row[0] + ' vendor');
     assert.deepStrictEqual(part.use, ['feeder', 'distribution'], row[0] + ' is feeder and distribution, never drop');
-    assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+    assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
       row[0] + ' attenuation row');
     assert.strictEqual(part.drumM, 2000, row[0] + ' carries the catalogue reel, not a Corning put-up');
     assert.ok(row[3].test(part.sourceUrl), row[0] + ' cites its own Corning part number: ' + part.sourceUrl);

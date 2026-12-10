@@ -53,7 +53,7 @@ test('the armoured rows are 12-fibre tubes inside the printed 12-72 F six-tube b
     assert.strictEqual(part.vendor, 'Corning', model + ' vendor');
     // The sheet publishes MAXIMA (0.4 / 0.4 / 0.3 at 1310 / 1383 / 1550); the row charges the
     // catalogue typical installed row, exactly as g652d-armoured-12/24/48 do.
-    assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+    assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
       model + ' attenuation row');
     assert.strictEqual(fiber.tubeCount(count, part), tubes, count + ' / 12 = ' + tubes + ' tubes');
     assert.ok(/^0(36|60|72)EU5-T4101D20$/.test(part.sourceUrl.split('/').pop()),

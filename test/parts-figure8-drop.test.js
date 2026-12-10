@@ -30,8 +30,8 @@ test('the catalogue carries an aerial drop with an integrated messenger, 2F and 
   assert.deepStrictEqual(four.use, ['drop']);
   // E3 grade is 0.35/0.35/0.25 maximum at 1310/1383/1550 and the sheet prints no 1490 nm figure; the
   // rows carry the catalogue's typical installed row, 1490 interpolated - as every cable here does.
-  assert.deepStrictEqual(two.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
-  assert.deepStrictEqual(four.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(two.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(four.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   // R-18 ply, 2,100 ft / 640 m: the contractor spool a drop order arrives on, not the R-30 ply reel.
   assert.strictEqual(two.drumM, 640);
   assert.strictEqual(four.drumM, 640);
@@ -99,8 +99,8 @@ test('the family carries the 1F and 6F rungs its own ordering table prints', fun
   assert.strictEqual(six.fibersPerTube, 6, 'one 6-fibre buffer tube: ' + six.fibersPerTube);
   // Same E3 typical row and R-18 ply spool as the 2F and 4F rungs: the dimensions block is one row
   // for the whole 1-to-6 range.
-  assert.deepStrictEqual(one.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
-  assert.deepStrictEqual(six.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(one.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(six.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   assert.strictEqual(one.drumM, 640);
   assert.strictEqual(six.drumM, 640);
   assert.deepStrictEqual(one.use, ['drop']);

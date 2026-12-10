@@ -97,14 +97,16 @@ test('two U ends are refused, and so is a 25G end against a 10G partner', functi
   }, 'different rates', '25G against a 10G end');
 });
 
-test('over the catalogue drop ladder the budget still refuses by naming 1270 nm', function () {
-  // g652d-loose-12 publishes 1310/1490/1550. The 25G row is selectable; the circuit is refused
-  // because the cable has no O-band figure, and the sentence names the cable, the window asked for
-  // and the windows it does publish (SPEC section 8). Flip this when a cable sheet prints 1270/1330.
+test('over a cable with no O-band figure the budget still refuses by naming 1270 nm', function () {
+  // This used to run over g652d-loose-12, because no catalogue cable published the O-band. The
+  // default ladder does now (gh#1041), so the case moved to G.657.B3 (g657b3-drop-1), a class the
+  // IEEE table those keys came from does not name: the 25G row is selectable, the circuit is
+  // refused because the cable has no O-band figure, and the sentence names the cable, the window
+  // asked for and the windows it does publish (SPEC section 8).
   const catalogue = new parts.Registry(parts.loadSpecs().specs);
   let message = null;
   try {
-    budget.pointToPoint(circuit({ spans: [{ cable: 'g652d-loose-12', lengthM: 1000 }] }), catalogue);
+    budget.pointToPoint(circuit({ spans: [{ cable: 'g657b3-drop-1', lengthM: 1000 }] }), catalogue);
   } catch (err) { message = String(err && err.message); }
   assert.ok(message !== null, 'expected a refusal, got a budget');
   assert.ok(message.indexOf('publishes no attenuation at 1270 nm') !== -1, message);

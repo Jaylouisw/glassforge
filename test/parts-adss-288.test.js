@@ -36,7 +36,7 @@ test('the 288F SOLO ADSS row is 24 tubes of 12 and names its sheet', function ()
   assert.deepStrictEqual(part.use, ['feeder'], 'feeder only, never drop');
   // The family typical row every cable here carries; the sheet publishes 0.4 / 0.4 / 0.3 MAXIMA at
   // 1310 / 1383 / 1550 nm and no 1490 figure, and the note says to hold the supplier to 0.4.
-  assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   // No drumM, the ADSS family decision: a reel ceiling is not a putup, so the BOM rounds on the
   // engine default rather than buying a long reel for a short spur.
   assert.strictEqual(part.drumM, undefined, 'publishes no drum: ' + part.drumM);

@@ -44,7 +44,7 @@ test('the ribbon 12 F row is one 12-fibre ribbon in one tube', function () {
   assert.strictEqual(part.vendor, 'Corning', 'vendor');
   // The sheet publishes MAXIMA (0.35 / 0.35 / 0.25); the row charges the catalogue's typical
   // installed row so a ribbon trench budgets like the loose-tube and armoured rows at 12 F.
-  assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+  assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
     'attenuation row');
   assert.strictEqual(fiber.tubeCount(12, part), 1, '12 fibres / 12 a ribbon = 1 tube');
   assert.ok(/012EC4-14100D53/.test(part.sourceUrl), 'cites its own Corning part number: ' + part.sourceUrl);
