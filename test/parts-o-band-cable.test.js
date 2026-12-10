@@ -17,7 +17,7 @@
 // classes it does not name (G.654.E, a C-band long-haul glass, and G.657.B3) carry neither, because
 // a figure nobody published would be invented; and a 1270/1330 circuit over a catalogue cable now
 // answers a verdict in both directions.
-const { test, assert, close, done } = require('./harness');
+const { test, assert, close, throws, done } = require('./harness');
 const parts = require('../engine/parts');
 const budget = require('../engine/budget');
 
@@ -111,4 +111,34 @@ test('the PON windows are unchanged: a GPON budget reads the same figures it did
   }, registry);
   close(down.odnLossDb, 0.22, 0.001, 'downstream 1490 nm fibre loss (1.0 x 0.22)');
 });
+test('a BiDi circuit over a cable that publishes no O-band is refused by name, not priced at zero', function () {
+  // The other half of gh#1041: the five rows the O-band table does not name carry no key on purpose,
+  // so a 1270/1330 pair over one of them must reach the budget and be refused with the window named -
+  // never defaulted to 0 dB/km, which would price a whole circuit at a window no sheet published and
+  // make a BiDi span look shorter than it is. Measured on main @ 58960da: the message is
+  // 'cable "g654e-txf-12" publishes no attenuation at 1270 nm (it publishes 1550 nm) - refusing to assume a fibre loss'.
+  const unnamed = specs.filter(function (s) { return s.kind === 'cable' && UNNAMED.indexOf(s.fiberStandard) !== -1; });
+  assert.ok(unnamed.length >= 5, 'both unnamed classes are still in the catalogue: ' + unnamed.length);
+  for (const row of unnamed) {
+    const circuit = {
+      headEnd: { model: 'sfp-plus-10g-bx10-u' },
+      cpe: { model: 'sfp-plus-10g-bx10-d' },
+      spans: [{ cable: row.model, lengthM: 1000 }],
+      splices: 0,
+      connectors: 0
+    };
+    throws(function () { budget.pointToPoint(circuit, registry); },
+      'publishes no attenuation at 1270 nm', row.model + ' refuses the downstream 1270 nm window');
+    throws(function () { budget.pointToPoint(Object.assign({}, circuit, { direction: 'up' }), registry); },
+      'publishes no attenuation at 1330 nm', row.model + ' refuses the upstream 1330 nm window');
+  }
+  // The refusal lists the windows the row does hold, so the reader can see what the cable is worth:
+  // a G.654.E row answers 'it publishes 1550 nm', a G.657.B3 row names its three PON windows.
+  const txf = throws(function () {
+    budget.pointToPoint({ headEnd: { model: 'sfp-plus-10g-bx10-u' }, cpe: { model: 'sfp-plus-10g-bx10-d' },
+      spans: [{ cable: 'g654e-txf-12', lengthM: 1000 }], splices: 0, connectors: 0 }, registry);
+  }, 'it publishes 1550 nm', 'the refusal lists the windows the row holds');
+  assert.ok(/refusing to assume a fibre loss/.test(txf.message), 'the refusal says why it will not default');
+});
+
 done();
