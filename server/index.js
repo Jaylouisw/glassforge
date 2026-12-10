@@ -782,6 +782,14 @@ async function handle(req, res, ctx) {
       // it writes the value it was sent, and the picker draws `project.name` with no fallback.
       const nameIssue = engine.project.mergeNameProblem(body);
       if (nameIssue) return fail(req, res, 400, nameIssue);
+      // The four fields the server writes on the project itself (`id`, `createdAt`, `updatedAt`,
+      // `version`). The merge copies every key the body carries, so a body could backdate the project,
+      // set a `version` no reader can compare, or send an id and an `updatedAt` the write then dropped
+      // - three 200s for values that were stored wrongly or not at all. `mergeStampedProblem` refuses
+      // a value that disagrees with the stored project and accepts the unchanged one, so the
+      // GET-modify-PUT cycle the API documents (a `derived` cache round-trips the same way) still works.
+      const stampedIssue = engine.project.mergeStampedProblem(body, project);
+      if (stampedIssue) return fail(req, res, 400, stampedIssue);
       const candidate = Object.assign({}, project, body, { id: id });
       // `PUT` merges the body into the saved project, so any field the body carries is *written*,
       // and `history` is one nothing else validates. A client that posted its own bookkeeping

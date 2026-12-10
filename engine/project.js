@@ -508,6 +508,71 @@ function mergeNameProblem(body) {
   return null;
 }
 
+/**
+ * The fields the server stamps on a project, and why a body may not set them.
+ *
+ * `createProject` writes `id`, `createdAt`, `updatedAt` and `version`; `apply`, `undo` and
+ * `replacePlant` carry each of them forward rather than read it from the caller (`next.createdAt =
+ * project.createdAt`, `next.version = project.version || 1`). The PUT merge is the one writer that
+ * copies whatever the body carries, and it copied these too: measured over the real server,
+ * `PUT {"createdAt":"1999-01-01T00:00:00.000Z"}` answered 200 and the file then said the project was
+ * created in 1999, and `PUT {"version":"banana"}` stored a schema marker no reader can compare -
+ * while `PUT {"id":"hijacked"}` and `PUT {"updatedAt":"..."}` answered 200 for a value the merge
+ * quietly dropped (`Object.assign(..., { id: id })` and the write's own stamp), which is the same
+ * silence `plantKeyProblem` and the near-miss guard exist for. A project file describes itself; two
+ * of these fields are read off it by a person, and the other two decide which file is which.
+ *
+ * The rule is the one `length.cableToBuy` gives its own answer keys (gh#313): a *returned* field may
+ * be sent back, and is accepted when it agrees with the stored value - that is the GET-modify-PUT
+ * cycle, and `derived` round-trips for the same reason - while a value that disagrees is refused by
+ * name before anything is written. An absent key, or one sent as `undefined`, is not a value and
+ * passes, so a body assembled from form fields keeps working.
+ */
+const STAMPED_FIELDS = [
+  {
+    key: 'id',
+    why: 'the id is the name of the project file, so it follows the path and is not a field a body sets',
+    fate: 'the merge drops a body id and keeps the path, which is a 200 for a value it did not store'
+  },
+  {
+    key: 'createdAt',
+    why: 'the server wrote it when the project was created',
+    fate: 'storing it answers 200 for a project whose creation time is not when it was created'
+  },
+  {
+    key: 'updatedAt',
+    why: 'the server stamps it on the write that lands',
+    fate: 'the write stamps its own value, so storing the body one is not what happens'
+  },
+  {
+    key: 'version',
+    why: 'it is the schema marker this writer writes and every edit carries forward',
+    fate: 'a version no reader can compare would be stored with a 200'
+  }
+];
+
+/** The stamped field a PUT body disagrees with, or `null` when every one it carries agrees. */
+function mergeStampedProblem(body, project) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const stored = project && typeof project === 'object' ? project : {};
+  for (const field of STAMPED_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(body, field.key)) continue;
+    const sent = body[field.key];
+    // An absent value is a round trip that dropped the key, not a value to compare.
+    if (sent === undefined) continue;
+    // `version` is read the way every writer reads it: an older file with none is version 1.
+    const have = field.key === 'version' && (stored.version === undefined || stored.version === null)
+      ? 1 : stored[field.key];
+    if (sent === have) continue;
+    return 'the PUT merge does not set "' + field.key + '" - ' + field.why + ': this body carries ' +
+      showValue(sent) + ' and the project holds ' + showValue(have) + ', and ' + field.fate +
+      '. An unchanged value is the GET-modify-PUT round trip and is accepted, so send the value the ' +
+      'project has or omit the field; this write edits "name", "nodes", "spans" and "history", ' +
+      'and carries a returned "derived" back.';
+  }
+  return null;
+}
+
 function snapshot(project, op, clock) {
   const history = (project.history || []).concat([{
     at: nowIso(clock),
@@ -1009,6 +1074,7 @@ module.exports = {
   plantKeyProblem: plantKeyProblem,
   mergeFieldProblem: mergeFieldProblem,
   mergeNameProblem: mergeNameProblem,
+  mergeStampedProblem: mergeStampedProblem,
   check: check,
   summary: summary,
   nextId: nextId
