@@ -761,11 +761,7 @@ function subtreeWeights(edges, rootId, nodeIds, weightOf) {
 function cableFor(requiredFibres, ladder, registry) {
   // Before the scan: an absent or empty ladder names nothing to buy from, and the sentence below
   // would read as a catalogue miss with an empty list after the colon.
-  if (!ladder || !ladder.length) {
-    throw new Error('the cable ladder is empty or absent - a span is bought from the ladder, so it ' +
-      'needs at least one cable model this catalogue holds; DEFAULT_LADDER lists the drop and ' +
-      'distribution rungs this catalogue stocks');
-  }
+  ladderRungs(ladder);
   let best = null;
   let largest = null;
   for (const model of ladder) {
@@ -781,6 +777,59 @@ function cableFor(requiredFibres, ladder, registry) {
   if (best) return best;
   if (!largest) throw new Error('the cable ladder names no cable this catalogue has: ' + ladder.join(', '));
   return largest;
+}
+
+/** The empty-or-absent sentence, gh#831's, kept in one place now that two branches read it. */
+const EMPTY_LADDER_SENTENCE = 'the cable ladder is empty or absent - a span is bought from the ladder, so it ' +
+  'needs at least one cable model this catalogue holds; DEFAULT_LADDER lists the drop and ' +
+  'distribution rungs this catalogue stocks';
+
+/** A caller's value, in the words a refusal can print: a string is quoted, a list is a list. */
+function ladderValue(value) {
+  if (typeof value === 'string') return 'the model name "' + value + '"';
+  if (value === undefined) return 'undefined';
+  if (value === null) return 'null';
+  if (typeof value === 'number' || typeof value === 'boolean') return 'the ' + typeof value + ' ' + String(value);
+  return 'the ' + typeof value;
+}
+
+/**
+ * The ladder a span is bought from, read as a list of cable model names - or the sentence that says
+ * why it is not one.
+ *
+ * gh#831 gave an empty ladder its own sentence, but put the guard inside `cableFor`, which only the
+ * short branch reaches (`cableForDistribution`, at or below `DROP_CABLE_MAX_M`); the long branch
+ * iterates the caller's ladder itself, before any guard. So one absent ladder was a named sentence at
+ * 300 m and `TypeError: ladder is not iterable` at 301 m, and a bare model name - the exact shape
+ * `design-fields.assertCableLadder` documents for the HTTP surface, "`ladder: 'g652d-loose-12'` read as
+ * DEFAULT_LADDER" - died in `ladder.join is not a function` at any length (gh#1124). `cableForSpan` is
+ * an exported entry point, so the answer must not depend on the span's length or on which internal
+ * call touches the value first.
+ *
+ * Two faults stay distinct, as gh#831 made them: **no rung at all** names the absence and points at
+ * DEFAULT_LADDER, while a ladder of names the catalogue lacks keeps the catalogue-miss sentence that
+ * names them. A third is new here: a value that is not a list is refused as a shape, because iterating
+ * a string walks its characters and a number has no entries at all.
+ */
+function ladderRungs(ladder) {
+  if (ladder === undefined || ladder === null || (Array.isArray(ladder) && !ladder.length)) {
+    throw new Error(EMPTY_LADDER_SENTENCE);
+  }
+  if (!Array.isArray(ladder)) {
+    throw new TypeError('"ladder" is a list of cable model names and this is ' + ladderValue(ladder) +
+      (typeof ladder === 'string'
+        ? ' - one model name is not a ladder: pass ["' + ladder + '"], or omit it (or pass []) to buy ' +
+          'from DEFAULT_LADDER'
+        : ' - a ladder is a list such as ["g652d-loose-12"], or omit it (or pass []) to buy from ' +
+          'DEFAULT_LADDER'));
+  }
+  for (let i = 0; i < ladder.length; i++) {
+    if (typeof ladder[i] !== 'string' || ladder[i] === '') {
+      throw new TypeError('"ladder" is a list of cable model names and position ' + i + ' holds ' +
+        ladderValue(ladder[i]) + ' - a ladder is a list of names, nothing else');
+    }
+  }
+  return ladder;
 }
 
 /**
@@ -857,6 +906,11 @@ const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
  * (a design) or that refusal (a circuit) names the rung to add instead of the caller guessing.
  */
 function cableForSpan(fibres, lengthM, ladder, registry) {
+  // Before the length test, because the shape of the ladder is not a question the span's length
+  // answers: an absent one must not be a named sentence at 300 m and a raw TypeError at 301 m
+  // (gh#1124), and a bare model name reaches `join` on the short branch and the iteration on the long
+  // one with the same two different crashes.
+  ladderRungs(ladder);
   if (lengthM <= DROP_CABLE_MAX_M) {
     return cableForDistribution(fibres, ladder, registry);
   }
