@@ -37,6 +37,9 @@ const designFields = require('./design-fields');
 // The drop class's one definition (engine/cable-class.ts): `design` reads it to choose and to refuse a
 // candidate, `network` to warn about a saved plant, and this module to price a leg.
 const cableClass = require('./cable-class');
+// The pair's own windows: a single-fibre pair is one strand, and the default fibre count
+// below reads that fact from the catalogue instead of assuming a duplex pair.
+const opticWindow = require('./optic-window');
 
 const DEFAULTS = {
   fibres: 2,
@@ -100,6 +103,34 @@ function partModelOption(registry, kind, value, field) {
     ' catalogue carries, and "' + value + '" is not one' + (known.length
       ? ' - ' + kind + ' models: ' + known.join(', ')
       : ' - the ' + kind + ' catalogue is empty'));
+}
+
+/**
+ * The strands a circuit occupies, when the caller names no `fibres`: one each way.
+ *
+ * A duplex pair is two strands - the light leaves on one and comes back on the other - and that is
+ * the `fibres: 2` the link has always defaulted to. A single-fibre (BiDi) pair is **one** strand: a
+ * 1000BASE-BX10-U launches 1310 nm and hears 1490, its -D partner is the mirror image, and both
+ * directions cross the same glass. Charging that circuit the duplex default billed a purchase order
+ * the site cannot use - on the grid fixture in `test/link-bidi-strands.test.js` a leg through one
+ * joint quoted 2 splices and 60 m of splice reserve for a joint that crosses one strand, and a 167 m
+ * run bought 2-fibre drop cable for a circuit that needs one fibre. The pair's windows are the fact,
+ * so the default is read from them; an explicit `fibres` still wins, because pulling a spare strand
+ * alongside the working one is the caller's decision, not the engine's.
+ *
+ * A model the catalogue does not carry, or a row with no readable window, is the budget's refusal
+ * with the budget's own sentence (`pointToPoint` prices the pair after the route is measured), so
+ * this reader falls back to the duplex default rather than reporting that fault as a fibre count.
+ */
+function defaultFibres(optics, registry) {
+  try {
+    const a = opticWindow.of(registry.get('transceiver', optics.a));
+    const b = opticWindow.of(registry.get('transceiver', optics.b));
+    // One strand only when *both* ends are single-fibre; a mixed pair is refused by the budget.
+    return a.tx !== a.rx && b.tx !== b.rx ? 1 : DEFAULTS.fibres;
+  } catch (err) {
+    return DEFAULTS.fibres;
+  }
 }
 
 function protectionOf(value) {
@@ -522,7 +553,9 @@ function options(input, registry) {
   const opticA = optics.a;
   const opticB = optics.b;
 
-  const fibres = o.fibres === undefined ? DEFAULTS.fibres : o.fibres;
+  // The default follows the optic pair: a single-fibre (BiDi) circuit is one strand, a duplex
+  // pair two. `defaultFibres` explains the purchase order that the constant used to get wrong.
+  const fibres = o.fibres === undefined ? defaultFibres(optics, registry) : o.fibres;
   if (!isNum(fibres) || !Number.isInteger(fibres) || fibres < 1) {
     throw new TypeError('fibres must be a positive integer (the fibre count per leg)');
   }
