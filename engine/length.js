@@ -589,7 +589,9 @@ function billOfMaterials(plant, registry, opts) {
     // be a non-negative number" - a missing field named for a span that has one - and at
     // `/api/projects/:id/bom` that sentence was a 500 blaming the server. The span is named here,
     // where the route it produced is still in hand.
-    if (!isFinite(spanRouteM)) {
+    // `network.routeOverflowsM` is the predicate `network.validate` warns on, so the span the write
+    // gate reports and the span this purchase order refuses are one reading of the product.
+    if (network.routeOverflowsM(spanRouteM)) {
       throw new Error('span "' + (span.id || '#' + i) + '" runs ' + bundles + ' cable(s) over ' +
         span.lengthM + ' m, so its route is beyond what this bill of materials can price: the product ' +
         'overflows to Infinity, and a purchase order cannot carry it');

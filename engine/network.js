@@ -324,15 +324,35 @@ function measuredLengthProblem(span, fallbackLabel) {
  * when either figure cannot be read (the span's own fault, which `measuredLengthProblem` and
  * `bundlesCountProblem` already name).
  *
- * This is the figure `length.billOfMaterials` prices, and `routeRoundsAwayM` below is the one place
- * the two decimal places a purchase order is quoted in are decided, so the BOM's refusal and the
- * validator's warning cannot disagree about which spans are priceable (gh#743).
+ * Two finite figures can still make an unrepresentable one - 1e+308 m over 100000 cables is
+ * `Infinity` - and that product is returned rather than folded into `null`, because it is not the
+ * same fault as an unreadable field: `routeOverflowsM` below is the test that names it, and `null`
+ * would leave the validator silent about a span `length.billOfMaterials` refuses to price.
+ *
+ * This is the figure `length.billOfMaterials` prices, and `routeRoundsAwayM` / `routeOverflowsM`
+ * below are the one place each of its two refusals is decided, so the BOM and the validator cannot
+ * disagree about which spans are priceable (gh#743).
  */
 function pulledRouteM(span) {
   const bundles = span.bundles === undefined ? 1 : span.bundles;
   if (!isNum(span.lengthM) || !isBundleCount(bundles)) return null;
-  const routeM = span.lengthM * bundles;
-  return isFinite(routeM) ? routeM : null;
+  return span.lengthM * bundles;
+}
+
+/**
+ * Is a pulled route beyond what a purchase order can carry?
+ *
+ * The product of two finite figures is not always finite (1e+308 m over 100000 cables), and
+ * `length.billOfMaterials` refuses that span by name. This is the predicate behind that refusal, so
+ * the warning `validate` raises at the write gate and the BOM's exception are one rule: it used to
+ * be an `isFinite` test inside the BOM only, and a plant no purchase surface could price answered
+ * `errors: [] warnings: []` on the project page. The truth table is the two infinities and nothing
+ * else: `NaN` is not a route, so it is not a route that overflows either - `routeRoundsAwayM` below
+ * answers `false` for it for the same reason - and a non-number is the unreadable-field channel the
+ * validator already names.
+ */
+function routeOverflowsM(routeM) {
+  return routeM === Infinity || routeM === -Infinity;
 }
 
 /**
@@ -2036,7 +2056,20 @@ function validate(plant, registry) {
       // disagreement is reported where it is made rather than left for the purchase order to find.
       // The threshold is `routeRoundsAwayM`, the same predicate the BOM refuses on.
       const pulled = pulledRouteM(span);
-      if (pulled !== null && routeRoundsAwayM(pulled)) {
+      // The product half of the same rule. Two finite figures can still pull a route no purchase
+      // order can carry - 1e+308 m over 100000 cables is `Infinity` - and `length.billOfMaterials`
+      // refuses that span while this function used to answer `warnings: []`: the project page called
+      // a plant healthy that every purchase surface answers 400 for (`/bom`), or prints as "Cable to
+      // buy unavailable" (`/print`). Same shape as the rounded-away sentence below and the same
+      // decision: a warning, so the plant stays savable, in words that say what it cannot do.
+      if (pulled !== null && routeOverflowsM(pulled)) {
+        const bundles = span.bundles === undefined ? 1 : span.bundles;
+        warnings.push('span "' + span.id + '" runs ' + bundles + ' cable(s) over ' + showValue(span.lengthM) +
+          ' m, so its route is beyond what the bill of materials can price: the product overflows to ' +
+          'Infinity, and a purchase order cannot carry it - a plant is saved with a positive length, ' +
+          'but this one cannot be bought until the span measures a route a double can hold: correct the ' +
+          'length or the bundles count, or delete the span');
+      } else if (pulled !== null && routeRoundsAwayM(pulled)) {
         const measured = span.bundles === undefined || span.bundles === 1
           ? 'measures ' + showValue(pulled) + ' m'
           : 'runs ' + span.bundles + ' cables over ' + showValue(span.lengthM) + ' m, so it pulls ' + showValue(pulled) + ' m';
@@ -2653,6 +2686,7 @@ module.exports = {
   reserveProblem: reserveProblem,
   measuredLengthProblem: measuredLengthProblem,
   routeRoundsAwayM: routeRoundsAwayM,
+  routeOverflowsM: routeOverflowsM,
   SPAN_PURPOSES: SPAN_PURPOSES,
   purposeProblem: purposeProblem,
   showValue: showValue,
