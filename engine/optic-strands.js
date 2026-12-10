@@ -22,25 +22,40 @@
  * every design that worked before this module existed is unchanged.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.strandsOf = strandsOf;
 exports.strandsFor = strandsFor;
 const optic_window_1 = require("./optic-window");
 /** Two, the duplex answer, for a pair this rule cannot read. */
 const DUPLEX_STRANDS = 2;
 /**
+ * The strands a circuit between these two optic models crosses, and the shape it read them as.
+ */
+function strandsOf(headEndModel, cpeModel, registry) {
+    try {
+        if (!registry.has('transceiver', headEndModel) || !registry.has('transceiver', cpeModel)) {
+            return { strands: DUPLEX_STRANDS, shape: 'unknown' };
+        }
+        const headEnd = (0, optic_window_1.of)(registry.get('transceiver', headEndModel));
+        const cpe = (0, optic_window_1.of)(registry.get('transceiver', cpeModel));
+        const headEndSingle = headEnd.tx !== headEnd.rx;
+        const cpeSingle = cpe.tx !== cpe.rx;
+        if (headEndSingle && cpeSingle)
+            return { strands: 1, shape: 'single-fibre' };
+        if (!headEndSingle && !cpeSingle)
+            return { strands: DUPLEX_STRANDS, shape: 'duplex' };
+        // One window pair and one single window: the budget refuses the pair by naming both ends, so the
+        // strand answer is not the fault to report.
+        return { strands: DUPLEX_STRANDS, shape: 'mixed' };
+    }
+    catch {
+        // An optic with no readable window is `optic-pair`'s refusal to raise, not this reader's.
+        return { strands: DUPLEX_STRANDS, shape: 'unknown' };
+    }
+}
+/**
  * The strands a circuit between these two optic models crosses: 1 when both ends are single-fibre,
  * 2 otherwise.
  */
 function strandsFor(headEndModel, cpeModel, registry) {
-    try {
-        if (!registry.has('transceiver', headEndModel) || !registry.has('transceiver', cpeModel)) {
-            return DUPLEX_STRANDS;
-        }
-        const headEnd = (0, optic_window_1.of)(registry.get('transceiver', headEndModel));
-        const cpe = (0, optic_window_1.of)(registry.get('transceiver', cpeModel));
-        return headEnd.tx !== headEnd.rx && cpe.tx !== cpe.rx ? 1 : DUPLEX_STRANDS;
-    }
-    catch {
-        // An optic with no readable window is `optic-pair`'s refusal to raise, not this reader's.
-        return DUPLEX_STRANDS;
-    }
+    return strandsOf(headEndModel, cpeModel, registry).strands;
 }

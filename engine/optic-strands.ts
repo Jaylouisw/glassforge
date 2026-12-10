@@ -37,19 +37,50 @@ export interface TransceiverRegistry {
 const DUPLEX_STRANDS = 2;
 
 /**
+ * Which shape a pair of optic models is - and therefore what a circuit between them crosses.
+ *
+ * `single-fibre` is the one shape that rides one strand; `duplex` is two; `mixed` is one end of each
+ * shape, a pair `engine/optic-pair.ts` refuses before it can light, and `unknown` is a model the
+ * registry does not hold (or a row that publishes no window). The last two are named rather than
+ * folded into `duplex`, because a caller that is about to be refused for the pair, or for the model,
+ * must not first be refused for a strand count it would never get to pull: the budget owns those
+ * sentences, and a fibre count is the wrong place to surface them.
+ */
+export type CircuitShape = 'single-fibre' | 'duplex' | 'mixed' | 'unknown';
+
+export interface StrandReading {
+  /** Strands the circuit crosses: 1 for a single-fibre pair, 2 for everything else. */
+  strands: 1 | 2;
+  shape: CircuitShape;
+}
+
+/**
+ * The strands a circuit between these two optic models crosses, and the shape it read them as.
+ */
+export function strandsOf(headEndModel: unknown, cpeModel: unknown, registry: TransceiverRegistry): StrandReading {
+  try {
+    if (!registry.has('transceiver', headEndModel) || !registry.has('transceiver', cpeModel)) {
+      return { strands: DUPLEX_STRANDS, shape: 'unknown' };
+    }
+    const headEnd = of(registry.get('transceiver', headEndModel));
+    const cpe = of(registry.get('transceiver', cpeModel));
+    const headEndSingle = headEnd.tx !== headEnd.rx;
+    const cpeSingle = cpe.tx !== cpe.rx;
+    if (headEndSingle && cpeSingle) return { strands: 1, shape: 'single-fibre' };
+    if (!headEndSingle && !cpeSingle) return { strands: DUPLEX_STRANDS, shape: 'duplex' };
+    // One window pair and one single window: the budget refuses the pair by naming both ends, so the
+    // strand answer is not the fault to report.
+    return { strands: DUPLEX_STRANDS, shape: 'mixed' };
+  } catch {
+    // An optic with no readable window is `optic-pair`'s refusal to raise, not this reader's.
+    return { strands: DUPLEX_STRANDS, shape: 'unknown' };
+  }
+}
+
+/**
  * The strands a circuit between these two optic models crosses: 1 when both ends are single-fibre,
  * 2 otherwise.
  */
 export function strandsFor(headEndModel: unknown, cpeModel: unknown, registry: TransceiverRegistry): 1 | 2 {
-  try {
-    if (!registry.has('transceiver', headEndModel) || !registry.has('transceiver', cpeModel)) {
-      return DUPLEX_STRANDS;
-    }
-    const headEnd = of(registry.get('transceiver', headEndModel));
-    const cpe = of(registry.get('transceiver', cpeModel));
-    return headEnd.tx !== headEnd.rx && cpe.tx !== cpe.rx ? 1 : DUPLEX_STRANDS;
-  } catch {
-    // An optic with no readable window is `optic-pair`'s refusal to raise, not this reader's.
-    return DUPLEX_STRANDS;
-  }
+  return strandsOf(headEndModel, cpeModel, registry).strands;
 }

@@ -117,8 +117,9 @@ function partModelOption(registry, kind, value, field) {
  * the site cannot use - on the grid fixture in `test/link-bidi-strands.test.js` a leg through one
  * joint quoted 2 splices and 60 m of splice reserve for a joint that crosses one strand, and a 167 m
  * run bought 2-fibre drop cable for a circuit that needs one fibre. The pair's windows are the fact,
- * so the default is read from them; an explicit `fibres` still wins, because pulling a spare strand
- * alongside the working one is the caller's decision, not the engine's.
+ * so the default is read from them. An explicit `fibres` that is larger still wins, because pulling a
+ * spare strand alongside the working one is the caller's decision, not the engine's; one that is
+ * smaller is refused before the route is measured, by the guard at the read below.
  *
  * A model the catalogue does not carry, or a row with no readable window, is the budget's refusal
  * with the budget's own sentence (`pointToPoint` prices the pair after the route is measured), so
@@ -555,6 +556,25 @@ function options(input, registry) {
   const fibres = o.fibres === undefined ? defaultFibres(optics, registry) : o.fibres;
   if (!isNum(fibres) || !Number.isInteger(fibres) || fibres < 1) {
     throw new TypeError('fibres must be a positive integer (the fibre count per leg)');
+  }
+  // A circuit cannot be pulled on fewer strands than its optic pair crosses. The `fibres` option is
+  // there so a caller can buy a spare strand, and asking for MORE than the pair needs stays their
+  // order; asking for fewer buys a cable that cannot carry the circuit, and because
+  // `splicesPerJoint` defaults to `fibres` it also undercounts every joint. Measured on the grid in
+  // `test/link-fibres-floor.test.js`, a duplex pair with `fibres: 1` answered `ok: true` with 1
+  // splice and 592.32 m of BOM where its two strands make 2 splices and 622.32 m - a 30 m splice
+  // reserve the crew does not get, for a 1310 nm launch in both directions down one fibre. Only a
+  // pair this reader can see is duplex is taken here: a mixed pair and an unknown model are refused
+  // by the budget with sentences that name the pair / the models that exist, and that fault is not a
+  // fibre count.
+  if (o.fibres !== undefined) {
+    const reading = opticStrands.strandsOf(opticA, opticB, registry);
+    if (reading.shape === 'duplex' && fibres < reading.strands) {
+      throw new TypeError('a duplex optic pair needs ' + reading.strands + ' strands per leg: "' +
+        opticA + '" transmits and hears on one window, so each direction is its own fibre, and this ' +
+        'link asks for ' + fibres + '. Ask for ' + reading.strands + ' or more (a spare strand is the ' +
+        "caller's order), or name a single-fibre (BiDi) -U/-D pair, the one circuit that rides one strand.");
+    }
   }
   const connectors = o.connectors === undefined ? DEFAULTS.connectors : o.connectors;
   if (!isNum(connectors) || !Number.isInteger(connectors) || connectors < 0) {
