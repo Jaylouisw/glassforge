@@ -23,7 +23,14 @@ const design = engine.design;
 const fiber = engine.fiber;
 const length = engine.length;
 
-test('the 216F loose-tube row is 18 tubes of 12 and names its provenance', function () {
+// This row used to name ITU-T G.652 as its source and its vendor as 'generic'. G.652 publishes a glass,
+// not a cable - no jacket, no tube, no reel, no tensile - so a BOM line for a 216-strand duct span
+// carried figures whose owner never built the cable, and "generic" named no owner at all. It cites
+// Prysmian H07a now, because H07a's physical table prints a 216 column (18.0 mm, 270 kg/km, 220 mm) and
+// H09 - the sheet its 144 and 288 neighbours cite - runs 12/24/48/72/96/144/192/288 and prints no 216.
+// The build does not move: H07a's tubes hold 12 fibres each, so 216 is still 18 tubes of 12, and 18 <=
+// the sheet's "up to 22 tubes in two layers".
+test('the 216F loose-tube row is 18 tubes of 12 and cites the sheet that prints 216', function () {
   const part = registry.get('cable', 'g652d-loose-216');
   assert.strictEqual(part.fiberCount, 216);
   // 216 / 12 = 18 tube positions - the standard stranded build between 144 and 288.
@@ -36,7 +43,13 @@ test('the 216F loose-tube row is 18 tubes of 12 and names its provenance', funct
   // The family typical row; the G.652.D maxima are 0.40 / 0.30 dB/km at 1310-1625 / 1530-1565 nm.
   assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
   assert.strictEqual(part.drumM, 2000, 'a typical stranded putup, stated as typical in notes');
-  assert.ok(part.sourceUrl.indexOf('T-REC-G.652') !== -1, part.sourceUrl);
+  assert.strictEqual(part.vendor, 'Prysmian', 'a cable vendor, not the "generic" placeholder it carried');
+  assert.ok(part.sourceUrl.indexOf('H07a') !== -1,
+    'the row cites the cable sheet that prints a 216 column, not the ITU-T G.652 fibre recommendation: ' + part.sourceUrl);
+  // 18 tubes against H07a's printed "up to 22 tubes in two layers" - 4 spare positions at 216.
+  assert.ok(fiber.tubeCount(216, part) <= 22, 'H07a: up to 22 tubes in two layers');
+  assert.ok(/H09/.test(part.notes) && /216/.test(part.notes),
+    'notes say why this row cites H07a and its neighbours cite H09');
   assert.ok(/replace/i.test(part.notes), 'notes carry the replacement caveat');
   const check = engine.parts.validateSpec(part);
   assert.ok(check.ok, 'g652d-loose-216 validates: ' + check.errors.join('; '));
