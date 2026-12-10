@@ -1,6 +1,7 @@
 'use strict';
 // The stranded loose-tube ladder in this catalogue runs 12 / 24 / 36 / 48 / 60 / 72 / 96 / 144 / 216
-// / 288 in the rows, and the Prysmian H09 sheet every one of those rows cites prints a 192 column
+// / 288 in the rows, and the Prysmian H09 sheet the 144 and 288 rows cite prints a 192 column
+// beside them (the 216 row cites H07a since gh#1034, which is why this note names the sheet it reads)
 // beside them: 8x24f, 12.0 mm, 180 kg/km - the 145..192 fibre rung. The ribbon family got its 192
 // rung (gh#991) for exactly this band; the stranded family did not, so a 145-192 strand duct span
 // answered g652d-loose-216 and bought 24 fibres of cable it cannot use, and on the DEFAULT_LADDER -

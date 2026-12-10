@@ -1,0 +1,26 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-1g-bx40-da",
+  "vendor": "cisco",
+  "label": "Cisco GLC-BX40-DA-I 1000BASE-BX40-DA 40 km (1490 nm tx / 1310 nm rx, single fibre)",
+  "speedMbps": 1000,
+  "txWavelengthNm": 1490,
+  "rxWavelengthNm": 1310,
+  "reachM": 40000,
+  "txPowerDbmMin": -5,
+  "txPowerDbmMax": 3,
+  "rxSensitivityDbm": -25,
+  "rxOverloadDbm": 3,
+  "polish": "upc",
+  "sourceUrl": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html",
+  "tags": [
+    "1000",
+    "1490nm",
+    "1310nm",
+    "40km",
+    "bidi",
+    "single-fibre",
+    "cisco"
+  ],
+  "notes": "THE 1490 nm TRANSMITTER OF THE 40 km SINGLE-FIBRE FAMILY - the alternative downstream Cisco sells beside GLC-BX40-D-I, and the row the catalogue's sfp-1g-bx40-u note asked for. Same power figures, same 19 dB channel loss, same 40 km class as the -D; one field is different, and it is the one the pairing rule reads: this part launches on 1490 nm instead of 1550 and therefore hears on 1310.\n\nFIGURES, from the Cisco SFP Modules for Gigabit Ethernet Applications data sheet, Table 3 (Main optical parameters), row GLC-BX40-DA-I: transmit power range -5 to +3 dBm, receive power range -25 to +3 dBm, maximum channel insertion loss 19 dB on G.652 SMF, transmit wavelength range 1480 to 1500 nm, receive range 1260 to 1360 nm; Table 2 gives the declared operating distance of 40 km. Nothing here is derived except where a sentence says so.\n\nWHAT KIND OF FIGURE THIS IS: a module datasheet, not a class limit - 1000BASE-BX40 is not an IEEE 802.3 class (802.3ah defines the 10 km BX10 member), so this row is priced from the sheet above and not from a standard. Replace every figure with the test report for the module actually purchased before pricing a build, and read the label on the module: -D and -DA are one letter apart and nothing else tells them apart.\n\nWHAT IT PAIRS WITH, which is the whole purpose of the row and a smaller prize than the -U note used to promise. The pairing rule is exact - the head end's transmit window must be the customer's receive window, and the reverse - so this row (1490 out, 1310 in) mates with an optic that transmits on 1310 and states 1490 as its receive window. In this catalogue that is sfp-1g-bx10-u alone. It does NOT mate with sfp-1g-bx40-u: Cisco prints that part's receive range as 1480-1600 nm, but the row states one window (1550), and 1490 is not it, so the pair is refused by name. Nor with sfp-1g-bx40-d, the other alternative at the same end of a link: it launches on 1550 nm and hears on 1310, so neither window here lines up with it. Nor with sfp-1g-bx10-d, which launches on 1490 as well - two 1490 nm lasers cannot hear each other - nor with itself. The two -D parts are alternatives, never partners.\n\nMEASURED, by driving budget.pointToPoint rather than reading this note. 10 km of g652d-loose-12, no splices, two SC/APC matings, head end this row and customer sfp-1g-bx10-u: downstream this row launches on 1490 nm, ODN 2.80 dB (2.2 of fibre at 0.22 dB/km + 0.6 for the two matings), receive -7.80 dBm, headroom 11.70 dB, verdict ok, budgetDb 14.5 - this row's -5 dBm launch floor against the -U's -19.5 dBm sensitivity, so the customer's receiver is what the width is measured from, not this optic's. Upstream the -U launches on 1310 nm, ODN 4.10 dB (3.5 + 0.6), receive -13.10 dBm, headroom 11.90 dB, budgetDb 16.0 (the -U's -9 floor against this row's -25 dBm sensitivity). Both directions are ok.\n\nWHAT THE EXTRA 30 km BUYS, and what it does not: against the same 10 km plant built from a BX10 pair (sfp-1g-bx10-u / sfp-1g-bx10-d), headroom moves from 6.40 to 11.70 dB downstream and from 7.70 to 11.90 dB upstream - 5.3 and 4.2 dB more head end - and the reach verdict does not move at all, because the shorter optic is still the customer's 10 km part: at 11 km this plant reads 11.48 dB of headroom and fail, with 'the route is 11000 m but the shorter optic reaches 10000 m'. A -DA at the head end is a margin purchase in this catalogue, not a reach purchase, and a planner who wants 40 km needs a far end whose receive window is 1490 at 40 km, which no row here carries yet.\n\nTHE 19 dB TRAP, inherited from the -D and -U rows: Cisco prints a 19 dB maximum channel insertion loss, 1 dB tighter than the 20 dB arithmetic width (launch floor minus sensitivity) this engine charges. The engine does not model the 19 dB cap, so hold an installed span to 19 dB of measured loss at acceptance even when this tool answers ok.\n\nOVERLOAD: the +3 dBm launch ceiling equals the receiver maximum of both this row and sfp-1g-bx10-u, so a 0 m patch with two matings reads -5.6 dBm against +3 and needs no pad; neither direction of this pair needs an attenuator."
+}

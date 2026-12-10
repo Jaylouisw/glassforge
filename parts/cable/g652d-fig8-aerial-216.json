@@ -1,0 +1,31 @@
+{
+  "kind": "cable",
+  "model": "g652d-fig8-aerial-216",
+  "vendor": "Prysmian",
+  "label": "Prysmian AeroLink Figure-8 self-supporting aerial cable 216F, G.652.D",
+  "fiberCount": 216,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-503-0124_AeroLink%20Figure-8%20Self-Supporting%20Cable.pdf",
+  "tags": [
+    "aerial",
+    "figure-8",
+    "self-supporting",
+    "messenger",
+    "g652d",
+    "prysmian",
+    "216"
+  ],
+  "notes": "THE TOP RUNG OF THE AEROLINK FIGURE-8 LADDER. Prysmian AeroLink Figure-8 data sheet TLS-DS-A-504-1024 (published as TLS-DS-A-503-0124), fibre-count table, row \"156 to 216\": recommended part number F8D1JKT-12-AA-216-BB (General Cable XX2164M1Y-DT), EIGHTEEN buffer tubes, 0.63 x 1.09 in / 15.9 x 27.6 mm cable section, 251 lb/kft / 374 kg/km, maximum reel length 18,417 ft / 5,615 m, and typical sag on a 150 ft span of 1.04 / 0.78 / 0.62 ft at 750 / 1,000 / 1,250 lbf. Eighteen tubes of twelve is 216 = 18 x 12 - the sheet's own arithmetic, and its last row - so this row addresses T01-F01 .. T18-F12.\n\nWHY THE ROW EXISTS. Above an 8-tube 96 the sheet prints 108..144 and 156..216 and the catalogue had neither, so a 156-strand aerial route bought ceil(156 / 48) = 4 parallel 48s. Measured on this engine: design.cableFor(216, [g652d-fig8-aerial-48, -24, -12]) answers g652d-fig8-aerial-48 before this row, which the builder bills as bundles = ceil(216 / 48) = 5; with the four rungs in the ladder the same call answers g652d-fig8-aerial-216 at bundles 1.\n\n216 IS THE CEILING, NOT A CONVENIENCE. The sheet's table ends at 216: there is no 288 F AeroLink Figure-8 row, so a span above 216 strands is genuinely two cables (ceil(217 / 216) = 2) and the builder's parallel-pull warning is the honest answer - do not read this row as a promise that 300 strands is one cable. The 216 build also prints the SAME 15.9 x 27.6 mm section and 374 kg/km as the 144 build, so between those two the difference is glass and 153 m of reel length, not cable size.\n\nFIGURES, AND WHAT KIND EACH ONE IS. The sheet prints attenuation only as two codes - E1 = 0.40 / 0.40 / 0.30 and E3 = 0.35 / 0.35 / 0.25 dB/km at 1310 / 1383 / 1550 nm, both MAXIMA - so 0.35 / 0.22 / 0.21 is the catalogue's G.652.D typical row (the g652d-fig8-aerial-12/24/48 convention), and 1490 nm is printed nowhere on the sheet. 5,615 m is a maximum length shipped; drumM 2000 is the catalogue's typical put-up - state the drum bought. The 18-tube tray is a closure question too: a 216-fibre tray needs a closure that terminates eighteen tubes, not a 12-tube one.\n\nUSE. feeder and distribution, never drop, so cableForSpan's 300 m drop rule cannot send a span here. Not on DEFAULT_LADDER, so no stored design re-ranks. One vendor's sheet for one build, not a measured install: replace every figure with the cable actually purchased before pricing a build."
+}

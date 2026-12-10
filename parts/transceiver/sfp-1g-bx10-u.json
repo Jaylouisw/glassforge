@@ -1,0 +1,23 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-1g-bx10-u",
+  "vendor": "generic",
+  "label": "SFP 1000BASE-BX10-U 10 km (1310 nm tx / 1490 nm rx, single fibre)",
+  "speedMbps": 1000,
+  "txWavelengthNm": 1310,
+  "rxWavelengthNm": 1490,
+  "reachM": 10000,
+  "txPowerDbmMin": -9,
+  "txPowerDbmMax": -3,
+  "rxSensitivityDbm": -19.5,
+  "rxOverloadDbm": -3,
+  "polish": "upc",
+  "sourceUrl": "https://standards.ieee.org/ieee/802.3/7071/",
+  "notes": "IEEE 802.3 Clause 59, 1000BASE-BX10-U: average launch power -9.0..-3.0 dBm at 1310 nm (Table 59-4), receive sensitivity -19.5 dBm and receive overload -3.0 dBm in the 1480-1500 nm receive window (Table 59-7), 10 km class reach. These are the recommendation's class limits, not a module datasheet; a bought BX10-U module is usually specified a little better, and these figures must be replaced with the part actually purchased before a build is priced. The window pair is the reason the row has two fields: it launches on 1310 nm and hears on 1490, and its partner sfp-1g-bx10-d is the mirror image, so both directions ride one strand - a budget that read one window in both directions would price the whole circuit at 1310 nm. The arithmetic width is 10.5 dB (-9.0 launch floor minus -19.5 sensitivity), and it is measured, not assumed: driven through budget.pointToPoint on 10 km of g652d-loose-12, downstream answers ODN 4.10 dB (3.5 fibre + 0.6 for two SC/APC matings), receive -13.10 dBm and headroom 6.40 dB, verdict ok; upstream the -D launches on 1490 at 0.22 dB/km, so the reverse pass is ODN 2.80 dB, -11.80 dBm and 7.70 dB of headroom. Two verdicts, and they disagree at length: at 20 km it reads 7.60 dB of ODN, -16.60 dBm and headroom 2.90 dB, which is fail with both reasons - \"headroom 2.9 dB is below the 3 dB design margin\" and \"the route is 20000 m but the shorter optic reaches 10000 m\". Inside the 10 km class reach the reach verdict is the one that binds: at 10 km the pair still has 6.40 dB of headroom, and the bare-fibre limit at a 3 dB margin would be 19.7 km downstream with two connectors, so this row is a 10 km optic in this tool rather than a 19 km one. Launch ceiling equals receive overload (-3.0 dBm), so a 0 m patch with two matings reads -9.6 dBm against -3.0 and needs no pad. A single-fibre run needs a -U at one end and a -D at the other: -U against -U is refused by name (\"the head-end optic \\\"sfp-1g-bx10-u\\\" transmits at 1310 nm and hears at 1490 nm, the customer optic \\\"sfp-1g-bx10-u\\\" transmits at 1310 nm and hears at 1490 nm - a link needs each receiver on the other end's transmit window\"), and so is pairing either with a duplex optic. The 10 km is the class reach the standard specifies for a 1.25 Gbd signal on G.652, not a promise about the installed span.",
+  "tags": [
+    "1000",
+    "1310nm",
+    "bidi",
+    "single-fibre"
+  ]
+}

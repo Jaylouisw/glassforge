@@ -27,6 +27,8 @@
 
 const partsModule = require('./parts');
 const designFields = require('./design-fields');
+const opticWindow = require('./optic-window');
+const opticPair = require('./optic-pair');
 
 const DEFAULT_SPLICE_MODEL = 'fusion';
 const DEFAULT_CONNECTOR_MODEL = 'sc-apc';
@@ -49,6 +51,18 @@ const DEFAULT_WAVELENGTH = { down: '1490', up: '1310' };
 const PON_WAVELENGTH_BY_DIRECTION = { down: ['1490', '1550'], up: ['1310'] };
 
 /**
+ * The windows a PON *plant* is budgeted at, downstream first - what its cable has to carry.
+ *
+ * `PON_WAVELENGTH_BY_DIRECTION.down` holds two legal windows because an RF video overlay rides 1550 nm;
+ * the overlay is optional, so only the first downstream window (1490 nm) is required of a cable. The
+ * upstream pass is 1310 nm and `direction: 'up'` is a budget the plant surfaces offer, so a cable that
+ * publishes 1490 nm alone is still a plant that cannot be priced. Derived from the map above rather
+ * than written out again, because two lists of "what a PON transmits on" is how the pair rule and the
+ * budget came apart (gh#1006).
+ */
+const PON_PLANT_WINDOWS = [PON_WAVELENGTH_BY_DIRECTION.down[0], PON_WAVELENGTH_BY_DIRECTION.up[0]];
+
+/**
  * The wavelength a budget was asked for, or `undefined` when the caller named none.
  *
  * A value that is *present and unusable* used to fall through `design.wavelength || default`: an
@@ -57,8 +71,9 @@ const PON_WAVELENGTH_BY_DIRECTION = { down: ['1490', '1550'], up: ['1310'] };
  * This is the readability half only, and it is a fact about the request, not the plant: no optic in
  * the catalogue is budgeted at "1550 ", so a headend root has no more use for the value than an OLT
  * root and the answer is one 400 either way. The PON **pair** rule is deliberately not part of it -
- * an active link runs both directions at its optic's own window, and a legal window that is not this
- * optic's stays `pointToPoint`'s per-optic sentence, row by row.
+ * an active link runs each direction at the window of the optic that launches in it - one window for a
+ * duplex pair, the launch window for a single-fibre one (gh#1006) - and a legal window that is neither
+ * stays `pointToPoint`'s per-optic sentence, row by row.
  *
  * Absent and `null` are absent: `null` means "not set" everywhere else in this model.
  *
@@ -113,7 +128,7 @@ function assertPonWavelength(design) {
 }
 
 /**
- * The wavelength an active link is budgeted at: the optic's own, unless the caller named one.
+ * The wavelength an active link is budgeted at: the launching optic's own, unless the caller named one.
  *
  * Absent (`undefined`/`null`) is the documented default and echoes as the optic's window. A value
  * that is *present* is read or refused. It used to be `String(design.wavelength || headEnd.wavelengthNm)`,
@@ -318,16 +333,27 @@ function requireFigure(part, kind, field, consequence) {
 }
 
 function cableAttenuation(cable, wavelength) {
+  const problem = attenuationProblem(cable, wavelength);
+  if (problem) throw new Error(problem);
+  return cable.attenuationDbPerKm[String(wavelength)];
+}
+
+/**
+ * Why this cable cannot be priced at this window, or `null` when it can.
+ *
+ * The sentence `cableAttenuation` throws, on its own, so the plant gate can ask the same question the
+ * budget asks and answer it in the same words (`network.validate`, gh#1023). A gate that re-typed the
+ * rule is how the two surfaces came to disagree in the first place: a 1550 nm-only cable on a 1490 nm
+ * plant validated clean and only `/budget` refused it.
+ */
+function attenuationProblem(cable, wavelength) {
   const wl = String(wavelength);
   const att = cable.attenuationDbPerKm || {};
-  const value = att[wl];
-  if (!isNum(value)) {
-    const known = Object.keys(att).sort();
-    throw new Error('cable "' + cable.model + '" publishes no attenuation at ' + wl + ' nm' +
-      (known.length ? ' (it publishes ' + known.join(', ') + ' nm)' : '') +
-      ' - refusing to assume a fibre loss');
-  }
-  return value;
+  if (isNum(att[wl])) return null;
+  const known = Object.keys(att).sort();
+  return 'cable "' + cable.model + '" publishes no attenuation at ' + wl + ' nm' +
+    (known.length ? ' (it publishes ' + known.join(', ') + ' nm)' : '') +
+    ' - refusing to assume a fibre loss';
 }
 
 /**
@@ -1839,9 +1865,11 @@ function opticalBudget(design, registry) {
   refuseEndpointLaunch(oltInput, 'design.olt');
   refuseEndpointLaunch(ontInput, 'design.ont');
 
-  if (olt.pon !== ont.pon) {
-    throw new Error('the OLT is ' + olt.pon + ' and the ONT is ' + ont.pon + ' - they cannot share a PON');
-  }
+  // One sentence, two readers: `network.validate` refuses the same pair at the write gate from
+  // `parts.ponPairProblem`. Kept there rather than compared here, so a plant the validator accepts
+  // cannot be one this budget refuses - the drift gh#335 was filed for, one field over.
+  const ponFault = partsModule.ponPairProblem(olt, ont);
+  if (ponFault) throw new Error(ponFault);
 
   const marginDb = isNum(design.marginDb) ? design.marginDb : DEFAULT_MARGIN_DB;
   const allowanceDb = isNum(design.allowanceDb) ? design.allowanceDb : 0;
@@ -2020,7 +2048,9 @@ function refuseActiveSplitters(design) {
  *   headEnd   { model }                the optic at the aggregation end
  *   cpe       { model }                the optic at the customer end
  *   direction 'down' | 'up'            (default 'down')
- *   wavelength                         (default: the head-end optic's wavelength)
+ *   wavelength                         (default: the launch window of the optic transmitting in
+ *                                       `direction` - one window for a duplex pair, and the launch
+ *                                       window upstream for a single-fibre one)
  *   spans, splices, connectors, allowanceDb, marginDb, txDbm   — as for the PON budget
  *   splitters                          refused: an active link has no splitter, so a design that
  *                                      carries one is a contradiction, not a setting
@@ -2050,21 +2080,28 @@ function pointToPoint(design, registry) {
   // optics on different wavelengths cannot meet, but neither can meet a splitter that is not there.
   refuseActiveSplitters(design);
 
-  if (headEnd.speedMbps !== cpe.speedMbps) {
-    throw new Error('the optics run at different rates (' + headEnd.speedMbps + ' and ' + cpe.speedMbps +
-      ' Mb/s) - they cannot form a link');
-  }
-  if (headEnd.wavelengthNm !== cpe.wavelengthNm) {
-    throw new Error('the optics are on different wavelengths (' + headEnd.wavelengthNm + ' and ' +
-      cpe.wavelengthNm + ' nm) - they cannot hear each other');
-  }
-  const wavelength = activeWavelength(design, headEnd.wavelengthNm);
-  if (String(headEnd.wavelengthNm) !== wavelength) {
-    throw new Error('a ' + headEnd.wavelengthNm + ' nm optic cannot be budgeted at ' + wavelength +
-      ' nm - a link is budgeted at the wavelength it transmits on');
-  }
+  // The pair's two faults - the rate and the window - from one function (`engine/optic-pair.ts`),
+  // which `network.validate` also asks at the write gate (gh#1014): the gate refusing a pair this
+  // budget prices is the drift gh#335 was filed for. The window half stays `engine/optic-window.ts`'s
+  // and is cross-handed: a duplex pair passes on one window both ways, a single-fibre (BiDi) pair
+  // only when each end hears the other's launch. The test used to be `headEnd.wavelengthNm ===
+  // cpe.wavelengthNm`, which refused a working 1310/1490 pair with a sentence that was false for it
+  // (gh#1006).
+  const pairRefusal = opticPair.linkProblem(headEnd, cpe);
+  if (pairRefusal) throw new Error(pairRefusal);
 
   const direction = design.direction === 'up' ? 'up' : 'down';
+  const launching = direction === 'down' ? headEnd : cpe;
+  // The attenuation window is the one the launch travels on, so a single-fibre circuit is priced at
+  // 1310 nm downstream and 1490 nm upstream on the same strand. Reading the head-end optic in both
+  // directions charged the reverse pass the other window's loss - the defect gh#1001 fixed for the
+  // launch, one field over.
+  const launchNm = opticWindow.of(launching).tx;
+  const wavelength = activeWavelength(design, launchNm);
+  if (String(launchNm) !== wavelength) {
+    throw new Error('a ' + launchNm + ' nm optic cannot be budgeted at ' + wavelength +
+      ' nm - a link is budgeted at the wavelength it transmits on');
+  }
   const marginDb = isNum(design.marginDb) ? design.marginDb : DEFAULT_MARGIN_DB;
   const allowanceDb = isNum(design.allowanceDb) ? design.allowanceDb : 0;
   const warnings = [];
@@ -2203,6 +2240,8 @@ module.exports = {
   DEFAULT_SPLICE_MODEL: DEFAULT_SPLICE_MODEL,
   DEFAULT_CONNECTOR_MODEL: DEFAULT_CONNECTOR_MODEL,
   cableAttenuation: cableAttenuation,
+  attenuationProblem: attenuationProblem,
+  PON_PLANT_WINDOWS: PON_PLANT_WINDOWS,
   splitterLoss: splitterLoss,
   launchWindowNote: launchWindowNote,
   upstreamNote: upstreamNote,

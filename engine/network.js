@@ -25,6 +25,12 @@ const decimal = require('./decimal');
 // (`engine/design-fields.ts`). A node type is a field-like token from the same vocabulary, so a
 // typo in it is the same question: which word was meant (#584).
 const designFields = require('./design-fields');
+// The optic pair's own rule - rate, then window - composed once (`engine/optic-pair.ts`) so this
+// gate and `budget.pointToPoint` refuse the same pairs (gh#1014).
+const opticPair = require('./optic-pair');
+// The two windows of one optic, for the cable rule below: an active link is budgeted at the
+// window each end launches on (gh#1023), and that reading is `engine/optic-window.ts`'s.
+const opticWindow = require('./optic-window');
 
 // The drop class's length limit, from its one definition (engine/cable-class.ts; engine/design.js
 // reads the same constant when it chooses a cable).
@@ -1655,6 +1661,48 @@ function unknownFieldProblem(entry, fields, what, noun) {
   return null;
 }
 
+/**
+ * The windows this plant's own budgets ask for, downstream first, or `[]` when there are none to ask.
+ *
+ * A PON is priced at 1490 nm downstream and 1310 nm upstream (`budget.PON_PLANT_WINDOWS`); an active
+ * link at the window each end launches on - downstream is the head-end optic's transmit window, and
+ * upstream is the customer's, which the pair rule makes the head end's receive window. `[]` means the
+ * plant states no window yet (no optic the catalogue holds), and the rule that needs one stays silent
+ * rather than inventing a figure.
+ */
+function plantBudgetWindows(root, headEndOptic) {
+  if (root.type === 'olt') return budget.PON_PLANT_WINDOWS.slice();
+  if (!headEndOptic) return [];
+  let windows;
+  try {
+    windows = opticWindow.of(headEndOptic);
+  } catch (err) {
+    // A row with no readable window is refused by name where the pair is read (`optic-pair`), with the
+    // catalogue's own sentence; a second, worse sentence here would hide it.
+    return [];
+  }
+  return [String(windows.tx), String(windows.rx)];
+}
+
+/** What a span's cable is asked to carry, in the sentence above. */
+function plantWindowClause(root, windows) {
+  if (root.type === 'olt') {
+    return 'a PON is budgeted at ' + windows[0] + ' nm downstream and ' + windows[1] + ' nm upstream';
+  }
+  if (windows[0] === windows[1]) {
+    return "an active link is budgeted at its optic pair's launch window, " + windows[0] +
+      ' nm in both directions';
+  }
+  return "an active link is budgeted at each optic's launch window - " + windows[0] +
+    ' nm downstream and ' + windows[1] + ' nm upstream';
+}
+
+/** `1490 and 1310`, or `1310` when the pair runs one window both ways. */
+function windowList(windows) {
+  const unique = windows.filter(function (w, i) { return windows.indexOf(w) === i; });
+  return unique.join(' and ');
+}
+
 /** Structural validation. Errors refuse a save; warnings are the things a planner should look at. */
 function validate(plant, registry) {
   const errors = [];
@@ -1860,6 +1908,45 @@ function validate(plant, registry) {
         'node "' + first.id + '" has model "' + first.model + '"' + more +
         ', and the root type picks the budget: a head end budgets an optic pair, so the customer end is ' +
         'the optic it is patched to');
+    }
+
+    // An ONT of another PON is the model-kind rule one field over: the root picks the PON type, and
+    // an OLT's launch window, class budget and its ONT's receive window are that type's own - a gpon
+    // OLT launches downstream at 1490 nm into an xgs-pon ONT that reads 1577 nm, so the path cannot
+    // light. It validated clean, saved with a 200 and priced a cable BOM; only `/budget` refused it,
+    // one row per ONT (`the OLT is gpon and the ONT is xgs-pon - they cannot share a PON`). The
+    // sentence is `parts.ponPairProblem`'s, the one the budget throws, so the gate and the budget
+    // cannot disagree about which plants can light - and it is an error for the reason the kind rule
+    // above is one: a PON type is plant structure, not a fact about one customer's model.
+    const oltPart = !active && roots[0].model && registry.has('olt', roots[0].model)
+      ? registry.get('olt', roots[0].model) : null;
+    if (oltPart) {
+      const otherPons = nodes.filter(function (n) {
+        return isEntry(n) && n.type === 'ont' && n.model && registry.has('ont', n.model) &&
+          partsModule.ponPairProblem(oltPart, registry.get('ont', n.model)) !== null;
+      });
+      if (otherPons.length) {
+        const otherFirst = otherPons[0];
+        const otherFirstPart = registry.get('ont', otherFirst.model);
+        // One sentence with a count, like the mirror rule above, because a list that repeats one
+        // fault buries the next. The other PON types are named when the estate holds more than one,
+        // because "and 2 more nodes" beside a sentence about xgs-pon says nothing about an xg-pon
+        // customer and would read as the same fault.
+        const otherTypes = [];
+        for (let i = 1; i < otherPons.length; i++) {
+          const pon = registry.get('ont', otherPons[i].model).pon;
+          if (pon !== otherFirstPart.pon && otherTypes.indexOf(pon) === -1) otherTypes.push(pon);
+        }
+        const otherMore = otherPons.length > 1
+          ? ' (and ' + (otherPons.length - 1) + ' more node' + (otherPons.length > 2 ? 's' : '') +
+            (otherTypes.length ? ', on ' + otherTypes.join(' and ') : '') + ')'
+          : '';
+        errors.push('node "' + otherFirst.id + '" has model "' + otherFirst.model + '" on a ' +
+          oltPart.pon + ' OLT ("' + oltPart.model + '")' + otherMore + ': ' +
+          partsModule.ponPairProblem(oltPart, otherFirstPart) +
+          ", and a PON's windows and class budget are its root's, so the customer end is an ONT of " +
+          "the OLT's own type (" + oltPart.pon + ')');
+      }
     }
   }
   // From here the root count is either exactly one or already an error, and the per-ONT pass further
@@ -2089,6 +2176,48 @@ function validate(plant, registry) {
       warnings.push(cycleClosingProblem(span, spans));
     });
 
+    // An active plant is one optic pair at each customer, and the pair has to work: the rate both
+    // ends run at and the window each receiver sits on. `budget.pointToPoint` has always refused a
+    // mismatch per ONT - one `error` row per customer, inside a 200 - while this gate answered
+    // `errors: []` for the same plant, so it saved, priced a cable BOM and printed a plan for a
+    // circuit that cannot light. It is the PON-type rule above one field over: #1012 is the *type*
+    // pair, this is the *optics* pair, and gh#335 is the same drift one kind over. The sentences are
+    // `engine/optic-pair.ts`'s, the ones the budget throws, so the gate cannot accept a pair the
+    // budget then refuses - and an error rather than a warning, for the reason #1012's rule is one:
+    // a warning would leave a saveable plant whose printed plan looks reviewed.
+    const headEndOptic = roots[0].type === 'headend' && roots[0].model &&
+      registry.has('transceiver', roots[0].model) ? registry.get('transceiver', roots[0].model) : null;
+
+    // ---- every span carries a window this plant is budgeted at -----------------
+    // The budget refuses a cable that publishes no attenuation at the window it prices
+    // (`budget.attenuationProblem`, the sentence `cableAttenuation` throws), and this gate answered
+    // `errors: []` for the same plant: a G.654.E span - a legitimate catalogue row, and the right cable
+    // for a 1550 nm long-haul - validated clean, saved, bought cable and printed a plan in which the one
+    // number the plan exists to compute was missing, and only `/budget` said why (gh#1023). It is
+    // #1012's rule one field over: the gate must not accept a plant the budget then refuses.
+    //
+    // An error, for #1012's reason: a warning would leave a saveable plant whose printed plan looks
+    // reviewed, and this one cannot be priced *at all*. Scoped to spans that are on the plant - a cable
+    // drawn beside the root carries no window yet, keeps its "not connected" warning above, and does not
+    // refuse a drawing that is still in progress.
+    const plantWindows = plantBudgetWindows(roots[0], headEndOptic);
+    if (plantWindows.length) {
+      for (const span of spans) {
+        if (!span.cable || !registry.has('cable', span.cable)) continue; // the span rule above names it
+        if (!seen.has(span.from) || !seen.has(span.to)) continue;
+        const cable = registry.get('cable', span.cable);
+        for (const nm of plantWindows) {
+          const problem = budget.attenuationProblem(cable, nm);
+          if (!problem) continue;
+          errors.push('span "' + span.id + '": ' + problem + ' - ' +
+            plantWindowClause(roots[0], plantWindows) + ', so this span cannot be priced and the plant ' +
+            'cannot be built: use a cable that publishes ' + windowList(plantWindows) +
+            ' nm, or remove the span');
+          break; // one span, one sentence
+        }
+      }
+    }
+
     for (const node of nodes) {
       if (node.type !== 'ont') continue;
       // An ONT that is not connected yet is a design in progress, not a contradiction: it already
@@ -2102,6 +2231,18 @@ function validate(plant, registry) {
         return parentOf.get(edge.to) === node.id;
       });
       if (beyond.length) errors.push(customerNotLeafProblem(node, beyond));
+      // Per customer, not per plant: two customers can fail for two different reasons, and one
+      // sentence with a count would hide the second fault behind the first. A model the catalogue
+      // does not hold as a transceiver is left to the kind rule above, which names it already.
+      if (headEndOptic && node.model && registry.has('transceiver', node.model)) {
+        const pairFault = opticPair.linkProblem(headEndOptic, registry.get('transceiver', node.model));
+        if (pairFault) {
+          errors.push('ont "' + node.id + '" has model "' + node.model + '", paired with the head end ' +
+            'optic "' + headEndOptic.model + '" (node "' + roots[0].id + '"): ' + pairFault +
+            ' - an active plant is one optic pair, so the customer optic runs at the head end rate and ' +
+            'hears the window it launches on');
+        }
+      }
       try {
         const path = traceIndexed(shape, node.id);
         const last = path.spans[path.spans.length - 1];

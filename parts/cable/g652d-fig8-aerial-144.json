@@ -1,0 +1,31 @@
+{
+  "kind": "cable",
+  "model": "g652d-fig8-aerial-144",
+  "vendor": "Prysmian",
+  "label": "Prysmian AeroLink Figure-8 self-supporting aerial cable 144F, G.652.D",
+  "fiberCount": 144,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-503-0124_AeroLink%20Figure-8%20Self-Supporting%20Cable.pdf",
+  "tags": [
+    "aerial",
+    "figure-8",
+    "self-supporting",
+    "messenger",
+    "g652d",
+    "prysmian",
+    "144"
+  ],
+  "notes": "THE 108..144 BAND OF THE AEROLINK FIGURE-8 LADDER. Prysmian AeroLink Figure-8 data sheet TLS-DS-A-504-1024 (published as TLS-DS-A-503-0124), fibre-count table, row \"108 to 144\": recommended part number F8D1JKT-12-AA-144-BB (General Cable XX1444M1Y-DT), TWELVE buffer tubes, 0.63 x 1.09 in / 15.9 x 27.6 mm cable section, 251 lb/kft / 374 kg/km, maximum reel length 18,919 ft / 5,768 m, and typical sag on a 150 ft span of 1.07 / 0.80 / 0.64 ft at 750 / 1,000 / 1,250 lbf. Twelve tubes of twelve is 144 = 12 x 12, so this row addresses T01-F01 .. T12-F12.\n\nWHY THE ROW EXISTS. The aerial ladder here stopped at 48, so a self-supporting aerial feeder of 97 to 144 strands bought bundles = ceil(144 / 48) = 3 parallel 48s - three reels, three pulls and three sets of dead ends over one route, on the cable whose whole selling point is a single-pass installation. Measured on this engine, design.cableFor(144, [g652d-fig8-aerial-48, -24, -12]) answers g652d-fig8-aerial-48 before this row - the builder bills bundles = ceil(144 / 48) = 3 on that answer - and answers g652d-fig8-aerial-144 at bundles 1 once the row is in the ladder.\n\nA SECTION STEP, AND THE HONEST HALF OF IT. This is where the AeroLink build grows: 12.6 x 24.3 mm and 315 kg/km at 8 tubes, 15.9 x 27.6 mm and 374 kg/km at 12 - so a route crossing 96 strands changes tension, sag and hardware, not only glass. Read the 374 kg/km and the 1.07 ft sag off the sheet before the pole calculation, which this tool does not do. The sheet prints the SAME section and mass for the 18-tube 156..216 build (g652d-fig8-aerial-216), so past 144 the rung buys glass and reel length, not a smaller cable.\n\nFIGURES, AND WHAT KIND EACH ONE IS. No per-window attenuation is printed: E1 = 0.40 / 0.40 / 0.30 and E3 = 0.35 / 0.35 / 0.25 dB/km at 1310 / 1383 / 1550 nm, both MAXIMA, so 0.35 / 0.22 / 0.21 here is the catalogue's G.652.D typical row (the g652d-fig8-aerial-12/24/48 convention) and 1490 nm is printed nowhere on the sheet. 5,768 m is a maximum reel length, not a stock drum; drumM 2000 is the catalogue's typical put-up - state the drum bought.\n\nUSE. feeder and distribution, never drop, so cableForSpan's 300 m drop rule cannot send a span here. Not on DEFAULT_LADDER, so no stored design re-ranks. One vendor's sheet for one build, not a measured install: replace every figure with the cable actually purchased before pricing a build."
+}

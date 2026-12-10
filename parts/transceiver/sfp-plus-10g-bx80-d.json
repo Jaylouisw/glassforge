@@ -1,0 +1,27 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-plus-10g-bx80-d",
+  "vendor": "fs",
+  "label": "FS SFP-10G-BX80 10GBASE-BX80-D 80 km (1550 nm tx / 1490 nm rx, single fibre)",
+  "speedMbps": 10000,
+  "txWavelengthNm": 1550,
+  "rxWavelengthNm": 1490,
+  "reachM": 80000,
+  "txPowerDbmMin": 0,
+  "txPowerDbmMax": 5,
+  "rxSensitivityDbm": -22,
+  "rxOverloadDbm": -7,
+  "polish": "upc",
+  "sourceUrl": "https://img-en.fs.com/file/datasheet/bidi-sfp-plus-1550tx1490rx-80km.pdf",
+  "tags": [
+    "10000",
+    "10g",
+    "1550nm",
+    "1490nm",
+    "80km",
+    "bidi",
+    "single-fibre",
+    "fs"
+  ],
+  "notes": "THE MIRROR OF sfp-plus-10g-bx80-u AND USELESS WITHOUT IT: one strand needs a 1490 nm transmitter at one end and a 1550 nm transmitter at the other, and the engine refuses two optics that launch on the same window. This is the far end of a 10G single-fibre circuit and the row that lets a 10 Gb/s site-to-site link be planned over one strand at all.\n\nFIGURES, from the FS 10GBASE-BX SFP+ 1550nm-TX/1490nm-RX 80km DOM Transceiver Module data sheet, section III Optical Characteristics (type B): centre wavelength 1550 nm transmit / 1490 nm receive; average optical power 0 to +5 dBm; receiver sensitivity -22 dBm; receiver overload (saturation) -7 dBm; 9.95-11.3 Gb/s; a single LC/UPC receptacle; 80 km over 9/125 um G.652; 0-70 C. Read field for field.\n\nWHAT KIND OF FIGURE THIS IS: a module data sheet, not a class. 10GBASE-BX80 has no IEEE 802.3 clause; the sheet claims conformity to IEEE 802.3ae 10GBASE-ZR and the 80 km is a vendor distance. The sheet's own notes qualify the three figures the budget reads: the average power is informative only per 802.3ae, the sensitivity is taken under the stressed receiver conditions, and the overload is specified in OMA under the worst comprehensive stressed condition. Replace every figure with the test report for the module actually purchased.\n\nWHY 1550/1490. The same part is also sold on 1330TX/1270RX, and a p2p span is priced at the transmitting optic's window - a 1330 nm launch would be answered with publishes-no-attenuation-at-1330, because the cable rows carry 1310, 1490 and 1550 only. 1490/1550 is the member of the family this catalogue can actually budget, and it is the window pair the 1G sfp-1g-bx80 pair already uses, so a plant that owns BX80 hardware at 1G has a 10G row in the same windows.\n\nMEASURED through budget.pointToPoint on 80 km of g652d-loose-12, no splices, two SC/APC matings: upstream this optic launches on 1550 nm, ODN 16.80 + 0.60 = 17.40 dB, receive -17.40 dBm, headroom 22.00 - 17.40 = 4.60 dB, verdict marginal. The downstream leg is the -U's 1490 nm pass at 18.20 dB of ODN and 3.80 dB of headroom, so the circuit is decided by the 1490 nm direction - the same shape as the 1G BX80 pair - and both directions read marginal at the declared 80 km.\n\nOVERLOAD AT THE SHORT END: this optic is the receiver that gets blinded on a short downstream span. A +5 dBm launch ceiling against a -7 dBm overload is 12 dB the fibre must lose, so the engine fails anything under 29.091 km on the downstream pass and names the pad (11 dB at 2 km, 7 dB at 20 km, 6 dB at 28 km). The usable band downstream is 29.091 km to 74.5 km; upstream this row reads ok out to 78.09 km, because 1550 nm attenuates at 0.21 dB/km rather than 0.22. Below 29 km an inline pad makes the circuit work, but the row is quoted for long haul.\n\nREACH AND PAIRING: 80 km declared, checked as reachM, so an 81 km route fails by name whatever the loss arithmetic says. This row pairs only with sfp-plus-10g-bx80-u; a second -D, or a 1G BX80-D, is refused - the first on the window check (both launch on 1550 and hear on 1490), the second on rate (10000 against 1000 Mb/s).\n\nReplace every figure with the test report for the module actually purchased before pricing a build."
+}

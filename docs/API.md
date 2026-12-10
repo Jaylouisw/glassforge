@@ -31,7 +31,7 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 332, byKind: { cable: 80, splitter: 33, olt: 63, ont: 50, transceiver: 42,
+    parts: { total: 348, byKind: { cable: 87, splitter: 33, olt: 63, ont: 50, transceiver: 51,
                                    closure: 31, connector: 28, splice: 5 } },
     projects: 0, uptimeS: 3 }
 ```
@@ -486,7 +486,7 @@ POST /api/design/link
     protection?: "diverse" (default) | "single",
     direction?: "down" (default) | "up",
     thirdParty?: [{ provider, lengthM, lossDb, leg?: "a"|"b"|"both", cost?, reference? }],
-    connectorModel?, spliceModel?, allowanceDb?, marginDb?,
+    connectorModel?, spliceModel?, allowanceDb?, marginDb?, txDbm?,
     fibres?, cable?, ladder?, connectors?, splices?, splicesPerJoint?, closure?,
     overlengthPct?, routeFactor?, splitters? (read only to be refused), maxSnapM?, joinToleranceM? }
   → { ok, mode: "link", technology, routeMethod, network, sites, protection, legs, paths, runs,
@@ -606,6 +606,19 @@ row and the up row alike. A model the catalogue does not carry is a `400` naming
 (`... and "nope" is not one - connector models: e2000-apc, ...`), and a negative allowance is refused
 in the words of what it would mean - `A negative allowance claims the circuit loses less than its own
 glass` - rather than quietly shortening the budget.
+
+`txDbm` is the launch a leg is budgeted at - the same knob `/api/design/budget` and a project's budget
+read - and the circuit is judged at it, because the overload point is a property of the light that
+arrives. Absent, each leg is budgeted at the transmitting optic's floor launch; present and outside the
+optic's window it is a **warning, not a refusal** - a module run hot is a pad, not a redesign, and
+`legs[].budget.attenuator.padDb` prices it. On 1201.53 m of G.652.D between two 10GBASE-LR optics - the
+default route factor over sites 1001.28 m apart - the floor launch answers ODN 1.021 dB, `rxPowerDbm`
+-9.22 and `ok`; `{"txDbm":3}` answers `rxPowerDbm` 1.98 against the customer optic's +0.5 dBm overload,
+`verdict: "fail"` and a 2 dB pad, with the out-of-window launch reported as `A-leg: requested transmit
+power 3 dBm is outside the head-end optic sfp-plus-10g-lr-10km range -8.2..0.5 dBm`. A `txDbm` that
+arrived as text is a `400` rather than a fall back to the floor: `{"txDbm":"3"}` is refused because a
+launch the link cannot read answers the one case that cannot overload a receiver, which is not the case
+the caller asked about.
 
 `ladder` is the list of cable models a leg is bought from, and it is checked before anything is
 routed: a bare model name, or a model the cable catalogue does not have, is a `400` naming `ladder`
@@ -747,8 +760,14 @@ The difference is a verdict: the same 16 km GPON B+ plant through a 1:64 is `fai
 (headroom 1.40 dB) and would have been `marginal` at 1550 nm (3.64 dB). A wavelength the budget cannot
 read (`""`, `0`, `"1550 "`) is refused by the same check instead of falling through to the default, and
 the check runs once per request, so an impossible pair is one 400 rather than a 200 whose every row
-repeats it. An **active** plant is not bound by it: a single-fibre circuit runs both directions at its
-optic's own wavelength, which `pointToPoint` enforces separately.
+repeats it. An **active** plant is not bound by that rule: it is budgeted at the window of the optic
+transmitting in the direction asked for - the head-end optic downstream, the customer optic upstream -
+and its pair is tested cross-handed, each receiver on the other end's transmit window. A duplex pair
+therefore prices both passes at its one window, while a single-fibre (BiDi) pair prices the same strand
+at 1310 nm one way and 1490 nm the other (gh#1006). A `wavelength` that is not the transmitting optic's
+is not a `400` on this path, because the check above is an OLT's: the mismatch reaches the rows, as a
+per-ONT `error` naming the rule - `a 1310 nm optic cannot be budgeted at 1550 nm - a link is budgeted
+at the wavelength it transmits on`.
 
 `direction`, `marginDb`, `allowanceDb` and `txDbm` are checked once, before any ONT is budgeted: a value
 that is present and unusable is a `400` naming the field (`{"allowanceDb":-1}`, `{"marginDb":"3"}`,

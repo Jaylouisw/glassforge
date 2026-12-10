@@ -37,6 +37,11 @@ const designFields = require('./design-fields');
 // The drop class's one definition (engine/cable-class.ts): `design` reads it to choose and to refuse a
 // candidate, `network` to warn about a saved plant, and this module to price a leg.
 const cableClass = require('./cable-class');
+// The pair's own windows: a single-fibre pair is one strand, and the default fibre count
+// below reads that fact from the catalogue instead of assuming a duplex pair. The rule lives in
+// `engine/optic-strands.ts` so the auto-designer reads the same one (gh#1020's `link` half landed
+// first; `design.js` bought two-fibre drop cable for the same BiDi pair until it did).
+const opticStrands = require('./optic-strands');
 
 const DEFAULTS = {
   fibres: 2,
@@ -102,6 +107,29 @@ function partModelOption(registry, kind, value, field) {
       : ' - the ' + kind + ' catalogue is empty'));
 }
 
+/**
+ * The strands a circuit occupies, when the caller names no `fibres`: one each way.
+ *
+ * A duplex pair is two strands - the light leaves on one and comes back on the other - and that is
+ * the `fibres: 2` the link has always defaulted to. A single-fibre (BiDi) pair is **one** strand: a
+ * 1000BASE-BX10-U launches 1310 nm and hears 1490, its -D partner is the mirror image, and both
+ * directions cross the same glass. Charging that circuit the duplex default billed a purchase order
+ * the site cannot use - on the grid fixture in `test/link-bidi-strands.test.js` a leg through one
+ * joint quoted 2 splices and 60 m of splice reserve for a joint that crosses one strand, and a 167 m
+ * run bought 2-fibre drop cable for a circuit that needs one fibre. The pair's windows are the fact,
+ * so the default is read from them; an explicit `fibres` still wins, because pulling a spare strand
+ * alongside the working one is the caller's decision, not the engine's.
+ *
+ * A model the catalogue does not carry, or a row with no readable window, is the budget's refusal
+ * with the budget's own sentence (`pointToPoint` prices the pair after the route is measured), so
+ * this reader falls back to the duplex default rather than reporting that fault as a fibre count.
+ */
+function defaultFibres(optics, registry) {
+  // One strand only when *both* ends are single-fibre; a mixed pair is refused by the budget, and an
+  // unreadable row answers `DEFAULTS.fibres` so the budget raises it with its own sentence.
+  return opticStrands.strandsFor(optics.a, optics.b, registry);
+}
+
 function protectionOf(value) {
   if (value === undefined || value === null || value === 'diverse') return 'diverse';
   if (value === 'single') return 'single';
@@ -133,7 +161,7 @@ function protectionOf(value) {
  */
 const LINK_OPTION_FIELDS = ['sites', 'a', 'from', 'b', 'to', 'optics', 'optic', 'opticA', 'opticB',
   'fibres', 'connectors', 'splices', 'splicesPerJoint', 'protection', 'network', 'maxSnapM',
-  'joinToleranceM', 'routeFactor', 'marginDb', 'direction', 'cable', 'ladder', 'overlengthPct',
+  'joinToleranceM', 'routeFactor', 'marginDb', 'direction', 'txDbm', 'cable', 'ladder', 'overlengthPct',
   // The parts the budget charges and the slack it carries. Both other budget surfaces
   // (`opticalBudget` and the project budget) read these three names and this one did not: a stated
   // `connectorModel` left `2 x sc-apc` in the breakdown and `sc-apc` on the purchase order, a
@@ -408,6 +436,15 @@ function options(input, registry) {
       'slack - it is a budget with the loss taken out of it.'
   });
   designFields.assertChoiceField(input, 'direction', ['up', 'down'], 'the link design');
+  // The launch is a budget knob on every other surface (`/api/design/budget` and a project's
+  // `/budget` both read it), and it is missing from the link's list only because the link builds
+  // each leg's design itself and never handed this one through - see the `txDbm` option below.
+  designFields.assertNumberField(input, 'txDbm', Number.NEGATIVE_INFINITY, 'the link design', {
+    measure: 'a launch power in dBm',
+    unusable: 'A launch the link cannot read is refused rather than dropped: falling back to the ' +
+      "transmitting optic's minimum answers the one case that cannot hurt the receiver, which is " +
+      'not the case the caller asked about.'
+  });
   // The routing, BOM and crew knobs below are normalised the same way and move a number the plan is
   // bought on: `routeFactor: '1.4'` fell back to 1.2 (a leg 15% short of what was asked for),
   // `splicesPerJoint: '2'` fell back to the fibre count (12 splices at every joint instead of 2), and
@@ -513,7 +550,9 @@ function options(input, registry) {
   const opticA = optics.a;
   const opticB = optics.b;
 
-  const fibres = o.fibres === undefined ? DEFAULTS.fibres : o.fibres;
+  // The default follows the optic pair: a single-fibre (BiDi) circuit is one strand, a duplex
+  // pair two. `defaultFibres` explains the purchase order that the constant used to get wrong.
+  const fibres = o.fibres === undefined ? defaultFibres(optics, registry) : o.fibres;
   if (!isNum(fibres) || !Number.isInteger(fibres) || fibres < 1) {
     throw new TypeError('fibres must be a positive integer (the fibre count per leg)');
   }
@@ -552,6 +591,9 @@ function options(input, registry) {
     connectorModel: connectorModel,
     spliceModel: spliceModel,
     allowanceDb: isNum(o.allowanceDb) ? o.allowanceDb : undefined,
+    // The launch, when the caller names one. Absent stays undefined so the budget's own default -
+    // the transmitting optic's minimum - is the figure both the verdict and the echo carry.
+    txDbm: isNum(o.txDbm) ? o.txDbm : undefined,
     closure: closureModel,
     thirdParty: thirdPartySegments(o.thirdParty)
   };
@@ -1187,6 +1229,9 @@ function design(input, registry) {
         connectorModel: opts.connectorModel,
         spliceModel: opts.spliceModel,
         allowanceDb: opts.allowanceDb,
+        // Both directions pay the same launch: the knob is the power of the optic that transmits in
+        // the direction being budgeted, which is what `pointToPoint` reads it as.
+        txDbm: opts.txDbm,
         direction: direction
       };
     }
@@ -1209,10 +1254,27 @@ function design(input, registry) {
     // a pad sized from one receiver, and a second pad sentence for the same glass reads as a second
     // pad to buy. When both directions name a pad, the sentence says which size to buy - if a size
     // that clears both exists at all.
+    //
+    // The launch-window *range* sentence is not that sentence and is not the same fault twice: it
+    // says the launch the caller asked for is outside an optic's own published window. `txDbm` is one
+    // launch for both passes, and the pass that transmits it is the customer's optic - a duplex pair
+    // forces both ends to publish the same window, so there the two directions say the same thing, but
+    // a single-fibre pair does not. Dropped with the pad band, a circuit priced at a launch the far
+    // module cannot make answered `ok` in silence: -2 dBm from a BX10-U whose ceiling is -3 dBm over
+    // 7 km of glass is clean downstream, clean upstream, and no sentence anywhere on the report.
     const up = opts.direction === 'up' ? budgetResult : budget.pointToPoint(budgetInputs('up'), registry);
     if (up !== budgetResult && up.verdict === 'fail') {
       warnings.push(label + ': fails upstream over the same path - ' + up.reasons.join('; ') +
         sharedPadSentence(budgetResult, up));
+    }
+    // One row at both ends is one optic, so the near end's sentence already named it and the window it
+    // publishes; a second copy would report one fault twice.
+    if (up !== budgetResult && opts.optics.a !== opts.optics.b) {
+      up.warnings.forEach(function (w) {
+        // The band, not the window check: the pad sentence is about one receiver and is appended
+        // last by `pointToPoint`, so only the launch-range warning is taken from the far pass.
+        if (w.indexOf('requested transmit power ') === 0) warnings.push(label + ': ' + w);
+      });
     }
 
     legs.push({
