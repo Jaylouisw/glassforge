@@ -83,7 +83,7 @@ test('an estate needing nine to sixteen PON ports is refused by the 8-port card 
 
   const eight = designOn('gpon-b-plus-8');
   assert.strictEqual(eight.best, null, '8 ports cannot serve ' + sites + ' splitter sites');
-  assert.ok(eight.notes.join(' ').indexOf('the plant needs ' + sites + ' PON port(s) - one feeder fibre per splitter site - but gpon-b-plus-8 has 8: feed one site from another splitter, which spends one port for the pair, or name an OLT with ' + sites + ' ports') !== -1,
+  assert.ok(eight.notes.join(' ').indexOf('the plant needs ' + sites + ' PON port(s) - ' + sites + ' splitter sites, one fibre each - but gpon-b-plus-8 has 8: feed one site from another splitter, which spends one port for the pair, or name an OLT with ' + sites + ' ports') !== -1,
     'the refusal names the port shortage: ' + eight.notes.join('; '));
 
   const candidate = sixteen.candidates[0];

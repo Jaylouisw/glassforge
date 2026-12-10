@@ -69,7 +69,7 @@ test('a 100-site estate is refused by the C320 by name, and not by this row', fu
   assert.strictEqual(small.metrics.splitters, 100, 'the plant the refusal is measured on');
   const refusal = small.reasons.filter(function (r) { return /PON port\(s\)/.test(r); });
   assert.strictEqual(refusal.length, 1, 'one port refusal: ' + small.reasons.join(' / '));
-  assert.strictEqual(refusal[0], 'the plant needs 100 PON port(s) - one feeder fibre per splitter site - but zte-c320-gtgh-cplus-32 has 32: feed one site from another splitter, which spends one port for the pair, or name an OLT with 100 ports');
+  assert.strictEqual(refusal[0], 'the plant needs 100 PON port(s) - 100 splitter sites, one fibre each - but zte-c320-gtgh-cplus-32 has 32: feed one site from another splitter, which spends one port for the pair, or name an OLT with 100 ports');
   const row = design(MODEL);
   assert.strictEqual(row.metrics.splitters, 100, 'the same plant, on the new row');
   assert.deepStrictEqual(row.reasons.filter(function (r) { return /PON port\(s\)/.test(r); }), [],
