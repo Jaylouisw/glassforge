@@ -223,6 +223,44 @@ function bundlesCountProblem(span) {
   return 'span "' + span.id + '" has an invalid bundles count ' + showValue(span.bundles);
 }
 
+/** The noun each count is a count of, so its sentence says what the figure means. */
+const FEED_NOUNS = { feedsOnts: 'ONTs', feedsSplitters: 'splitter sites' };
+
+/**
+ * The two counts auto-design writes onto a span, each refused by the value that arrived - both
+ * sentences, in field order, so two wrong counts are two faults and not one swallowed by the other.
+ *
+ * `feedsOnts` (the ONT count on a distribution, tree, home-run or drop span, `null` on a feeder or a
+ * splitter tail) and `feedsSplitters` (the splitter count on a feeder) are how a designed plant's run
+ * table is read back (docs/AUTO-DESIGN.md), and `engine/project.js` keeps both on `add-span` and on
+ * `PUT` so a designed span can be re-added unchanged. They were the only two fields on `SPAN_FIELDS`
+ * with no predicate at all: a span carrying `feedsOnts: "many"` or `feedsSplitters: -3` was stored by
+ * the write doors and reported by `GET` with `derived.errors: []` - a field whose only meaning is a
+ * whole count, saved with a value no reader can use and nothing said (gh#1112). That is the shape
+ * `dropReserveM` was fixed for: one rule, one sentence, for the write gate and the hand-edited-file
+ * scan.
+ *
+ * The rule is the shape, not the arithmetic: a whole number of them, or `null` for "not recorded on
+ * this span" (`null` is how the designer spells a feeder's absent ONT count, so a rule that refused
+ * it would refuse every designed plant). Zero is a count - a splitter tail feeds no ONT - so it is
+ * accepted; whether a declared figure must agree with the strands under the span is a model
+ * question and not this predicate's.
+ */
+function feedCountProblems(span) {
+  return ['feedsOnts', 'feedsSplitters']
+    .map(function (field) { return feedFieldProblem(span, field, FEED_NOUNS[field]); })
+    .filter(Boolean);
+}
+
+/** One of the two feed counts, its own noun, and the same sentence shape as `bundlesCountProblem`. */
+function feedFieldProblem(span, field, noun) {
+  const value = span[field];
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return null;
+  return 'span "' + span.id + '" has an invalid ' + field + ' count ' + showValue(value) + ' - ' +
+    field + ' records how many ' + noun + ' the span feeds, so it is a whole number or null';
+}
+
 /**
  * A span's strand list refused by the value that arrived - or `null` for a readable one.
  *
@@ -2294,6 +2332,9 @@ function validate(plant, registry) {
     }
     const bundlesFault = bundlesCountProblem(span);
     if (bundlesFault) errors.push(bundlesFault);
+    // The two counts a design writes (gh#1112): an unchecked count is a value no reader can use,
+    // stored with a 200. Same door, same sentence as the fields beside it.
+    feedCountProblems(span).forEach(function (fault) { errors.push(fault); });
     // A purpose outside the vocabulary is reported, not refused: it is read by the splice sheet and
     // the run table by exact string, so a typo is not a label nobody reads - it is a span both
     // surfaces silently treat as an unlabelled one.
