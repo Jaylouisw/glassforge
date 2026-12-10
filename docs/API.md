@@ -780,6 +780,29 @@ it reads: `ontId` narrows the answer to a single ONT, `direction` (default `down
 (default `sc-apc`) set the loss each splice and each connector is charged at, `marginDb` (default 3) is
 the reserve the verdict requires, `allowanceDb` (default 0) is extra design reserve **added to the
 ODN loss**, and `txDbm` is the launch power to budget at (default: the transmitter's minimum).
+Eight keys, and nothing else is read: a field the **plant** supplies is refused by name rather than
+dropped (`engine/budget.js`'s `PLANT_SUPPLIED_FIELDS`, asked before any ONT is budgeted). `spans`,
+`olt` and `ont` are the route `network.designForOnt` traces, the root node's own part and the ONT (or
+transceiver) at the far end; `splices`, `connectors`, `splitters` and `thirdParty` come from the plant
+the same way — a closure node is a splice, two connectors sit at the ONT and two more at each
+connectorised splitter, and a project stores no leased fibre. A value on the body would be dropped and
+every verdict computed without the loss it names, so it is a `400` (gh#1119 for the first three;
+gh#858 and gh#963 for the rest):
+
+```
+$ curl -s -X POST http://127.0.0.1:8000/api/projects/ab/budget \
+    -d '{"spans":[{"cable":"g652d-loose-12","lengthM":20000}]}'
+{"error":"the project budget does not read \"spans\" - the spans it prices are the plant's own - each ONT's route to the OLT, measured on the nodes and spans the project holds, so a value in this body would be dropped and every verdict computed without the loss it names; POST /api/design/budget takes spans on a design; PUT /api/projects/:id (or an /ops edit) moves a route the plant holds"}
+```
+
+The dropped figure is a verdict: a plant of `gpon-b-plus-8` — 240 m of `g652d-loose-12` — `plc-1x8-sca`
+— 60 m of `g657a2-drop-2` — `gpon-ont-1ge` answers ODN **11.266 dB** and `ok`, and posting that 20 km
+feeder used to answer the same 11.266 dB; the same spans as a design answer **14.90 dB** (20 km × 0.22
+= 4.40, the 1:8 at 10.50), so 4.40 dB of route was priced by nothing. The empty state still passes
+(`{}` and `{"spans":[]}` are the ordinary request, and `{"olt":null}` is an untouched field), and a
+near miss is named with the field it meant: `{"span": ...}`, `olts`, `onts` and the singular
+`splitter` each answer `... did you mean "spans"` / `"olt"` / `"ont"` / `"splitters"? ...`.
+
 `allowanceDb` is the one a planner reaches for on a project: it changes no plant, it makes the
 verdict account for slack the route has not spent — the result echoes `marginDb`, and `totalLossDb`
 carries the allowance (`odnLossDb` 11.86 + 2 for `{"allowanceDb":2}`). The worked example is a project
