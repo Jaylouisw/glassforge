@@ -28,6 +28,9 @@ const designFields = require('./design-fields');
 // The optic pair's own rule - rate, then window - composed once (`engine/optic-pair.ts`) so this
 // gate and `budget.pointToPoint` refuse the same pairs (gh#1014).
 const opticPair = require('./optic-pair');
+// The two windows of one optic, for the cable rule below: an active link is budgeted at the
+// window each end launches on (gh#1023), and that reading is `engine/optic-window.ts`'s.
+const opticWindow = require('./optic-window');
 
 // The drop class's length limit, from its one definition (engine/cable-class.ts; engine/design.js
 // reads the same constant when it chooses a cable).
@@ -1658,6 +1661,48 @@ function unknownFieldProblem(entry, fields, what, noun) {
   return null;
 }
 
+/**
+ * The windows this plant's own budgets ask for, downstream first, or `[]` when there are none to ask.
+ *
+ * A PON is priced at 1490 nm downstream and 1310 nm upstream (`budget.PON_PLANT_WINDOWS`); an active
+ * link at the window each end launches on - downstream is the head-end optic's transmit window, and
+ * upstream is the customer's, which the pair rule makes the head end's receive window. `[]` means the
+ * plant states no window yet (no optic the catalogue holds), and the rule that needs one stays silent
+ * rather than inventing a figure.
+ */
+function plantBudgetWindows(root, headEndOptic) {
+  if (root.type === 'olt') return budget.PON_PLANT_WINDOWS.slice();
+  if (!headEndOptic) return [];
+  let windows;
+  try {
+    windows = opticWindow.of(headEndOptic);
+  } catch (err) {
+    // A row with no readable window is refused by name where the pair is read (`optic-pair`), with the
+    // catalogue's own sentence; a second, worse sentence here would hide it.
+    return [];
+  }
+  return [String(windows.tx), String(windows.rx)];
+}
+
+/** What a span's cable is asked to carry, in the sentence above. */
+function plantWindowClause(root, windows) {
+  if (root.type === 'olt') {
+    return 'a PON is budgeted at ' + windows[0] + ' nm downstream and ' + windows[1] + ' nm upstream';
+  }
+  if (windows[0] === windows[1]) {
+    return "an active link is budgeted at its optic pair's launch window, " + windows[0] +
+      ' nm in both directions';
+  }
+  return "an active link is budgeted at each optic's launch window - " + windows[0] +
+    ' nm downstream and ' + windows[1] + ' nm upstream';
+}
+
+/** `1490 and 1310`, or `1310` when the pair runs one window both ways. */
+function windowList(windows) {
+  const unique = windows.filter(function (w, i) { return windows.indexOf(w) === i; });
+  return unique.join(' and ');
+}
+
 /** Structural validation. Errors refuse a save; warnings are the things a planner should look at. */
 function validate(plant, registry) {
   const errors = [];
@@ -2142,6 +2187,36 @@ function validate(plant, registry) {
     // a warning would leave a saveable plant whose printed plan looks reviewed.
     const headEndOptic = roots[0].type === 'headend' && roots[0].model &&
       registry.has('transceiver', roots[0].model) ? registry.get('transceiver', roots[0].model) : null;
+
+    // ---- every span carries a window this plant is budgeted at -----------------
+    // The budget refuses a cable that publishes no attenuation at the window it prices
+    // (`budget.attenuationProblem`, the sentence `cableAttenuation` throws), and this gate answered
+    // `errors: []` for the same plant: a G.654.E span - a legitimate catalogue row, and the right cable
+    // for a 1550 nm long-haul - validated clean, saved, bought cable and printed a plan in which the one
+    // number the plan exists to compute was missing, and only `/budget` said why (gh#1023). It is
+    // #1012's rule one field over: the gate must not accept a plant the budget then refuses.
+    //
+    // An error, for #1012's reason: a warning would leave a saveable plant whose printed plan looks
+    // reviewed, and this one cannot be priced *at all*. Scoped to spans that are on the plant - a cable
+    // drawn beside the root carries no window yet, keeps its "not connected" warning above, and does not
+    // refuse a drawing that is still in progress.
+    const plantWindows = plantBudgetWindows(roots[0], headEndOptic);
+    if (plantWindows.length) {
+      for (const span of spans) {
+        if (!span.cable || !registry.has('cable', span.cable)) continue; // the span rule above names it
+        if (!seen.has(span.from) || !seen.has(span.to)) continue;
+        const cable = registry.get('cable', span.cable);
+        for (const nm of plantWindows) {
+          const problem = budget.attenuationProblem(cable, nm);
+          if (!problem) continue;
+          errors.push('span "' + span.id + '": ' + problem + ' - ' +
+            plantWindowClause(roots[0], plantWindows) + ', so this span cannot be priced and the plant ' +
+            'cannot be built: use a cable that publishes ' + windowList(plantWindows) +
+            ' nm, or remove the span');
+          break; // one span, one sentence
+        }
+      }
+    }
 
     for (const node of nodes) {
       if (node.type !== 'ont') continue;

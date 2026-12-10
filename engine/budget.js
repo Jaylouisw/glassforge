@@ -51,6 +51,18 @@ const DEFAULT_WAVELENGTH = { down: '1490', up: '1310' };
 const PON_WAVELENGTH_BY_DIRECTION = { down: ['1490', '1550'], up: ['1310'] };
 
 /**
+ * The windows a PON *plant* is budgeted at, downstream first - what its cable has to carry.
+ *
+ * `PON_WAVELENGTH_BY_DIRECTION.down` holds two legal windows because an RF video overlay rides 1550 nm;
+ * the overlay is optional, so only the first downstream window (1490 nm) is required of a cable. The
+ * upstream pass is 1310 nm and `direction: 'up'` is a budget the plant surfaces offer, so a cable that
+ * publishes 1490 nm alone is still a plant that cannot be priced. Derived from the map above rather
+ * than written out again, because two lists of "what a PON transmits on" is how the pair rule and the
+ * budget came apart (gh#1006).
+ */
+const PON_PLANT_WINDOWS = [PON_WAVELENGTH_BY_DIRECTION.down[0], PON_WAVELENGTH_BY_DIRECTION.up[0]];
+
+/**
  * The wavelength a budget was asked for, or `undefined` when the caller named none.
  *
  * A value that is *present and unusable* used to fall through `design.wavelength || default`: an
@@ -321,16 +333,27 @@ function requireFigure(part, kind, field, consequence) {
 }
 
 function cableAttenuation(cable, wavelength) {
+  const problem = attenuationProblem(cable, wavelength);
+  if (problem) throw new Error(problem);
+  return cable.attenuationDbPerKm[String(wavelength)];
+}
+
+/**
+ * Why this cable cannot be priced at this window, or `null` when it can.
+ *
+ * The sentence `cableAttenuation` throws, on its own, so the plant gate can ask the same question the
+ * budget asks and answer it in the same words (`network.validate`, gh#1023). A gate that re-typed the
+ * rule is how the two surfaces came to disagree in the first place: a 1550 nm-only cable on a 1490 nm
+ * plant validated clean and only `/budget` refused it.
+ */
+function attenuationProblem(cable, wavelength) {
   const wl = String(wavelength);
   const att = cable.attenuationDbPerKm || {};
-  const value = att[wl];
-  if (!isNum(value)) {
-    const known = Object.keys(att).sort();
-    throw new Error('cable "' + cable.model + '" publishes no attenuation at ' + wl + ' nm' +
-      (known.length ? ' (it publishes ' + known.join(', ') + ' nm)' : '') +
-      ' - refusing to assume a fibre loss');
-  }
-  return value;
+  if (isNum(att[wl])) return null;
+  const known = Object.keys(att).sort();
+  return 'cable "' + cable.model + '" publishes no attenuation at ' + wl + ' nm' +
+    (known.length ? ' (it publishes ' + known.join(', ') + ' nm)' : '') +
+    ' - refusing to assume a fibre loss';
 }
 
 /**
@@ -2217,6 +2240,8 @@ module.exports = {
   DEFAULT_SPLICE_MODEL: DEFAULT_SPLICE_MODEL,
   DEFAULT_CONNECTOR_MODEL: DEFAULT_CONNECTOR_MODEL,
   cableAttenuation: cableAttenuation,
+  attenuationProblem: attenuationProblem,
+  PON_PLANT_WINDOWS: PON_PLANT_WINDOWS,
   splitterLoss: splitterLoss,
   launchWindowNote: launchWindowNote,
   upstreamNote: upstreamNote,
