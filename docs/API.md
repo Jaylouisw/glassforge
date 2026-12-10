@@ -286,12 +286,17 @@ list being checked, so a budget design, whose fields include no `strands`, still
 singular `fiber`/`fibre` still passes as a caller's own key (gh#678).
 
 `summary.capacity` carries the OLT's limits (`ports`, `maxSplitRatio`, `splitterCascade`,
-`theoreticalMaxOnts`) and, per splitter site, `splitterPorts: [{ node, name, model, ratio,
-portsUsed, overbooked }]` — the ratio is the cassette's output count and `portsUsed` is the fibres
-leaving that site: one per ONT below the splitter, one per downstream splitter (whose own ports are
-counted at its own site). Counting cables instead of fibres read eight customers sharing one
-distribution cable as one port used. An overbooked site also appears in `capacity.problems`, which is
-what turns a `PUT` into a `400`.
+`theoreticalMaxOnts`, `ponPorts`) and, per splitter site, `splitterPorts: [{ node, name, model,
+ratio, portsUsed, overbooked }]` — the ratio is the cassette's output count and `portsUsed` is the
+fibres leaving that site: one per ONT below the splitter, one per downstream splitter (whose own
+ports are counted at its own site). Counting cables instead of fibres read eight customers sharing
+one distribution cable as one port used. `ponPorts` is the fibres the plant needs out of the OLT
+itself — one per splitter site and one per customer fed straight from the OLT, a cascade riding its
+parent's port and a customer behind a splitter or an enclosure not a port of its own. An overbooked
+site and a `ponPorts` overrun both appear in `capacity.problems`, which is what turns a `PUT` into a
+`400`: nine splitter sites on an eight-port `gpon-c-plus-8` answer `the plant needs 9 PON port(s) -
+9 splitter sites, one fibre each - but gpon-c-plus-8 has 8: ...` (gh#636), and nine ONTs each on its
+own span from the OLT the same sentence with `9 customers fed straight from the OLT` (gh#1087).
 
 ## Auto-design
 

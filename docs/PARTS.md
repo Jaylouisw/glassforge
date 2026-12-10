@@ -85,8 +85,17 @@ is how the -30/-8 class B+ pair above was caught still sitting here after the pa
 
 - `pon`: `gpon`, `xg-pon`, `xgs-pon`. `class` must have a published budget; `budgetDb` that differs by
   more than 0.5 dB from the published figure warns.
-- `ports` and `maxSplitRatio` are what the capacity check uses — an ONT count beyond
-  `ports × maxSplitRatio` is an error, and a splitter cascade beyond `maxSplitRatio` is too.
+- `ports` and `maxSplitRatio` are what the capacity check uses, and `ports` bounds the plant three
+  ways: an ONT count beyond `ports × maxSplitRatio` is an error, a splitter cascade beyond
+  `maxSplitRatio` is too, and so is **a plant that spends more PON ports than the OLT has**. A PON
+  port is one fibre leaving the OLT, and it ends on a splitter's input or on a customer fed straight
+  from the OLT; a second splitter fed by the first one's output rides its parent's port, and a
+  customer behind a splitter or an enclosure is that node's output rather than a port. `capacity()`
+  reports the figure as `ponPorts`, and more of them than `ports` is a `capacity.problems` entry - an
+  error, so the save is refused. Measured on an eight-port `gpon-c-plus-8`: nine splitter sites answer
+  `the plant needs 9 PON port(s) - 9 splitter sites, one fibre each - but gpon-c-plus-8 has 8: ...`,
+  and nine ONTs each on its own span from the OLT the same sentence with
+  `9 customers fed straight from the OLT` (gh#636, gh#1087).
 
 ## ont
 
