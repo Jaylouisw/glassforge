@@ -80,10 +80,12 @@ against 80 × 0.16 — and `fail` on both, because the optic class is the verdic
 the glass.
 
 The **O-band** is the one departure every glass row shares a figure for and no sheet prints as a
-typical. `1270` (0.47 dB/km) and `1330` (0.40 dB/km) are on all 54 G.652.D rows, all 27 G.657.A2 rows
-and all four G.657.A1 rows — 85 in total; the two G.654.E rungs and the three G.657.B3 rows are the
-only cables without them. They are **IEEE 802.3's worst-case cable ceiling** over 1260-1280 nm and
-1290-1360 nm, the table IEEE P802.3ca completed as Table 141-15, whose own footnote says the values
+typical. `1270` (0.47 dB/km) and `1330` (0.40 dB/km) are on all 55 G.652.D rows, all 27 G.657.A2 rows
+and all four G.657.A1 rows — 86 in total; the two G.654.E rungs and the three G.657.B3 rows are the
+only cables without them. The count is the catalogue's, grouped by `fiberStandard` (91 cables less
+the five with no O-band key), so a parts PR that adds a glass row moves it. They are **IEEE 802.3's
+worst-case cable ceiling** over 1260-1280 nm and 1290-1360 nm, the table IEEE P802.3ca completed
+as Table 141-15, whose own footnote says the values
 were calculated with ITU-T G.650.1's spectral model from a 0.4 dB/km fibre at 1310 nm and are
 informative. They sit **above** the 0.35 dB/km the same rows print at 1310 nm on purpose, because that
 model's fibre is 0.4 where these rows are 0.35: the direction is the safe one, so an O-band circuit is
