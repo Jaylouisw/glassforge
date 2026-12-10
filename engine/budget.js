@@ -27,6 +27,7 @@
 
 const partsModule = require('./parts');
 const designFields = require('./design-fields');
+const opticWindow = require('./optic-window');
 
 const DEFAULT_SPLICE_MODEL = 'fusion';
 const DEFAULT_CONNECTOR_MODEL = 'sc-apc';
@@ -57,8 +58,9 @@ const PON_WAVELENGTH_BY_DIRECTION = { down: ['1490', '1550'], up: ['1310'] };
  * This is the readability half only, and it is a fact about the request, not the plant: no optic in
  * the catalogue is budgeted at "1550 ", so a headend root has no more use for the value than an OLT
  * root and the answer is one 400 either way. The PON **pair** rule is deliberately not part of it -
- * an active link runs both directions at its optic's own window, and a legal window that is not this
- * optic's stays `pointToPoint`'s per-optic sentence, row by row.
+ * an active link runs each direction at the window of the optic that launches in it - one window for a
+ * duplex pair, the launch window for a single-fibre one (gh#1006) - and a legal window that is neither
+ * stays `pointToPoint`'s per-optic sentence, row by row.
  *
  * Absent and `null` are absent: `null` means "not set" everywhere else in this model.
  *
@@ -113,7 +115,7 @@ function assertPonWavelength(design) {
 }
 
 /**
- * The wavelength an active link is budgeted at: the optic's own, unless the caller named one.
+ * The wavelength an active link is budgeted at: the launching optic's own, unless the caller named one.
  *
  * Absent (`undefined`/`null`) is the documented default and echoes as the optic's window. A value
  * that is *present* is read or refused. It used to be `String(design.wavelength || headEnd.wavelengthNm)`,
@@ -2020,7 +2022,9 @@ function refuseActiveSplitters(design) {
  *   headEnd   { model }                the optic at the aggregation end
  *   cpe       { model }                the optic at the customer end
  *   direction 'down' | 'up'            (default 'down')
- *   wavelength                         (default: the head-end optic's wavelength)
+ *   wavelength                         (default: the launch window of the optic transmitting in
+ *                                       `direction` - one window for a duplex pair, and the launch
+ *                                       window upstream for a single-fibre one)
  *   spans, splices, connectors, allowanceDb, marginDb, txDbm   — as for the PON budget
  *   splitters                          refused: an active link has no splitter, so a design that
  *                                      carries one is a contradiction, not a setting
@@ -2054,17 +2058,26 @@ function pointToPoint(design, registry) {
     throw new Error('the optics run at different rates (' + headEnd.speedMbps + ' and ' + cpe.speedMbps +
       ' Mb/s) - they cannot form a link');
   }
-  if (headEnd.wavelengthNm !== cpe.wavelengthNm) {
-    throw new Error('the optics are on different wavelengths (' + headEnd.wavelengthNm + ' and ' +
-      cpe.wavelengthNm + ' nm) - they cannot hear each other');
-  }
-  const wavelength = activeWavelength(design, headEnd.wavelengthNm);
-  if (String(headEnd.wavelengthNm) !== wavelength) {
-    throw new Error('a ' + headEnd.wavelengthNm + ' nm optic cannot be budgeted at ' + wavelength +
-      ' nm - a link is budgeted at the wavelength it transmits on');
-  }
+  // Cross-handed: a duplex pair passes on one window both ways, a single-fibre (BiDi) pair passes
+  // only when each end hears the other's launch. The test used to be `headEnd.wavelengthNm ===
+  // cpe.wavelengthNm`, which refused a working 1310/1490 pair with a sentence that was false for it
+  // (gh#1006). The refusal now names both ends' windows, because "different wavelengths" is not what
+  // is wrong with two -U optics - identical rows, one invalid pair.
+  const pairRefusal = opticWindow.pairProblem(headEnd, cpe);
+  if (pairRefusal) throw new Error(pairRefusal);
 
   const direction = design.direction === 'up' ? 'up' : 'down';
+  const launching = direction === 'down' ? headEnd : cpe;
+  // The attenuation window is the one the launch travels on, so a single-fibre circuit is priced at
+  // 1310 nm downstream and 1490 nm upstream on the same strand. Reading the head-end optic in both
+  // directions charged the reverse pass the other window's loss - the defect gh#1001 fixed for the
+  // launch, one field over.
+  const launchNm = opticWindow.of(launching).tx;
+  const wavelength = activeWavelength(design, launchNm);
+  if (String(launchNm) !== wavelength) {
+    throw new Error('a ' + launchNm + ' nm optic cannot be budgeted at ' + wavelength +
+      ' nm - a link is budgeted at the wavelength it transmits on');
+  }
   const marginDb = isNum(design.marginDb) ? design.marginDb : DEFAULT_MARGIN_DB;
   const allowanceDb = isNum(design.allowanceDb) ? design.allowanceDb : 0;
   const warnings = [];
