@@ -721,7 +721,10 @@
       const stats = el('div', { class: 'card' });
       stats.appendChild(el('h3', { text: 'Plant' }));
       stats.appendChild(el('p', { class: 'muted', text: derived.stats.nodes + ' nodes · ' + derived.stats.spans + ' spans · ' + derived.stats.onts + ' ONT · ' + derived.stats.routeKm + ' km' }));
-      stats.appendChild(el('p', { class: 'muted', text: 'Capacity: ' + derived.stats.capacity.onts + ' / ' + (derived.stats.capacity.theoreticalMaxOnts || '?') + ' ONTs, cascade 1:' + derived.stats.capacity.splitterCascade }));
+      // A cascade the engine cannot read is `null`, not 1:1 - one splitter the catalogue lost makes
+      // every ratio below it unknowable, and the signal page names the model in `errors`.
+      const cascade = derived.stats.capacity.splitterCascade;
+      stats.appendChild(el('p', { class: 'muted', text: 'Capacity: ' + derived.stats.capacity.onts + ' / ' + (derived.stats.capacity.theoreticalMaxOnts || '?') + ' ONTs, cascade ' + (typeof cascade === 'number' ? '1:' + cascade : 'unknown') }));
       body.appendChild(stats);
     }
   }

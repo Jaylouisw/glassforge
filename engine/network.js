@@ -1348,6 +1348,13 @@ function capacity(plant, registry) {
   // Multiplying them all turned six 1:8 splitters at six different sites into a 1:262144 cascade that
   // no ONT was actually behind - and refused a perfectly good PON design.
   let maxCascade = 1;
+  // A cascade is a product, so one splitter the catalogue cannot read makes every ratio below it
+  // unknowable. A mistyped model answered `splitterCascade: 1` - this view stating "no split" about a
+  // site that spends an OLT fibre - while `validate` refused the same node by name ("uses unknown
+  // splitter model ..."). The tab and the gate were describing one plant two ways, which is how the
+  // port count drifted before gh#636. `null` is the reading `ports`, `utilisation` and
+  // `theoreticalMaxOnts` already take for "cannot be stated"; a figure nobody can look up is not 1.
+  let cascadeUnknown = false;
   const adj = adjacency(plant);
   {
     const oltOrHead = listOf(plant, 'nodes').find(function (n) {
@@ -1363,9 +1370,13 @@ function capacity(plant, registry) {
       // open to fix. Appending the entry hid this; the test now puts it first.
       const node = listOf(plant, 'nodes').find(function (n) { return isEntry(n) && n.id === step.id; });
       let ratio = step.ratio;
-      if (node && node.type === 'splitter' && node.model && registry.has('splitter', node.model)) {
-        ratio *= registry.get('splitter', node.model).ratio;
-        if (ratio > maxCascade) maxCascade = ratio;
+      if (node && node.type === 'splitter') {
+        if (node.model && registry.has('splitter', node.model)) {
+          ratio *= registry.get('splitter', node.model).ratio;
+          if (ratio > maxCascade) maxCascade = ratio;
+        } else {
+          cascadeUnknown = true;
+        }
       }
       for (const edge of adj.get(step.id) || []) {
         if (step.seen.has(edge.to)) continue;
@@ -1436,9 +1447,25 @@ function capacity(plant, registry) {
       return used;
     };
     for (const node of listOf(plant, 'nodes')) {
-      if (!isEntry(node) || node.type !== 'splitter' || !node.model || !registry.has('splitter', node.model)) continue;
-      const part = registry.get('splitter', node.model);
+      if (!isEntry(node) || node.type !== 'splitter') continue;
       const used = outputsInUse(node.id);
+      if (!node.model || !registry.has('splitter', node.model)) {
+        // The site is on the plant and its customers are counted, so it is reported - with no ratio
+        // to judge them against. Skipping it answered `splitterPorts: []` for a plant that holds a
+        // splitter site, so a tab reading only this list saw no site to check. `ratio: null` and
+        // `overbooked: null` say what is missing; the model is echoed as the file spells it, and
+        // `validate` names the same string in its refusal, so the remedy is in the answer.
+        splitterPorts.push({
+          node: node.id,
+          name: node.name || node.id,
+          model: typeof node.model === 'string' && node.model ? node.model : null,
+          ratio: null,
+          portsUsed: used,
+          overbooked: null
+        });
+        continue;
+      }
+      const part = registry.get('splitter', node.model);
       splitterPorts.push({
         node: node.id,
         name: node.name || node.id,
@@ -1547,7 +1574,7 @@ function capacity(plant, registry) {
     maxSplitRatio: limitRatio,
     onts: onts.length,
     splitters: splitters.length,
-    splitterCascade: maxCascade,
+    splitterCascade: cascadeUnknown ? null : maxCascade,
     theoreticalMaxOnts: theoreticalMax,
     splitterPorts: splitterPorts,
     ponPorts: ponPorts,
