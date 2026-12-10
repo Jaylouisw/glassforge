@@ -107,29 +107,6 @@ function partModelOption(registry, kind, value, field) {
       : ' - the ' + kind + ' catalogue is empty'));
 }
 
-/**
- * The strands a circuit occupies, when the caller names no `fibres`: one each way.
- *
- * A duplex pair is two strands - the light leaves on one and comes back on the other - and that is
- * the `fibres: 2` the link has always defaulted to. A single-fibre (BiDi) pair is **one** strand: a
- * 1000BASE-BX10-U launches 1310 nm and hears 1490, its -D partner is the mirror image, and both
- * directions cross the same glass. Charging that circuit the duplex default billed a purchase order
- * the site cannot use - on the grid fixture in `test/link-bidi-strands.test.js` a leg through one
- * joint quoted 2 splices and 60 m of splice reserve for a joint that crosses one strand, and a 167 m
- * run bought 2-fibre drop cable for a circuit that needs one fibre. The pair's windows are the fact,
- * so the default is read from them; an explicit `fibres` still wins, because pulling a spare strand
- * alongside the working one is the caller's decision, not the engine's.
- *
- * A model the catalogue does not carry, or a row with no readable window, is the budget's refusal
- * with the budget's own sentence (`pointToPoint` prices the pair after the route is measured), so
- * this reader falls back to the duplex default rather than reporting that fault as a fibre count.
- */
-function defaultFibres(optics, registry) {
-  // One strand only when *both* ends are single-fibre; a mixed pair is refused by the budget, and an
-  // unreadable row answers `DEFAULTS.fibres` so the budget raises it with its own sentence.
-  return opticStrands.strandsFor(optics.a, optics.b, registry);
-}
-
 function protectionOf(value) {
   if (value === undefined || value === null || value === 'diverse') return 'diverse';
   if (value === 'single') return 'single';
@@ -550,11 +527,42 @@ function options(input, registry) {
   const opticA = optics.a;
   const opticB = optics.b;
 
-  // The default follows the optic pair: a single-fibre (BiDi) circuit is one strand, a duplex
-  // pair two. `defaultFibres` explains the purchase order that the constant used to get wrong.
-  const fibres = o.fibres === undefined ? defaultFibres(optics, registry) : o.fibres;
+  /*
+   * The strands a circuit occupies: one each way for a duplex pair, one for a single-fibre (BiDi) pair.
+   *
+   * A duplex pair is two strands - the light leaves on one and comes back on the other - and that is
+   * the `fibres: 2` the link has always defaulted to. A single-fibre (BiDi) pair is **one** strand: a
+   * 1000BASE-BX10-U launches 1310 nm and hears 1490, its -D partner is the mirror image, and both
+   * directions cross the same glass. Charging that circuit the duplex default billed a purchase order
+   * the site cannot use - on the grid fixture in `test/link-bidi-strands.test.js` a leg through one
+   * joint quoted 2 splices and 60 m of splice reserve for a joint that crosses one strand, and a 167 m
+   * run bought 2-fibre drop cable for a circuit that needs one fibre. The pair's windows are the fact,
+   * so the default is read from them (`engine/optic-strands.ts`); an explicit `fibres` still wins,
+   * because pulling a spare strand alongside the working one is the caller's decision, not the
+   * engine's - the one count it cannot have is fewer than the pair crosses, refused below.
+   *
+   * A model the catalogue does not carry, or a row with no readable window, is the budget's refusal
+   * with the budget's own sentence (`pointToPoint` prices the pair after the route is measured), so
+   * this reading falls back to the duplex default rather than reporting that fault as a fibre count.
+   */
+  const strands = opticStrands.readStrands(optics.a, optics.b, registry);
+  const fibres = o.fibres === undefined ? strands.strands : o.fibres;
   if (!isNum(fibres) || !Number.isInteger(fibres) || fibres < 1) {
     throw new TypeError('fibres must be a positive integer (the fibre count per leg)');
+  }
+  // A spare strand is the caller's to buy; FEWER than the pair crosses is a cable that cannot carry
+  // the circuit, and it used to be answered `ok: true`: two duplex 1310 nm optics each launch one
+  // way on their own fibre, so `{"fibres": 1}` billed one splice at a joint that crosses two
+  // strands (30 m of splice reserve short) and, on a short run, bought `g657a2-drop-1` - a one-fibre
+  // drop cable - for two-way traffic (gh#1038). The floor is the pair's own count and is refused
+  // only when the pair states it: an unknown model or a mixed duplex/single-fibre pair is the
+  // budget's refusal to raise with its own sentence, and a BiDi pair's floor of 1 cannot be beaten.
+  if (strands.stated && fibres < strands.strands) {
+    throw new TypeError('the link design reads "fibres": ' + fibres + ' on a two-strand circuit - "' +
+      optics.a + '" and "' + optics.b + '" are both duplex optics, so each direction rides its own ' +
+      'strand and one fibre cannot carry the circuit (a one-fibre run would also be bought on a ' +
+      'one-fibre drop cable). Ask for 2, or more to pull a spare: more than the pair crosses is a ' +
+      'purchase order, fewer is a cable the crew cannot light.');
   }
   const connectors = o.connectors === undefined ? DEFAULTS.connectors : o.connectors;
   if (!isNum(connectors) || !Number.isInteger(connectors) || connectors < 0) {

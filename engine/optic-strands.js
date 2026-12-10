@@ -22,25 +22,36 @@
  * every design that worked before this module existed is unchanged.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.readStrands = readStrands;
 exports.strandsFor = strandsFor;
 const optic_window_1 = require("./optic-window");
 /** Two, the duplex answer, for a pair this rule cannot read. */
 const DUPLEX_STRANDS = 2;
-/**
- * The strands a circuit between these two optic models crosses: 1 when both ends are single-fibre,
- * 2 otherwise.
- */
-function strandsFor(headEndModel, cpeModel, registry) {
+/** The pair's strands, and whether the figure is stated or the duplex fallback. */
+function readStrands(headEndModel, cpeModel, registry) {
     try {
         if (!registry.has('transceiver', headEndModel) || !registry.has('transceiver', cpeModel)) {
-            return DUPLEX_STRANDS;
+            return { strands: DUPLEX_STRANDS, stated: false };
         }
         const headEnd = (0, optic_window_1.of)(registry.get('transceiver', headEndModel));
         const cpe = (0, optic_window_1.of)(registry.get('transceiver', cpeModel));
-        return headEnd.tx !== headEnd.rx && cpe.tx !== cpe.rx ? 1 : DUPLEX_STRANDS;
+        const headEndSingle = headEnd.tx !== headEnd.rx;
+        const cpeSingle = cpe.tx !== cpe.rx;
+        // A mixed pair cannot light at all (`optic-window.ts` refuses it), so it states no count: the
+        // budget's sentence about the two windows is the one the caller needs, not "two strands".
+        if (headEndSingle !== cpeSingle)
+            return { strands: DUPLEX_STRANDS, stated: false };
+        return headEndSingle ? { strands: 1, stated: true } : { strands: DUPLEX_STRANDS, stated: true };
     }
     catch {
         // An optic with no readable window is `optic-pair`'s refusal to raise, not this reader's.
-        return DUPLEX_STRANDS;
+        return { strands: DUPLEX_STRANDS, stated: false };
     }
+}
+/**
+ * The strands a circuit between these two optic models crosses: 1 when both ends are single-fibre,
+ * 2 otherwise - the duplex answer for a pair this reader cannot read, as before (gh#1020).
+ */
+function strandsFor(headEndModel, cpeModel, registry) {
+    return readStrands(headEndModel, cpeModel, registry).strands;
 }
