@@ -80,17 +80,19 @@ against 80 × 0.16 — and `fail` on both, because the optic class is the verdic
 the glass.
 
 The **O-band** is the one departure every glass row shares a figure for and no sheet prints as a
-typical. `1270` (0.47 dB/km) and `1330` (0.40 dB/km) are on all 56 G.652.D rows, all 29 G.657.A2 rows
-and all four G.657.A1 rows — 89 in total; the two G.654.E rungs and the three G.657.B3 rows are the
-only cables without them. The count is the catalogue's, grouped by `fiberStandard` (94 cables less
-the five with no O-band key), so a parts PR that adds a glass row moves it. They are **IEEE 802.3's
-worst-case cable ceiling** over 1260-1280 nm and 1290-1360 nm, the table IEEE P802.3ca completed
-as Table 141-15, whose own footnote says the values
-were calculated with ITU-T G.650.1's spectral model from a 0.4 dB/km fibre at 1310 nm and are
-informative. They sit **above** the 0.35 dB/km the same rows print at 1310 nm on purpose, because that
-model's fibre is 0.4 where these rows are 0.35: the direction is the safe one, so an O-band circuit is
-under-budgeted and never over. A vendor sheet that prints the O-band for the product actually bought
-replaces both keys — as does the OTDR trace of the drum.
+typical. `1270` (0.47 dB/km) and `1330` (0.40 dB/km) are on all 57 G.652.D rows, all 29 G.657.A2
+rows and all four G.657.A1 rows — 90 in total; the two G.654.E rungs and the three G.657.B3 rows are
+the only cables without them. The count is the catalogue's — 57 + 29 + 4 = 90 of the 95 cables
+`node scripts/count-parts.js` prints, grouped by `fiberStandard` — so a parts PR that adds a glass
+row moves it. Three have landed since this sentence was last corrected (the 36F and 48F A2 flat
+drops and the 120-fibre H07a D rung), so count it from the catalogue each time rather than carrying
+the previous figure forward. They are **IEEE 802.3's worst-case cable ceiling** over 1260-1280 nm
+and 1290-1360 nm, the table IEEE P802.3ca completed as Table 141-15, whose own footnote says the
+values were calculated with ITU-T G.650.1's spectral model from a 0.4 dB/km fibre at 1310 nm and are
+informative. They sit **above** the 0.35 dB/km the same rows print at 1310 nm on purpose, because
+that model's fibre is 0.4 where these rows are 0.35: the direction is the safe one, so an O-band
+circuit is under-budgeted and never over. A vendor sheet that prints the O-band for the product
+actually bought replaces both keys — as does the OTDR trace of the drum.
 
 Those two windows are what a single-fibre (BiDi) circuit budgets at, which is why the keys exist:
 `sfp-plus-10g-bx10-u` transmits on 1270 nm and `-d` on 1330 nm, and before gh#1041 the catalogue
