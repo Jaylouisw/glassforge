@@ -100,7 +100,7 @@ test('one port is one splitter site, and the refusal names the row', function ()
   const town = engine.design.synthesise(estate(40), opts, registry);
   assert.strictEqual(town.ok, false, 'three sites cannot hang off one pluggable port');
   assert.strictEqual(town.candidates[0].feasible, false);
-  assert.ok(town.candidates[0].reasons.indexOf('needs 3 PON port(s) but ' + SFP + ' has 1') !== -1,
+  assert.ok(town.candidates[0].reasons.indexOf('the plant needs 3 PON port(s) - one feeder fibre per splitter site - but ' + SFP + ' has 1: feed one site from another splitter, which spends one port for the pair, or name an OLT with 3 ports') !== -1,
     JSON.stringify(town.candidates[0].reasons));
 });
 
