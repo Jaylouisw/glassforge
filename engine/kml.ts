@@ -19,7 +19,7 @@
 
 import * as zlib from 'zlib';
 import { decimalLiteral } from './decimal';
-import { isCoordinate, pathLengthM, type Coordinate } from './geo';
+import { isCoordinate, pathLengthM, wrapLon, type Coordinate } from './geo';
 
 /** A coordinate as KML writes it, `lon,lat[,alt]`, with the altitude kept when the file prints one. */
 export interface KmlCoordinate extends Coordinate {
@@ -691,9 +691,24 @@ export function parseKml(text: unknown): ParsedKml {
   };
 }
 
+/**
+ * One vertex's identity: its coordinate written at `precision`, on the meridian it is actually on.
+ *
+ * The longitude is wrapped first, because 180 and -180 are one meridian - the rule `geo.wrapLon`
+ * states and `geo.bbox`, `street.Graph.nodeAt`, `street.lonSpans` and `demand.dedupe` all follow.
+ * Keying the raw figure made the two spellings two vertices: the identical street re-exported with
+ * `180` on one row and `-180` on the next was two routes, and `routeM` added its length twice.
+ *
+ * The wrap is per vertex, not against a reference, so `routeKey`'s direction fold still works: the
+ * same line drawn the other way round keys to the same vertex list whichever end the import read
+ * first. `Number(...) + 0` folds `-0` into `0` for the same reason - a vertex a hair west of the
+ * line is not a second key spelled `-0.000000`.
+ */
 function keyOf(point: Coordinate, precision?: number): string {
   const p = precision === undefined ? 6 : precision;
-  return point.lat.toFixed(p) + ',' + point.lon.toFixed(p);
+  const lat = Number(point.lat.toFixed(p)) + 0;
+  const lon = Number(wrapLon(point.lon).toFixed(p)) + 0;
+  return lat + ',' + lon;
 }
 
 /**
