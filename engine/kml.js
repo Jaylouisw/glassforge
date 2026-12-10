@@ -213,12 +213,41 @@ function tupleProblem(bits, lon, lat) {
  * than reading `-0.2` as the first one's altitude. A token with no value at all - the bare `,` the
  * gap tests write as an empty tuple - is never joined either: this repairs a space inside a tuple,
  * and never closes a gap the file really has.
+ *
+ * The **leading** comma is the mirror slip, and it used to be left unread (gh#1031): `-0.1 , 51.5`
+ * - a space typed before the comma, which a hand-edited file and a `printf "%s , %s"` exporter both
+ * emit - splits into `-0.1`, `,`, `51.5`, and none of them is a pair, so the whole line was refused
+ * with a sentence naming `"-0.1"` and "it has 1 field" beside a latitude the planner can see in the
+ * file. A comma can only sit *between* fields, so a token that starts with one continues the tuple
+ * before it, under the same arity bound: a three-field tuple is full and a comma after it is the
+ * lost tuple the gap rule owns, never a fourth field.
  */
 function coordinateTokens(text) {
     const raw = String(text || '').trim().split(/\s+/).filter(function (token) { return token !== ''; });
     const tuples = [];
     for (let i = 0; i < raw.length; i += 1) {
         let tuple = raw[i];
+        // A token that starts with a comma continues the tuple before it when that tuple is all numeric
+        // fields and the union still fits `lon,lat[,alt]`. This is the mirror of the join below - a
+        // space typed before the comma instead of after it - and it is bounded by the same arity so it
+        // cannot invent a fourth field.
+        if (tuple.startsWith(',') && tuples.length) {
+            const prev = tuples[tuples.length - 1];
+            const fields = prev.split(',');
+            const numeric = /^[0-9+\-.]/.test(prev) && fields.every(function (field) { return field !== ''; });
+            // A bare comma completes a tuple only when a single number follows it. A comma written between
+            // two whole pairs - `-0.1,51.5 , -0.1,51.6` - is the lost coordinate the gap rule owns, and
+            // merging it here would let a comma stand in for the tuple the file dropped.
+            const bare = tuple.replace(/,/g, '') === '';
+            const next = raw[i + 1];
+            const singleField = next !== undefined && next.replace(/,$/, '').indexOf(',') === -1 &&
+                /^[0-9+\-.]/.test(next);
+            const completes = !bare || singleField;
+            if (numeric && completes && (prev + tuple).split(',').length <= 3) {
+                tuples.pop();
+                tuple = prev + tuple;
+            }
+        }
         // A token that carries a value and ends with a comma has an empty slot a following field fills.
         // Only a number-shaped token continues it, and only while the tuple stays within three fields.
         while (tuple.endsWith(',') &&

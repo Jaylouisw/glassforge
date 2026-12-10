@@ -67,4 +67,38 @@ test('a tuple that really is missing between two readable ones is still refused,
     'the refusal still names the lost tuple: got ' + parsed.unsupportedPlacemarks[0].reason);
 });
 
+
+// The mirror slip: a space typed *before* the comma, `-0.1 , 51.5`. The forward join above reads a
+// comma that ends a token; it cannot see one that opens the next token, so the pair became three
+// tokens and the whole line was refused naming `"-0.1"` - "it has 1 field" - beside a latitude the
+// planner can see in the file (gh#1031). A comma can only sit *between* two fields, so a token that
+// starts with one continues the tuple before it, under the same three-field arity bound: `-0.1,51.5,`
+// is already full and does not swallow the next pair.
+test('a tuple written lon , lat with a space before the comma reads as a pair', function () {
+  const parsed = kml.parseKml(line('-0.1000 , 51.5000, 0 -0.1010 , 51.6000, 0'));
+  assert.strictEqual(parsed.placemarks.length, 1, 'the line is a route, not a refused geometry');
+  assert.strictEqual(parsed.unsupported, 0);
+  assert.strictEqual(parsed.placemarks[0].geometry.coords.length, 2, 'both tuples are placed');
+  close(parsed.placemarks[0].geometry.coords[0].lat, A.lat, 1e-9, 'first latitude');
+  close(parsed.placemarks[0].geometry.coords[0].lon, A.lon, 1e-9, 'first longitude');
+  close(parsed.placemarks[0].lengthM, geo.distanceM(A, B), 0.5, 'measured between the points the file wrote');
+  assert.strictEqual(parsed.droppedCoordinates, 0, 'nothing was dropped');
+});
+
+test('a leading comma that carries a value continues the tuple before it', function () {
+  const parsed = kml.parseKml(line('-0.1000 ,51.5000 -0.1010 ,51.6000'));
+  assert.strictEqual(parsed.placemarks.length, 1, 'the compact-space form is a route too');
+  close(parsed.placemarks[0].lengthM, geo.distanceM(A, B), 0.5, 'the same ground, the same length');
+});
+
+test('the space-before-comma tolerance does not read a fourth field', function () {
+  // A full lon,lat,alt tuple is three fields, so the comma after it cannot open a latitude that is
+  // already there: the pair that follows is its own tuple, and the altitude is the file's.
+  const parsed = kml.parseCoordinates('-0.1000, 51.5000, 0 , -0.1010, 51.6000, 0');
+  assert.strictEqual(parsed.length, 2, 'two tuples, not one tuple with a fourth field');
+  assert.strictEqual(parsed[0].alt, 0, 'the first tuple keeps its own altitude');
+  assert.strictEqual(parsed[1].lat, 51.6, 'the second tuple is placed where the file put it');
+  assert.strictEqual(parsed[1].alt, 0, 'and keeps its own altitude');
+});
+
 done();
