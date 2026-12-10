@@ -1630,33 +1630,94 @@ function opticPairLabel(headEndOptic, cpeOptic, registry) {
 const CLOSURE_LADDER = ['nap-8', 'nap-12', 'nap-16', 'nap-24', 'nap-32'];
 
 /**
- * The enclosure for a branch point, chosen by the cables that reach it.
+ * The enclosure for a branch point: the smallest box that takes the cables that reach it **and**
+ * holds the joint they make.
  *
- * It used to be chosen by the tree **degree**, and anything above 16 fell through to
- * `mufa-inline-24` - a straight-through in-line joint with four cable ports. Measured on an imported
- * star (a duct chamber where 20 ways meet, the ordinary case in street geometry), a 21-cable junction
- * was designed into that 4-port dome, ranked `feasible`, and put on the bill of materials; the
- * catalogue's `nap-24` (26 ports) was never chosen by any path. Degree is also the wrong count: every
- * cable in a bundle enters the box (`splicesAtClosure` counts the same way), so a 3-way node fed by
- * 2 x 12F is six cables at the tray, not three - and it was bought as a 9-port NAP-8.
+ * The cables half is `ports`: every cable in a bundle enters the box (`splicesAtClosure` counts the
+ * same way), so a 3-way node fed by 2 x 12F is six cables at the tray, not three - and it was bought
+ * as a 9-port NAP-8 before the count existed.
  *
- * Smallest box that takes the cables, else the largest, the rule `cableFor` follows for fibre count:
- * a junction too big for the catalogue is bought as the biggest NAP and `network.validate` names the
- * shortfall ("has N cables into M ports") rather than being hidden behind a smaller dome.
+ * The joint half is `spliceCapacity`, and leaving it out of the choice put a box on the bill of
+ * materials that `network.validate` then warned about. An active tree of eight houses chains
+ * 24-fibre trunk cable through each house's closure, so the through-joint at the first house is
+ * (24 + 24 + 2) / 2 = 25 splices, and the 24-splice nap-8 the ports rule picks for three cables is
+ * one rung too small: the design bought eight of them, ranked the candidate `feasible`, and warned
+ * on its own plant - while a `nap-12` (48 splices, 13 ports) in the same ladder would have taken it.
+ *
+ * Smallest box that takes the cables **and** the joint; when no row holds the joint, the one with
+ * the most capacity that still takes the cables (a 144-fibre trunk joint is 216 splices and no NAP
+ * holds it, so validate names the shortfall on the largest tray rather than on a smaller one); when
+ * no row takes the cables at all, the largest, the rule `cableFor` follows for fibre count. A
+ * junction too big for the catalogue is therefore still bought as the biggest NAP and
+ * `network.validate` names the shortfall ("has N cables into M ports"), rather than the junction
+ * being hidden behind a smaller dome.
+ *
+ * `splices` 0 is a builder that has not emitted its spans yet: the cables-only answer, which
+ * `sizeClosures` replaces once every span exists and the joint can be counted.
  */
-function closureForCables(cables, registry) {
+function closureForCables(cables, splices, registry) {
+  const capacityOf = function (part) {
+    return isNum(part.spliceCapacity) ? part.spliceCapacity : 0;
+  };
   let best = null;
+  let mostCapacity = null;
   let largest = null;
   for (const model of CLOSURE_LADDER) {
     if (!registry.has('closure', model)) continue;
     const part = registry.get('closure', model);
     if (!largest || part.ports > largest.ports) largest = part;
     if (part.ports < cables) continue;
+    if (!mostCapacity || capacityOf(part) > capacityOf(mostCapacity) ||
+        (capacityOf(part) === capacityOf(mostCapacity) && part.ports < mostCapacity.ports) ||
+        (capacityOf(part) === capacityOf(mostCapacity) && part.ports === mostCapacity.ports &&
+         cmpIds(part.model, mostCapacity.model) < 0)) {
+      mostCapacity = part;
+    }
+    // A row with no splice tray holds no joint; `spliceCapacity` is the field `network.validate`
+    // warns on, so it is the field this choice reads too.
+    if (capacityOf(part) < splices) continue;
     if (!best || part.ports < best.ports ||
         (part.ports === best.ports && cmpIds(part.model, best.model) < 0)) best = part;
   }
   if (best) return best.model;
+  if (mostCapacity) return mostCapacity.model;
   return largest ? largest.model : CLOSURE_LADDER[CLOSURE_LADDER.length - 1];
+}
+
+/**
+ * The cables that enter each node, counted the way `splicesAtClosure` counts them: a span is
+ * `bundles` cables and both of its ends take them.
+ */
+function cablesEntering(plant) {
+  const cables = new Map();
+  for (const span of plant.spans) {
+    if (!network.isEntry(span)) continue;
+    const count = span.bundles === undefined ? 1 : span.bundles;
+    cables.set(span.from, (cables.get(span.from) || 0) + count);
+    cables.set(span.to, (cables.get(span.to) || 0) + count);
+  }
+  return cables;
+}
+
+/**
+ * The joint a box will make, which no builder can know while it is writing the box.
+ *
+ * A builder writes each closure before the spans that reach it exist - the box is what the span is
+ * attached to - so it can size the ports by the cables and not the tray by the joint. This pass runs
+ * once the plant has every span: the joint is counted by `network.splicesAtClosure`, the same reader
+ * `network.validate` warns from, and the model is chosen again by `closureForCables`. A box a
+ * builder named itself (not a row of the ladder) is left alone.
+ */
+function sizeClosures(plant, registry) {
+  if (!plant || !Array.isArray(plant.nodes) || !Array.isArray(plant.spans)) return plant;
+  const cables = cablesEntering(plant);
+  for (const node of plant.nodes) {
+    if (!node || node.type !== 'closure') continue;
+    if (CLOSURE_LADDER.indexOf(node.model) === -1) continue;
+    const splices = network.splicesAtClosure(node.id, plant.spans, registry);
+    node.model = closureForCables(cables.get(node.id) || 0, splices, registry);
+  }
+  return plant;
 }
 
 // ---------------------------------------------------------------- plant builders
@@ -1707,7 +1768,7 @@ function emitTerminalTree(plant, tree, cfg, registry) {
     if (node.degree >= 2 || node.attachTerminals.length) {
       const id = cfg.prefix + 'c-' + node.key;
       const closure = {
-        id: id, type: 'closure', model: closureForCables(cablesAt.get(node.key) || 0, registry),
+        id: id, type: 'closure', model: closureForCables(cablesAt.get(node.key) || 0, 0, registry),
         lat: node.lat, lon: node.lon
       };
       // A closure is named after the house it stands on; a junction that stands on none is left
@@ -1833,7 +1894,7 @@ function emitFeederTree(plant, tree, cfg, registry) {
   function addSite(node, atRoot) {
     const closureId = cfg.prefix + 'fc-' + node.key;
     plant.nodes.push({
-      id: closureId, type: 'closure', model: closureForCables(cablesAt.get(node.key) || 0, registry),
+      id: closureId, type: 'closure', model: closureForCables(cablesAt.get(node.key) || 0, 0, registry),
       name: 'Feeder closure', lat: node.lat, lon: node.lon
     });
     closureOf.set(node.key, closureId);
@@ -2622,6 +2683,7 @@ function evaluate(plant, opts, registry, meta) {
 }
 
 function finalise(plant, opts, registry, technology, meta) {
+  sizeClosures(plant, registry);
   return evaluate(plant, opts, registry, {
     technology: technology,
     label: meta.label,

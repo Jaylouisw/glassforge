@@ -2694,5 +2694,7 @@ module.exports = {
   unknownSpanProblem: unknownSpanProblem,
   idProblem: idProblem,
   routeLengthM: routeLengthM,
+  // The joint a box makes, so a design can choose a closure that holds it (engine/design.js).
+  splicesAtClosure: splicesAtClosure,
   stats: stats
 };
