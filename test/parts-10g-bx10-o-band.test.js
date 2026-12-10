@@ -109,13 +109,17 @@ test('two U ends are refused: both launch 1270 and neither can hear the other', 
 });
 
 test('over a cable with no O-band figure the budget refuses by naming the window, not by defaulting', function () {
-  // The catalogue's own drop rung publishes 1310/1490/1550. A 1270 nm launch over it is still a
-  // refusal - a missing figure stays missing - but the sentence now says the cable, the window and
-  // the windows it does publish, which is the difference between a data gap and a mystery.
+  // This assertion used to run over g657a2-drop-2 and g652d-loose-12, and it was right then: the
+  // catalogue published 1310/1490/1550 on every cable. gh#1041 has since put the O-band keys on the
+  // G.652.D and G.657.A1/A2 rows, so the example moved to a class the IEEE table those keys came
+  // from does not name - G.657.B3 (g657b3-drop-1) - rather than deleting the case. A 1270 nm launch
+  // over it is still a refusal - a missing figure stays missing - but the sentence says the cable,
+  // the window and the windows it does publish, which is the difference between a data gap and a
+  // mystery.
   const catalogue = new parts.Registry(parts.loadSpecs().specs);
   let message = null;
   try {
-    budget.pointToPoint(circuit({ spans: [{ cable: 'g657a2-drop-2', lengthM: 200 }] }), catalogue);
+    budget.pointToPoint(circuit({ spans: [{ cable: 'g657b3-drop-1', lengthM: 200 }] }), catalogue);
   } catch (err) { message = String(err && err.message); }
   assert.ok(message !== null, 'expected a refusal, got a budget');
   assert.ok(message.indexOf('publishes no attenuation at 1270 nm') !== -1,

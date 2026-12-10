@@ -31,7 +31,7 @@ test('the catalogue carries a 4-fibre G.657.A1 flat drop from the STL sheet', fu
   assert.strictEqual(cableClass.isDropCable(four), true, 'engine/cable-class.ts reads `use`');
   // The sheet publishes MAXIMUM 0.35 / 0.23 at 1310 / 1550 and no 1490 figure; the row carries
   // the family typical row with 1490 interpolated, as g657a1-drop-8 and the Prysmian drops do.
-  assert.deepStrictEqual(four.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(four.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   // 13,123 ft = 4,000 m at -0%/+5%, the only put-up the sheet prints for any fibre count.
   assert.strictEqual(four.drumM, 4000);
   assert.ok(four.sourceUrl.indexOf('RapidDrop-Flat-Unitube-Drop') !== -1, four.sourceUrl);

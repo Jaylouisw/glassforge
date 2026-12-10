@@ -41,7 +41,7 @@ test('the 216F loose-tube row is 18 tubes of 12 and cites the sheet that prints 
   // A duct or direct-buried feeder is feeder plant; cableForSpan's 300 m drop rule reads this field.
   assert.deepStrictEqual(part.use, ['feeder'], 'feeder only, never drop');
   // The family typical row; the G.652.D maxima are 0.40 / 0.30 dB/km at 1310-1625 / 1530-1565 nm.
-  assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   assert.strictEqual(part.drumM, 2000, 'a typical stranded putup, stated as typical in notes');
   assert.strictEqual(part.vendor, 'Prysmian', 'a cable vendor, not the "generic" placeholder it carried');
   assert.ok(part.sourceUrl.indexOf('H07a') !== -1,

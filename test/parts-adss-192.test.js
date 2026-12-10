@@ -33,7 +33,7 @@ test('the 192F SOLO ADSS row is 16 tubes of 12 and names its sheet', function ()
   assert.deepStrictEqual(part.use, ['feeder'], 'feeder only, never drop');
   // The family typical row; the sheet publishes 0.4 / 0.4 / 0.3 MAXIMA at 1310 / 1383 / 1550 nm and no
   // 1490 figure, and the note says to hold the supplier to 0.4.
-  assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   // No drumM, the ADSS family decision: a reel ceiling is not a putup.
   assert.strictEqual(part.drumM, undefined, 'publishes no drum: ' + part.drumM);
   assert.ok(part.sourceUrl.indexOf('0009_NAFTA_AEN') !== -1, part.sourceUrl);

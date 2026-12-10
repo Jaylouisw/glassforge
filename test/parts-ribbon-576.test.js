@@ -31,7 +31,7 @@ test('the catalogue carries a 576-fibre ribbon that cableFor picks for 433..576 
   assert.deepStrictEqual(part.use, ['feeder'], 'feeder only: a 576 is never a drop');
   // 0.35 is the sheet's maximum for performance option 00, 0.21 is the catalogue's typical at 1550,
   // 0.22 at 1490 is the interpolation every sibling ribbon row carries (no sheet publishes 1490).
-  assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   assert.strictEqual(part.drumM, 2000, '2 km put-up, flagged in notes as a put-up and not a sheet figure');
   assert.ok(part.sourceUrl.indexOf('0096_NAFTA_AEN') !== -1, part.sourceUrl);
   assert.ok(/replace/i.test(part.notes), 'notes carry the replacement caveat');

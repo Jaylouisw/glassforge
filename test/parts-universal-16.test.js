@@ -32,7 +32,7 @@ test("the universal 16 F row is ONE unit of sixteen, on the family figures", fun
   assert.strictEqual(part.vendor, "belden", "vendor");
   assert.deepStrictEqual(part.use, ["distribution", "indoor"], "both sides of the wall");
   assert.strictEqual(part.use.indexOf("drop"), -1, "not a drop cable: isDropCable stays false");
-  assert.deepStrictEqual(part.attenuationDbPerKm, { "1310": 0.35, "1490": 0.22, "1550": 0.21 },
+  assert.deepStrictEqual(part.attenuationDbPerKm, { "1270": 0.47, "1310": 0.35, "1330": 0.40, "1490": 0.22, "1550": 0.21 },
     "typical installed row, same as its 12- and 24-fibre siblings");
   assert.strictEqual(part.drumM, 2100, "the 12-24 fibre group of the GUMT ordering table is a 2,100 m reel");
   assert.ok(/GUMTF16/.test(part.sourceUrl), "cites its own Belden sheet: " + part.sourceUrl);

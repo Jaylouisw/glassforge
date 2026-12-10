@@ -30,7 +30,7 @@ test("the universal 12 F row is the indoor sibling, rated for both sides of the 
   assert.deepStrictEqual(part.use, ["distribution", "indoor"],
     "rated for a duct run and for the riser it becomes");
   assert.strictEqual(part.use.indexOf("drop"), -1, "not a drop cable: isDropCable stays false");
-  assert.deepStrictEqual(part.attenuationDbPerKm, { "1310": 0.35, "1490": 0.22, "1550": 0.21 },
+  assert.deepStrictEqual(part.attenuationDbPerKm, { "1270": 0.47, "1310": 0.35, "1330": 0.40, "1490": 0.22, "1550": 0.21 },
     "typical installed row, same as g657a2-indoor-12");
   assert.strictEqual(part.drumM, 2100, "the smaller of the two published reels");
   assert.ok(/GUMTF12/.test(part.sourceUrl), "cites its own Belden sheet: " + part.sourceUrl);

@@ -32,8 +32,8 @@ test('the catalogue carries a 1F and a 2F direct-buried drop', function () {
   assert.deepStrictEqual(two.use, ['drop']);
   // The sheet publishes MAXIMUM 0.40 / 0.40 / 0.30 at 1310 / 1383 / 1550 and no 1490 figure; the rows
   // carry the family typical row with 1490 interpolated, exactly as g652d-adss-* and g657a2-drop-4 do.
-  assert.deepStrictEqual(one.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
-  assert.deepStrictEqual(two.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(one.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
+  assert.deepStrictEqual(two.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 });
   // 609.6 m (2,000 ft) contractor packaging, entered as whole metres - and entered at all, because a
   // drop with no drumM falls back to the engine 2,000 m default and bills a reel nobody ships.
   assert.strictEqual(one.drumM, 610, 'the 1F row bills a drum: ' + one.drumM);

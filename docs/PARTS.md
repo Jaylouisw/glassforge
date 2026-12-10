@@ -29,12 +29,13 @@ in `notes` where its number came from.
   "kind": "cable", "model": "g652d-loose-24", "label": "Prysmian UCFIBRE stranded loose tube 24F (SM2D), G.652.D",
   "fiberCount": 24, "fibersPerTube": 12, "construction": "loose-tube",
   "fiberStandard": "G.652.D", "use": ["feeder", "distribution"], "drumM": 2000,
-  "attenuationDbPerKm": { "1310": 0.35, "1490": 0.22, "1550": 0.21 }
+  "attenuationDbPerKm": { "1270": 0.47, "1310": 0.35, "1330": 0.40, "1490": 0.22, "1550": 0.21 }
 }
 ```
 
 - `fiberCount` 1..3456; `fibersPerTube` 1..24 (12 for a standard loose tube, 12 per ribbon).
-- `attenuationDbPerKm`: at least one of `1310`, `1490`, `1550`, each in (0, 2] dB/km. **A window with
+- `attenuationDbPerKm`: any of `1270`, `1310`, `1330`, `1490`, `1550` (at least one), each in (0, 2] dB/km;
+  `1270`/`1330` are the O-band pair a single-fibre BiDi circuit budgets at. **A window with
   no figure is a window the engine refuses to budget**, by design.
 - `use`: `feeder`, `distribution`, `drop`, `indoor`.
 - `construction`: `loose-tube`, `ribbon`, `tight-buffer`.

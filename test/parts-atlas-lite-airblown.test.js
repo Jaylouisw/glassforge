@@ -43,7 +43,7 @@ test('the rows carry the sheet maxima, and 1490 nm is an interpolation that says
   // 0.23 + (0.35 - 0.23) x (1550 - 1490) / (1550 - 1310) = 0.23 + 0.12 x 0.25 = 0.26.
   for (const model of [BLOWN_12, BLOWN_24]) {
     assert.deepStrictEqual(registry.get('cable', model).attenuationDbPerKm,
-      { '1310': 0.35, '1490': 0.26, '1550': 0.23 }, model);
+      { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.26, '1550': 0.23 }, model);
   }
 });
 

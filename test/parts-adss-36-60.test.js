@@ -30,7 +30,7 @@ test('the catalogue carries the 36F and 60F aerial rungs the ladder skipped', fu
     assert.deepStrictEqual(part.use, ['feeder', 'distribution'], model + ' is feeder and distribution, never drop');
     // The sheets publish MAXIMA 0.36 / 0.36 / 0.22 at 1310 / 1383 / 1550 nm and no 1490 figure; the
     // rows carry the family typical row with 1490 interpolated, exactly as g652d-adss-12/24/48 do.
-    assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+    assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
       model + ' attenuation row');
     // No drumM is the family decision: 6000 m is the sheet reel ceiling, not a putup, so the BOM
     // rounds on the engine default rather than buying a 6 km reel for a short aerial spur.

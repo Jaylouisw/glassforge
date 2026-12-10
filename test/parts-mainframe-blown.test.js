@@ -44,7 +44,7 @@ test("the rows carry the after-cabling maxima, and 1490 nm is an interpolation t
   // cable is budgeted worst case here. 1490 is published by neither window.
   for (const model of [MAINFRAME_48, MAINFRAME_96]) {
     assert.deepStrictEqual(registry.get("cable", model).attenuationDbPerKm,
-      { "1310": 0.36, "1490": 0.26, "1550": 0.22 }, model);
+      { "1270": 0.47, "1310": 0.36, "1330": 0.40, "1490": 0.26, "1550": 0.22 }, model);
   }
 });
 

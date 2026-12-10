@@ -31,7 +31,7 @@ test('the figure-8 aerial family is one construction at three counts', function 
     assert.strictEqual(part.construction, 'loose-tube', 'dry buffer tubes are loose tube');
     assert.strictEqual(part.fiberStandard, 'G.652.D', 'HB is G.652.C/D on the ordering guide');
     assert.deepStrictEqual(part.use, ['feeder', 'distribution'], 'aerial distribution, never drop');
-    assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+    assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
       'the catalogue G.652.D typical row; the sheet prints maxima as codes (E3 = 0.35/0.35/0.25)');
     assert.ok(part.sourceUrl.indexOf('AeroLink') !== -1, part.sourceUrl);
     assert.ok(/replace/i.test(part.notes), 'the replacement caveat travels with the row');

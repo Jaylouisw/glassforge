@@ -54,7 +54,7 @@ test("the two rows are the family's 96F and 144F cables, not a scaled third", fu
 
   ["g657a2-universal-96", "g657a2-universal-144"].forEach(function (model) {
     const part = registry.get("cable", model);
-    assert.deepStrictEqual(part.attenuationDbPerKm, { "1310": 0.35, "1490": 0.22, "1550": 0.21 },
+    assert.deepStrictEqual(part.attenuationDbPerKm, { "1270": 0.47, "1310": 0.35, "1330": 0.40, "1490": 0.22, "1550": 0.21 },
       model + ": catalogue typical installed, maxima 0.40/0.30/0.30 on the sheet");
     const check = engine.parts.validateSpec(part);
     assert.ok(check.ok, model + " validates: " + check.errors.join("; "));

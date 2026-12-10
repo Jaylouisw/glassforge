@@ -37,7 +37,7 @@ test('the ribbon 36 F row is three 12-fibre ribbons in one tube', function () {
   // The sheet publishes MAXIMA (0.35 / 0.35 / 0.25); the row charges the catalogue's typical
   // installed row so a ribbon trench budgets like the loose-tube and armoured rows at 36 F.
   // 1310 x 1 km = 0.35 dB, 1550 x 1 km = 0.21 dB.
-  assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+  assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
     'attenuation row');
   assert.strictEqual(fiber.tubeCount(36, part), 3, '36 fibres / 12 a ribbon = 3 bundles');
   assert.ok(/036EC4-14100D53/.test(part.sourceUrl), 'cites its own Corning part number: ' + part.sourceUrl);

@@ -53,7 +53,7 @@ test('the row is the sheet: 192 F as sixteen live tubes plus two fillers in eigh
   assert.strictEqual(part.fiberStandard, 'G.652.D', 'fibre standard');
   assert.strictEqual(part.vendor, 'Corning', 'vendor');
   assert.deepStrictEqual(part.use, ['feeder', 'distribution'], 'feeder and distribution, never drop');
-  assert.deepStrictEqual(part.attenuationDbPerKm, { '1310': 0.35, '1490': 0.22, '1550': 0.21 },
+  assert.deepStrictEqual(part.attenuationDbPerKm, { '1270': 0.47, '1310': 0.35, '1330': 0.40, '1490': 0.22, '1550': 0.21 },
     'the catalogue typical row, not the sheet maxima (0.4 / 0.4 / 0.3)');
   assert.strictEqual(part.drumM, 2000, 'the catalogue reel, not a Corning put-up');
   assert.ok(/192EU5-T4101D20$/.test(part.sourceUrl), 'cites its own Corning part number: ' + part.sourceUrl);
