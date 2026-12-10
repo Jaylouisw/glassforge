@@ -101,7 +101,7 @@ test('a 100-site plant is refused by the 64-port root by name, and not by this o
   assert.strictEqual(refusal.length, 1, 'one port refusal: ' + fx4.reasons.join(' / '));
   // engine/network.js `capacity` answers a port shortfall by naming the row and its ports, and
   // engine/design.js copies that sentence into the candidate instead of writing a second one.
-  assert.strictEqual(refusal[0], 'the plant needs 100 PON port(s) - 100 splitter sites, one fibre each - but nokia-fx4-fglt-bplus has 64: feed one site from another splitter, which spends one port for the pair, or name an OLT with 100 ports');
+  assert.strictEqual(refusal[0], 'the plant needs 100 PON port(s) - 100 splitter sites, one fibre each - but nokia-fx4-fglt-bplus has 64: feed one site from another splitter, which spends one port for the pair, or name an OLT with at least 100 ports');
   const row = design(BPLUS).candidates[0];
   assert.strictEqual(row.metrics.splitters, 100, 'the same plant, on the new row');
   assert.deepStrictEqual(row.reasons.filter(function (r) { return /PON port\(s\)/.test(r); }), [],

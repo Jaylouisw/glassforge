@@ -1674,6 +1674,10 @@ function capacity(plant, registry) {
   // "9 PON port(s)" alone leaves the caller guessing), the model and its ports. It is an error,
   // like every other `capacity` problem, because `validate` pushes these onto its own list: a
   // warning would leave a saveable plant whose printed plan looks reviewed.
+  //
+  // The chassis count in the last remedy is a FLOOR, and the sentence says so: the catalogue port
+  // counts are 1, 4, 8, 16, 32, 64, 112, 128 and 256, so "name an OLT with 9 ports" for nine sites
+  // named a part the planner cannot buy. Nine sites are served by any chassis of nine or more.
   if (typeof ports === 'number' && ponPorts !== null && ponPorts > ports) {
     const terms = [];
     if (splitterSites) terms.push(splitterSites + (splitterSites === 1 ? ' splitter site' : ' splitter sites'));
@@ -1682,7 +1686,7 @@ function capacity(plant, registry) {
     const ways = [];
     if (homeRunOnts) ways.push('put a splitter in front of those customers, so one port serves the whole branch');
     if (splitterSites > 1) ways.push('feed one site from another splitter, which spends one port for the pair');
-    ways.push('name an OLT with ' + ponPorts + ' ports');
+    ways.push('name an OLT with at least ' + ponPorts + ' ports');
     const wayOut = ways.length === 1 ? ways[0] : ways.slice(0, -1).join(', ') + ', or ' + ways[ways.length - 1];
     problems.push('the plant needs ' + ponPorts + ' PON port(s) - ' + termList +
       ', one fibre each - but ' + olt.model + ' has ' + ports + ': ' + wayOut);
