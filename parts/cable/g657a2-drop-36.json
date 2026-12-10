@@ -1,0 +1,32 @@
+{
+  "kind": "cable",
+  "model": "g657a2-drop-36",
+  "vendor": "prysmian",
+  "label": "Prysmian ResiLink 36/48 ADF flat drop 36F, G.657.A2",
+  "fiberCount": 36,
+  "fibersPerTube": 24,
+  "construction": "loose-tube",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "drop"
+  ],
+  "drumM": 800,
+  "attenuationDbPerKm": {
+    "1270": 0.47,
+    "1310": 0.35,
+    "1330": 0.4,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-607_ResiLink%2036-48%20ADF%20Flat%20Drop%20Dielectric%20Cable.pdf",
+  "tags": [
+    "prysmian",
+    "resilink",
+    "flat-drop",
+    "drop",
+    "g.657.a2",
+    "36f",
+    "mdu"
+  ],
+  "notes": "Prysmian ResiLink 36/48 ADF (All-Dielectric Flat Drop) technical data sheet TLS-DS-A-607-0226 - a SECOND sheet in the flat-drop family this catalogue stocks from 1 to 24 fibres (g657a2-drop-1 / -2 / -4 / -6 / -12 / -24 all cite TLS-DS-A-602-0825). The 1-to-24-fibre sheet prints exactly 1, 2, 4, 6, 12 and 24 in its part-number table and no 36, so the rungs above it are a separate build and a separate sheet, not a wider reading of the old one. Construction as printed: all-dielectric flat drop, HDPE outer jacket over gel-filled 2.2 mm buffer tubes, dual dielectric strength members, dry water-blocking materials, 3.5 mm x 9.7 mm section, 37.1 kg/km, maximum cable length 10,000 m (32,808 ft), 150 mm dynamic and 100 mm static bend radius, 1,336 N (300 lbf) installation load, -40 to +70 C operation and -30 to +60 C installation, built to Telcordia GR-20 and ICEA 717, BABA compliance available on request. Part number DFD1JKT-24-AA-036-BB: 24 is the grouping (fibres per buffer tube), AA the glass, 036 the fibre count, BB the attenuation grade.\n\nWHY THIS RUNG. The drop family topped at 24 fibres, so a 25-to-48-strand span at or below 300 m had no flat drop to name. Measured on this engine: cableForSpan(36, 100, [g652d-loose-48, g657a2-drop-24, g657a2-drop-12]) answers g652d-loose-48 - a gel-filled duct cable with 12-position tubes, the wrong product for a riser even though the fibre count fits; with this row in the same ladder the answer is one 36F flat drop, 36 of 36 fibres live. On a drop-only ladder the old answer was g657a2-drop-24 with bundles = ceil(36 / 24) = 2: 48 strands bought for 36 needed and two cables entering every closure on the run. Thirty-six is the rung an MDU riser of 25-36 dwellings, or a 36-port tap fed from an aerial or duct drop, is built from.\n\nWHAT 36 IN TWO 24-POSITION TUBES MEANS. The ordering guide prints \"24F per buffer tube (36F will have 24 fibers in the Blue, and 12 fibers in the Orange tube)\", so this row carries fibersPerTube 24, not 12: strand 24 closes the blue tube, strand 25 opens the orange one and strand 36 is orange position 12 (fiber.addressFor(25) reads T02-F01, and tube 2 is orange). The blue tube holds both colour bands - positions 13-24 repeat the twelve TIA-598 colours with a black tracer, which engine/fiber.ts addresses as \"blue with black tracer\" and the splice diagram colours from the same object. Two failure domains, not one: a cut tube takes 24 strands, and a crew reading the tray has to read the tracer inside the blue tube and the tube colour outside it.\n\nATTENUATION, AND WHAT EACH FIGURE IS. The sheet publishes one grade for this cable, E1, as MAXIMUM attenuation 0.40 dB/km at 1310 nm, 0.40 at 1383 and 0.30 at 1550, for B1 or B2 glass (\"other cable constructions and fiber performance grades available on request\"), and no 1490 nm figure. That grade is one step LOOSER than the 1-to-24-fibre sheet's E3 (0.35 / 0.35 / 0.25): the same family is graded differently by build, and this note says so rather than let 0.35 read as this sheet's ceiling. The row carries 0.35 / 0.22 / 0.21, the typical installed G.657.A2 row every cable in this catalogue carries, so a 36F riser budgets like the drops it feeds - 0.05 dB/km under the sheet's 1310 ceiling and 0.09 under its 1550 one, which is the optimistic direction. A contract that buys to the printed grade must raise 1310 to 0.40 and 1550 to 0.30 in its own copy of the row; 1490 is interpolated between the two published windows and is a convention, not a citation. The O-band pair 0.47 at 1270 nm and 0.40 at 1330 nm is the IEEE 802.3 cable-attenuation ceiling for B-657.A2 glass (Table 141-15, the table IEEE P802.3ca completed; provenance on g657a2-drop-4), carried so a 10G/25G single-fibre (BiDi) circuit on this drop budgets instead of throwing \"publishes no attenuation at 1270 nm\".\n\nLENGTH AND MOUNTING. Drop cable is the last leg in this engine - at most 300 m (engine/cable-class) - and over that the span goes to the ladder's distribution rung whatever this row says, so a 36-fibre run above 300 m is a cable run and this row does not make it a drop. All-dielectric and NOT self-supporting: the sheet names the Belden 23-88881 clamp, and its NESC aerial spans at 1 % sag are 45 m Heavy, 79 m Medium and 100 m Light (49 / 85 / 112 at 1.5 %, 56 / 100 / 137 at 3 %), all shorter than the 300 m drop ceiling - a span over those figures needs a messenger, and the self-supporting aerial row is g657a2-fig8-drop-*. drumM 800 is the sheet's 18 in plywood reel (2,600 ft / 800 m); the other package is a 29.5 in reel at 8,000 ft / 2,450 m, and the 18 in reel is not rated for long-term outdoor storage.\n\nCONSTRUCTION LABEL. construction is loose-tube because the sheet draws a gel-filled buffer tube. The six smaller rungs of this family are labelled tight-buffer in the catalogue, which the 1-to-24-fibre sheet does not support either; correcting those labels is its own pass, and it is not a reason to print the same label on a new row.\n\nNot in DEFAULT_LADDER, so nothing re-ranks and no bill of materials changes until a caller names this model. Replace every figure - and the typical-versus-grade basis with it - with the test report of the reel actually bought before pricing a build."
+}
