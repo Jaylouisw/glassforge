@@ -707,6 +707,11 @@ async function handle(req, res, ctx) {
       // fix, one door over).
       const mergeIssue = engine.project.mergeFieldProblem(body);
       if (mergeIssue) return fail(req, res, 400, mergeIssue);
+      // A name the merge would store but no surface can show: `null` and `""` are "absent" to the
+      // validator (a create defaults them, a design candidate has no name) and a merge is neither -
+      // it writes the value it was sent, and the picker draws `project.name` with no fallback.
+      const nameIssue = engine.project.mergeNameProblem(body);
+      if (nameIssue) return fail(req, res, 400, nameIssue);
       const candidate = Object.assign({}, project, body, { id: id });
       // `PUT` merges the body into the saved project, so any field the body carries is *written*,
       // and `history` is one nothing else validates. A client that posted its own bookkeeping

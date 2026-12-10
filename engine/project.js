@@ -471,6 +471,43 @@ function mergeFieldProblem(body) {
   return null;
 }
 
+/**
+ * A project name the PUT merge would store but no surface can show.
+ *
+ * `mergeFieldProblem` above refuses a key the merge would write inertly; this refuses a *value* the
+ * merge would write visibly wrong. The merge stores every key the body carries, so `{"name": null}`
+ * and `{"name": ""}` reached the file as the project's name - and `web/app.js` draws the picker row
+ * from `project.name` with no id fallback, so the row had no text. Measured on main at a5d4195 over
+ * the real server: `PUT {"name":null}` and `PUT {"name":""}` both answered 200 and `GET /api/projects`
+ * drew `"name":null` / `"name":""` for a project whose name had been `"Barrio Norte"`.
+ *
+ * The validator cannot catch them: `network.nameProblem` reads `null` as absent (`createProject`
+ * defaults it and a design candidate has no name at all) and `blankProjectNameProblem` leaves the
+ * empty string out (a create reads it as an untouched field, `rename` as no name). A merge is the
+ * third reading of the same two values and it *stores* them, so they are refused here, by name,
+ * before the merge - beside `mergeFieldProblem`, which is asked at the same moment.
+ *
+ * Whitespace-only names are left to `network.validate`, which already refuses them at this door with
+ * its own sentence in `errors`; this guard adds only the two values it cannot see. A body with no
+ * `name` at all is the ordinary merge (the stored name is kept) and passes.
+ */
+function mergeNameProblem(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  if (!Object.prototype.hasOwnProperty.call(body, 'name')) return null;
+  const name = body.name;
+  if (name === null) {
+    // The create's shape sentence with the door named: `network.nameProblem` reads null as absent
+    // because a create defaults it, and this is the one reader that would store it.
+    return 'the project name must be a string, got null - the PUT merge stores the value it is sent, ' +
+      'and a stored null is a project the picker draws as a row with no text; send a name, or omit ' +
+      'the field to keep the one the project has';
+  }
+  if (name === '') {
+    return network.blankProjectNameProblem(name, { emptyIsBlank: true });
+  }
+  return null;
+}
+
 function snapshot(project, op, clock) {
   const history = (project.history || []).concat([{
     at: nowIso(clock),
@@ -971,6 +1008,7 @@ module.exports = {
   historyProblem: historyProblem,
   plantKeyProblem: plantKeyProblem,
   mergeFieldProblem: mergeFieldProblem,
+  mergeNameProblem: mergeNameProblem,
   check: check,
   summary: summary,
   nextId: nextId

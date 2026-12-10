@@ -154,6 +154,20 @@ rule at the merge), and an `/ops` `rename` answers the sentence directly. `renam
 as no name (`400 rename needs a name`) rather than defaulting it the way the create does. A **node's**
 `name` is a label on the drawing and keeps the looser rule - a demand list's label column may be spaces.
 
+The two values that paragraph leaves out are `null` and `""`, because a create reads both as an
+untouched field (it defaults them) and `rename` refuses both. A **merge stores the value it is sent**,
+so neither is "absent" at `PUT`: `{"name":null}` and `{"name":""}` are refused by name before the
+merge (`engine/project.js`'s `mergeNameProblem`), the empty string with the same "has no non-space
+character" sentence the other doors use. The picker draws `project.name` with no fallback to the id
+(`web/app.js`), so a stored `null` or `""` was a row with no text:
+
+```
+$ curl -s -X PUT http://127.0.0.1:8000/api/projects/ab -d '{"name":null}'
+{"error":"the project name must be a string, got null - the PUT merge stores the value it is sent, and a stored null is a project the picker draws as a row with no text; send a name, or omit the field to keep the one the project has"}
+```
+
+Omit `name` to keep the stored one - that is the ordinary merge, and it still answers 200.
+
 A key outside that list stays ignored (`notes`, a client's own bookkeeping) - unless it is a
 **near miss** of one of the two fields the create reads. `nmae`, `Name` and `oltt` are one keystroke
 from `name` and `olt`, and a project built from one is a project the caller cannot see or correct on

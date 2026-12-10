@@ -1507,8 +1507,15 @@ function nameProblem(name, what) {
  * `rename` calls it no name at all. A *node's* name is a label on a drawing - a demand list's label
  * column may be spaces - so this is read for `plant.name` only.
  */
-function blankProjectNameProblem(name) {
-  if (typeof name !== 'string' || name === '' || name.trim() !== '') return null;
+function blankProjectNameProblem(name, options) {
+  // The PUT merge reads the empty string as a name it would *store*, not as an untouched field:
+  // `createProject` defaults it and `rename` calls it no name, so only the merge door asks for
+  // `emptyIsBlank`. The sentence is the same one, because the fault is the same one - a name no
+  // surface can show.
+  const o = options || {};
+  if (typeof name !== 'string') return null;
+  if (name === '' && o.emptyIsBlank !== true) return null;
+  if (name.trim() !== '') return null;
   return 'the project name is ' + JSON.stringify(name) + ', which has no non-space character - a ' +
     'name is what the project list and the printed plan show, so a project saved with it is a row ' +
     'with no text and a page titled ' + JSON.stringify(name + ' - plan') + '. Send a name with at ' +
