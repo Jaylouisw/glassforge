@@ -1,0 +1,33 @@
+{
+  "kind": "cable",
+  "model": "g652d-fig8-aerial-36",
+  "vendor": "Prysmian",
+  "label": "Prysmian AeroLink Figure-8 self-supporting aerial cable 36F, G.652.D",
+  "fiberCount": 36,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1270": 0.47,
+    "1310": 0.35,
+    "1330": 0.4,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-503-0124_AeroLink%20Figure-8%20Self-Supporting%20Cable.pdf",
+  "notes": "THE 36-FIBRE RUNG OF THE AEROLINK FIGURE-8 LADDER. Prysmian AeroLink Figure-8 data sheet TLS-DS-A-504-1024 (published as TLS-DS-A-503-0124), fibre-count table, \"4 to 60\" row, which prints F8D1JKT-12-AA-036-BB (General Cable XX0364M1Y-DT) as its own line item beside 6, 12, 24 and 48 - THREE of that build's five buffer tubes carrying twelve fibres each, 36 = 3 x 12. The row's figures: 5 buffer tubes, 0.40 x 0.86 in / 10.1 x 21.8 mm cable section, 189 lb/kft / 282 kg/km, maximum reel length 35,522 ft / 10,380 m, and typical sag on a 150 ft span of 0.78 / 0.58 / 0.47 ft at 750 / 1,000 / 1,250 lbf. Fifty-two of the band's sixty strands are unused at this count, which is the point of the band: 36 and 48 are the same jacket, the same messenger and the same reel, so the step from one to the other is glass. The step above the band is not - 72 F moves to the 6-tube, 10.9 x 22.6 mm, 293 kg/km build - so a route that outgrows 60 F changes cable section, not only fibre count. This row addresses T01-F01 .. T03-F12; see the tube arithmetic in test/parts-aerolink-fig8.test.js.\n\nWHY THE ROW EXISTS - THE HOLE BETWEEN 24 AND 48. The aerial ladder here was 12 / 24 / 48 / 72 / 96 / 144 / 216, so the commonest small aerial distribution span of all - three 12-fibre legs leaving one pole joint, or 36 ONTs at a strand each - had no rung. cableFor answers with the SMALLEST cable that fits, so 25 to 36 strands bought g652d-fig8-aerial-48. Measured on this engine: design.cableFor(36, [fig8-aerial-48, -24, -12]) answers g652d-fig8-aerial-48, and with this row in the ladder the same call answers g652d-fig8-aerial-36; design.cableFor(25, ...) moves from 48 to 36 as well, and cableFor(37, ...) still answers 48. At 900 m that is 48 x 900 = 43,200 fibre-metres against 36 x 900 = 32,400 - 10,800 fibre-metres of glass the design never lights, charged to the candidate that carries it because fibre-metres is the default design objective. Twenty-four could not serve 25, so the band this row covers is exactly 25 to 36; it is a printed ordering code on the sheet, not a size invented for the horizon.\n\nFIGURES, AND WHAT KIND EACH ONE IS. The sheet prints NO attenuation per window: it prints two fibre/attenuation codes against 1310/1383/1550 nm - E1 = 0.40/0.40/0.30 dB/km and E3 = 0.35/0.35/0.25, both maxima - so the values this row charges (0.35 / 0.22 / 0.21 at 1310 / 1490 / 1550) are the catalogue's G.652.D typical row, the same convention the fig8 12/24/48/72/96/144/216 rows follow: an aerial span budgets like the duct rows it competes with, and the maxima are named here so a build ordered at E1 can be priced from them (E1 is 0.30 at 1550, 0.09 dB/km worse than this row). 1490 nm is printed nowhere on this sheet; 0.22 is the typical this catalogue uses at that window on every G.652.D row. The rest of the note is the sheet's: dynamic bend radius 20 x OD and static 10 x OD (202 mm and 101 mm on this 10.1 x 21.8 mm section), maximum rated cable load with the messenger 14,923 N (3,350 lbf), installation load without it 2,700 N and residual 800 N, crush 220/110 N/cm, operation -40..+70 C and installation -30..+60 C; Telcordia GR-20, ICEA 640 and RUS PE90. drumM 2000 is the catalogue's typical putup, NOT the sheet's figure: 35,522 ft / 10,380 m is the MAXIMUM reel length for this build, the longest single length shipped rather than a drum anyone stocks - state the drum bought. The messenger is a cable rating, not a span design: 14,923 N and the sag table are inputs to the pole-and-stay calculation, which this tool does not do. One vendor's sheet for one build, not a measured install - replace this row with the cable, its fibre grade and its drum actually purchased before ordering.\n\nWHAT IT DOES NOT DO. use is feeder and distribution and never drop, so isDropCable is false and cableForSpan's 300 m drop rule can never send a span here. Not on design.js's DEFAULT_LADDER, so no auto-design, BOM total or verdict moves: the row reaches a design only when a caller names it in the ladder (the API validates every ladder entry against this catalogue). The fig8 family is a hand-selected aerial build; a plant that should use it needs its ladder to say so, and the part alone does not re-rank anything.\n\nTHE O-BAND, 1270 AND 1330 NM (gh#1041): this catalogue carried 1310/1490/1550 only, so a 10G/25G single-fibre (BiDi) circuit - the 1270 nm U end against the 1330 nm D end of 10GBASE-BX10-* (sfp-plus-10g-bx10-u / -d) and sfp28-25g-bx10-* - validated as a row and then threw \"publishes no attenuation at 1270 nm\" on every span it rode. The two keys are the O-band cable-attenuation ceiling of IEEE 802.3: the table IEEE P802.3ca completed as Table 141-15 prints 0.47 dB/km over 1260-1280 nm and 0.40 dB/km over 1290-1360 nm for \"IEC 60793-2-50 B-652.D and B-657.A1/A2 SMF; ITU-T G.652.D and G.657.A SMF\" - and this row is G.652.D glass. Source read: https://ieee802.org/3/ca/public/meeting_archive/2018/05/parsons_3ca_1a_0518.pdf (Parsons/Ferretti, May 2018, the contribution that filled that table in).\n\nREAD WHAT THOSE TWO FIGURES ARE: the table's own footnote says the 1270/1350 windows were CALCULATED with ITU-T G.650.1's spectral attenuation model from a 0.4 dB/km at 1310 nm fibre, and that all values but chromatic dispersion are informative. So 0.47 and 0.40 are a standard's worst-case cable ceiling at the O-band - not a measurement of this glass, not this vendor's sheet, and not derived from the 1310 figure this row prints. They sit above that 0.35 dB/km deliberately, because the model's fibre is 0.4 where this glass's ceiling is 0.35; the direction is the safe one, so a 1270/1330 circuit is under-budgeted and never over. A vendor sheet that prints the O-band for the product actually bought replaces both keys, and so does the OTDR trace of the drum - before a build is priced.",
+  "tags": [
+    "aerial",
+    "figure-8",
+    "self-supporting",
+    "messenger",
+    "g652d",
+    "prysmian",
+    "36"
+  ]
+}
