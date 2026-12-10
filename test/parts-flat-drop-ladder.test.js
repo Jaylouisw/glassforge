@@ -137,4 +137,46 @@ test('six houses on an active tree: the six-strand branch stops buying 12F gel-f
   assert.strictEqual(after.tree.metrics.cableM, before.tree.metrics.cableM, 'the route is unchanged');
 });
 
+test('the flat drop is one loose tube at every count the two sheets print', function () {
+  // The 36F/48F rows were built loose-tube from the start; the six 1-to-24-fibre rows declared
+  // tight-buffer, which the sheet contradicts twice - its drawing callout reads "Gel-Filled Buffer
+  // Tube (up to 24 Fibers)" and its features list says "the buffer tube is easily separated from the
+  // jacket and strength members". A filled 3.0 mm tube that is stripped before splicing is a loose
+  // tube. tight-buffer in this catalogue is a 900 um coating, and two drop rows print exactly that,
+  // so the distinction is the value and not a synonym - asserted below, because a blanket relabel
+  // would be the same mistake in the other direction.
+  const family = FAMILY.concat(['g657a2-drop-36', 'g657a2-drop-48']);
+  for (const model of family) {
+    const part = registry.get('cable', model);
+    assert.ok(part, model + ' is in the catalogue');
+    assert.strictEqual(part.construction, 'loose-tube', model + ' construction: ' + part.construction);
+  }
+  assert.strictEqual(registry.get('cable', 'g657a2-armoured-drop-2').construction, 'tight-buffer',
+    'armoured drop prints 900 um tight-buffered fibres');
+  assert.strictEqual(registry.get('cable', 'g657b3-drop-1').construction, 'tight-buffer',
+    'the G.657.B3 drop prints a 900 um clear buffer');
+});
+
+test('construction is a label the validator checks, not a figure any budget reads', function () {
+  // Why the correction above cannot move a number: engine/parts.js holds construction to an enum and
+  // nothing else in the engine reads the field. Driven rather than asserted from the source - the same
+  // 200 m link over the 24F drop, budgeted on the catalogue and on a copy whose row says tight-buffer,
+  // has to answer identically. If a later change makes a budget read construction, this fails.
+  const parts = require('../engine/parts');
+  const specs = parts.loadSpecs().specs;
+  const flipped = specs.map(function (spec) {
+    if (spec.kind !== 'cable' || spec.model !== 'g657a2-drop-24') return spec;
+    return Object.assign({}, spec, { construction: 'tight-buffer' });
+  });
+  const other = new parts.Registry(flipped);
+  const design = {
+    headEnd: { model: 'sfp-plus-10g-lr-10km' },
+    cpe: { model: 'sfp-plus-10g-lr-10km' },
+    spans: [{ lengthM: 200, cable: 'g657a2-drop-24' }]
+  };
+  const catalogue = engine.budget.pointToPoint(design, registry);
+  const relabelled = engine.budget.pointToPoint(design, other);
+  assert.deepStrictEqual(relabelled, catalogue, 'the same link, the same numbers');
+});
+
 done();
