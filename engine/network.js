@@ -2558,6 +2558,18 @@ function orderSplitterCables(node, local, idOf, depth) {
  * terminated on nothing at this node, which is what the sheet has always said for a strand that
  * leaves on no cable. A splitter whose model the catalogue does not have keeps the old numbering,
  * because a missing ratio stays missing (`validate` refuses the model by name).
+ *
+ * The input has the same shape and needed the same fix (gh#1049). `via` was read off the *cable* -
+ * `isInput = span === ordered[0]` - so every strand assigned on the input cable was `splitter-input`:
+ * the sheet said a `g652d-loose-12` feeder with strands `[1..12]` assigned terminates twelve feeder
+ * fibres on one input port, and a crew following it splices eleven fibres the design holds spare for
+ * the next circuit. GLOSSARY states the rule the device has: "**the feeder fibre** terminates on the
+ * splitter", and at a splitter "`parked` is a fibre on the cable that terminates on nothing there"
+ * (gh#786). So exactly one row on the input cable is the input - the lowest assigned fibre, the same
+ * fibre order the ports are numbered in (gh#791) - and the rest of that cable's assigned strands are
+ * parked. Reading it off the cable was invisible on a one-strand feeder (every fixture in
+ * `test/splitter-sheet-input.test.js`, and every auto-designed PON, whose site is reached by a 1 m
+ * one-strand tail), which is why it survived.
  */
 function splitterPoint(node, local, idOf, depth, registry) {
   const part = node.model && registry.has('splitter', node.model) ? registry.get('splitter', node.model) : null;
@@ -2569,12 +2581,21 @@ function splitterPoint(node, local, idOf, depth, registry) {
   // missing-figure rule refuses.
   const portLimit = part && Number.isInteger(part.ratio) && part.ratio > 0 ? part.ratio : null;
 
+  // The device's one input, once it has been found: the first assigned fibre of the input cable, in
+  // fibre order. `carriedStrands` sorts, so "first" is the lowest number and not the order the JSON
+  // array lists.
+  let inputTaken = false;
+
   for (const span of ordered) {
     const isInput = span === ordered[0];
     const cap = spanFibreCapacity(span, registry);
     for (const index of carriedStrands(span, registry)) {
       // Same row shape as a closure: the cable the strand is in, then the tray inside that cable.
       const at = fiber.bundleAddressFor(index, cap.fiberCount, cap.bundles, tubeOptions(span, registry));
+      // A splitter has one input port, so the input cable's first assigned fibre is the feeder fibre
+      // and the rest travel as spares through the site (gh#1049).
+      const isInputStrand = isInput && !inputTaken;
+      if (isInputStrand) inputTaken = true;
       // Past the device's last output there is no port to name: the fibre is spare at this node.
       const beyondPorts = !isInput && portLimit !== null && port >= portLimit;
       if (!isInput && !beyondPorts) port += 1;
@@ -2589,8 +2610,8 @@ function splitterPoint(node, local, idOf, depth, registry) {
         hex: at.address.fiberColor.hex,
         marking: at.address.fiberColor.marking || null,
         colourLabel: at.address.fiberColor.label || at.address.fiberColor.name,
-        via: isInput ? 'splitter-input' : beyondPorts ? 'parked' : 'splitter-port',
-        port: isInput || beyondPorts ? null : port,
+        via: isInputStrand ? 'splitter-input' : isInput || beyondPorts ? 'parked' : 'splitter-port',
+        port: isInputStrand || isInput || beyondPorts ? null : port,
         splicedTo: []
       });
     }
