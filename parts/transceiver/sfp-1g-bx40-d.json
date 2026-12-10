@@ -1,0 +1,26 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-1g-bx40-d",
+  "vendor": "cisco",
+  "label": "Cisco GLC-BX40-D-I 1000BASE-BX40-D 40 km (1550 nm tx / 1310 nm rx, single fibre)",
+  "speedMbps": 1000,
+  "txWavelengthNm": 1550,
+  "rxWavelengthNm": 1310,
+  "reachM": 40000,
+  "txPowerDbmMin": -5,
+  "txPowerDbmMax": 3,
+  "rxSensitivityDbm": -25,
+  "rxOverloadDbm": 3,
+  "polish": "upc",
+  "sourceUrl": "https://www.cisco.com/c/en_in/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/product_data_sheet0900aecd8033f885.pdf",
+  "tags": [
+    "1000",
+    "1550nm",
+    "1310nm",
+    "40km",
+    "bidi",
+    "single-fibre",
+    "cisco"
+  ],
+  "notes": "THE MIRROR OF sfp-1g-bx40-u AND USELESS WITHOUT IT: a 40 km single-fibre circuit needs one -U at the head end and one -D at the far end, and the engine refuses two optics that launch on the same window.\n\nFIGURES, from the Cisco SFP Modules for Gigabit Ethernet Applications data sheet, Table 3 (Main optical parameters), row GLC-BX40-D-I: transmit power range -5 to +3 dBm, receive power range -25 to +3 dBm, maximum channel insertion loss 19 dB on G.652 SMF, transmit wavelength range 1540 to 1560 nm, receive range 1260 to 1360 nm, declared operating transmission range 40 km. This row publishes 1550 nm as the launch window - the centre of the 1540-1560 nm range, which is the cable-attenuation key the budget needs - and 1310 nm as the receive window, which is what the partner -U launches.\n\nWHAT KIND OF FIGURE THIS IS: a module datasheet, not a class. 1000BASE-BX40 is not an IEEE 802.3 class - the BX10 rows cite 802.3ah, this one cites the vendor table - and the same product is published elsewhere with different numbers (Siemens RUGGEDCOM quotes -2..+3 dBm and a 21 dB budget for its BX40 part; the FS 40 km BiDi pair quotes -3..+2 and -23 dBm on 1310/1490). Treat the row as the Cisco module, not as what BX40 means.\n\nMEASURED through budget.pointToPoint on 40 km of g652d-loose-12, no splices, two SC/APC matings: upstream this optic launches on 1550 nm, ODN 9.00 dB (8.4 fibre + 0.6 connectors), receive -14.00 dBm, headroom 11.00 dB, verdict ok. Downstream is the -U 1310 nm pass at 5.40 dB of headroom, so a BX40 circuit is decided by the 1310 nm direction and the 1550 nm direction is never the one to worry about on G.652. The 20 dB arithmetic width (launch floor -5 minus sensitivity -25) is symmetric between the two rows, which is why one budget figure covers the pair, but the loss is not symmetric and this row must not be used to check the circuit on its own.\n\nOVERLOAD AND PAD: launch ceiling +3 dBm equals the receive maximum +3 dBm, so back-to-back or a short patch needs no attenuator in either direction.\n\nREACH: 40 km is the sheet declared distance and the engine checks reachM, so a 41 km strand fails on the reach verdict - the shorter optic reaches 40000 m - whatever the headroom says. Beyond 40 km the answer is a regenerator or the BX80 pair, not a lower margin.\n\nMIXED VENDORS: the engine pairs on exact windows, so this row meets sfp-1g-bx40-u and nothing else in the catalogue. A far end that transmits 1490 nm - Cisco GLC-BX40-DA-I, or an FS 40 km BiDi - is inside this receiver (1260-1360 nm) physically, but a row publishing 1490 nm would price the span at the wrong attenuation; add the -DA row with its own figures instead of editing this one.\n\nReplace every figure here with the test report for the module actually purchased before pricing a build."
+}
