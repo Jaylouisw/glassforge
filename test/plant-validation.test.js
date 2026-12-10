@@ -187,6 +187,30 @@ test('a long drop is a warning', function () {
   assert.ok(engine.network.validate(p, registry).warnings.some(function (w) { return w.indexOf('check the run') !== -1; }));
 });
 
+// The 500 m drop note is the PON's own figure (`pon.maxDropM`, the longest run from a splitter site
+// to a house - docs/API.md), and the per-ONT pass asked it of every `ont` node whatever the root was.
+// An active plant has no drop: its customer end is a site the head end is cabled to, a multi-kilometre
+// route is the normal length of a circuit whose optic reaches 10 km, and the verdict on that length is
+// the pair's reach (`budget.pointToPoint`), not a drop limit. Measured before this test: a 1520 m
+// BiDi circuit that budgeted `ok` with 9.37 dB of headroom validated with
+// `drop to "Customer 1" is 1520 m - check the run`, and the printed plan - the page a crew signs off -
+// printed it under Checks (gh#1035). This is gh#653's class (PON language on an active plant).
+test('a long active leg is not a long drop', function () {
+  const p = {
+    nodes: [
+      { id: 'h1', type: 'headend', model: 'sfp-1g-bx10-u', name: 'DC-West' },
+      { id: 'c1', type: 'ont', model: 'sfp-1g-bx10-d', name: 'Customer 1' }
+    ],
+    spans: [{ id: 's1', from: 'h1', to: 'c1', cable: 'g652d-loose-12', lengthM: 1520, strands: [1] }]
+  };
+  const result = engine.network.validate(p, registry);
+  assert.deepStrictEqual(result.errors, []);
+  // 1520 m is inside the pair's 10 km reach and budgets ok, so the only sentence about it must not be
+  // a PON drop limit - and it must not call the leg a drop.
+  assert.strictEqual(result.warnings.filter(function (w) { return w.indexOf('check the run') !== -1; }).length, 0,
+    'an active plant has no drop: ' + result.warnings.join(' | '));
+});
+
 test('a span splice count that is not a count is refused, naming the span and the field', function () {
   // `billOfMaterials` feeds span.splices straight into cableToBuy, which refuses text. Nothing
   // checked the field at save time, so a plant with splices: 'two' validated clean and every /bom

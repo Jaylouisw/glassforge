@@ -2247,7 +2247,18 @@ function validate(plant, registry) {
         const path = traceIndexed(shape, node.id);
         const last = path.spans[path.spans.length - 1];
         const label = node.name || node.id;
-        if (last && last.lengthM > 500) warnings.push('drop to "' + label + '" is ' + last.lengthM + ' m - check the run');
+        // A PON's drop note, and only a PON's. The 500 m is `pon.maxDropM` - "the longest run from a
+        // splitter site to a house" (docs/API.md), the figure auto-design refuses a candidate on by
+        // address - and this pass asked it of every `ont` node whatever the root was, so an active
+        // plant that budgets `ok` printed `drop to "Customer 1" is 1520 m - check the run` on the
+        // plan a crew signs off (gh#1035). An active plant has no splitter and no drop: its customer
+        // end is a site the head end is cabled to, a multi-kilometre route is the normal length of a
+        // circuit with a 10 km optic, and the verdict on that length is the pair's reach, which
+        // `budget.pointToPoint` already answers (`reachM`, refusing a route past it by name). gh#653
+        // was the same class one surface over: PON language on an active plant.
+        if (roots[0].type !== 'headend' && last && last.lengthM > 500) {
+          warnings.push('drop to "' + label + '" is ' + last.lengthM + ' m - check the run');
+        }
       } catch (err) {
         errors.push('ont "' + node.id + '": ' + err.message);
       }
