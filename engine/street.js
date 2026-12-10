@@ -41,6 +41,28 @@ const TWIN_EPS_DEG = 1e-6;         // ~0.11 m: a second copy of a drawing, not a
 const EDGE_CELL_M = 200;           // bucket for the interior-vertex scan: a block, not a lane
 const PAD_SLACK_M = 5;             // a query pad's slack: metres, not a cell (see `EdgeIndex.near`)
 
+/**
+ * A count and the noun it counts, written so the two agree: `1 edge`, `6 edges`.
+ *
+ * `routeMethod` and the auto-design note are prose a caller reads and a report quotes, and a graph
+ * of one street - the shape a first import of a single road holds - read `street-graph (1 edges,
+ * 0.138 km)` and "Routed along 1 street edges": one drawing described by a plural noun, in the two
+ * sentences a planner reads before buying cable. docs/AUTO-DESIGN.md documents the shape as
+ * `street-graph (N edges, X km)`, where `N` is a count rather than the word `1`, so the noun follows
+ * the count - as it already does in the sentences beside it (`1 shared segment(s)` on the diversity
+ * line, `1 splitter site(s)` on a candidate label).
+ *
+ * The plural is a trailing `s` on purpose, and the nouns this serves say why: `edge` and `street
+ * edge` (both -s plurals). A noun that needs `-es` is not one of them; the day one is, it gets its
+ * own rule rather than a silent `edgeses`.
+ *
+ * Here rather than in each caller because the route note is composed in two places - the design and
+ * a link - and two copies of one grammar is how one of them comes to read `1 edges` alone.
+ */
+function countNoun(n, noun) {
+  return n + ' ' + noun + (n === 1 ? '' : 's');
+}
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function round(n, places) {
   const f = Math.pow(10, places === undefined ? 2 : places);
@@ -1450,6 +1472,7 @@ module.exports = {
   VERTEX_PRECISION: VERTEX_PRECISION,
   DEFAULT_JOIN_M: DEFAULT_JOIN_M,
   DEFAULT_MAX_SNAP_M: DEFAULT_MAX_SNAP_M,
+  countNoun: countNoun,
   Graph: Graph,
   parseNetwork: parseNetwork,
   buildGraph: buildGraph,

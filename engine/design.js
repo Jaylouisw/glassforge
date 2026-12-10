@@ -2784,9 +2784,11 @@ function synthesise(demandInput, userOptions, registry) {
       precision: street.VERTEX_PRECISION
     });
     const stats = graph.stats();
-    routeMethod = 'street-graph (' + stats.edges + ' edges, ' + stats.lengthKm + ' km)';
-    notes.push('Routed along ' + stats.edges + ' street edges (' + stats.lengthKm + ' km of network); ' +
-      'addresses farther than ' + opts.maxSnapM + ' m from a street are reported as unresolved.');
+    // One edge is `1 edge`, not `1 edges`: the count and the noun agree, in a sentence a caller
+    // reads (engine/street.js:countNoun).
+    routeMethod = 'street-graph (' + street.countNoun(stats.edges, 'edge') + ', ' + stats.lengthKm + ' km)';
+    notes.push('Routed along ' + street.countNoun(stats.edges, 'street edge') + ' (' + stats.lengthKm +
+      ' km of network); addresses farther than ' + opts.maxSnapM + ' m from a street are reported as unresolved.');
   } else {
     notes.push('No street network supplied: runs are straight-line x' + opts.routeFactor + '.');
   }
