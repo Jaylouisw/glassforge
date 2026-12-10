@@ -96,9 +96,14 @@ test('optics that cannot hear each other are refused, not averaged', function ()
   throws(function () {
     budget.pointToPoint(link({ cpe: { model: 'sfp-1g-lx-10km' } }), registry);
   }, 'different rates');
+  // For two duplex rows this is still 1310 against 1550, and the old assertion here read the refusal
+  // as 'different wavelengths'. That sentence was the pairing rule misdescribed: a duplex optic
+  // transmits and receives on one window, so the difference *is* the mismatch here - but a
+  // single-fibre (BiDi) pair transmits 1310 and receives 1490 on purpose, and the same sentence was
+  // false for it. The refusal now names what each optic transmits and receives (gh#1006).
   throws(function () {
     budget.pointToPoint(link({ cpe: { model: 'sfp-plus-10g-er-40km' } }), registry);
-  }, 'different wavelengths');
+  }, 'do not pair');
   throws(function () {
     budget.pointToPoint(link({ wavelength: '1550' }), registry);
   }, 'cannot be budgeted at');

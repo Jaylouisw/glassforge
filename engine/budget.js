@@ -113,7 +113,8 @@ function assertPonWavelength(design) {
 }
 
 /**
- * The wavelength an active link is budgeted at: the optic's own, unless the caller named one.
+ * The wavelength an active link is budgeted at: the transmitting optic's own window, unless the
+ * caller named one.
  *
  * Absent (`undefined`/`null`) is the documented default and echoes as the optic's window. A value
  * that is *present* is read or refused. It used to be `String(design.wavelength || headEnd.wavelengthNm)`,
@@ -124,11 +125,11 @@ function assertPonWavelength(design) {
  * ("a wavelength the budget cannot read ... is refused by the same check instead of falling through
  * to the default"); docs/API.md says an active plant enforces its own window separately, and this
  * is that enforcement. A value outside the three windows is refused by name; a legal window that is
- * not this optic's stays `pointToPoint`'s mismatch sentence, which names both figures.
+ * not the transmitting optic's stays `pointToPoint`'s mismatch sentence, which names both figures.
  */
-function activeWavelength(design, opticNm) {
+function activeWavelength(design, launchNm) {
   const wavelength = assertWavelengthValue(design);
-  return wavelength === undefined ? String(opticNm) : wavelength;
+  return wavelength === undefined ? String(launchNm) : wavelength;
 }
 
 /**
@@ -1751,6 +1752,29 @@ function assertOpticFigures(part, kind, extras) {
 }
 
 /**
+ * The window an optic transmits on (`side` 'tx') or receives on ('rx'), or a refusal naming the row.
+ *
+ * `parts.transmitWindow`/`receiveWindow` own the default - a duplex row answers both with its
+ * `wavelengthNm` - so this guard is about the row that names neither. A transceiver is user work and
+ * `createRegistry` loads a spec that failed validation; a window of `undefined` compared unequal to
+ * everything and was refused as "the optics do not pair", which blames the pair for a missing figure.
+ * A window that is present and unreadable is refused the same way, by field.
+ */
+function opticWindow(part, side) {
+  const tx = side === 'tx';
+  const value = tx ? partsModule.transmitWindow(part) : partsModule.receiveWindow(part);
+  const field = tx ? 'txWavelengthNm' : 'rxWavelengthNm';
+  if (!isNum(value) || value < 1260 || value > 1675) {
+    throw new Error('transceiver "' + part.model + '" publishes no ' + (tx ? 'transmit' : 'receive') +
+      ' window this budget can pair (' + field + ' is ' + showValue(value) + ', wavelengthNm is ' +
+      showValue(part.wavelengthNm) + ') - give it a ' + field + ' (or a duplex wavelengthNm) in ' +
+      'parts/transceiver/' + part.model + '.json (node scripts/audit-parts.js names the parts that ' +
+      'do not validate)');
+  }
+  return value;
+}
+
+/**
  * The design as the caller sent it, in the words a refusal can print.
  *
  * A design that is not a JSON object is not a design, and it is the shape a refusal has to name -
@@ -2046,25 +2070,44 @@ function pointToPoint(design, registry) {
   assertOpticFigures(cpe, 'transceiver', [['reachM', 'reach', true]]);
   refuseEndpointLaunch(headEndInput, 'design.headEnd');
   refuseEndpointLaunch(cpeInput, 'design.cpe');
-  // Before the rate and wavelength checks, because the topology is the larger contradiction: two LR
-  // optics on different wavelengths cannot meet, but neither can meet a splitter that is not there.
+  // Before the rate and pairing checks, because the topology is the larger contradiction: two optics
+  // that do not pair cannot meet, but neither can meet a splitter that is not there.
   refuseActiveSplitters(design);
 
   if (headEnd.speedMbps !== cpe.speedMbps) {
     throw new Error('the optics run at different rates (' + headEnd.speedMbps + ' and ' + cpe.speedMbps +
       ' Mb/s) - they cannot form a link');
   }
-  if (headEnd.wavelengthNm !== cpe.wavelengthNm) {
-    throw new Error('the optics are on different wavelengths (' + headEnd.wavelengthNm + ' and ' +
-      cpe.wavelengthNm + ' nm) - they cannot hear each other');
-  }
-  const wavelength = activeWavelength(design, headEnd.wavelengthNm);
-  if (String(headEnd.wavelengthNm) !== wavelength) {
-    throw new Error('a ' + headEnd.wavelengthNm + ' nm optic cannot be budgeted at ' + wavelength +
-      ' nm - a link is budgeted at the wavelength it transmits on');
+  // Each optic states the window it transmits on and the window it receives on. A duplex optic answers
+  // both with `wavelengthNm`; a single-fibre (BiDi) optic transmits on one and receives on the other,
+  // so a U at one end pairs with a D at the other. The test is therefore "each optic transmits on the
+  // window the other receives on", not "the two rows name the same number": the equality test refused
+  // every working BiDi pair with "on different wavelengths ... they cannot hear each other", a sentence
+  // that is false for the pair it refuses, and the only way past it was to declare a second row at the
+  // wrong window - which prices one direction at a window it never sees, worse than the refusal
+  // (gh#1006).
+  const headTx = opticWindow(headEnd, 'tx');
+  const headRx = opticWindow(headEnd, 'rx');
+  const cpeTx = opticWindow(cpe, 'tx');
+  const cpeRx = opticWindow(cpe, 'rx');
+  if (headTx !== cpeRx || cpeTx !== headRx) {
+    throw new Error('the optics do not pair: ' + headEnd.model + ' transmits ' + headTx + ' nm and ' +
+      'receives ' + headRx + ' nm, ' + cpe.model + ' transmits ' + cpeTx + ' nm and receives ' + cpeRx +
+      ' nm - one optic transmits on the window the other receives on');
   }
 
+  // Which end launches decides the window the link is priced at: a circuit is budgeted at the
+  // transmitting optic's window, so a BiDi pair pays 1310 nm cable loss downstream and 1490 nm
+  // upstream. The default used to be the head-end row's `wavelengthNm` in both directions - the same
+  // number for every duplex pair, and therefore invisible until a single-fibre pair made it two.
   const direction = design.direction === 'up' ? 'up' : 'down';
+  const launchNm = direction === 'up' ? cpeTx : headTx;
+  const wavelength = activeWavelength(design, launchNm);
+  if (String(launchNm) !== wavelength) {
+    throw new Error('the ' + (direction === 'up' ? 'customer' : 'head-end') + ' optic transmits at ' +
+      launchNm + ' nm, so this link cannot be budgeted at ' + wavelength +
+      ' nm - a link is budgeted at the wavelength it transmits on');
+  }
   const marginDb = isNum(design.marginDb) ? design.marginDb : DEFAULT_MARGIN_DB;
   const allowanceDb = isNum(design.allowanceDb) ? design.allowanceDb : 0;
   const warnings = [];

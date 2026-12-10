@@ -257,13 +257,46 @@ function validatePon(spec, issues, isOlt) {
   }
 }
 
+/**
+ * The window a transceiver transmits on, and the window it receives on.
+ *
+ * One definition for the schema's two forms: a duplex row publishes `wavelengthNm` and both answers
+ * are that number; a single-fibre (BiDi) row publishes `txWavelengthNm`/`rxWavelengthNm`, which are
+ * not interchangeable - pairing a U with a U is two optic transmitters facing each other. A field
+ * that is present but not a number is returned as it stands rather than replaced by the fallback, so
+ * the reader refuses it by name instead of silently budgeting the duplex default.
+ */
+function transmitWindow(spec) {
+  return spec.txWavelengthNm === undefined ? spec.wavelengthNm : spec.txWavelengthNm;
+}
+function receiveWindow(spec) {
+  return spec.rxWavelengthNm === undefined ? spec.wavelengthNm : spec.rxWavelengthNm;
+}
+
 /** An optic: the two ends of an active (point-to-point) link, and the figures its budget needs. */
 function validateTransceiver(spec, issues) {
   if (!isPosInt(spec.speedMbps) || spec.speedMbps > 1600000) {
     pushIssue(issues, 'error', 'speedMbps', 'speedMbps must be a positive integer (1000, 10000, 25000, 100000, ...)');
   }
-  if (!isNum(spec.wavelengthNm) || spec.wavelengthNm < 1260 || spec.wavelengthNm > 1675) {
-    pushIssue(issues, 'error', 'wavelengthNm', 'wavelengthNm must be a number in [1260, 1675] - the usable window of single-mode fibre');
+  // A duplex optic transmits and receives on one window, and `wavelengthNm` says which. A
+  // single-fibre (BiDi) optic transmits on one window and receives on the other, and one number
+  // cannot carry that: declaring a BX10-U at 1310 makes its receiver 1310 too, so the row would
+  // describe an optic that does not exist and the budget would price the wrong direction at the
+  // wrong window. `txWavelengthNm`/`rxWavelengthNm` state the two windows, and `wavelengthNm` stays
+  // the duplex form and the fallback for a row that names only one of them (gh#1006).
+  const declaresWindows = spec.txWavelengthNm !== undefined || spec.rxWavelengthNm !== undefined;
+  const txField = spec.txWavelengthNm !== undefined ? 'txWavelengthNm'
+    : (spec.wavelengthNm !== undefined ? 'wavelengthNm' : 'txWavelengthNm');
+  const rxField = spec.rxWavelengthNm !== undefined ? 'rxWavelengthNm'
+    : (spec.wavelengthNm !== undefined ? 'wavelengthNm' : 'rxWavelengthNm');
+  const inWindow = function (v) { return isNum(v) && v >= 1260 && v <= 1675; };
+  if (!inWindow(spec[txField])) {
+    pushIssue(issues, 'error', txField, txField + ' must be a number in [1260, 1675] - the usable window of single-mode fibre' +
+      (declaresWindows ? ' (it is the window this optic transmits on)' : ''));
+  }
+  if (!inWindow(spec[rxField])) {
+    pushIssue(issues, 'error', rxField, rxField + ' must be a number in [1260, 1675] - the usable window of single-mode fibre' +
+      (declaresWindows ? ' (it is the window this optic receives on)' : ''));
   }
   if (!isPosInt(spec.reachM) || spec.reachM > 200000) {
     pushIssue(issues, 'error', 'reachM', 'reachM must be a positive integer no more than 200 km');
@@ -595,6 +628,8 @@ module.exports = {
   modelShape: modelShape,
   modelShapeRemedy: modelShapeRemedy,
   validateSpec: validateSpec,
+  transmitWindow: transmitWindow,
+  receiveWindow: receiveWindow,
   Registry: Registry,
   createRegistry: createRegistry,
   loadSpecs: loadSpecs
