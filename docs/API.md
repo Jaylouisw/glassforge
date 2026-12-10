@@ -486,7 +486,7 @@ POST /api/design/link
     protection?: "diverse" (default) | "single",
     direction?: "down" (default) | "up",
     thirdParty?: [{ provider, lengthM, lossDb, leg?: "a"|"b"|"both", cost?, reference? }],
-    connectorModel?, spliceModel?, allowanceDb?, marginDb?,
+    connectorModel?, spliceModel?, allowanceDb?, marginDb?, txDbm?,
     fibres?, cable?, ladder?, connectors?, splices?, splicesPerJoint?, closure?,
     overlengthPct?, routeFactor?, splitters? (read only to be refused), maxSnapM?, joinToleranceM? }
   → { ok, mode: "link", technology, routeMethod, network, sites, protection, legs, paths, runs,
@@ -606,6 +606,19 @@ row and the up row alike. A model the catalogue does not carry is a `400` naming
 (`... and "nope" is not one - connector models: e2000-apc, ...`), and a negative allowance is refused
 in the words of what it would mean - `A negative allowance claims the circuit loses less than its own
 glass` - rather than quietly shortening the budget.
+
+`txDbm` is the launch a leg is budgeted at - the same knob `/api/design/budget` and a project's budget
+read - and the circuit is judged at it, because the overload point is a property of the light that
+arrives. Absent, each leg is budgeted at the transmitting optic's floor launch; present and outside the
+optic's window it is a **warning, not a refusal** - a module run hot is a pad, not a redesign, and
+`legs[].budget.attenuator.padDb` prices it. On 1201.53 m of G.652.D between two 10GBASE-LR optics - the
+default route factor over sites 1001.28 m apart - the floor launch answers ODN 1.021 dB, `rxPowerDbm`
+-9.22 and `ok`; `{"txDbm":3}` answers `rxPowerDbm` 1.98 against the customer optic's +0.5 dBm overload,
+`verdict: "fail"` and a 2 dB pad, with the out-of-window launch reported as `A-leg: requested transmit
+power 3 dBm is outside the head-end optic sfp-plus-10g-lr-10km range -8.2..0.5 dBm`. A `txDbm` that
+arrived as text is a `400` rather than a fall back to the floor: `{"txDbm":"3"}` is refused because a
+launch the link cannot read answers the one case that cannot overload a receiver, which is not the case
+the caller asked about.
 
 `ladder` is the list of cable models a leg is bought from, and it is checked before anything is
 routed: a bare model name, or a model the cable catalogue does not have, is a `400` naming `ladder`
