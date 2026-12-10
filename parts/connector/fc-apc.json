@@ -1,0 +1,18 @@
+{
+  "kind": "connector",
+  "model": "fc-apc",
+  "vendor": "generic",
+  "label": "FC/APC connector pair",
+  "lossDb": 0.3,
+  "maxLossDb": 0.5,
+  "polish": "apc",
+  "notes": "THE ONE CONNECTOR BODY THIS CATALOGUE DID NOT NAME. Every row in this directory states a polish and a loss and leaves the housing to the label - sc, lc, cs, sn, e2000, mpo and the hardened bodies all exist - and FC was the gap. An FC/APC adapter is the connector on a great many PON OLT shelves, ODFs, splitter frames and test-access points, so a plant whose frame tees off on FC had no row to pick: the BOM named an SC or LC pair that will not seat in the bulkhead, which is the same purchase-order problem cs-apc and sn-apc each exist to solve one housing over. WHAT KIND OF FIGURE EACH NUMBER IS. 0.30 dB typical and 0.50 dB maximum are IEC 61753-1 attenuation grade C for random-mated single-mode connectors - the class a purchased pair is held to, not a measurement of one. The figure is the SAME as sc-apc's and lc-apc's, deliberately: an FC is a 2.5 mm zirconia ferrule - the ferrule an SC uses - in a threaded coupling nut with an alignment key, and the loss lives in the ferrule pair and the alignment, not in the housing that holds it. So this row adds a name, not a decibel: swapping sc-apc for fc-apc on a budget moves nothing, which is exactly why the row has to say so rather than let a reader assume an FC earns a different number. fc-apc-lowloss is the grade-B row beside it (0.15 dB typical, 0.25 dB maximum), the same pair of figures sc-apc-lowloss and lc-apc-lowloss carry. GRADES, AND WHERE THEY COME FROM: IEC 61753-1:2007 Table A.12 - reprinted as Table 9-1 of ITU-T L.36 (01/2015), the sourceUrl - grades random-mated single-mode connectors B: 0.12 dB mean and 0.25 dB max for more than 97% of samples, C: 0.25 dB mean and 0.50 dB max, D: 0.50 dB mean and 1.00 dB max. This row charges 0.30, between grade C's 0.25 mean and its 0.50 maximum, which is the conservative read every SC/LC row in this catalogue takes. POLISH IS NOT INTERCHANGEABLE, AND FC IS THE BODY WHERE THAT IS WORST: an 8-degree APC ferrule mated to a flat UPC one loses several dB and can damage both endfaces, and FC's keyed, threaded coupling gives a technician no visual cue that the two ends disagree - the key lines up either way. A plant specified to this row is APC throughout, including the test leads that get plugged into it. WHAT THE ENGINE CHARGES: one connector per mating, exactly as for every other row here - `connectors: { model: \"fc-apc\", count }` or `connectorModel: \"fc-apc\"`. Measured by driving engine.network.designForOnt (OLT gpon-b-plus-8 - 2000 m of g652d-loose-12 - plc-1x8-sca - 40 m of g657a2-drop-1 - ONT gpon-ont-4ge, 1490 nm): ODN 11.649 dB and receive -10.15 dBm, verdict ok, the two ends charged as 2 x 0.30 = 0.60 dB; the same fixture on fc-apc-lowloss reads 11.349 dB and the same verdict, 0.30 dB less, and both are identical to the SC pair on the same plant - which is the measurement the paragraph above claims. Replace both figures with the measured loss of the connectors actually purchased: a grade is a ceiling, not a test report, and a supplier's 0.50 dB maximum against this 0.30 typical is a warranty claim rather than a design assumption.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-L.36/en",
+  "tags": [
+    "connector",
+    "fc",
+    "apc",
+    "frame",
+    "odf"
+  ]
+}

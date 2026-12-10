@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "model": "fc-apc-lowloss",
+  "vendor": "generic",
+  "label": "FC/APC connector pair (grade B, low loss)",
+  "lossDb": 0.15,
+  "maxLossDb": 0.25,
+  "polish": "apc",
+  "notes": "THE GRADE-B HALF OF fc-apc, and the row a frame-built PON picks when its budget is tight. The grade is the only reason it exists beside fc-apc, exactly as sc-apc-lowloss exists beside sc-apc: IEC 61753-1:2007 Table A.12 - reprinted as Table 9-1 of ITU-T L.36 (01/2015), the sourceUrl - grades random-mated single-mode connectors B: 0.12 dB mean and 0.25 dB max for more than 97% of samples, C: 0.25 dB mean and 0.50 dB max. This row charges 0.15 dB typical and 0.25 dB maximum, which is what sc-apc-lowloss and lc-apc-lowloss charge for the same grades: an FC is a 2.5 mm ferrule in a threaded, keyed coupling nut, the ferrule an SC uses, so the ferrule grade sets the number and the housing does not move it. WHAT KIND OF FIGURE THAT IS: a class limit, not one vendor's test report. A pair that passes the contract almost always beats the 0.15 charged here, and one that misses the 0.25 maximum is a warranty claim rather than a design assumption. WHAT IT BUYS: 0.15 dB off every mating - 0.30 dB across the two ends of a point-to-point budget, 0.60 dB across the four matings designForOnt charges a path whose single splitter is a connectorised cassette. Measured by driving engine.network.designForOnt (OLT gpon-b-plus-8 - 2000 m of g652d-loose-12 - plc-1x8-sca - 40 m of g657a2-drop-1 - ONT gpon-ont-4ge, 1490 nm): ODN 11.349 dB against 11.649 dB on fc-apc, receive -9.85 dBm against -10.15, verdict ok on both, and every number identical to the SC pair on the same fixture. That is a verdict only when the link is tight, and then it is the ferrule grade on the purchase order - not a shorter route - that buys it back. TWO TRAPS. The grade has to hold on EVERY pair in the chain, because one grade-C patch cord caps the end-to-end figure; and a grade-B FC cord does not substitute for a grade-B SC one, so a plant that mixes frames buys both rows. APC only, and the APC caveat is sharper on an FC than on an SC: the keyed threaded coupling gives no visual cue that a flat UPC plug is the wrong partner, and an 8-degree ferrule mated to a flat one loses several dB and can damage both endfaces. Replace both figures with the loss measured on the connectors actually purchased; 0.15 is a typical and 0.25 a ceiling, not a contract.",
+  "sourceUrl": "https://www.itu.int/rec/T-REC-L.36/en",
+  "tags": [
+    "connector",
+    "fc",
+    "apc",
+    "low-loss",
+    "grade-b",
+    "frame",
+    "odf"
+  ]
+}
