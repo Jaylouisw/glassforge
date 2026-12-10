@@ -1410,6 +1410,9 @@ function capacity(plant, registry) {
   let ponPorts = null;
   let splitterSites = 0;
   let homeRunOnts = 0;
+  // Filled inside the walk below and pushed onto `problems` after it, with the other chassis
+  // sentences: an enclosure that cannot carry the drops drawn off it.
+  const fanOutProblems = [];
   {
     const parentOf = new Map();
     const seen = new Set();
@@ -1519,6 +1522,81 @@ function capacity(plant, registry) {
       }
       ponPorts += 1;
     }
+
+    // A box is not a splitter, and its feeder's fibre count is what says so.
+    //
+    // The two walks above end at an enclosure - a customer behind a box is the box's, a box's drops
+    // are not chassis fibres - and that is true of the CABLE entering it (a NAP's feeder is one
+    // cable however many drops hang off it) and false of the light. Nothing in a closure shares a
+    // wavelength: a box with sixteen drops and no splitter on its path needs sixteen fibres from the
+    // OLT, and a twelve-fibre feeder cannot carry them. Measured on main at 8a5a5ba: OLT - 12 km of
+    // g652d-loose-12 - nap-16 - 16 x 40 m g657a2-drop-1, no `splitter` node anywhere, answered
+    // `errors: []`, `warnings: []`, `capacity().ponPorts: 0` and an ODN of 3.349 dB - sixteen
+    // customers on twelve fibres at 1:1, priced without the cassette the plant needs (10.5 dB at
+    // 1:8) and with nothing said.
+    //
+    // The gate is the fibre count, not a count of boxes, because it is arithmetic rather than a
+    // judgement: a box that fans K customers and is fed by fewer than K fibres has no light path to
+    // them, whatever chassis it is drawn on. It is an error, like the `splitter` key a closure is
+    // refused for (the same cassette, missing instead of misplaced). A box fed by a cable that does
+    // carry its drops is left alone: twelve drops on a twelve-fibre feeder are twelve direct fibres,
+    // which is a chassis question, not a plant that cannot be built.
+    const dropsBelow = function (closureId) {
+      let count = 0;
+      const seen = new Set([closureId]);
+      const pending = (children.get(closureId) || []).slice();
+      while (pending.length) {
+        const id = pending.pop();
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const type = typeOf.get(id) || null;
+        if (type === 'ont') { count += 1; continue; }
+        // A second box fans its own drops, and a splitter's customers share a fibre this box does
+        // not have to carry - either way, the walk ends here.
+        if (type === 'closure' || type === 'splitter') continue;
+        for (const child of children.get(id) || []) pending.push(child);
+      }
+      return count;
+    };
+    // The fibres on the feeder side: every cable between this box and the node the walk reached it
+    // from, summed, because two cables into one box are two cables' worth of fibres (`bundles` is
+    // the same figure on one span - docs/PARTS.md counts cables, not spans). A model the registry
+    // does not hold is `validate`'s own error and is not blamed here.
+    const feeder = function (closureId) {
+      const parent = parentOf.get(closureId);
+      let fibres = 0;
+      const models = [];
+      for (const edge of adj.get(closureId) || []) {
+        if (edge.to !== parent) continue;
+        const span = edge.span;
+        if (!span || !span.cable || !registry.has('cable', span.cable)) continue;
+        const cable = registry.get('cable', span.cable);
+        const bundles = span.bundles === undefined ? 1 : span.bundles;
+        if (!Number.isInteger(cable.fiberCount) || !Number.isInteger(bundles) || bundles < 1) continue;
+        fibres += cable.fiberCount * bundles;
+        if (models.indexOf(span.cable) === -1) models.push(span.cable);
+      }
+      return fibres ? { fibres: fibres, model: models.join(', ') } : null;
+    };
+    for (const node of listOf(plant, 'nodes')) {
+      if (!isEntry(node) || node.type !== 'closure' || !parentOf.has(node.id)) continue;
+      // A splitter anywhere above shares the fibre already: the drops are its outputs, counted at
+      // its own site.
+      if (behind(node.id, ['splitter'])) continue;
+      const drops = dropsBelow(node.id);
+      if (drops < 2) continue;
+      const feed = feeder(node.id);
+      if (!feed || drops <= feed.fibres) continue;
+      const who = node.name && node.name !== node.id
+        ? '"' + node.name + '" (' + node.id + ')'
+        : '"' + node.id + '"';
+      fanOutProblems.push('closure ' + who + ' fans ' + drops + ' customers onto a ' +
+        feed.fibres + '-fibre feeder (' + feed.model + ') with no splitter on the path: ' +
+        drops + ' drops need ' + drops + ' fibres from the OLT and the cable carries ' + feed.fibres +
+        ', so the plant cannot be built as drawn - draw the splitter as its own node on a short tail ' +
+        'from this closure, so one fibre serves the branch, or feed the box from a cable with at ' +
+        'least ' + drops + ' fibres');
+    }
   }
 
   const ports = olt ? olt.ports : null;
@@ -1566,6 +1644,7 @@ function capacity(plant, registry) {
     problems.push('the plant needs ' + ponPorts + ' PON port(s) - ' + termList +
       ', one fibre each - but ' + olt.model + ' has ' + ports + ': ' + wayOut);
   }
+  fanOutProblems.forEach(function (p) { problems.push(p); });
 
   return {
     technology: 'pon',

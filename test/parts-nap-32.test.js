@@ -36,7 +36,9 @@ function load(model, drops) {
     { id: 'olt1', type: 'olt', model: 'gpon-c-plus-8', name: 'OLT' },
     { id: 'n1', type: 'closure', model: model, name: 'NAP' }
   ];
-  const spans = [{ id: 's0', from: 'olt1', to: 'n1', cable: 'g652d-loose-12', lengthM: 300 }];
+  // 32 drops on a 36-fibre feeder: the cable carries every drop, which is what keeps the plant a
+  // box being loaded to its ports rather than a fan with no splitter behind it (gh#1102).
+  const spans = [{ id: 's0', from: 'olt1', to: 'n1', cable: 'g652d-loose-36', lengthM: 300 }];
   for (let i = 1; i <= drops; i++) {
     nodes.push({ id: 'ont' + i, type: 'ont', model: 'gpon-ont-1ge', name: 'Casa ' + i });
     spans.push({ id: 'sd' + i, from: 'n1', to: 'ont' + i, cable: 'g657a2-drop-1', lengthM: 40 });

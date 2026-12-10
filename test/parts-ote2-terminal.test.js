@@ -35,8 +35,11 @@ function site(drops, opts) {
     nodes.push({ id: 'box', type: 'closure', model: box, name: 'T' });
     spans.push({ id: 's1', from: 'sp', to: 'box', cable: 'g657a2-drop-1', lengthM: 1 });
   } else {
+    // No splitter node: the drops are direct fibres from the OLT, so the feeder carries them (36,
+    // not 12 - a 32-drop load on a 12-fibre cable is a fan with no splitter behind it, refused by
+    // gh#1102). Same G.652.D attenuation, so the 500 m budget figures are unchanged.
     nodes.push({ id: 'box', type: 'closure', model: box, name: 'T' });
-    spans.push({ id: 's0', from: 'a', to: 'box', cable: 'g652d-loose-12', lengthM: 500 });
+    spans.push({ id: 's0', from: 'a', to: 'box', cable: 'g652d-loose-36', lengthM: 500 });
   }
   for (let i = 1; i <= drops; i++) {
     nodes.push({ id: 'o' + i, type: 'ont', model: 'gpon-ont-4ge', name: 'Casa ' + i });
