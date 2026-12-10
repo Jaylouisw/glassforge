@@ -83,7 +83,10 @@ const B = { name: 'DC-East', lat: 51.5000, lon: -0.0960 };
 const M = p(51.5000, -0.0990);
 const ER = { a: 'sfp-plus-10g-er-40km', b: 'sfp-plus-10g-er-40km' };
 
-// Two edge-disjoint legs through one chamber M: one interior joint on each leg.
+// Two edge-disjoint legs through one chamber M: one interior joint on each leg. The ladder test below
+// builds ONE leg (protection: 'single') because it asks how one joint of N splices is sized; two legs
+// through this chamber are one closure sized for both legs' splices (gh#398,
+// test/link-shared-chamber-closure.test.js), which is a different question.
 function figureOfEight() {
   return { edges: [
     { id: 'a-upper', coords: [p(51.5000, -0.1020), p(51.5005, -0.1010), M] },
@@ -94,7 +97,7 @@ function figureOfEight() {
 }
 
 test('engine/link.js names this box first for a 288-splice joint, ahead of the 504', function () {
-  const r = link.design({ sites: { a: A, b: B }, network: figureOfEight(), optics: ER, fibres: 288,
+  const r = link.design({ sites: { a: A, b: B }, network: figureOfEight(), optics: ER, protection: 'single', fibres: 288,
     cable: 'g652d-ribbon-288' }, registry);
   const warning = r.warnings.filter(function (w) { return w.indexOf('would carry 288 splices') !== -1; });
   assert.strictEqual(warning.length, 1, r.warnings.join(' | '));
