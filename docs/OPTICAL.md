@@ -5,8 +5,8 @@ a standard, the standard wins and this file is the bug.
 
 ## Fibre attenuation
 
-The typical installed row the G.652.D and G.657.A2 parts carry — the drop and indoor families
-included, apart from the three G.657.B3 rows named below:
+The typical installed row the G.652.D and G.657.A2 parts carry **at the three PON windows** — the drop
+and indoor families included, apart from the three G.657.B3 rows named below:
 
 | Wavelength | G.652.D (dB/km used) | G.657.A2 (dB/km used) | Used for |
 |---|---|---|---|
@@ -26,6 +26,10 @@ should use the test report that ships with the drum.
 The engine reads the figure **per cable part and per wavelength**. A cable that publishes no figure at
 the wavelength being budgeted is an error — treating it as zero-loss glass produces a design that
 says "OK" and does not light.
+
+Every G.652.D, G.657.A2 and G.657.A1 row also publishes the **O-band pair**, `1270` at 0.47 dB/km and
+`1330` at 0.40 dB/km. Those are a standard's ceiling, not a typical, so they are described with the
+other departures below rather than in this table.
 
 ### Where the catalogue departs from that row
 
@@ -74,6 +78,22 @@ headroom **−3.6 dB** on `g654e-txf-12` against **12.8 dB** and **−2.8 dB** o
 `g654e-pureadvance-125` — `budget.pointToPoint` with `qsfp-dd-400g-zr-80km` at both ends, 80 × 0.17
 against 80 × 0.16 — and `fail` on both, because the optic class is the verdict at that length and not
 the glass.
+
+The **O-band** is the one departure every glass row shares a figure for and no sheet prints as a
+typical. `1270` (0.47 dB/km) and `1330` (0.40 dB/km) are on all 54 G.652.D rows, all 27 G.657.A2 rows
+and all four G.657.A1 rows — 85 in total; the two G.654.E rungs and the three G.657.B3 rows are the
+only cables without them. They are **IEEE 802.3's worst-case cable ceiling** over 1260-1280 nm and
+1290-1360 nm, the table IEEE P802.3ca completed as Table 141-15, whose own footnote says the values
+were calculated with ITU-T G.650.1's spectral model from a 0.4 dB/km fibre at 1310 nm and are
+informative. They sit **above** the 0.35 dB/km the same rows print at 1310 nm on purpose, because that
+model's fibre is 0.4 where these rows are 0.35: the direction is the safe one, so an O-band circuit is
+under-budgeted and never over. A vendor sheet that prints the O-band for the product actually bought
+replaces both keys — as does the OTDR trace of the drum.
+
+Those two windows are what a single-fibre (BiDi) circuit budgets at, which is why the keys exist:
+`sfp-plus-10g-bx10-u` transmits on 1270 nm and `-d` on 1330 nm, and before gh#1041 the catalogue
+carried 1310/1490/1550 only, so such a row validated as a part and then threw `publishes no
+attenuation at 1270 nm` on every span it rode.
 
 ## Splice and connector loss
 
@@ -399,10 +419,15 @@ An active link is not bound by that direction/wavelength pairing. It is budgeted
 optic transmitting in the direction asked for - the head end downstream, the customer optic upstream -
 and its pair is tested cross-handed: each receiver on the other end's transmit window. A duplex pair
 therefore prices both passes at its one window; a single-fibre (BiDi) pair prices the same strand at
-0.35 dB/km down on 1310 nm and 0.22 dB/km up on 1490 nm. On 1 km of G.652.D with
-`sfp-plus-10g-lr-10km`'s launch and sensitivity (the BiDi fixture in
-`test/point-to-point-bidi.test.js`), that is ODN 0.35 dB down against 0.22 dB up, headroom 5.85 dB
-against 5.98 dB on the pair's 6.2 dB budget. An explicit `wavelength` that is not the transmitting
+**each end's transmit window**. Which two windows those are is the part's, not the model's: the
+catalogue's 10G/25G BX10 rows are **O-band**, `sfp-plus-10g-bx10-u` transmitting on 1270 nm and
+`-d` on 1330 nm, so 1 km of `g652d-loose-12` and two connectors answers **ODN 1.07 dB down against
+1.00 dB up** (0.47 and 0.40 dB/km); the 1 Gb/s `sfp-1g-bx10-u` / `-d` pair is 1310/1490 and prices
+that same kilometre at 0.35 and 0.22 dB/km. `test/point-to-point-bidi.test.js` proves the window rule
+with a fixture built from `sfp-plus-10g-lr-10km`'s launch and sensitivity re-windowed to 1310/1490 —
+ODN 0.35 dB down against 0.22 dB up, headroom 5.85 dB against 5.98 dB on the pair's 6.2 dB budget —
+because that arithmetic is comparable to `test/point-to-point.test.js`. The fixture's windows are the
+shape of the rule, not a shipped product. An explicit `wavelength` that is not the transmitting
 optic's is refused: `a 1310 nm optic cannot be budgeted at 1550 nm - a link is budgeted at the
 wavelength it transmits on`.
 

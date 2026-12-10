@@ -144,8 +144,10 @@ budgeted at the window it launches on`).
   a `-U` with a `-D` pairs; two `-U` rows are refused by name (`the optics cannot hear each other: ... -
   a link needs each receiver on the other end's transmit window`).
 - A span is priced at the **transmitting** optic's window for the direction being budgeted - the head
-  end downstream, the customer optic upstream - so a BiDi pair pays the 1310 nm attenuation one way and
-  the 1490 nm one the other over the same strand.
+  end downstream, the customer optic upstream - so a BiDi pair pays each window's own attenuation over
+  the same strand. The two windows are the part's: the 10G/25G BX10 rows are O-band, 1270 nm one way and
+  1330 nm the other (`1270`/`1330` are the O-band keys gh#1041 added), while the 1 Gb/s BX10 pair is
+  1310/1490.
 
 ## closure
 
