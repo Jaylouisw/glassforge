@@ -310,10 +310,11 @@ test('an unknown part model names the models that exist (SPEC §8)', function ()
   // The pair used to be g652d-loose-144, g652d-loose-24, which sat inside the eight-model window -
   // gh#174 records that the window moves as rungs are added, and after g652d-adss-72 it held
   // neither of those; then g652d-adss-144, g652d-adss-24 was the same evidence. The 216F aerial
-  // rung landed between them, so the window prints 144, 216, 24 where it used to print a pair -
-  // the same evidence one rung longer, and still the order a numeric sort cannot give (a numeric
-  // comparison would open 12, 24, 36 ... and put 24 before 144).
-  assert.ok(cableError.indexOf('g652d-adss-144, g652d-adss-216, g652d-adss-24') !== -1,
+  // rung landed between them, so the window printed 144, 216, 24; the 192F aerial rung then landed
+  // between THOSE two, so it prints 144, 192, 216, 24 now - the same evidence a rung longer, and
+  // still the order a numeric sort cannot give (a numeric comparison would open 12, 24, 36 ... and
+  // put 24 before 144). The property is the order, not the incumbent model names.
+  assert.ok(cableError.indexOf('g652d-adss-144, g652d-adss-192, g652d-adss-216, g652d-adss-24') !== -1,
     'the list is in plain string order, got: ' + cableError);
   // And a natural sort of the same catalogue opens differently, so this case can tell them apart:
   // localeCompare with numeric collation answers 12, 24, 48, 72, 96, 144 and the printed list does
