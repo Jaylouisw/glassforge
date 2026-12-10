@@ -782,6 +782,15 @@ async function handle(req, res, ctx) {
       // it writes the value it was sent, and the picker draws `project.name` with no fallback.
       const nameIssue = engine.project.mergeNameProblem(body);
       if (nameIssue) return fail(req, res, 400, nameIssue);
+      // The four fields the server stamps (`id`, `createdAt`, `updatedAt`, `version`) reach this
+      // merge through the same `Object.assign` as `name`, and each was handled differently and
+      // wrongly: a body's `createdAt` and `version` were *stored* (and carried forward by every
+      // later write, so the wrong creation time and an unreadable schema marker were permanent),
+      // while a body's `id` and `updatedAt` were dropped after the request answered `200` - the
+      // "a field nothing applies" answer the three guards above exist to refuse. A value equal to
+      // the stored one is the GET-modify-PUT round trip and passes (gh#1107).
+      const stampIssue = engine.project.stampedFieldProblem(project, body);
+      if (stampIssue) return fail(req, res, 400, stampIssue);
       const candidate = Object.assign({}, project, body, { id: id });
       // `PUT` merges the body into the saved project, so any field the body carries is *written*,
       // and `history` is one nothing else validates. A client that posted its own bookkeeping

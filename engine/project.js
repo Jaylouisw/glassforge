@@ -508,6 +508,76 @@ function mergeNameProblem(body) {
   return null;
 }
 
+/**
+ * The four fields the server stamps, and why a PUT body's value for one is not a setting.
+ *
+ * `PUT /api/projects/:id` merges the body into the saved project key by key, so these four arrived
+ * through the same door as `name` - and each was treated differently, none of them correctly.
+ * Measured on main at 5398aff through the real server, reading the project file back after every
+ * request:
+ *
+ *   PUT {"createdAt":"1999-01-01T00:00:00.000Z"}   -> 200, the file's createdAt is 1999
+ *   PUT {"version":"banana"}                       -> 200, the file's version is "banana"
+ *   PUT {"id":"zzzz"}                              -> 200, the id silently dropped
+ *   PUT {"updatedAt":"1999-01-01T00:00:00.000Z"}   -> 200, the value silently dropped
+ *
+ * The first two are *stored*, and stored for good: `replacePlant`, `recordEdit` and `undo` each carry
+ * the value forward (`next.createdAt = project.createdAt`, `next.version = project.version || 1`), so
+ * a creation time that never happened and a schema marker no reader can compare outlive every later
+ * write. The last two are the "a field nothing applies, answered 200" class this door already
+ * refuses for `plant` (`plantKeyProblem`), a typo of `name`/`history` (`mergeFieldProblem`) and a
+ * `name` no surface can show (`mergeNameProblem`).
+ *
+ * One rule covers all four: a body value **equal** to the stored project's is the GET-modify-PUT
+ * round trip - `GET` returns these fields, so a round trip carries them back - and is accepted; a
+ * value that disagrees is refused by name, quoting what the body sent beside what the project holds.
+ * The comparison is strict, because `version: "1"` is not the number a reader compares against.
+ *
+ * `project` is the stored object the body is about to be merged into, so this guard is asked at the
+ * door with both in hand, beside the three above. A body with no stamped field is the ordinary merge
+ * and passes.
+ */
+const STAMPED_FIELDS = ['id', 'createdAt', 'updatedAt', 'version'];
+
+/** Why one stamp is the server's, in the sentence the refusal carries. */
+const STAMPED_WHY = {
+  id: 'the id is the file name the project is stored under and the URL that reads it, so a merge ' +
+    'cannot move it - the path names the project',
+  createdAt: 'the creation time is stamped when the project is first saved and every write carries ' +
+    'the stored one forward, so a body value would record a creation time that never happened, ' +
+    'permanently',
+  updatedAt: 'the write stamps the moment it stores the project, so a body value is overwritten and ' +
+    'the 200 would report an edit at a time the project does not hold',
+  version: 'the schema marker is assigned by the server and every write carries the stored one ' +
+    'forward, so a value no reader can compare would outlive the request'
+};
+
+/**
+ * A stamped field a PUT body disagrees with, refused by name before the merge - or null.
+ *
+ * Both arguments arrive untyped - one from an API body, one from a stored project file - so a value
+ * that is not an object is not this guard's business: the door refuses it before asking.
+ */
+function stampedFieldProblem(project, body) {
+  if (!project || typeof project !== 'object' || Array.isArray(project)) return null;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  for (let i = 0; i < STAMPED_FIELDS.length; i++) {
+    const field = STAMPED_FIELDS[i];
+    if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+    const sent = body[field];
+    const stored = project[field];
+    // The round trip: `GET` returns these fields, so a GET-modify-PUT carries them back unchanged.
+    // Strict on purpose - `version: "1"` is not the number 1, and a form that stringified it is not
+    // the body the GET returned.
+    if (sent === stored) continue;
+    return 'the PUT merge does not read "' + field + '": ' + STAMPED_WHY[field] + '. This body sends ' +
+      network.showValue(sent) + ' and the stored project holds ' + network.showValue(stored) +
+      ' - send the stored value back (the GET-modify-PUT round trip), or omit "' + field +
+      '" to keep it.';
+  }
+  return null;
+}
+
 function snapshot(project, op, clock) {
   const history = (project.history || []).concat([{
     at: nowIso(clock),
@@ -1009,6 +1079,7 @@ module.exports = {
   plantKeyProblem: plantKeyProblem,
   mergeFieldProblem: mergeFieldProblem,
   mergeNameProblem: mergeNameProblem,
+  stampedFieldProblem: stampedFieldProblem,
   check: check,
   summary: summary,
   nextId: nextId
