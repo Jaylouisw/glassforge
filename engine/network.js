@@ -1589,9 +1589,14 @@ function capacity(plant, registry) {
         seen.add(id);
         const type = typeOf.get(id) || null;
         if (type === 'ont') { count += 1; continue; }
-        // A second box fans its own drops, and a splitter's customers share a fibre this box does
-        // not have to carry - either way, the walk ends here.
-        if (type === 'closure' || type === 'splitter') continue;
+        // A splitter's customers share the one fibre that feeds it, so the splitter ends the walk -
+        // its outputs are counted at its own site, not as fibres this box carries.
+        if (type === 'splitter') continue;
+        // A downstream box is transparent, not a fan-out of its own: its drops are fibres of their
+        // own the whole way back, so they load this box's feeder too. The downstream box is checked
+        // against its own feeder as well; a spine fed by fewer fibres than the box behind it needs
+        // carries none of them, and each cable must carry them. Stopping here (the old rule) let a
+        // 4-fibre spine feed a 12-fibre box with twelve drops and validate clean.
         for (const child of children.get(id) || []) pending.push(child);
       }
       return count;

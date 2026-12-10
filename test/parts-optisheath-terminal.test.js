@@ -28,7 +28,11 @@ function terminalPlant(drops, boxes, boxModel) {
   let prev = 'n0';
   for (let i = 0; i < boxes; i++) {
     nodes.push({ id: 'b' + i, type: 'closure', model: boxModel || (boxes > 1 ? CASCADE : PLAIN), name: 'T' + i });
-    spans.push({ id: 'f' + i, from: prev, to: 'b' + i, cable: 'g652d-loose-12', lengthM: i === 0 ? 500 : 1 });
+    // Two boxes with eight drops each are sixteen direct fibres on the spine: this fixture models the
+    // terminal WITHOUT the splitter node it really holds (the row is a splitter box, and the splitter
+    // is its own node elsewhere), so the first feeder has to carry every drop the chain fans out -
+    // a 12-fibre spine could not. One box keeps the 12-fibre feeder.
+    spans.push({ id: 'f' + i, from: prev, to: 'b' + i, cable: i === 0 && boxes > 1 ? 'g652d-loose-24' : 'g652d-loose-12', lengthM: i === 0 ? 500 : 1 });
     prev = 'b' + i;
   }
   // Every terminal gets its own drops, so the upstream one carries the cascade AND its drops.
