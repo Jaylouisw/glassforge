@@ -60,10 +60,12 @@ test('nine splitter sites on an eight-port OLT is a refusal, not a clean plant',
   // 9 sites, one feeder fibre each; the chassis has 8 ports.
   // The count clause names the term it is made of since gh#1087 (a home run needs a port too, and
   // the ways out differ), so this sentence reads the sites out rather than "one feeder fibre per
-  // splitter site". The tail - the way out and the chassis - is unchanged.
+  // splitter site". The tail reads the chassis count as a floor
+  // since gh#636 - "at least 9 ports" - because no catalogue row has exactly nine (see the floor
+  // test below).
   const sentence = 'the plant needs 9 PON port(s) - 9 splitter sites, one fibre each - but ' +
     EIGHT + ' has 8: feed one site from another splitter, which spends one port for the pair, or ' +
-    'name an OLT with 9 ports';
+    'name an OLT with at least 9 ports';
   assert.deepStrictEqual(check.errors, [sentence], JSON.stringify(check.errors));
   assert.strictEqual(check.ok, false);
 });
@@ -102,6 +104,20 @@ test('two sites on a one-port OLT is the same fault, in the same words', functio
   assert.strictEqual(check.errors.length, 1, JSON.stringify(check.errors));
   assert.ok(check.errors[0].indexOf('needs 2 PON port(s)') !== -1, check.errors[0]);
   assert.ok(check.errors[0].indexOf(ONE + ' has 1') !== -1, check.errors[0]);
+});
+
+test('the way out names a chassis that can exist: a floor, not an exact count', function () {
+  // The third remedy read "or name an OLT with 9 ports" for this plant, and no OLT in the catalogue
+  // has nine: the port counts are 1, 4, 8, 16, 32, 64, 112, 128 and 256, so a planner following
+  // that advice searched for a model that cannot exist. Nine sites are served by any chassis of
+  // nine ports or more (a 16-port one is the smallest), so the count is a floor and the sentence
+  // says so.
+  const exact = registry.all('olt').filter(function (o) { return o.ports === 9; });
+  assert.deepStrictEqual(exact, [], 'no catalogue chassis has exactly nine ports');
+  const check = engine.network.validate(star(9, EIGHT), registry);
+  assert.strictEqual(check.errors.length, 1, JSON.stringify(check.errors));
+  assert.ok(check.errors[0].indexOf('or name an OLT with at least 9 ports') !== -1, check.errors[0]);
+  assert.ok(check.errors[0].indexOf(EIGHT + ' has 8') !== -1, check.errors[0]);
 });
 
 test('a splitter drawn but not connected is not a port yet', function () {
@@ -183,7 +199,7 @@ test('a customer fed straight from the OLT spends a port, so nine home runs need
   assert.strictEqual(check.errors.length, 1, JSON.stringify(check.errors));
   const sentence = 'the plant needs 9 PON port(s) - 9 customers fed straight from the OLT, one ' +
     'fibre each - but ' + EIGHT + ' has 8: put a splitter in front of those customers, so one port ' +
-    'serves the whole branch, or name an OLT with 9 ports';
+    'serves the whole branch, or name an OLT with at least 9 ports';
   assert.strictEqual(check.errors[0], sentence);
 });
 

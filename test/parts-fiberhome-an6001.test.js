@@ -118,7 +118,7 @@ test('a twelve-site village is refused by name on the eight-port default and des
 
   const eight = designOn('gpon-c-plus-8', village);
   assert.strictEqual(eight.best, null, '8 ports cannot serve ' + sites + ' splitter sites');
-  assert.ok((eight.notes || []).join(' ').indexOf('the plant needs ' + sites + ' PON port(s) - ' + sites + ' splitter sites, one fibre each - but gpon-c-plus-8 has 8: feed one site from another splitter, which spends one port for the pair, or name an OLT with ' + sites + ' ports') !== -1,
+  assert.ok((eight.notes || []).join(' ').indexOf('the plant needs ' + sites + ' PON port(s) - ' + sites + ' splitter sites, one fibre each - but gpon-c-plus-8 has 8: feed one site from another splitter, which spends one port for the pair, or name an OLT with at least ' + sites + ' ports') !== -1,
     'the refusal names the port shortage: ' + (eight.notes || []).join('; '));
 });
 
@@ -132,7 +132,7 @@ test('an estate past sixteen sites is refused by name, not dropped onto the tree
   assert.strictEqual(candidate.feasible, false);
   const sites = candidate.metrics.splitters;
   assert.ok(sites > 16, 'the estate must need more sites than the box has ports, got ' + sites);
-  assert.ok(candidate.reasons.indexOf('the plant needs ' + sites + ' PON port(s) - ' + sites + ' splitter sites, one fibre each - but ' + BOX + ' has 16: feed one site from another splitter, which spends one port for the pair, or name an OLT with ' + sites + ' ports') !== -1,
+  assert.ok(candidate.reasons.indexOf('the plant needs ' + sites + ' PON port(s) - ' + sites + ' splitter sites, one fibre each - but ' + BOX + ' has 16: feed one site from another splitter, which spends one port for the pair, or name an OLT with at least ' + sites + ' ports') !== -1,
     JSON.stringify(candidate.reasons));
 });
 

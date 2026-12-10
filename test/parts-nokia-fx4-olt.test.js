@@ -112,7 +112,7 @@ test('the 520-house estate the 32-port rows refuse is designed on both Nokia row
     assert.strictEqual(before.candidates[0].metrics.splitters, 36, row.sibling + ' finds 40 sites');
     assert.strictEqual(before.ok, false, row.sibling + ' cannot hold 40 PON ports');
     assert.ok(before.candidates[0].reasons.join('; ').indexOf(
-      'the plant needs 36 PON port(s) - 36 splitter sites, one fibre each - but ' + row.sibling + ' has 32: feed one site from another splitter, which spends one port for the pair, or name an OLT with 36 ports') !== -1,
+      'the plant needs 36 PON port(s) - 36 splitter sites, one fibre each - but ' + row.sibling + ' has 32: feed one site from another splitter, which spends one port for the pair, or name an OLT with at least 36 ports') !== -1,
     'refused by name and by count: ' + before.candidates[0].reasons.join('; '));
 
     const after = designOn(row.model);

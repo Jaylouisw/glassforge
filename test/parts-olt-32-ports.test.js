@@ -93,7 +93,7 @@ test('the estate the 16-port rows refuse is designed on the 32-port rows', funct
       row.sibling + ' finds ' + row.sites + ' sites');
     assert.strictEqual(before.ok, false, row.sibling + ' cannot hold ' + row.sites + ' PON ports');
     const reason = before.candidates[0].reasons.join('; ');
-    assert.ok(reason.indexOf('the plant needs ' + row.sites + ' PON port(s) - ' + row.sites + ' splitter sites, one fibre each - but ' + row.sibling + ' has 16: feed one site from another splitter, which spends one port for the pair, or name an OLT with ' + row.sites + ' ports') !== -1,
+    assert.ok(reason.indexOf('the plant needs ' + row.sites + ' PON port(s) - ' + row.sites + ' splitter sites, one fibre each - but ' + row.sibling + ' has 16: feed one site from another splitter, which spends one port for the pair, or name an OLT with at least ' + row.sites + ' ports') !== -1,
       'refused by name and by count: ' + reason);
 
     // Same estate, same ratio, same ONT: the only change is the root's port capacity.
