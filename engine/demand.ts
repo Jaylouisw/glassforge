@@ -20,7 +20,17 @@ import { decimalLiteral } from './decimal';
 /** Column names a header may use for each coordinate, in the order a match is preferred. */
 export const LAT_NAMES: readonly string[] = ['lat', 'latitude', 'latitud', 'y'];
 export const LON_NAMES: readonly string[] = ['lon', 'lng', 'long', 'longitude', 'longitud', 'x'];
-const LABEL_NAMES: readonly string[] = ['label', 'name', 'id', 'ref', 'house', 'premise'];
+/**
+ * The label column, in the locales the axes and the address already speak.
+ *
+ * `latitud`, `longitud`, `direccion` and `endereco` say this importer is written to read a Spanish
+ * or Portuguese address list, and the label was the one column still English-only. Measured on main
+ * at f5c8ee6, `Nombre;Direccion;Latitud;Longitud` imported with `label: null` - the name every row
+ * states dropped without a word, so the plan named its ONTs from the address - while the same file
+ * in Portuguese (`Nome`) was *refused* as a misspelling ("did you mean name?"), a workaround
+ * sentence for a column that is not wrong. `test/demand-header-locale.test.js` pins both.
+ */
+const LABEL_NAMES: readonly string[] = ['label', 'name', 'nombre', 'nome', 'id', 'ref', 'house', 'premise'];
 const ADDRESS_NAMES: readonly string[] = ['address', 'addr', 'street', 'direccion', 'endereco', 'direction'];
 
 /** One address the importer read: the row shape both input paths answer with. */

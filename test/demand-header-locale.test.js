@@ -72,4 +72,28 @@ test('a header with no coordinate column is still refused, naming what it found'
     'the refusal quotes the columns the file has: ' + error.message);
 });
 
+test('a Spanish export keeps the house name the file states - "Nombre" is the alias "nombre"', function () {
+  // The axes and the address already speak Spanish (`Latitud`, `Longitud`, `Dirección`), and the
+  // label did not. Measured on main at f5c8ee6, this file imported with `label: null` and the ONT
+  // named from the address: the column the file wrote its house names in was dropped without a
+  // word, the exact silence this suite exists to refuse, one column over from `Endereço`.
+  const parsed = demand.parseCsv('Nombre;Dirección;Latitud;Longitud\n"Casa 1";"Calle Mayor 3";40.4155;-3.7074\n');
+  assert.strictEqual(parsed.points.length, 1, JSON.stringify(parsed));
+  assert.strictEqual(parsed.points[0].label, 'Casa 1',
+    'the name the file states is the label, beside the address it also carries: ' +
+    JSON.stringify(parsed.points[0]));
+  assert.strictEqual(parsed.points[0].address, 'Calle Mayor 3');
+  assert.strictEqual(parsed.points[0].lat, 40.4155);
+});
+
+test('a Portuguese export names its houses too - "Nome" is read, not refused as a typo of "name"', function () {
+  // `Nome` is one substitution from `name` by the header guard's own rule, so it was refused as a
+  // misspelling ("did you mean name?") - a workaround sentence for a file that is not wrong. It is
+  // the Portuguese word, and the address alias beside it (`Endereço`) is already Portuguese.
+  const parsed = demand.parseCsv('Nome;Endereço;Latitude;Longitude\n"Casa 1";"Rua das Flores 12";38.7223;-9.1393\n');
+  assert.strictEqual(parsed.points.length, 1, JSON.stringify(parsed));
+  assert.strictEqual(parsed.points[0].label, 'Casa 1', JSON.stringify(parsed.points[0]));
+  assert.strictEqual(parsed.points[0].address, 'Rua das Flores 12');
+});
+
 done();
