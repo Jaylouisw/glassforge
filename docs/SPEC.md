@@ -336,14 +336,16 @@ renamed.
   string order (`g652d-loose-144` sorts before `g652d-loose-24`), then `, ...` when the catalogue holds
   more. `require('./engine/parts').createRegistry().get('cable', 'nope-9000')` answers
   `unknown cable model "nope-9000" - known models: atlas-lite-airblown-12, atlas-lite-airblown-24,
-  g652d-adss-12, g652d-adss-144, g652d-adss-216, g652d-adss-24, g652d-adss-288, g652d-adss-36, ...`
+  g652d-adss-12, g652d-adss-144, g652d-adss-192, g652d-adss-216, g652d-adss-24, g652d-adss-288, ...`
   — the list is the catalogue's, so it moves when a cable is added: the eight are the first eight in
   string order, the duct `atlas-lite-airblown-*` rungs sort ahead of the aerial `g652d-adss-*` ones and
   those ahead of the loose-tube `g652d-loose-*` ones, and a cable that sorts inside the eight pushes the
-  eighth out rather than being appended. No catalogue total is written here on purpose — the next cable
-  moves it, and `node scripts/count-parts.js` prints it (the same total decides whether the `, ...`
-  appears at all). An empty catalogue for that kind says so instead:
-  `unknown cable model "nope" - the cable catalogue is empty`.
+  eighth out rather than being appended — `g652d-adss-192` did exactly that when it landed, sorting
+  between `-144` and `-216` and pushing `g652d-adss-36` out of this quote. The quote is a snapshot of
+  the catalogue, not a rule: re-run the call above to read today's eight. No catalogue total is
+  written here on purpose — the next cable moves it, and `node scripts/count-parts.js` prints it (the
+  same total decides whether the `, ...` appears at all). An empty catalogue for that kind says so
+  instead: `unknown cable model "nope" - the cable catalogue is empty`.
 - A split ratio beyond the OLT's `maxSplitRatio` → **error**.
 - **A span's `lengthM` is refused by the value that arrived**, and missing is only one of the states.
   A key absent, `null` or `0` is `span "s1" has no measured length - measure the route in metres`;
