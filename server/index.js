@@ -1408,6 +1408,29 @@ function metres(n) {
 }
 
 /**
+ * The nodes the printed plan could not draw, named.
+ *
+ * A node is placed at `lat` and `lon` or at neither, and neither is the legitimate "not placed
+ * yet" state (`docs/API.md`, SPEC section 1) - not an error, and not a reason to draw the node
+ * somewhere. `scene.project` answers it with the centre of the sheet so the canvas has something to
+ * click and place; a plan is not clickable, so the drawing leaves it off and this sentence carries
+ * the fact instead. The span loop already skipped a span with an unplaced end, so a sheet drawing
+ * the node without its cables was the worst of both: a closure on a street that is not its own.
+ */
+function unplacedNote(nodes) {
+  const names = nodes.slice(0, 8).map(function (node) {
+    const label = node.name || node.model || node.id;
+    if (!node.id || label === node.id) return String(label || 'node');
+    return label + ' (' + node.id + ')';
+  });
+  const more = nodes.length - names.length;
+  return nodes.length + ' ' + (nodes.length === 1 ? 'node has' : 'nodes have') +
+    ' no coordinates and ' + (nodes.length === 1 ? 'is' : 'are') + ' not on the drawing: ' +
+    names.join(', ') + (more > 0 ? ', and ' + more + ' more' : '') +
+    '. A node is drawn once it has a latitude and a longitude.';
+}
+
+/**
  * The metres-per-pixel figure a printed plan states beside its scale bar, at the precision the sheet
  * needs rather than the precision a length gets.
  *
@@ -1472,7 +1495,14 @@ function planSvg(project) {
       'font-size="11" text-anchor="middle">' + escapeHtml(scene.spanLabel(span)) + '</text>');
   }
 
-  for (const node of transform.nodes) {
+  // Only a node with a position is drawn. `scene.project` answers an unplaced node with
+  // `{ x: width / 2, y: height / 2, placed: false }` so the canvas has something to click and place,
+  // and the span loop below already skips a span with an unplaced end - the node loop did not, so a
+  // closure with `lat: null, lon: null` was drawn at the centre of the sheet as if it stood there
+  // (gh#1144). The page names the ones it leaves off instead (`unplacedNote`).
+  const drawn = transform.nodes.filter(function (node) { return node.placed; });
+  const unplaced = transform.nodes.filter(function (node) { return !node.placed; });
+  for (const node of drawn) {
     const radius = node.type === 'olt' ? 14 : node.type === 'splitter' ? 10 : node.type === 'ont' ? 8 : 11;
     parts.push('<circle cx="' + node.x + '" cy="' + node.y + '" r="' + radius + '" fill="' +
       scene.nodeColour(node) + '" stroke="#0b0f13" stroke-width="1.5"/>');
@@ -1481,9 +1511,16 @@ function planSvg(project) {
   }
 
   // The scale bar is the difference between a plan and a picture. A projection with no scale would
-  // make the bar meaningless, so it is only drawn when project() produced a metresPerPixel.
+  // make the bar meaningless, so it is only drawn when project() produced a metresPerPixel *and* a
+  // box to measure it against.
+  //
+  // An empty plant gets a metresPerPixel anyway: `scene.project` falls back to its 25 m "one place"
+  // view when the fit box spans less than that, so a project whose only node is the OLT
+  // `POST /api/projects` plants with `lat: null, lon: null` printed "1 px = 0.107 m ... (scale bar:
+  // 10 m)" beside that node drawn at the centre - a surveyed-looking scale from an extent no node
+  // occupies. With no placed node there is nothing to measure, so the sheet says so instead.
   let scaleText = 'scale unavailable: no placed nodes';
-  if (transform.metresPerPixel) {
+  if (transform.metresPerPixel && transform.bounds) {
     const bar = scene.scaleBar(transform.metresPerPixel, 160);
     const x = 28, y = 524;
     parts.push('<line x1="' + x + '" y1="' + y + '" x2="' + (x + bar.pixels) + '" y2="' + y +
@@ -1499,7 +1536,8 @@ function planSvg(project) {
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" ' +
       'width="100%" role="img" aria-label="Plan of ' + escapeHtml(project.name || project.id) + '">' +
       parts.join('') + '</svg>',
-    scaleText: scaleText
+    scaleText: scaleText,
+    unplaced: unplaced
   };
 }
 
@@ -1587,6 +1625,7 @@ function printPage(req, res, project, registry) {
   out.push('<p class="meta">' + escapeHtml(meta) + '</p>');
   out.push('<div class="drawing">' + plan.svg + '</div>');
   out.push('<p class="muted">' + escapeHtml(plan.scaleText) + '</p>');
+  if (plan.unplaced.length) out.push('<p class="muted">' + escapeHtml(unplacedNote(plan.unplaced)) + '</p>');
 
   // The budget's warnings are the plan's warnings, not a separate page. `project.check` is
   // structural - it never runs an optical budget - so a link that is clean only at the bottom of
