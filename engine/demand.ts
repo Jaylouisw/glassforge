@@ -14,7 +14,7 @@
  */
 
 import { bbox, centroid, isCoordinate, lonDelta, wrapLon, type BBox, type Coordinate } from './geo';
-import { latitudeAliasProblem, longitudeAliasProblem, suggestField } from './design-fields';
+import { assertCoordinatePrecision, latitudeAliasProblem, longitudeAliasProblem, suggestField } from './design-fields';
 import { decimalLiteral } from './decimal';
 
 /** Column names a header may use for each coordinate, in the order a match is preferred. */
@@ -877,28 +877,6 @@ export function parseArray(rows: readonly unknown[]): ParsedRows {
 }
 
 /**
- * The decimal places a coordinate key is written to - refused by name when the caller named one
- * `toFixed` cannot write.
- *
- * A point's identity in `dedupe` is `coordinateKey`, which writes the latitude and the
- * seam-measured longitude with `toFixed(p)`, and `precision` reached `toFixed` exactly as the caller
- * wrote it. Measured on main: `dedupe(points, -1)` and
- * `dedupe(points, 101)` threw `RangeError: toFixed() digits argument must be between 0 and 100` - a
- * refusal that names a language function rather than the option the caller sent - and `1.5` and
- * `"6"` were coerced to 1 and 6, a dedupe radius nobody asked for. The range is `toFixed`'s own,
- * because the key is the only thing `precision` decides: a whole number of decimal places from none
- * to a hundred. The default (6, about 0.11 m) is unchanged.
- */
-function assertPrecision(value: unknown): void {
-  if (value === undefined) return;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {
-    throw new TypeError('precision must be a whole number of decimal places between 0 and 100 - a ' +
-      'point\'s identity is its coordinate written with toFixed(precision), so a precision the key ' +
-      'cannot be written at is refused rather than run - got ' + describeJson(value));
-  }
-}
-
-/**
  * The separator a CSV row is split on - refused by name when the caller named one that cannot match.
  *
  * `splitRow` compares a single character, so a multi-character `delimiter` matches nothing, the file
@@ -947,13 +925,14 @@ function coordinateKey(point: DemandPoint, refLon: number, precision: number): s
  * Fold the points that sit at one coordinate onto the first of them, naming every drop.
  *
  * `precision` is the number of decimal places the key is written to (6 by default, about 0.11 m), so
- * two points closer than that are one place and one ONT. It is refused by `assertPrecision` when the
+ * two points closer than that are one place and one ONT. It is refused by `assertCoordinatePrecision` in
+ * `engine/design-fields.ts` - the one rule the KML importer reads too (gh#827, gh#1133) - when the
  * caller names a count `toFixed` cannot write, rather than allowed to throw a `RangeError` about
  * `toFixed`. The coordinate itself is compared the short way round the antimeridian - see
  * `coordinateKey` - because 180 and -180 are one meridian and one property is one ONT.
  */
 export function dedupe(points: readonly DemandPoint[], precision?: number): { points: DemandPoint[]; duplicates: number; dropped: DroppedDuplicate[] } {
-  assertPrecision(precision);
+  assertCoordinatePrecision(precision);
   const p = precision === undefined ? 6 : precision;
   const seen = new Map<string, DemandPoint>();
   const out: DemandPoint[] = [];
