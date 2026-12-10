@@ -203,7 +203,9 @@
     });
   }
 
-  const COLOURS = { olt: '#7b3fa0', closure: '#4a5568', splitter: '#f07f13', ont: '#2e9e4f' };
+  // A `headend` root is not an `olt`: it is the other technology's root, and without a colour of
+  // its own the drawing painted it as a closure - the same grey as a joint on the path (gh#1140).
+  const COLOURS = { olt: '#7b3fa0', headend: '#1f6fb6', closure: '#4a5568', splitter: '#f07f13', ont: '#2e9e4f' };
 
   function nodeColour(node) {
     return COLOURS[node.type] || '#4a5568';

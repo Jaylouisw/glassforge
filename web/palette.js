@@ -44,6 +44,30 @@
   const NODE_TYPE = { olt: 'olt', closure: 'closure', splitter: 'splitter', ont: 'ont', transceiver: 'ont' };
 
   /**
+   * The one kind that can be the root of an active plant.
+   *
+   * A `headend` node carries a transceiver model (`SPEC` section 1: an `olt` root takes an ONT
+   * model, a `headend` root a transceiver model), and the catalogue has no `headend` kind for the
+   * palette to list - the node type exists and the part kind does not. So the root is an *optic
+   * placed as the root*, which is the shape `engine/design.js` emits for an active plant
+   * (`{ type: 'headend', model: 'sfp-1g-lx-10km' }`) and the shape a project the API built
+   * describes. Without this option the palette places an active plant's customers (`NODE_TYPE`
+   * maps every optic to `ont`) and never its root, so a plant drawn by hand failed the write gate
+   * with `exactly one olt or headend node is required, found 0` (gh#1140).
+   */
+  const HEADEND_KIND = 'transceiver';
+
+  /**
+   * The two placements a click can ask for: the customer end (the default, and what a plain click on
+   * an optic still means) and an active plant's root.
+   *
+   * A role outside these two is refused by name rather than read as the customer end: the whole point
+   * of the option is that it says which end of the plant is being drawn, and a role nobody can read
+   * would answer a root request with a customer.
+   */
+  const ROLES = ['customer', 'headend'];
+
+  /**
    * Every kind the catalogue carries, in the order the palette draws them.
    *
    * This was a literal inside `renderPalette` and it stopped at `ont`, so `transceiver` - the
@@ -98,11 +122,43 @@
    * `opts.hasProject` is required for a node, because a part is added to the plant of the project
    * that is open - and an absent project is exactly the shape that used to throw. A caller that
    * forgets the option gets the refusal, never the request.
+   *
+   * `opts.as` is which end of the plant is being drawn: `customer` (the default, a plain click) or
+   * `headend` (an active plant's root, which is an optic placed as the root - `HEADEND_KIND`). It is
+   * read before the kind is classified, so `cable` asked to be a head end is refused rather than
+   * answering the cable branch and selecting a cable for new spans.
    */
   function placementFor(kind, part, opts) {
     const o = opts || {};
     const model = part && typeof part.model === 'string' ? part.model : null;
     const who = nameOf(part, kind);
+    const role = o.as === undefined ? 'customer' : o.as;
+    if (ROLES.indexOf(role) === -1) {
+      return {
+        action: 'refuse', model: model,
+        message: 'the palette places a part as ' + ROLES.map(function (r) { return JSON.stringify(r); }).join(' or ') +
+          ' and this request asks for ' + JSON.stringify(role) + ' - a role the rule cannot read is refused ' +
+          'rather than read as the customer end, so the end the click meant is never a guess'
+      };
+    }
+    if (role === 'headend') {
+      if (kind !== HEADEND_KIND) {
+        return {
+          action: 'refuse', model: model,
+          message: who + ' cannot be the head end of an active plant - the root is a "headend" node ' +
+            'carrying a transceiver model (SPEC section 1), so the head end is an optic, and a ' + kind +
+            ' is not one'
+        };
+      }
+      if (o.hasProject !== true) {
+        return {
+          action: 'refuse', type: 'headend', model: model,
+          message: 'open or create a project before placing a ' + kind + ' as the head end - a part is ' +
+            'added to the plant of the project that is open, and none is'
+        };
+      }
+      return { action: 'node', type: 'headend', model: model };
+    }
     const verdict = actionFor(kind);
     if (verdict.action === 'cable') {
       return { action: 'cable', model: model, message: 'Cable for new spans: ' + who };

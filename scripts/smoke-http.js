@@ -130,6 +130,32 @@ async function main() {
     const reloaded = await call(port, 'GET', '/api/projects/' + id);
     check(reloaded.status === 200 && reloaded.body.nodes.length === 4, 'the project survives a re-read from disk');
 
+    // An active plant drawn the way the palette draws one: the head end is an optic placed as the
+    // root (gh#1140), and its customers are ONT nodes carrying the same optic. No coordinates - a
+    // palette click places a part at the centre of the canvas until it is moved, and the write gate
+    // takes `lat`/`lon` as a pair or not at all.
+    const active = await call(port, 'POST', '/api/projects', { name: 'Active by hand' });
+    const activeId = active.body.id;
+    const additions = [
+      { op: 'add-node', node: { type: 'headend', model: 'sfp-1g-lx-10km', name: 'PoP' } },
+      { op: 'add-node', node: { type: 'ont', model: 'sfp-1g-lx-10km', name: 'House 1' } },
+      { op: 'add-node', node: { type: 'ont', model: 'sfp-1g-lx-10km', name: 'House 2' } },
+      { op: 'add-span', span: { from: 'n1', to: 'n2', cable: 'g652d-loose-12', lengthM: 900 } },
+      { op: 'add-span', span: { from: 'n1', to: 'n3', cable: 'g652d-loose-12', lengthM: 1200 } }
+    ];
+    let activeOk = true;
+    for (const op of additions) {
+      const res = await call(port, 'POST', '/api/projects/' + activeId + '/ops', op);
+      if (res.status !== 200) { activeOk = false; console.error('    ' + JSON.stringify(res.body)); }
+    }
+    check(activeOk, 'an active plant can be drawn: a head end is an optic placed as the root');
+    const activeBudget = await call(port, 'POST', '/api/projects/' + activeId + '/budget', {});
+    const activeVerdicts = (activeBudget.body.budgets || []).map(function (row) {
+      return row.result.verdict + '/' + row.result.technology;
+    });
+    check(activeBudget.status === 200 && activeVerdicts.join(',') === 'ok/p2p,ok/p2p',
+      'both customers of the drawn active plant budget as p2p (' + activeVerdicts.join(',') + ')');
+
     console.log(failures ? '\n' + failures + ' smoke check(s) failed' : '\nall smoke checks passed');
     if (!failures) console.log(child.stdout.read() === null ? '' : '');
   } finally {

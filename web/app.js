@@ -184,19 +184,38 @@
           class: 'meta',
           text: meta + (placeable ? '' : (meta ? ' · ' : '') + 'budget part, not a node')
         }));
+        // An optic is the one kind with two ends to draw: the customer end (the plain click) and
+        // an active plant's head end. The catalogue has no `headend` kind, so the root is an optic
+        // placed as the root - without this control an active plant cannot be drawn at all, and the
+        // plant it could be drawn as validates and budgets (gh#1140). The click is stopped so the row
+        // it sits on does not also place a customer end.
+        if (kind === 'transceiver') {
+          const asHeadEnd = el('button', { class: 'as-headend', type: 'button',
+            title: 'Place this optic as the head end of an active plant', text: 'as head-end' });
+          asHeadEnd.addEventListener('click', function (event) {
+            event.stopPropagation();
+            pickPart(kind, part, 'headend');
+          });
+          row.appendChild(asHeadEnd);
+        }
         row.addEventListener('click', function () { pickPart(kind, part); });
         box.appendChild(row);
       }
     }
   }
 
-  function pickPart(kind, part) {
+  function pickPart(kind, part, role) {
     // One rule for every kind, tested in Node (web/palette.js): a click either picks the cable for new
     // spans, places a node, or refuses by name. It used to fall through to `closure` for every kind it
     // did not name - a clicked connector or splice became a closure node with a connector's model,
     // charged as a splice on the path and shown in the splice schedule - and it threw
     // `Cannot read properties of null (reading 'id')` when no project was open (gh#543).
-    const placement = GFPalette.placementFor(kind, part, { hasProject: !!state.project });
+    const options = { hasProject: !!state.project };
+    // `as: 'headend'` is the one control that draws an active plant's root: the catalogue has no
+    // headend kind (the root is an optic placed as the root), and without it the palette can place
+    // a plant's customers and never its head end (gh#1140).
+    if (role) options.as = role;
+    const placement = GFPalette.placementFor(kind, part, options);
     if (placement.action === 'refuse') { banner(placement.message); return; }
     if (placement.action === 'cable') {
       state.selectedCable = placement.model;
@@ -260,7 +279,9 @@
     for (const node of scene.nodes) {
       const group = el('g', { class: 'node', 'data-id': node.id, style: 'cursor:pointer' });
       const colour = GFScene.nodeColour(node);
-      const radius = node.type === 'olt' ? 14 : node.type === 'splitter' ? 10 : node.type === 'ont' ? 8 : 11;
+      // A root is drawn as a root: an active plant's head end is the peer of the OLT, not a joint.
+      const root = node.type === 'olt' || node.type === 'headend';
+      const radius = root ? 14 : node.type === 'splitter' ? 10 : node.type === 'ont' ? 8 : 11;
       group.appendChild(el('circle', {
         cx: node.x, cy: node.y, r: radius, fill: colour,
         stroke: state.selected === node.id ? '#1fb6c9' : '#0b0f13', 'stroke-width': state.selected === node.id ? 3 : 1.5
