@@ -20,9 +20,9 @@ const budget = engine.budget;
 const design = engine.design;
 const fiber = engine.fiber;
 
-const MODELS = ['g652d-fig8-aerial-12', 'g652d-fig8-aerial-24', 'g652d-fig8-aerial-48'];
+const MODELS = ['g652d-fig8-aerial-12', 'g652d-fig8-aerial-24', 'g652d-fig8-aerial-36', 'g652d-fig8-aerial-48'];
 
-test('the figure-8 aerial family is one construction at three counts', function () {
+test('the figure-8 aerial family is one construction at four counts', function () {
   for (const model of MODELS) {
     const part = registry.get('cable', model);
     assert.strictEqual(part.model, model, 'model equals the file name');
@@ -40,10 +40,13 @@ test('the figure-8 aerial family is one construction at three counts', function 
   }
 });
 
-test('the tube arithmetic is the sheet build: 24 F is two tubes, 48 F is four', function () {
+test('the tube arithmetic is the sheet build: 24 F is two tubes, 36 F is three, 48 F is four', function () {
   assert.strictEqual(fiber.tubeCount(12, registry.get('cable', 'g652d-fig8-aerial-12')), 1, '12 / 12 = 1');
   assert.strictEqual(fiber.tubeCount(24, registry.get('cable', 'g652d-fig8-aerial-24')), 2, '24 / 12 = 2');
+  assert.strictEqual(fiber.tubeCount(36, registry.get('cable', 'g652d-fig8-aerial-36')), 3, '36 / 12 = 3');
   assert.strictEqual(fiber.tubeCount(48, registry.get('cable', 'g652d-fig8-aerial-48')), 4, '48 / 12 = 4');
+  assert.strictEqual(fiber.addressFor(36, registry.get('cable', 'g652d-fig8-aerial-36')).label, 'T03-F12',
+    'the 36th strand is the last of the third tube');
   assert.strictEqual(fiber.addressFor(13, registry.get('cable', 'g652d-fig8-aerial-24')).label, 'T02-F01');
   assert.strictEqual(fiber.addressFor(48, registry.get('cable', 'g652d-fig8-aerial-48')).label, 'T04-F12',
     'the last strand is addressed, not inferred');
@@ -63,6 +66,25 @@ test('the rows are not in the auto-design ladder, so no design or BOM total move
   for (const model of MODELS) {
     assert.strictEqual(design.DEFAULT_LADDER.indexOf(model), -1, model + ' is hand-selected');
   }
+});
+
+test('a 25-36 strand aerial span buys the 36 rung, not a 48F cable', function () {
+  // The hole this row closes. cableFor answers with the SMALLEST rung that fits, so with the
+  // 12/24/48 rows alone a thirty-six strand span bought 48: at 900 m that is 48 x 900 = 43,200
+  // fibre-metres against 36 x 900 = 32,400 - 10,800 fibre-metres of glass the design never lights,
+  // and fibre-metres is the default design objective. 25 strands is the first span the 24 cannot
+  // carry, so the band this row serves is 25 to 36.
+  const without = ['g652d-fig8-aerial-48', 'g652d-fig8-aerial-24', 'g652d-fig8-aerial-12'];
+  assert.strictEqual(design.cableFor(36, without, registry).model, 'g652d-fig8-aerial-48',
+    'the row this rung replaces, measured rather than remembered');
+  const with36 = ['g652d-fig8-aerial-48', 'g652d-fig8-aerial-36', 'g652d-fig8-aerial-24', 'g652d-fig8-aerial-12'];
+  assert.strictEqual(design.cableFor(36, with36, registry).model, 'g652d-fig8-aerial-36', '36 fits 36');
+  assert.strictEqual(design.cableFor(25, with36, registry).model, 'g652d-fig8-aerial-36',
+    'the first span above 24')
+  assert.strictEqual(design.cableFor(37, with36, registry).model, 'g652d-fig8-aerial-48',
+    '37 is one strand over the rung, and still a 48');
+  assert.strictEqual(36 * 900, 32400);
+  assert.strictEqual(48 * 900 - 36 * 900, 10800, 'the fibre-metres this rung stops buying');
 });
 
 test('a 2 km aerial span budgets at both PON windows and refuses 1383 nm', function () {
