@@ -24,7 +24,18 @@ const ROOT = path.join(__dirname, '..');
 const DEFAULT_PARTS_DIR = path.join(ROOT, 'parts');
 
 const KINDS = ['cable', 'splitter', 'olt', 'ont', 'transceiver', 'closure', 'connector', 'splice'];
-const WAVELENGTHS = ['1310', '1490', '1550'];
+/**
+ * The attenuation windows a cable may publish, and the windows a budget may be asked for.
+ *
+ * The PON carriers are a narrower set (1310 upstream, 1490 or 1550 downstream) and that rule lives
+ * in `engine/budget.js`; this list is about what the fibre itself can be asked to carry. 1270 and
+ * 1330 are the O-band pair a single-fibre (BiDi) circuit runs on - one end launches 1270 and the
+ * other 1330, so a link needs both - and until gh#1041 the catalogue could not even hold them, which
+ * is why a 1270 nm optic validated and then threw on the whitelist before any cable was consulted.
+ * Both stay ordinary windows: a cable that publishes no figure at the one asked for is still
+ * refused by name, never defaulted (SPEC section 8).
+ */
+const WAVELENGTHS = ['1270', '1310', '1330', '1490', '1550'];
 const PON_TYPES = ['gpon', 'xg-pon', 'xgs-pon'];
 const POLISHES = ['pc', 'upc', 'apc'];
 const CABLE_USES = ['feeder', 'distribution', 'drop', 'indoor'];
@@ -192,7 +203,7 @@ function validateCable(spec, issues) {
     let seen = 0;
     for (const key of Object.keys(att)) {
       if (WAVELENGTHS.indexOf(key) === -1) {
-        pushIssue(issues, 'error', 'attenuationDbPerKm.' + key, 'unknown wavelength window "' + key + '" - expected 1310, 1490 or 1550');
+        pushIssue(issues, 'error', 'attenuationDbPerKm.' + key, 'unknown wavelength window "' + key + '" - expected one of ' + WAVELENGTHS.join(', '));
         continue;
       }
       if (!isNum(att[key]) || att[key] <= 0 || att[key] > 2) {
