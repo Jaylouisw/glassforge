@@ -297,10 +297,16 @@ ports are counted at its own site). Counting cables instead of fibres read eight
 one distribution cable as one port used. `ponPorts` is the fibres the plant needs out of the OLT
 itself — one per splitter site and one per customer fed straight from the OLT, a cascade riding its
 parent's port and a customer behind a splitter or an enclosure not a port of its own. An overbooked
-site and a `ponPorts` overrun both appear in `capacity.problems`, which is what turns a `PUT` into a
-`400`: nine splitter sites on an eight-port `gpon-c-plus-8` answer `the plant needs 9 PON port(s) -
-9 splitter sites, one fibre each - but gpon-c-plus-8 has 8: ...` (gh#636), and nine ONTs each on its
-own span from the OLT the same sentence with `9 customers fed straight from the OLT` (gh#1087).
+site, a `ponPorts` overrun and a closure that fans more customers than its feeder carries all appear in
+`capacity.problems`, which is what turns a `PUT` into a `400`: nine splitter sites on an eight-port
+`gpon-c-plus-8` answer `the plant needs 9 PON port(s) - 9 splitter sites, one fibre each - but
+gpon-c-plus-8 has 8: ...` (gh#636), nine ONTs each on its own span from the OLT the same sentence with
+`9 customers fed straight from the OLT` (gh#1087), and a `nap-16` with sixteen drops behind a 12-fibre
+feeder and no splitter on the path answers `closure "NAP 1" (nap) fans 16 customers onto a 12-fibre
+feeder (g652d-loose-12) with no splitter on the path: 16 drops need 16 fibres from the OLT and the
+cable carries 12, ...` (gh#1102). A box fed by a cable that carries its drops - sixteen drops on a
+24-fibre feeder, twelve on twelve - is a chassis question, not a plant that cannot be built, and
+validates clean.
 
 ## Auto-design
 
