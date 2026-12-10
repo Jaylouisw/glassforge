@@ -1296,13 +1296,22 @@ function bandSentence(sum, marginDb, binds) {
     const need = binds.pad.fits
       ? binds.db + ' dB'
       : binds.db + ' dB, which ' + bindsVoice.unfunded;
+    // A pad in an ONT's own path is that ONT's loss in **both** directions: its launch passes its own
+    // pad on the way to the OLT, so a pad at each ONT clears the OLT receiver exactly as a pad on the
+    // shared path does, and the sentence used to deny it - "needs 6 dB on the shared path, where a pad
+    // at each ONT does not reach it" - is false whenever every ONT is affected, which is the case this
+    // branch reports. What is true, and is what an order has to know, is the **size**: a pad at each
+    // ONT smaller than the binding figure leaves that receiver above its overload point, so the sizes
+    // the band's own line quotes (4 dB, 3 dB) are not the ones to buy. See
+    // `test/band-note-pad-per-ont-remedy.test.js`, which drives this note.
     const buy = shared
       ? (binds.pad.fits
         ? ', so one pad in this ODN serves both receivers and this plant takes the larger: ' +
           binds.db + ' dB'
         : ', and this plant needs ' + bindsVoice.remedy)
-      : ', and it needs ' + need + ' on the shared path, where a pad at each ' + bindsVoice.unit +
-        ' does not reach it' + (binds.pad.fits ? '' : ', and this plant needs ' + bindsVoice.remedy);
+      : ', and it needs ' + need + ' - a pad at each ' + bindsVoice.unit + ' must be that size, ' +
+        'because a smaller one leaves ' + binds.receiver + ' above its overload point' +
+        (binds.pad.fits ? '' : ', and this plant needs ' + bindsVoice.remedy);
     return hot + ' of ' + total + ' ' + units + ' ' + (hot === 1 ? 'is' : 'are') +
       ' inside ' + (voice.receiver ? voice.receiver + "'s overload point" : 'the overload point') +
       ' only at the bottom of the ' + voice.window + ' launch window: worst ' + pad.overDb +
