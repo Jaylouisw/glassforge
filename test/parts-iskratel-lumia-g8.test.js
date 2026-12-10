@@ -121,4 +121,21 @@ test('capacity() reads the declared ratio: 8 x 64 at B+, 8 x 128 at C+', functio
   assert.deepStrictEqual(c.problems, []);
 });
 
+// The two rows are one chassis, so they are one sheet. On 2026-12-10 the mirror this pair cited
+// (qamtech.co.il) answered a plain 404 and iskratel.com did not resolve at all, so sourceUrl is the
+// Internet Archive capture of Obr. 70-158c EN V021. A lane that "repairs" one row back to a
+// live-looking vendor link has split one product across two documents - the thing this refuses.
+test('the two classes of one chassis cite one and the same sheet', function () {
+  const b = registry.get('olt', B_PLUS);
+  const c = registry.get('olt', C_PLUS);
+  assert.strictEqual(b.sourceUrl, c.sourceUrl, 'B+ and C+ are the same box: ' + b.sourceUrl + ' against ' + c.sourceUrl);
+  assert.ok(/^https:\/\/web\.archive\.org\/web\/\d{14}\//.test(b.sourceUrl),
+    'the sheet is an archive capture of the vendor document: ' + b.sourceUrl);
+  for (const row of [b, c]) {
+    assert.ok(/Internet Archive capture/.test(row.notes),
+      row.model + ' says which copy of the sheet this is');
+    assert.ok(/70-158c/.test(row.notes), row.model + ' still names the document by its code');
+  }
+});
+
 done();
