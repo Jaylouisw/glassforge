@@ -554,9 +554,39 @@ function parseKml(text) {
         droppedCoordinates: droppedCoordinates
     };
 }
+/**
+ * A longitude as a key: `geo.wrapLon` puts 180 and -180 on one meridian, `precision` places say how
+ * coarse a match may be, and the wrap is applied **again after the rounding** because rounding can
+ * carry a figure across the line - `179.9999999` printed to six places is `180.000000`, which is the
+ * far side's answer and has to join it rather than spell a third key. A longitude a hair inside the
+ * line is 1.1 cm away, inside the ~0.11 m a sixth-place key resolves, so folding it loses nothing
+ * real.
+ */
+function lonKey(lon, precision) {
+    return (0, geo_1.wrapLon)(Number((0, geo_1.wrapLon)(lon).toFixed(precision))).toFixed(precision);
+}
+/**
+ * One point's identity at `precision` decimal places.
+ *
+ * Longitude is keyed where `wrapLon` puts it, not where the exporter wrote it: keying it raw made the
+ * same closure at 180 and at -180 two points, two ONTs, and two drops for one property (gh#1059).
+ * Latitude has no seam and is a plain round.
+ */
 function keyOf(point, precision) {
     const p = precision === undefined ? 6 : precision;
-    return point.lat.toFixed(p) + ',' + point.lon.toFixed(p);
+    return point.lat.toFixed(p) + ',' + lonKey(point.lon, p);
+}
+/**
+ * One vertex of a line, measured from the line's own reference longitude **the short way round**.
+ *
+ * A line that crosses the meridian is not folded by `lonKey` alone: its two ends are 179.99 and
+ * -179.99, which `wrapLon` rightly keeps apart because they are 2.1 km apart through the seam. What
+ * makes the same street drawn from 180 westward equal to the one drawn from -180 eastward is
+ * measuring every vertex against one reference with `geo.lonDelta`, exactly as `demand` keys a
+ * property. `+ 0` folds `-0` into `0`, so a vertex a hair west of the reference is not a second key.
+ */
+function vertexKey(point, refLon, precision) {
+    return point.lat.toFixed(precision) + ',' + (Number((0, geo_1.lonDelta)(refLon, point.lon).toFixed(precision)) + 0);
 }
 /**
  * The identity of a route: every vertex, not just the two ends.
@@ -569,14 +599,27 @@ function keyOf(point, precision) {
  * either direction (gh#629).
  */
 function routeKey(coords, precision) {
-    const forward = 'l:' + coords.map(function (point) { return keyOf(point, precision); }).join(';');
+    // One reference for the whole line, and one that does **not** depend on which end you read from:
+    // the westernmost longitude on it, wrapped. A first-vertex reference made the forward and the
+    // backward reading live in two frames (reversing negates every delta), so the same line drawn the
+    // other way round grew a second key - the very duplicate gh#629 removed.
+    const refLon = coords.reduce(function (west, point) {
+        const lon = (0, geo_1.wrapLon)(point.lon);
+        return lon < west ? lon : west;
+    }, (0, geo_1.wrapLon)(coords[0].lon));
+    const keys = coords.map(function (point) { return vertexKey(point, refLon, precision); });
+    // The frame is part of the key. Deltas alone are a shape, not a place: a street from 0 to 1 deg and
+    // one from 180 to -179 are the same sequence of deltas from their own westernmost vertex, and keying
+    // them on the shape alone dropped one of them as a duplicate of the other.
+    const frame = 'l:' + lonKey(refLon, precision) + '|';
+    const forward = frame + keys.join(';');
     // Direction is not part of a line. The same alignment drawn the other way round is the same duct,
     // and `street.Graph._sameDrawing` already compares a vertex list in both directions - so a graph
     // built from these routes merged the reversed copy while `classify` counted it as a second street
     // and added its length again: /api/import/kml answered 2 routes and 22 239 m for an 11 119.5 m
     // line that /api/import/network answered as `edges: 1` (gh#629). The smaller of the two orders is
     // the key, so either drawing names the one line and the one read first is the one kept.
-    const backward = 'l:' + coords.slice().reverse().map(function (point) { return keyOf(point, precision); }).join(';');
+    const backward = frame + keys.slice().reverse().join(';');
     return forward <= backward ? forward : backward;
 }
 /**
