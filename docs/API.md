@@ -71,7 +71,9 @@ requests agree — an ETag that changes every request revalidates nothing. That 
 GET    /api/projects               → { projects: [{ id, name, updatedAt, nodes, spans, onts }] }
 POST   /api/projects { name, olt? }→ 201, the new project (`olt` is a model string, see below)
 GET    /api/projects/:id           → project + derived { summary, stats, errors, warnings }
-PUT    /api/projects/:id { ... }   → merge the body in, validate the whole project (400 + errors)
+PUT    /api/projects/:id { ... }   → merge the body in, validate the whole project (400 + errors);
+                                     `id`/`createdAt`/`updatedAt`/`version` are the server's,
+                                     refused when a body value disagrees with the stored one
 DELETE /api/projects/:id
 POST   /api/projects/:id/ops       → apply one edit (below)
 POST   /api/projects/:id/undo      → take back the last edit
@@ -213,8 +215,30 @@ $ curl -s -X PUT http://127.0.0.1:8000/api/projects/ab -d '{"nmae":"Site A"}'
 
 `Name` and `histor` are the same refusal. The list is deliberately two fields: `notes` is one
 substitution from `nodes`, so matching the plant fields would refuse a bookkeeping key the API promises
-to keep, and a `derived` that `GET` returns still round-trips. Everything else a `PUT` carries — a
-rename spelled right, a note — is merged.
+to keep, and a `derived` that `GET` returns still round-trips. Beside the four stamped fields below,
+everything else a `PUT` carries — a rename spelled right, a note — is merged.
+
+The four fields the **server stamps** are the exception, because none of them is a setting: `id` is the
+file name and the URL that reads the project, `createdAt` and `version` are written by `createProject`
+and carried forward unchanged by every later write (`apply`, `undo`, `replacePlant`), and `updatedAt`
+is overwritten by the write that stores the project. A body value that **disagrees** with the stored
+one is a `400` naming the field, quoting what the body sent beside what the project holds
+(`engine/project.js`'s `stampedFieldProblem`, asked before the merge); a value **equal** to the stored
+one is the GET-modify-PUT round trip — `GET` returns all four, so the round trip carries them back —
+and is accepted. The comparison is strict, so `{"version":"1"}` is a disagreement with the number
+`1`. Both were previously `200`s: `createdAt` and `version` were stored and carried forward for good,
+`id` and `updatedAt` were silently dropped — the "a field nothing applies" answer the three guards
+above exist to refuse (gh#1107).
+
+```
+$ curl -s -X PUT http://127.0.0.1:8000/api/projects/ab -d '{"createdAt":"1999-01-01T00:00:00.000Z"}'
+{"error":"the PUT merge does not read \"createdAt\": the creation time is stamped when the project is first saved and every write carries the stored one forward, so a body value would record a creation time that never happened, permanently. This body sends \"1999-01-01T00:00:00.000Z\" and the stored project holds \"2026-12-10T16:26:34.862Z\" - send the stored value back (the GET-modify-PUT round trip), or omit \"createdAt\" to keep it."}
+$ curl -s -X PUT http://127.0.0.1:8000/api/projects/ab -d '{"version":"1"}'
+{"error":"the PUT merge does not read \"version\": the schema marker is assigned by the server and every write carries the stored one forward, so a value no reader can compare would outlive the request. This body sends \"1\" and the stored project holds 1 - send the stored value back (the GET-modify-PUT round trip), or omit \"version\" to keep it."}
+```
+
+Sending the whole `GET` body back is that round trip and answers `200` with the stamps intact;
+`{"name":"beta"}` beside them renames and keeps them.
 
 A project file that does not hold a project — `null` from an interrupted save, or a JSON array from a
 tool that exported a list — is a `404` naming the file and what it holds, never a `500`:
