@@ -1083,7 +1083,8 @@ function design(input, registry) {
     graph = street.buildGraph(opts.network, { joinToleranceM: opts.joinToleranceM });
     const stats = graph.stats();
     context.network = stats;
-    context.routeMethod = 'street-graph (' + stats.edges + ' edges, ' + stats.lengthKm + ' km)';
+    // The same count noun as the auto-design's: one edge reads `1 edge` (engine/street.js:countNoun).
+    context.routeMethod = 'street-graph (' + street.countNoun(stats.edges, 'edge') + ', ' + stats.lengthKm + ' km)';
     graphNoteAt = notes.length;
     notes.push('');
 
