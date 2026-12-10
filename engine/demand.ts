@@ -745,7 +745,10 @@ function describeJson(value: unknown): string {
  * refusal can quote, the same reading `textField` gives `label` and `address` one branch below.
  */
 function rowText(row: Record<string, unknown>): string {
-  const value = row.address || row.label || '';
+  // `name` is a label spelling (`parseArray` reads `label ?? name`), so a row placed with it is named
+  // by the same string the design would have printed: before this, `{ name: 'Casa 1', lat: 51.5 }`
+  // was refused with `text: ""`, and the refusal that names its rows could name it only as `row 1`.
+  const value = row.address || row.label || row.name || '';
   return typeof value === 'string' ? value : describeJson(value);
 }
 
@@ -994,6 +997,38 @@ function nameOf(point: DemandPoint, index: number): string {
 }
 
 /**
+ * How many refused rows a refusal names before it counts the rest.
+ *
+ * Three, where the plan's own note (`rejectedRowsNote` in `engine/design.js`) names five: a note is
+ * read beside the design it explains, a 400 body is read on its own. The count is not the fault -
+ * a row nobody can find is - so the tail stays counted and the head stays named.
+ */
+const REJECTION_ROWS_NAMED = 3;
+
+/** How much of a row's sent text a refusal quotes: a CSV row can be a whole spreadsheet line. */
+const REJECTION_TEXT_MAX = 60;
+
+/**
+ * One refused row as the refusal names it: `row 2 ("H1,51.5,")`, plus its own reason when that is
+ * not the one already stated in the parentheses.
+ *
+ * A count is not a name - the same lesson `droppedDuplicates` and the KML importer learned - and a
+ * many-line export fails for different reasons on different rows, so quoting only the first reason
+ * describes the list by one of its causes. The text is the row as the caller sent it (a CSV line, or
+ * the row's own JSON when it carried no label), truncated so the sentence stays a sentence.
+ */
+function rejectedRowPhrase(row: RejectedRow, statedReason: string): string {
+  const text = typeof row.text === 'string' ? row.text.trim() : '';
+  const quoted = text
+    ? ' (' + JSON.stringify(text.length > REJECTION_TEXT_MAX
+      ? text.slice(0, REJECTION_TEXT_MAX) + '...'
+      : text) + ')'
+    : '';
+  const reason = row.reason && row.reason !== statedReason ? ' - ' + row.reason : '';
+  return 'row ' + row.row + quoted + reason;
+}
+
+/**
  * Parse and prepare demand for design.
  *
  * Returns `{ points, rejected, duplicates, meta, bbox, geocodingNeeded }`. A point without
@@ -1018,8 +1053,17 @@ export function prepare(input: unknown, opts?: PrepareOptions): PreparedDemand {
   }
 
   if (!parsed.points.length) {
+    // The head of this sentence is what `docs/API.md` quotes, and the named rows are appended to it
+    // rather than replacing it, so the documented sentence stays true (gh#1117). The first row's
+    // reason is the one in the parentheses; a row that failed for another reason carries its own.
     throw new Error('no usable demand points: ' + (parsed.rejected.length
-      ? parsed.rejected.length + ' row(s) rejected (' + parsed.rejected[0].reason + ')'
+      ? parsed.rejected.length + ' row(s) rejected (' + parsed.rejected[0].reason + ') - ' +
+        parsed.rejected.slice(0, REJECTION_ROWS_NAMED).map(function (row) {
+          return rejectedRowPhrase(row, parsed.rejected[0].reason);
+        }).join('; ') +
+        (parsed.rejected.length > REJECTION_ROWS_NAMED
+          ? '; and ' + (parsed.rejected.length - REJECTION_ROWS_NAMED) + ' more'
+          : '')
       : 'the list is empty'));
   }
 
