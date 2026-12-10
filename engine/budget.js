@@ -28,6 +28,7 @@
 const partsModule = require('./parts');
 const designFields = require('./design-fields');
 const opticWindow = require('./optic-window');
+const opticPair = require('./optic-pair');
 
 const DEFAULT_SPLICE_MODEL = 'fusion';
 const DEFAULT_CONNECTOR_MODEL = 'sc-apc';
@@ -2054,16 +2055,14 @@ function pointToPoint(design, registry) {
   // optics on different wavelengths cannot meet, but neither can meet a splitter that is not there.
   refuseActiveSplitters(design);
 
-  if (headEnd.speedMbps !== cpe.speedMbps) {
-    throw new Error('the optics run at different rates (' + headEnd.speedMbps + ' and ' + cpe.speedMbps +
-      ' Mb/s) - they cannot form a link');
-  }
-  // Cross-handed: a duplex pair passes on one window both ways, a single-fibre (BiDi) pair passes
+  // The pair's two faults - the rate and the window - from one function (`engine/optic-pair.ts`),
+  // which `network.validate` also asks at the write gate (gh#1014): the gate refusing a pair this
+  // budget prices is the drift gh#335 was filed for. The window half stays `engine/optic-window.ts`'s
+  // and is cross-handed: a duplex pair passes on one window both ways, a single-fibre (BiDi) pair
   // only when each end hears the other's launch. The test used to be `headEnd.wavelengthNm ===
   // cpe.wavelengthNm`, which refused a working 1310/1490 pair with a sentence that was false for it
-  // (gh#1006). The refusal now names both ends' windows, because "different wavelengths" is not what
-  // is wrong with two -U optics - identical rows, one invalid pair.
-  const pairRefusal = opticWindow.pairProblem(headEnd, cpe);
+  // (gh#1006).
+  const pairRefusal = opticPair.linkProblem(headEnd, cpe);
   if (pairRefusal) throw new Error(pairRefusal);
 
   const direction = design.direction === 'up' ? 'up' : 'down';

@@ -25,6 +25,9 @@ const decimal = require('./decimal');
 // (`engine/design-fields.ts`). A node type is a field-like token from the same vocabulary, so a
 // typo in it is the same question: which word was meant (#584).
 const designFields = require('./design-fields');
+// The optic pair's own rule - rate, then window - composed once (`engine/optic-pair.ts`) so this
+// gate and `budget.pointToPoint` refuse the same pairs (gh#1014).
+const opticPair = require('./optic-pair');
 
 // The drop class's length limit, from its one definition (engine/cable-class.ts; engine/design.js
 // reads the same constant when it chooses a cable).
@@ -2089,6 +2092,18 @@ function validate(plant, registry) {
       warnings.push(cycleClosingProblem(span, spans));
     });
 
+    // An active plant is one optic pair at each customer, and the pair has to work: the rate both
+    // ends run at and the window each receiver sits on. `budget.pointToPoint` has always refused a
+    // mismatch per ONT - one `error` row per customer, inside a 200 - while this gate answered
+    // `errors: []` for the same plant, so it saved, priced a cable BOM and printed a plan for a
+    // circuit that cannot light. It is the PON-type rule above one field over: #1012 is the *type*
+    // pair, this is the *optics* pair, and gh#335 is the same drift one kind over. The sentences are
+    // `engine/optic-pair.ts`'s, the ones the budget throws, so the gate cannot accept a pair the
+    // budget then refuses - and an error rather than a warning, for the reason #1012's rule is one:
+    // a warning would leave a saveable plant whose printed plan looks reviewed.
+    const headEndOptic = roots[0].type === 'headend' && roots[0].model &&
+      registry.has('transceiver', roots[0].model) ? registry.get('transceiver', roots[0].model) : null;
+
     for (const node of nodes) {
       if (node.type !== 'ont') continue;
       // An ONT that is not connected yet is a design in progress, not a contradiction: it already
@@ -2102,6 +2117,18 @@ function validate(plant, registry) {
         return parentOf.get(edge.to) === node.id;
       });
       if (beyond.length) errors.push(customerNotLeafProblem(node, beyond));
+      // Per customer, not per plant: two customers can fail for two different reasons, and one
+      // sentence with a count would hide the second fault behind the first. A model the catalogue
+      // does not hold as a transceiver is left to the kind rule above, which names it already.
+      if (headEndOptic && node.model && registry.has('transceiver', node.model)) {
+        const pairFault = opticPair.linkProblem(headEndOptic, registry.get('transceiver', node.model));
+        if (pairFault) {
+          errors.push('ont "' + node.id + '" has model "' + node.model + '", paired with the head end ' +
+            'optic "' + headEndOptic.model + '" (node "' + roots[0].id + '"): ' + pairFault +
+            ' - an active plant is one optic pair, so the customer optic runs at the head end rate and ' +
+            'hears the window it launches on');
+        }
+      }
       try {
         const path = traceIndexed(shape, node.id);
         const last = path.spans[path.spans.length - 1];

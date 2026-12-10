@@ -56,7 +56,13 @@ test('a customer model that matches its root validates, under either technology'
   // The rule is about the pair, not about either model: a transceiver is the customer end of an active
   // plant and gpon-ont-4ge is the customer end of a PON, so each is refused under the other root and
   // accepted under its own. A check that refused a model outright would fail this test.
-  const active = engine.network.validate(plant('headend', 'sfp-plus-10g-lr-10km', 'sfp-plus-10g-er-40km'), registry);
+  //
+  // The fixture used to be `sfp-plus-10g-lr-10km` (1310 nm) against `sfp-plus-10g-er-40km`
+  // (1550 nm), and it read `errors: []` only because the optic-pair rule did not exist yet: those two
+  // optics cannot hear each other, and `/budget` refused the plant while this test called it valid
+  // (gh#1014). Both ends are now 1550 nm optics of different reaches, so this test still asserts the
+  // *kind* rule and nothing about the pair.
+  const active = engine.network.validate(plant('headend', 'sfp-plus-10g-er-40km', 'sfp-plus-10g-zr-80km'), registry);
   assert.deepStrictEqual(active.errors, [], active.errors.join(' | '));
   const pon = engine.network.validate(plant('olt', 'gpon-b-plus-8', 'gpon-ont-4ge'), registry);
   assert.deepStrictEqual(pon.errors, [], pon.errors.join(' | '));
