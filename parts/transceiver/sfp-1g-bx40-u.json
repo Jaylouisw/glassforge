@@ -1,0 +1,26 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-1g-bx40-u",
+  "vendor": "cisco",
+  "label": "Cisco GLC-BX40-U-I 1000BASE-BX40-U 40 km (1310 nm tx / 1550 nm rx, single fibre)",
+  "speedMbps": 1000,
+  "txWavelengthNm": 1310,
+  "rxWavelengthNm": 1550,
+  "reachM": 40000,
+  "txPowerDbmMin": -5,
+  "txPowerDbmMax": 3,
+  "rxSensitivityDbm": -25,
+  "rxOverloadDbm": 3,
+  "polish": "upc",
+  "sourceUrl": "https://www.cisco.com/c/en_in/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/product_data_sheet0900aecd8033f885.pdf",
+  "tags": [
+    "1000",
+    "1310nm",
+    "1550nm",
+    "40km",
+    "bidi",
+    "single-fibre",
+    "cisco"
+  ],
+  "notes": "THE 40 KM MEMBER OF THE SINGLE-FIBRE FAMILY, and the one the catalogue was missing: it held sfp-1g-bx10-u / -d at 10 km, so a DC-to-DC circuit on one strand could not be planned past 10 km even though the hardware to run 40 km is an ordinary part.\n\nFIGURES, from the Cisco SFP Modules for Gigabit Ethernet Applications data sheet, Table 3 (Main optical parameters), row GLC-BX40-U-I: transmit power range -5 to +3 dBm, receive power range -25 to +3 dBm, maximum channel insertion loss 19 dB on G.652 SMF, transmit wavelength range 1260 to 1360 nm, receive range 1480 to 1600 nm, declared operating transmission range 40 km. Read field for field; nothing here is derived except where a sentence says so.\n\nWHAT KIND OF FIGURE THIS IS: a module datasheet, not a class limit. 1000BASE-BX10 is an IEEE 802.3ah class and the BX10 rows cite the standard; 1000BASE-BX40 is not - this sheet lists IEEE 802.3z and IEEE 802.3ah among the module standards, and 802.3ah is the one that defines the 10 km member. Juniper files its own BX40 rows under Standard: Multivendor agreement, which is the honest label, and vendors do not agree on the windows: Siemens RUGGEDCOM prints -2.0 to +3.0 dBm launch and a 21 dB budget for its 1000Base-BX40-U part, FS sells a 40 km BiDi on the BX10 divisor (1310/1490) at -3 to +2 dBm with -23 dBm sensitivity. So a BX40 link is priced from the module actually bought: 20 dB here (launch floor -5 minus sensitivity -25), 21 dB from the Siemens sheet, and the difference is a whole decibel of plant.\n\nMEASURED, by driving budget.pointToPoint rather than reading this note. On 40 km of g652d-loose-12 with no splices and two SC/APC matings: downstream the -U launches on 1310 nm, ODN 14.60 dB (14.0 fibre + 0.6 connectors), receive -19.60 dBm, headroom 5.40 dB, verdict ok, budgetDb 20. Upstream the partner -D launches on 1550 nm, ODN 9.00 dB (8.4 fibre + 0.6), receive -14.00 dBm, headroom 11.00 dB, ok. The 1310 nm direction binds, as on every BiDi pair here: the loss budget alone would allow 46.9 km bare at the 3 dB default margin ((20 - 3 - 0.6) / 0.35), so the sheet reach, not the budget, is what stops the run at 40 km. The 19 dB channel insertion loss Cisco prints is 1 dB tighter than the 20 dB arithmetic width and is NOT modelled - the engine computes launch minus sensitivity - so hold the installed span to 19 dB of measured loss in acceptance even when this tool says ok.\n\nSPLICES: 40 km at 1310 nm is 14.0 dB of glass plus 0.6 dB of matings, leaving 2.4 dB of the 20 dB before the 3 dB default margin is touched, so the same 40 km span still reads marginal with 24 fusion splices (14.0 + 0.6 + 2.4 = 17.0 dB, headroom exactly 3.0 dB - inside the margin, but not in the engine's ok band, which starts 2 dB above it) and fails at 25 splices (2.9 dB). Design to the joint count, not to a hope that four closures fit.\n\nOVERLOAD: the launch ceiling (+3 dBm) equals the receiver maximum (+3 dBm), so a 0 m patch with two matings reads -5.6 dBm against +3 and needs no pad - unlike the 1000BASE-EX row, where the ceiling sits 2 dB above the receiver and Cisco calls for a 5 dB attenuator. Neither direction of a BX40 pair needs one.\n\nTHE PAIRING TRAP: this row hears 1550 nm because its own -D transmits 1540-1560 nm; Cisco also sells GLC-BX40-DA-I, an alternative D that transmits 1480-1500 nm. Physically this receiver (1480-1600 nm) hears both, but a catalogue row states one receive window and the pairing rule is exact, so a -U against a -DA-I far end is refused by name. That refusal is right for the model - a 1490 nm far end is priced at 0.22 dB/km upstream, not 0.21 - so add the -DA row with its own figures rather than widening this one. Two -U optics, or a -U against a duplex optic, are refused with the sentence naming both windows.\n\nReplace every figure here with the test report for the module actually purchased before pricing a build."
+}
