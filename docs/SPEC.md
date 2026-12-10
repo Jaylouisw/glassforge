@@ -183,6 +183,42 @@ per-span line so the total can be traced back to the map. The per-span line carr
 a drum count per span would contradict the model total it sits under, which is the rounding rule
 above stated as a shape.
 
+**A span the BOM cannot price is a warning at save, not a silent zero.** Two spans are unsellable:
+one whose pulled route rounds to `0.00 m` at the two decimals every figure is quoted in, and one whose
+`lengthM × bundles` is `Infinity` although both fields are finite. Both are `network.validate`
+**warnings**, so a plant that is still being drawn saves — the write answers `200` with the warning in
+`derived.warnings` — and both are refused by `GET /api/projects/:id/bom` and named in the printed
+plan's cable section (`Cable to buy unavailable: …`), so the project page cannot call healthy a plant
+no purchase surface will price. One predicate decides each pair — `network.routeRoundsAwayM` and
+`network.routeOverflowsM` — which is why the warning and the refusal describe the same span (gh#743,
+gh#1072).
+
+Driven on a two-node plant with one 0.004 m span, the save carries:
+
+```
+span "s1" measures 0.004 m, which rounds to 0.00 m - a span this short is saved, because a plant is
+often mid-draw, but the bill of materials and the printed plan quote a route at 2 decimal places and
+refuse one that rounds away, so this plant cannot be bought until the span measures at least 0.01 m:
+measure the route, or delete the span
+```
+
+and `/bom` answers `400` in the BOM's own words: `span "s1" measures 0.004 m, which rounds to 0.00 m -
+a span that cannot be measured is not a purchase of 0 m: measure the route before building a BOM`. The
+same span with `lengthM: 1e308` over `bundles: 100000` saves with:
+
+```
+span "s1" runs 100000 cable(s) over 1e+308 m, so its route is beyond what the bill of materials can
+price: the product overflows to Infinity, and a purchase order cannot carry it - a plant is saved
+with a positive length, but this one cannot be bought until the span measures a route a double can
+hold: correct the length or the bundles count, or delete the span
+```
+
+and `/bom` refuses it as `span "s1" runs 100000 cable(s) over 1e+308 m, so its route is beyond what this
+bill of materials can price: the product overflows to Infinity, and a purchase order cannot carry it`.
+`NaN` is not an overflow: it is a length that is not a finite number, refused by
+`measuredLengthProblem` (§8) before any product is taken, and an unreadable `lengthM` or `bundles` is
+that refusal too.
+
 A span is one route, not always one cable. `spans[].bundles` is how many cables run it — auto-design
 sets it above one when the span's fibres do not fit the largest cable in the ladder — and the purchase
 and the strand ledger both count every cable, while `routeM` stays the measured route.
