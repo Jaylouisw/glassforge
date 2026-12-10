@@ -87,10 +87,17 @@ test('the count beside a quoted model counts customers, not models', function ()
     result.errors[0]);
 });
 
-test('the mirror direction is untouched: the same ONT model under an OLT still validates', function () {
+test('the mirror direction is untouched: an ONT model under an OLT still validates', function () {
   // The wording change must not turn the mirror rule into a second rule: the model refused under a
   // head-end root is the customer end an OLT needs.
-  const plant = active('adtran-sdx-630');
+  //
+  // This fixture used to be `adtran-sdx-630`, and the assertion ran over *any* ONT model - which was
+  // the letter of the rule and not its intent: adtran-sdx-630 is an xgs-pon ONT, so this test used
+  // to pin that an ONT of another PON validates clean under a gpon OLT. It does not (the budget
+  // refused exactly that pair, one row per ONT, and the plant saved anyway). The ONT here is now one
+  // of the root OLT's own PON; `test/validate-pon-type-mismatch.test.js` is where the type is the
+  // subject, by node and by model.
+  const plant = active('gpon-ont-4ge');
   plant.nodes[0] = { id: 'n1', type: 'olt', model: 'gpon-b-plus-8', lat: 51.5, lon: -0.1 };
   const result = engine.network.validate(plant, registry);
   assert.deepStrictEqual(result.errors, [], result.errors.join(' | '));

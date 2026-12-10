@@ -1861,6 +1861,45 @@ function validate(plant, registry) {
         ', and the root type picks the budget: a head end budgets an optic pair, so the customer end is ' +
         'the optic it is patched to');
     }
+
+    // An ONT of another PON is the model-kind rule one field over: the root picks the PON type, and
+    // an OLT's launch window, class budget and its ONT's receive window are that type's own - a gpon
+    // OLT launches downstream at 1490 nm into an xgs-pon ONT that reads 1577 nm, so the path cannot
+    // light. It validated clean, saved with a 200 and priced a cable BOM; only `/budget` refused it,
+    // one row per ONT (`the OLT is gpon and the ONT is xgs-pon - they cannot share a PON`). The
+    // sentence is `parts.ponPairProblem`'s, the one the budget throws, so the gate and the budget
+    // cannot disagree about which plants can light - and it is an error for the reason the kind rule
+    // above is one: a PON type is plant structure, not a fact about one customer's model.
+    const oltPart = !active && roots[0].model && registry.has('olt', roots[0].model)
+      ? registry.get('olt', roots[0].model) : null;
+    if (oltPart) {
+      const otherPons = nodes.filter(function (n) {
+        return isEntry(n) && n.type === 'ont' && n.model && registry.has('ont', n.model) &&
+          partsModule.ponPairProblem(oltPart, registry.get('ont', n.model)) !== null;
+      });
+      if (otherPons.length) {
+        const otherFirst = otherPons[0];
+        const otherFirstPart = registry.get('ont', otherFirst.model);
+        // One sentence with a count, like the mirror rule above, because a list that repeats one
+        // fault buries the next. The other PON types are named when the estate holds more than one,
+        // because "and 2 more nodes" beside a sentence about xgs-pon says nothing about an xg-pon
+        // customer and would read as the same fault.
+        const otherTypes = [];
+        for (let i = 1; i < otherPons.length; i++) {
+          const pon = registry.get('ont', otherPons[i].model).pon;
+          if (pon !== otherFirstPart.pon && otherTypes.indexOf(pon) === -1) otherTypes.push(pon);
+        }
+        const otherMore = otherPons.length > 1
+          ? ' (and ' + (otherPons.length - 1) + ' more node' + (otherPons.length > 2 ? 's' : '') +
+            (otherTypes.length ? ', on ' + otherTypes.join(' and ') : '') + ')'
+          : '';
+        errors.push('node "' + otherFirst.id + '" has model "' + otherFirst.model + '" on a ' +
+          oltPart.pon + ' OLT ("' + oltPart.model + '")' + otherMore + ': ' +
+          partsModule.ponPairProblem(oltPart, otherFirstPart) +
+          ", and a PON's windows and class budget are its root's, so the customer end is an ONT of " +
+          "the OLT's own type (" + oltPart.pon + ')');
+      }
+    }
   }
   // From here the root count is either exactly one or already an error, and the per-ONT pass further
   // down lives inside `if (!errors.length)`. That ordering is what keeps a root-count fault a *plant*

@@ -1841,9 +1841,11 @@ function opticalBudget(design, registry) {
   refuseEndpointLaunch(oltInput, 'design.olt');
   refuseEndpointLaunch(ontInput, 'design.ont');
 
-  if (olt.pon !== ont.pon) {
-    throw new Error('the OLT is ' + olt.pon + ' and the ONT is ' + ont.pon + ' - they cannot share a PON');
-  }
+  // One sentence, two readers: `network.validate` refuses the same pair at the write gate from
+  // `parts.ponPairProblem`. Kept there rather than compared here, so a plant the validator accepts
+  // cannot be one this budget refuses - the drift gh#335 was filed for, one field over.
+  const ponFault = partsModule.ponPairProblem(olt, ont);
+  if (ponFault) throw new Error(ponFault);
 
   const marginDb = isNum(design.marginDb) ? design.marginDb : DEFAULT_MARGIN_DB;
   const allowanceDb = isNum(design.allowanceDb) ? design.allowanceDb : 0;

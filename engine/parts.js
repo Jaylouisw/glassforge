@@ -92,6 +92,27 @@ function splitLimitOf(olt) {
   return olt.maxSplitRatio;
 }
 
+/**
+ * Why an OLT and an ONT cannot share a plant's fibre, or `null` when they can.
+ *
+ * A PON's type (`PON_TYPES`: gpon, xg-pon, xgs-pon) belongs to the plant, not to a module - the
+ * OLT's launch window, its class budget and the ONT's receive window are the type's own, and a gpon
+ * OLT launches downstream at 1490 nm into an xgs-pon ONT that reads 1577 nm. Two readers refuse the
+ * pair: `budget.opticalBudget` throws it one row per ONT, and `network.validate` refuses it at the
+ * write gate. This sentence is the one both use, so a plant the validator accepts cannot fail in the
+ * budget - the drift gh#335 was filed for, one field over.
+ *
+ * An exact comparison, deliberately: an `xg-pon` ONT under an `xgs-pon` OLT is refused too, because
+ * a class and a window are the row's own and no catalogue row carries two PONs. A part with no `pon`
+ * is `validatePon`'s error, not this reader's: two absences are equal here.
+ */
+function ponPairProblem(olt, ont) {
+  const a = olt ? olt.pon : undefined;
+  const b = ont ? ont.pon : undefined;
+  if (a === b) return null;
+  return 'the OLT is ' + a + ' and the ONT is ' + b + ' - they cannot share a PON';
+}
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function isPosInt(v) { return Number.isInteger(v) && v > 0; }
 function isInt(v) { return Number.isInteger(v); }
@@ -596,6 +617,7 @@ module.exports = {
   CLASS_BUDGET_DB: CLASS_BUDGET_DB,
   DEFAULT_PARTS_DIR: DEFAULT_PARTS_DIR,
   classBudgetDb: classBudgetDb,
+  ponPairProblem: ponPairProblem,
   splitLimitOf: splitLimitOf,
   splitLimitProblem: splitLimitProblem,
   modelShape: modelShape,
