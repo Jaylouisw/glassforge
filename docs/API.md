@@ -31,7 +31,7 @@ The server binds `127.0.0.1:8000` by default (`HOST`, `PORT`), and stores projec
 ```
 GET /api/health
 → { ok: true, name: "glassforge", version: "0.4.0",
-    parts: { total: 348, byKind: { cable: 87, splitter: 33, olt: 63, ont: 50, transceiver: 51,
+    parts: { total: 350, byKind: { cable: 87, splitter: 33, olt: 63, ont: 50, transceiver: 53,
                                    closure: 31, connector: 28, splice: 5 } },
     projects: 0, uptimeS: 3 }
 ```

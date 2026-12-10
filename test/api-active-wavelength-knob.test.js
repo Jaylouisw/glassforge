@@ -82,7 +82,10 @@ async function main() {
       assert.ok(res.body && typeof res.body.error === 'string', 'no error sentence');
       assert.ok(res.body.error.indexOf('unknown wavelength ' + shown) !== -1,
         'the refusal must name the value it could not read: ' + res.body.error);
-      assert.ok(res.body.error.indexOf('expected one of 1310, 1490, 1550') !== -1,
+      // The list now carries the O-band pair a BiDi circuit runs on (gh#1041); this line used to
+      // read 'expected one of 1310, 1490, 1550' and would have kept passing while the message
+      // advertised windows the catalogue had stopped teaching.
+      assert.ok(res.body.error.indexOf('expected one of 1270, 1310, 1330, 1490, 1550') !== -1,
         'the refusal must name the windows that exist: ' + res.body.error);
       assert.strictEqual(res.body.budgets, undefined,
         'a refused knob is one sentence, not a row per ONT: ' + JSON.stringify(res.body));

@@ -41,7 +41,9 @@ test('a wavelength sent as a one-element list is refused, not read as that windo
   // with `wavelength: "1490"`, an input the budget never understood.
   const message = throwsWith(function () { budget.opticalBudget(pon({ wavelength: [1490] }), registry); },
     'unknown wavelength [1490]', 'wavelength: [1490]');
-  assert.ok(message.indexOf('expected one of 1310, 1490, 1550') !== -1,
+  // The windows now include 1270 and 1330, the O-band pair of a single-fibre (BiDi) circuit
+  // (gh#1041); the assertion used to name the three-window list.
+  assert.ok(message.indexOf('expected one of 1270, 1310, 1330, 1490, 1550') !== -1,
     'the refusal must name the windows that exist: ' + message);
 });
 
