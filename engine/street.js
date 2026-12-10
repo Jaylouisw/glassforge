@@ -1274,13 +1274,30 @@ function sharedJoints(graph, legs, fromId, toId) {
   return joints;
 }
 
+/**
+ * The tie-break two equally long legs are ordered by: their edge-id sequences.
+ *
+ * Not the length. The key used to be `lengthM.toFixed(3) + '|' + edgeIds` compared as one string,
+ * and a string comparison of fixed-point decimals is only a numeric one while both figures have the
+ * same number of integer digits: `"1710.240"` sorts before `"909.710"`, so a protected pair around
+ * a block came back with the LONGER route first and the labels followed it (`link.design` names the
+ * legs from this order). docs/AUTO-DESIGN.md states A-leg is the shorter route, so the A-leg, every
+ * `A-leg:` warning and a lease scoped `leg: "a"` were attached to the wrong duct (gh#1076). Length
+ * is compared as a number in `orderLegs`; this key is only what two equal lengths fall back on.
+ */
 function legOrderKey(leg) {
-  return leg.lengthM.toFixed(3) + '|' + leg.edges.map(function (e) { return e.edgeId; }).join(',');
+  return leg.edges.map(function (e) { return e.edgeId; }).join(',');
 }
 
-/** Legs are ordered by length then by edge-id sequence: a re-run cannot swap them. */
+/**
+ * Legs are ordered by length, then by edge-id sequence: the shorter route is the A-leg, and a re-run
+ * cannot swap two legs of the same length.
+ */
 function orderLegs(legs) {
-  return legs.slice().sort(function (a, b) { return cmp(legOrderKey(a), legOrderKey(b)); });
+  return legs.slice().sort(function (a, b) {
+    if (a.lengthM !== b.lengthM) return a.lengthM - b.lengthM;
+    return cmp(legOrderKey(a), legOrderKey(b));
+  });
 }
 
 /**
