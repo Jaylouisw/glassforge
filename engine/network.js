@@ -208,6 +208,44 @@ function isBundleCount(value) {
 }
 
 /**
+ * A count the designer writes on a span's run table: `feedsOnts` and `feedsSplitters`.
+ *
+ * `engine/design.js` writes both as whole counts (`feedsOnts: 0` on a splitter tail, `1` on a drop,
+ * `edge.terminals` on a distribution or tree span, `null` on a feeder; `feedsSplitters` is
+ * `edge.terminals` on a feeder), `docs/AUTO-DESIGN.md` describes them as counts, and `add-span`/`PUT`
+ * keep them so a designed span can be re-added unchanged. Absent means "not annotated", `null` is how
+ * the designer spells "not recorded on this span", and otherwise the value is a whole count at or
+ * above 0 - never text, a fraction or a negative. The one reader that consumes the field
+ * (`design.js`'s summary) reads it with `||`, so a value the gate never checked is the value the
+ * summary reports.
+ */
+function isFeedsCount(value) {
+  if (value === undefined || value === null) return true;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+/** What each of the two run-table counts counts, in the sentence that refuses a value. */
+const FEEDS_MEANING = {
+  feedsOnts: 'the number of ONTs the span feeds',
+  feedsSplitters: 'the number of splitters the span feeds'
+};
+
+/**
+ * A `feedsOnts`/`feedsSplitters` refused by the value that arrived - or `null` for a readable one.
+ *
+ * One sentence, built here, because the two readers of the field are the write gate and any surface
+ * that quotes its faults; `add-span` keeps the door's own wording (`span.feedsOnts must be ...`)
+ * because a span being added has no id to name yet, exactly as `bundles` and `dropReserveM` read.
+ */
+function feedsCountProblem(span, field) {
+  if (isFeedsCount(span[field])) return null;
+  return 'span "' + span.id + '" has an invalid ' + field + ' count ' + showValue(span[field]) +
+    ' - ' + field + ' is ' + FEEDS_MEANING[field] + ', the count the designer records on its run ' +
+    'table, so it is a whole count at or above 0, or null for "not recorded" - a value that is ' +
+    'not a count is refused rather than read as none';
+}
+
+/**
  * A span's bundle count refused by the value that arrived - or `null` for a readable one.
  *
  * One rule, one sentence: `validate` refuses the plant with this, and `strandLedger` puts the same
@@ -2294,6 +2332,13 @@ function validate(plant, registry) {
     }
     const bundlesFault = bundlesCountProblem(span);
     if (bundlesFault) errors.push(bundlesFault);
+    // The run-table counts were the last two span fields with no rule at all (gh#1112): text, a
+    // fraction and a negative were stored by `/ops` and answered clean by this gate, and the field
+    // they land in is a count every reader treats as one.
+    for (const feedsField of ['feedsOnts', 'feedsSplitters']) {
+      const feedsFault = feedsCountProblem(span, feedsField);
+      if (feedsFault) errors.push(feedsFault);
+    }
     // A purpose outside the vocabulary is reported, not refused: it is read by the splice sheet and
     // the run table by exact string, so a typo is not a label nobody reads - it is a span both
     // surfaces silently treat as an unlabelled one.
@@ -2856,6 +2901,8 @@ module.exports = {
   listShapeProblems: listShapeProblems,
   entryShapeProblems: entryShapeProblems,
   isSpanCount: isSpanCount,
+  isFeedsCount: isFeedsCount,
+  feedsCountProblem: feedsCountProblem,
   isBundleCount: isBundleCount,
   isReserveM: isReserveM,
   reserveProblem: reserveProblem,

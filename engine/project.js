@@ -772,6 +772,19 @@ function apply(project, operation, opts) {
         return fail('span.bundles must be a positive whole number of cables, got ' +
           showValue(input.bundles) + ' - a span runs one cable or more');
       }
+      // The two run-table counts the designer writes are whole counts or null (gh#1112). They are on
+      // `SPAN_FIELDS`, so both writers keep them; a value the summary reads with `||` must be one
+      // the gate would accept, or one door stores what the other refuses. Same predicate as
+      // `network.feedsCountProblem`, in the wording of the count sentences above (the span has no
+      // id to name yet, so the field is named instead).
+      if (input.feedsOnts !== undefined && !network.isFeedsCount(input.feedsOnts)) {
+        return fail('span.feedsOnts must be a whole count at or above 0, or null for "not recorded", got ' +
+          showValue(input.feedsOnts) + ' - feedsOnts is the number of ONTs a span feeds');
+      }
+      if (input.feedsSplitters !== undefined && !network.isFeedsCount(input.feedsSplitters)) {
+        return fail('span.feedsSplitters must be a whole count at or above 0, or null for "not recorded", got ' +
+          showValue(input.feedsSplitters) + ' - feedsSplitters is the number of splitters a span feeds');
+      }
       // The validator's own rule, not a second copy of it: a predicate that refused `null` while
       // `network.validate` and the BOM read it as "no reserve" made `add-span` the one writer that
       // rejected a span the purchase prices (1030 m for a 1000 m route). One gate, one reading.
