@@ -745,6 +745,58 @@ function subtreeWeights(edges, rootId, nodeIds, weightOf) {
 // ---------------------------------------------------------------- cables
 
 /**
+ * What a value is, for a refusal that has to say so: "a string", "an object", "a number".
+ *
+ * The same words design-fields.kindOf uses, so the engine caller and the HTTP caller are told the
+ * same fact about the same value.
+ */
+function valueShape(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'an array';
+  if (typeof value === 'object') return 'an object';
+  return 'a ' + typeof value;
+}
+
+// The one sentence for "no rung to buy from", shared by both entry points so a caller reads the same
+// remedy whether the span went short or long.
+const LADDER_ABSENT = 'the cable ladder is empty or absent - a span is bought from the ladder, so it ' +
+  'needs at least one cable model this catalogue holds; DEFAULT_LADDER lists the drop and ' +
+  'distribution rungs this catalogue stocks';
+
+/**
+ * The caller's ladder, read as a list of cable model names before any branch reads it as one.
+ *
+ * `cableFor` answered an absent or empty ladder with a sentence (gh#831), but only on the branch that
+ * reaches it: `cableForSpan` iterates the ladder itself above the drop limit, so the same two bad
+ * values were a named refusal at 300 m and `TypeError: ladder is not iterable` at 301 m, and a bare
+ * model name reached `ladder.join` on both branches (gh#1124). The ladder is what every span is bought
+ * from, so its shape is read in one place and both entry points go through it - `cableFor` is exported
+ * too, and link-mode callers reach it directly.
+ *
+ * Absent and empty keep one sentence, because they are one fault (no rung to buy from) and its remedy
+ * is DEFAULT_LADDER. A value that is not a list is a different fault: a bare model name is the shape
+ * `design-fields.assertCableLadder` already refuses on the HTTP surface, and read here as a list of its
+ * characters it ends in a `join` that is not a function, naming no field the caller sent.
+ */
+function readLadder(ladder, what) {
+  if (ladder === undefined || ladder === null) throw new Error(LADDER_ABSENT);
+  if (!Array.isArray(ladder)) {
+    // The remedy names the value it got when that value is a model name, because a caller who wrote a
+    // bare name meant a ladder of one; anything else gets the shape, not an invented model.
+    const remedy = typeof ladder === 'string'
+      ? 'A bare model name is not a ladder of one: pass [' + showOption(ladder) + '], or omit the ' +
+        'ladder (or pass []) for DEFAULT_LADDER.'
+      : 'Pass a list of cable model names, or omit the ladder (or pass []) for DEFAULT_LADDER.';
+    throw new TypeError(what + ' reads "ladder" as a list of cable model names and got ' +
+      showOption(ladder) + ' (' + valueShape(ladder) + '). ' + remedy + ' Every span is bought from ' +
+      'this ladder, so a value of another shape is refused rather than read as a list of its ' +
+      'characters or keys.');
+  }
+  if (!ladder.length) throw new Error(LADDER_ABSENT);
+  return ladder;
+}
+
+/**
  * The SMALLEST cable in the ladder that carries `requiredFibres`.
  *
  * It used to return the first entry that fit, and the ladder is ordered richest-first, so every
@@ -757,15 +809,15 @@ function subtreeWeights(edges, rootId, nodeIds, weightOf) {
  * "the cable ladder names no cable this catalogue has: " with nothing after the colon, and went
  * looking for a misspelt model in a list that has no entries at all (gh#831). The two faults are
  * different: this one has no rung to buy from, so the remedy is the default ladder, not a rename.
+ * The shape is read by `readLadder` - a bare model name or a number is refused with a TypeError
+ * naming the field - because the scan below would otherwise iterate a string's characters and end in
+ * a `join` that is not a function, telling the caller nothing they sent (gh#1124).
  */
 function cableFor(requiredFibres, ladder, registry) {
-  // Before the scan: an absent or empty ladder names nothing to buy from, and the sentence below
-  // would read as a catalogue miss with an empty list after the colon.
-  if (!ladder || !ladder.length) {
-    throw new Error('the cable ladder is empty or absent - a span is bought from the ladder, so it ' +
-      'needs at least one cable model this catalogue holds; DEFAULT_LADDER lists the drop and ' +
-      'distribution rungs this catalogue stocks');
-  }
+  // Before the scan: a ladder that is absent, empty or not a list names nothing to buy from, and the
+  // catalogue-miss sentence below would read as a miss with an empty list after the colon. One read
+  // for both entry points, so the long branch of `cableForSpan` refuses the same values here.
+  ladder = readLadder(ladder, 'cableFor');
   let best = null;
   let largest = null;
   for (const model of ladder) {
@@ -855,8 +907,17 @@ const DROP_CABLE_MAX_M = cableClass.DROP_CABLE_MAX_M;
  * distribution rung that carries the fibres is the answer; only when the ladder has no distribution
  * rung at that count does the span fall back to `cableFor` and the drop rung, so `dropClassRefusals`
  * (a design) or that refusal (a circuit) names the rung to add instead of the caller guessing.
+ *
+ * The ladder is read once, before the length picks a branch (`readLadder`): an absent or empty one is
+ * the "empty or absent" sentence at every length, and a value that is not a list - a bare model name is
+ * the real HTTP mistake - is refused by name as a ladder. Before that, 300 m answered the first with a
+ * remedy and 301 m with `ladder is not iterable`, and the bare name crashed in `join` at both lengths
+ * (gh#1124). The length decides the cable, never how a caller's mistake is reported.
  */
 function cableForSpan(fibres, lengthM, ladder, registry) {
+  // Read once, before the branch chooses a path: a span one metre past the drop limit is not a
+  // different answer about the same ladder (gh#1124).
+  ladder = readLadder(ladder, 'cableForSpan');
   if (lengthM <= DROP_CABLE_MAX_M) {
     return cableForDistribution(fibres, ladder, registry);
   }
