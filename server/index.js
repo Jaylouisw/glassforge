@@ -160,6 +160,76 @@ function etagOf(body) {
   return '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 27) + '"';
 }
 
+/**
+ * The members of an `If-None-Match` field, split only where the grammar says a comma separates them.
+ *
+ * An entity-tag is a quoted string whose characters may include a comma (`etagc` admits 0x2C), so the
+ * field is scanned instead of `split(",")`: a tag written `"a,b"` is one member, not two. A backslash
+ * inside the quotes escapes the next character, the way RFC 9110 §8.8.3 lets a sender quote one.
+ */
+function splitEntityTags(field) {
+  const members = [];
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i < field.length; i++) {
+    const ch = field[i];
+    if (quoted) {
+      if (ch === '\\') i++;
+      else if (ch === '"') quoted = false;
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ',') {
+      members.push(field.slice(start, i));
+      start = i + 1;
+    }
+  }
+  members.push(field.slice(start));
+  return members;
+}
+
+/**
+ * The opaque-tag of one entity-tag: the weak prefix and the quotes are not part of it.
+ *
+ * Weak comparison (RFC 9110 §8.8.3.2) compares opaque-tags, so `W/"x"` and `"x"` are the same tag -
+ * the prefix says the octets may differ for the same content, not that the tag names something else.
+ * The quotes are stripped leniently as well: a client that wrote the tag unquoted (a shell eating the
+ * quotes in `curl -H "If-None-Match: $ETAG"`) is asking the same question and should not be charged
+ * for the whole body to learn it.
+ */
+function opaqueTag(text) {
+  let tag = String(text).trim();
+  if (tag.slice(0, 2).toUpperCase() === 'W/') tag = tag.slice(2).trim();
+  if (tag.length >= 2 && tag[0] === '"' && tag[tag.length - 1] === '"') tag = tag.slice(1, -1);
+  return tag;
+}
+
+/**
+ * Whether a request's `If-None-Match` field names the representation the server is about to send.
+ *
+ * The field is `*` or a comma-separated list of entity-tags and is compared with the WEAK function
+ * (RFC 9110 §13.1.2), and all three comparisons here used to be `inm === etag` against the whole
+ * header - so a cache that sent `*`, or a list of the variants it holds, or the `W/`-prefixed tag it
+ * stored, missed every time and was answered `200` with the entire catalogue. docs/API.md promises
+ * the endpoint "honours `If-None-Match` (→ `304`)"; only the one spelling a browser happens to write
+ * did. Measured on the real server before this: `/api/parts` with `*`, with `"stale", <etag>`, and
+ * with `W/<etag>` answered 200 / 200 / 200, and 304 only for the bare quoted tag.
+ *
+ * A wildcard says "if the representation exists"; the caller of this helper is looking at the
+ * representation, so it is a match. An empty member (a stray comma) is not.
+ */
+function ifNoneMatchHits(field, etag) {
+  if (typeof field !== 'string' || !field.trim()) return false;
+  const mine = opaqueTag(etag);
+  if (!mine) return false;
+  for (const member of splitEntityTags(field)) {
+    const text = member.trim();
+    if (!text) continue;
+    if (text === '*') return true;
+    if (opaqueTag(text) === mine) return true;
+  }
+  return false;
+}
+
 function sendJson(req, res, status, value, extraHeaders) {
   const body = Buffer.from(JSON.stringify(value));
   const etag = etagOf(body);
@@ -173,8 +243,9 @@ function sendJson(req, res, status, value, extraHeaders) {
   // and the 304 all say so: a cache that loses `Vary` revalidates the variant it did not store.
   if (body.length > 512) headers['Vary'] = 'Accept-Encoding';
 
-  const inm = req.headers['if-none-match'];
-  if (inm && inm === etag) {
+  // A write is never answered "you already have it": a 304 on a POST would swallow the write and
+  // store nothing, so the conditional read is gated on the methods a 304 is defined for.
+  if ((req.method === 'GET' || req.method === 'HEAD') && ifNoneMatchHits(req.headers['if-none-match'], etag)) {
     res.writeHead(304, headers);
     res.end();
     return;
@@ -370,8 +441,7 @@ function serveStatic(req, res, urlPath) {
   const headers = { 'Content-Type': entry.type, 'Cache-Control': 'no-cache', 'ETag': entry.etag };
   // Same rule as `sendJson`: `Vary` on every variant this response can take, the 304 included.
   if (entry.body.length > 512) headers['Vary'] = 'Accept-Encoding';
-  const inm = req.headers['if-none-match'];
-  if (inm && inm === entry.etag) {
+  if (ifNoneMatchHits(req.headers['if-none-match'], entry.etag)) {
     res.writeHead(304, headers);
     res.end();
     return;
@@ -436,7 +506,7 @@ function serveEngineFile(req, res, name) {
     'Cache-Control': 'no-cache',
     'ETag': etagOf(body)
   };
-  if (req.headers['if-none-match'] === headers.ETag) {
+  if (ifNoneMatchHits(req.headers['if-none-match'], headers.ETag)) {
     res.writeHead(304, headers);
     res.end();
     return;
