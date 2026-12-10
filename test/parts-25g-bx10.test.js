@@ -2,10 +2,21 @@
 // The 25G rung of the single-fibre (BiDi) ladder: the catalogue had 1G and 10G BiDi rows and 25G
 // only in duplex (LR/ER/ZR), so a 25G one-strand link could be drawn but not priced. gh#1041 named
 // the 1270/1330 families as what most 10G/25G BiDi quotations use; the 10G rows landed in #1042 and
-// #1045, and these two rows are the 25G rung. They carry Cisco product figures, not an IEEE class:
-// 802.3cp Clause 159 standardises the 40 km single-fibre link (25GBASE-BR40, 1289/1314 nm), not a
-// 10 km 1270/1330 device. The O-band cable figure is still missing, so the last assertion here pins
-// the refusal that should flip - not be deleted - when a cable sheet printing 1270 and 1330 arrives.
+// #1045, and these two rows are the 25G rung.
+//
+// THE CLASS IS REAL, THE FIGURES ARE THE SHEET'S. This header used to say the pair carried the
+// Cisco table "not an IEEE class", because 802.3cp Clause 159 was read as standardising only the
+// 40 km rung (25GBASE-BR40, 1289/1314 nm). It is not: Clause 159 defines 25GBASE-BR10 at 10 km with
+// 6.3 dB of maximum channel insertion loss on 1270/1330 nm, and Cisco's own Table 1 lists
+// SFP-10/25G-BXD-I and -BXU-I as 25GBASE-BR10 (the 50G sibling row, test/parts-50g-br10.test.js,
+// had the clause right from the start). So a test here has to keep BOTH halves: the class the part
+// is sold against stays named, and the launch/receive widths stay attributed to the datasheet
+// rather than to the clause.
+//
+// THE O-BAND INPUTS LANDED (gh#1041): every G.652.D / G.657.A1 / G.657.A2 row now publishes 0.47
+// dB/km at 1270 nm and 0.40 dB/km at 1330 nm, so the pair prices on the catalogue ladder instead of
+// throwing. The refusal the last test pins is the honest remainder of that - a cable class the
+// table those keys came from does not name (G.657.B3 here, G.654.E in the catalogue).
 const { test, assert, close, throws, done } = require('./harness');
 const parts = require('../engine/parts');
 const budget = require('../engine/budget');
@@ -34,7 +45,7 @@ function circuit(overrides) {
   }, overrides || {});
 }
 
-test('the 25G 10 km pair is cross-handed and carries the Cisco 25G table, not a class', function () {
+test('the 25G 10 km pair is cross-handed, sold as 25GBASE-BR10, on the Cisco 25G table', function () {
   const specs = parts.loadSpecs().specs;
   const u = specs.filter(function (s) { return s.model === 'sfp28-25g-bx10-u'; })[0];
   const d = specs.filter(function (s) { return s.model === 'sfp28-25g-bx10-d'; })[0];
@@ -59,9 +70,20 @@ test('the 25G 10 km pair is cross-handed and carries the Cisco 25G table, not a 
   assert.strictEqual(u.polish, 'upc', 'simplex LC/UPC mates the UPC connector rows');
   assert.ok(u.sourceUrl.indexOf('https://') === 0, u.sourceUrl);
   assert.strictEqual(u.sourceUrl, d.sourceUrl, 'one sheet covers both directions of this module');
-  assert.ok(u.notes.indexOf('NOT an IEEE 802.3 class') !== -1,
-    'a vendor 25G BiDi must not be passed off as a standard class: ' + u.notes);
-  assert.ok(d.notes.indexOf('NOT an IEEE 802.3 class') !== -1, d.notes);
+  // This used to require the phrase 'NOT an IEEE 802.3 class', because both notes said 802.3cp
+  // Clause 159 standardised only the 40 km rung. It does not: Clause 159 defines 25GBASE-BR10 at
+  // 10 km with 6.3 dB of maximum channel insertion loss on 1270/1330 nm, and Cisco's own Table 1
+  // lists SFP-10/25G-BXU-I / -BXD-I as 25GBASE-BR10. The guard is now the honest pair of
+  // assertions: the note names the class the part is sold against AND says the figures are the
+  // sheet's, not the clause's - so an edit can neither pass a vendor part off as a class limit nor
+  // quietly drop the class the part is sold as.
+  ['u', 'd'].forEach(function (end) {
+    const note = end === 'u' ? u.notes : d.notes;
+    assert.ok(note.indexOf('25GBASE-BR10') !== -1, 'the class it is sold against: ' + note);
+    assert.ok(note.indexOf('not the clause') !== -1, "the figures are the sheet's, not the clause's: " + note);
+    assert.strictEqual(note.indexOf('NOT an IEEE 802.3 class'), -1,
+      'Clause 159 defines 25GBASE-BR10 too, so the blanket denial is gone: ' + note);
+  });
   assert.ok(u.notes.indexOf('purchased') !== -1 && d.notes.indexOf('purchased') !== -1,
     'both notes carry the replace-with-the-part-bought caveat');
 });
@@ -84,6 +106,29 @@ test('the pair budgets 8.0 dB, one window per direction, over a cable that publi
   close(up.odnLossDb, 0.38, 0.001, 'upstream ODN loss');
   close(up.headroomDb, 7.62, 0.001, 'upstream headroom');
   assert.strictEqual(up.verdict, 'ok');
+});
+
+test('the printed 10 km fails its own loss budget on G.652.D, and the note says 9.4 km', function () {
+  // The 1270 nm direction is the binding one, on g652d-loose-12 (0.47 dB/km at 1270 nm) with two
+  // SC/APC matings (2 x 0.30 = 0.60 dB):
+  //   10 km: ODN 4.70 + 0.60 = 5.30 dB -> receive -7.0 - 5.30 = -12.30 dBm
+  //          headroom -12.30 - (-15.0) = 2.70 dB, 0.30 dB short of the 3 dB margin -> fail
+  //    9 km: 4.23 + 0.60 = 4.83 dB -> headroom 8.00 - 4.83 = 3.17 dB -> marginal
+  //          3 dB is reached at (5.00 - 0.60) / 0.47 = 9.36 km, so 9.4 km is the last pass.
+  const catalogue = new parts.Registry(parts.loadSpecs().specs);
+  function verdict(lengthM) {
+    return budget.pointToPoint(circuit({
+      spans: [{ cable: 'g652d-loose-12', lengthM: lengthM }], connectors: 2
+    }), catalogue);
+  }
+  const ten = verdict(10000);
+  assert.strictEqual(ten.wavelength, '1270', 'the U end launches the window its span is priced at');
+  close(ten.odnLossDb, 5.3, 0.001, '10 km at 0.47 dB/km plus two matings');
+  close(ten.headroomDb, 2.7, 0.001, 'the printed 10 km is 0.30 dB short of the margin');
+  assert.strictEqual(ten.verdict, 'fail', 'a BR10 link at its own class length does not clear the margin');
+  const nine = verdict(9000);
+  close(nine.headroomDb, 3.17, 0.001, '9 km still reads marginal');
+  assert.strictEqual(nine.verdict, 'marginal');
 });
 
 test('two U ends are refused, and so is a 25G end against a 10G partner', function () {
