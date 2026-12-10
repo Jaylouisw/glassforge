@@ -1573,11 +1573,48 @@ function opticSpeed(model, registry) {
   return registry.has('transceiver', model) ? registry.get('transceiver', model).speedMbps : null;
 }
 
-function opticLabel(model, registry) {
+/** The rate an optic runs at, as the candidate table writes it - `1 Gb/s`, `100 Mb/s`. */
+function opticSpeedText(model, registry) {
+  const mbps = opticSpeed(model, registry);
+  if (!isNum(mbps)) return null;
+  return mbps >= 1000 ? (mbps / 1000) + ' Gb/s' : mbps + ' Mb/s';
+}
+
+/** The model's own name, without the `sfp-` prefix the catalogue writes and the table drops. */
+function opticName(model, registry) {
   if (!registry.has('transceiver', model)) return model;
-  const optic = registry.get('transceiver', model);
-  return (optic.speedMbps >= 1000 ? (optic.speedMbps / 1000) + ' Gb/s' : optic.speedMbps + ' Mb/s') +
-    ' ' + optic.model.replace(/^sfp(28|\+)?-/, '').toUpperCase();
+  return registry.get('transceiver', model).model.replace(/^sfp(28|\+)?-/, '').toUpperCase();
+}
+
+function opticLabel(model, registry) {
+  const speed = opticSpeedText(model, registry);
+  return (speed === null ? '' : speed + ' ') + opticName(model, registry);
+}
+
+/**
+ * The optic **pair** a candidate names: the head-end optic first, then the customer's.
+ *
+ * This used to print `active.cpeOptic` alone. For a duplex pair that is the whole truth - the same
+ * model sits at both ends, and the label is unchanged - but a single-fibre (BiDi) pair is
+ * cross-handed: 1000BASE-BX10-**U** at the head end launches 1310 nm and hears 1490 nm, and its
+ * partner at the customer is the mirror image, so a row reading `1 Gb/s 1G-BX10-D` named the one
+ * model that cannot be used at the head end. Two of them cannot hear each other at all, which is the
+ * sentence `budget.pointToPoint` refuses that pair with - a purchase instruction that spells a pair
+ * the engine refuses is worse than no label, because the candidate table is where the optic gets
+ * bought from (and `rationale` quotes the label: "Chosen: ... 1 Gb/s 1G-BX10-D").
+ *
+ * The pair is named whole whenever the two ends differ, with one speed for the pair when both ends
+ * run it ("1 Gb/s 1G-BX10-U / 1G-BX10-D"); the two ends' own labels are joined when they do not.
+ * One model is still one name, so every duplex candidate reads exactly as it always has.
+ */
+function opticPairLabel(headEndOptic, cpeOptic, registry) {
+  if (headEndOptic === cpeOptic) return opticLabel(headEndOptic, registry);
+  const headSpeed = opticSpeedText(headEndOptic, registry);
+  const cpeSpeed = opticSpeedText(cpeOptic, registry);
+  if (headSpeed !== null && headSpeed === cpeSpeed) {
+    return headSpeed + ' ' + opticName(headEndOptic, registry) + ' / ' + opticName(cpeOptic, registry);
+  }
+  return opticLabel(headEndOptic, registry) + ' / ' + opticLabel(cpeOptic, registry);
 }
 
 // The NAP ladder, smallest first: the units a branch point is actually sold in (`ports` counts
@@ -1913,7 +1950,8 @@ function buildActiveTree(demand, opts, registry, optic, graph) {
   }, registry);
 
   return finalise(plant, opts, registry, 'active-tree', {
-    label: 'Active Ethernet over a shared cable tree, ' + opticLabel(active.cpeOptic, registry),
+    label: 'Active Ethernet over a shared cable tree, ' +
+      opticPairLabel(active.headEndOptic, active.cpeOptic, registry),
     settings: { optic: active.cpeOptic, headEndOptic: active.headEndOptic, speedMbps: opticSpeed(active.cpeOptic, registry) },
     unresolved: tree.unresolved,
     // The refusal names the address, so the builder hands over the points it was given (gh#355).
@@ -1976,7 +2014,8 @@ function buildActiveHomeRun(demand, opts, registry, optic, graph) {
   }
 
   return finalise(plant, opts, registry, 'active-home-run', {
-    label: 'Active Ethernet, one cable per customer, ' + opticLabel(active.cpeOptic, registry),
+    label: 'Active Ethernet, one cable per customer, ' +
+      opticPairLabel(active.headEndOptic, active.cpeOptic, registry),
     settings: { optic: active.cpeOptic, headEndOptic: active.headEndOptic, speedMbps: opticSpeed(active.cpeOptic, registry) },
     unresolved: unresolved,
     points: demand.points
