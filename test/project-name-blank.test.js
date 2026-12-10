@@ -23,6 +23,13 @@
 // because neither stores a name nobody can see. A *node's* name is a label on a drawing and stays
 // outside the rule: a demand list's label column may be a run of spaces, and a blank label on one
 // node is not a project the picker cannot identify.
+//
+// Two values are not "spaces", and they were the same defect one step further in: `null` reads as
+// absent to `network.nameProblem` (a create defaults it) and `""` as an untouched field to
+// `blankProjectNameProblem`, but a PUT *merge* stores the value it is sent - so `{"name":null}` and
+// `{"name":""}` were written as the project's name and the picker drew a row with no text
+// (`web/app.js` draws `project.name`, no id fallback). `engine/project.js`'s `mergeNameProblem`
+// refuses both at that door; the create still defaults them and `rename` still calls both no name.
 const http = require('http');
 const fs = require('fs');
 const os = require('os');
@@ -88,6 +95,9 @@ async function main() {
   const putBlank = await request('PUT', '/api/projects/' + named.body.id, { name: '  ' });
   const putAfter = await request('GET', '/api/projects/' + named.body.id);
   const putEmpty = await request('PUT', '/api/projects/' + named.body.id, { name: '' });
+  const putAfterEmpty = await request('GET', '/api/projects/' + named.body.id);
+  const putNull = await request('PUT', '/api/projects/' + named.body.id, { name: null });
+  const putAfterNull = await request('GET', '/api/projects/' + named.body.id);
 
   test('the validator refuses a project name that has no non-space character', function () {
     // 3 spaces, 0 letters: nothing on the picker row and nothing in the printed plan's title.
@@ -138,11 +148,59 @@ async function main() {
     assert.strictEqual(putAfter.body.name, 'Barrio Norte', 'a refused PUT renamed the project anyway');
   });
 
-  test('PUT still takes the empty string as no name', function () {
-    // The empty string is the one a form sends; it stores "" today and the picker draws the id
-    // beside it. It is not the value this fix is about, so pin that it did not move.
-    assert.strictEqual(putEmpty.status, 200,
-      'PUT { name: "" } answered ' + putEmpty.status + ' - the empty string is out of this rule');
+  // These two used to be out of scope, and the suite pinned them: "PUT still takes the empty string
+  // as no name" asserted 200 and the comment claimed "the picker draws the id beside it". The picker
+  // draws `project.name` with no id fallback (web/app.js:101), so the empty string - and a `null`,
+  // which `network.nameProblem` reads as absent for the create's sake - were stored as a project
+  // whose row in the picker has no text. Measured on main at a5d4195 through the real server:
+  //
+  //   PUT /api/projects/<id> {"name":null}  -> 200, stored `"name":null`, GET /api/projects row `"name":null`
+  //   PUT /api/projects/<id> {"name":""}    -> 200, stored `"name":""`,   GET /api/projects row `"name":""`
+  //
+  // A create may still default both (an untouched form field), and `/ops rename` still refuses both;
+  // a merge is the third reading and it stores the value it was sent, so it refuses a name no surface
+  // can show, by name, instead of writing it.
+  test('PUT refuses the empty string, which it would store as a nameless row', function () {
+    assert.strictEqual(putEmpty.status, 400,
+      'PUT { name: "" } answered ' + putEmpty.status + ' - a merge stores it and the picker draws ' +
+      'project.name with no fallback, so the row has no text');
+    const message = (putEmpty.body || {}).error || '';
+    assert.ok(message.indexOf('\"\"') !== -1, 'the refusal quotes the value it read: ' + message);
+    assert.ok(message.indexOf('has no non-space character') !== -1,
+      'the refusal says what is wrong: ' + message);
+    assert.strictEqual(putAfterEmpty.body.name, 'Barrio Norte',
+      'a PUT refused for an empty name renamed the project anyway');
+  });
+
+  test('PUT refuses a null name, which the merge would store as-is', function () {
+    assert.strictEqual(putNull.status, 400,
+      'PUT { name: null } answered ' + putNull.status + ' - null is "absent" to the validator, and ' +
+      'a merge stores it: GET /api/projects drew a row with "name":null and no error');
+    const message = (putNull.body || {}).error || '';
+    assert.ok(message.indexOf('null') !== -1, 'the refusal quotes the value it read: ' + message);
+    assert.ok(message.indexOf('must be a string') !== -1,
+      'the refusal says what shape it needs: ' + message);
+    assert.strictEqual(putAfterNull.body.name, 'Barrio Norte',
+      'a PUT refused for a null name renamed the project anyway');
+  });
+
+  test('the engine refuses both values at the merge door, and the create still defaults them', function () {
+    // The rule lives beside mergeFieldProblem so the PUT door calls it, not a server-only copy.
+    assert.ok(engine.project.mergeNameProblem({ name: null }),
+      'the merge accepted a null name');
+    assert.ok(engine.project.mergeNameProblem({ name: '' }),
+      'the merge accepted an empty name');
+    assert.strictEqual(engine.project.mergeNameProblem({ name: 'Barrio Norte' }), null,
+      'a real name is refused at the merge');
+    assert.strictEqual(engine.project.mergeNameProblem({}), null,
+      'a body that omits the name is refused at the merge');
+    assert.strictEqual(engine.project.mergeNameProblem({ name: '  ' }), null,
+      'the merge door repeats the whitespace rule the validator already runs');
+    // A create reads absent, null and "" as an untouched field and defaults it - unchanged.
+    assert.strictEqual(engine.project.createProject('', { id: 'p-null-name' }).name, 'Untitled project',
+      'a create from an empty name stopped defaulting it');
+    assert.strictEqual(engine.project.createProject(null, { id: 'p-null-name-2' }).name, 'Untitled project',
+      'a create from a null name stopped defaulting it');
   });
 
   test('rename names the value it refused, instead of calling a present field missing', function () {
