@@ -1,0 +1,26 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-1g-bx80-d",
+  "vendor": "fs",
+  "label": "FS SFP-GE-BX80 1000BASE-BX80-D 80 km (1550 nm tx / 1490 nm rx, single fibre)",
+  "speedMbps": 1000,
+  "txWavelengthNm": 1550,
+  "rxWavelengthNm": 1490,
+  "reachM": 80000,
+  "txPowerDbmMin": -2,
+  "txPowerDbmMax": 3,
+  "rxSensitivityDbm": -24,
+  "rxOverloadDbm": -3,
+  "polish": "upc",
+  "sourceUrl": "https://img-en.fs.com/file/datasheet/bidi-sfp-1550tx1490rx-80km-transceiver-datasheet.pdf",
+  "tags": [
+    "1000",
+    "1550nm",
+    "1490nm",
+    "80km",
+    "bidi",
+    "single-fibre",
+    "fs"
+  ],
+  "notes": "THE MIRROR OF sfp-1g-bx80-u AND USELESS WITHOUT IT: one strand needs a 1490 nm transmitter at one end and a 1550 nm transmitter at the other, and the engine refuses two optics that launch on the same window. This is the far end of an 80 km single-fibre circuit and the row that closes the 10 / 40 / 80 km ladder the BX10 and BX40 pairs started.\n\nFIGURES, from the FS \"1000BASE-BX SFP 1550nmTX/1490nmRX 80km DOM Transceiver\" data sheet, section IV Optical Characteristics, type B: average output power -2 to +3 dBm, receiver sensitivity -24 dBm, input saturation (overload) -3 dBm, receiver damage threshold +3 dBm, centre wavelength 1530-1550-1570 nm transmit and 1470-1490-1510 nm receive, maximum supported link length 80 km on 9/125 um G.652, LC/UPC simplex. This row publishes 1550 nm as the launch window - the centre of the 1530-1570 nm range, which is the cable-attenuation key the budget needs - and 1490 nm as the receive window, which is what the partner -U launches.\n\nWHAT KIND OF FIGURE THIS IS: a module data sheet, not a class; 1000BASE-BX80 has no IEEE 802.3 definition and the 80 km is a vendor distance. The 1550 nm side is the DFB (the sheet gives it 30 dB SMSR against the 1 nm RMS width it attributes to the 1490 nm side), which is why the upstream direction of an 80 km pair is the calmer one even though 1550 nm is the lower-loss window.\n\nMEASURED through budget.pointToPoint on 80 km of g652d-loose-12, no splices, two SC/APC matings: upstream this optic launches on 1550 nm, ODN 17.40 dB (16.8 fibre + 0.6 matings), receive -19.40 dBm, headroom 4.60 dB, verdict marginal. The downstream leg is the -U 1490 nm pass at 18.20 dB of ODN and 3.80 dB of headroom, so a BX80 circuit is decided by the 1490 nm direction - the same shape as the BX40 pair, where 1310 nm decides. Both directions read marginal at 80 km and ok at 74.5 km: this row must not be used to check the circuit on its own.\n\nOVERLOAD AND PAD: the launch ceiling +3 dBm sits 6 dB above the -3 dBm receiver maximum, so the optic at the far end of a short span is the one that gets blinded - the engine answers a 0 m patch with a 6 dB inline pad, and up to 18 dB still passes the margin. The engine prices overload at the launch floor, so spans between roughly 1.8 km and 24.5 km read ok here while the top of the window overshoots; that gap is gh#5 and belongs on the build acceptance note, not in this row.\n\nREACH AND PAIRING: 80 km declared, checked as reachM, so 81 km fails by name. This row meets only sfp-1g-bx80-u; a BX40-D far end transmits 1550 but hears 1310, and a BX10-D hears 1310 too, so both are refused by the window check - the 80 km pair is 1490/1550, not the 1310/1490 of the BX10 pair and not the 1310/1550 of the BX40 pair.\n\nReplace every figure here with the test report for the module actually purchased before pricing a build."
+}
