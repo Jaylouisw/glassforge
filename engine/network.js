@@ -1397,6 +1397,8 @@ function capacity(plant, registry) {
   // connected" warning from `validate`, and is not charged to a port here.
   const splitterPorts = [];
   let ponPorts = null;
+  let splitterSites = 0;
+  let homeRunOnts = 0;
   {
     const parentOf = new Map();
     const seen = new Set();
@@ -1447,33 +1449,48 @@ function capacity(plant, registry) {
       });
     }
 
-    // The OLT's ports, counted in feeder fibres (gh#636).
+    // The OLT's ports, counted in fibres (gh#636, gh#1087).
     //
-    // A splitter site is fed by one fibre from one OLT port - that is what a PON port is, and
+    // A port is one fibre leaving the OLT, and it ends on one of two things: a splitter's input, or
+    // a customer's ONT. Both spend a port, and the gate counted only the first. gh#636: nine
+    // splitter sites on an eight-port OLT validated clean, budgeted nine ONTs `ok` and priced a
+    // bill of materials - a plant with a fibre that lands on no port. gh#1087 is the same fault for
+    // the customer: nine ONTs, each on its own span from an eight-port `gpon-c-plus-8`, answered
+    // `errors: []` with `ponPorts: 0`, because nothing on the plant was a splitter site.
     // `engine/design.js` counts the same figure for the candidates it ranks
-    // (`settings.ponPortsNeeded`). The gate did not, so a plant with nine splitter sites on an
-    // eight-port OLT validated clean, budgeted nine ONTs `ok` and priced a bill of materials: a
-    // plant with a fibre that lands on no port. Measured on this engine before this check, a
-    // `gpon-c-plus-8` (8 ports) with nine `plc-1x8-sca` sites each fed directly from the OLT:
-    // `validate()` answered `errors: []`, the bill of materials bought the twelve-fibre feeders,
-    // and `/budget` answered a verdict for every ONT.
+    // (`settings.ponPortsNeeded`), and its PON topologies always reach a customer through a site,
+    // so its `metrics.splitters` is still that count.
     //
-    // A port is a fibre that leaves the OLT and ends on a splitter input. The count is of splitter
-    // *sites*, not of splitter nodes, because a cascade is legal and shares a port: the second
-    // splitter is fed by the first one's output, so the pair spends one feeder fibre. A splitter
-    // with a splitter anywhere above it is therefore not a port of its own; a closure on the way
-    // changes nothing, because a closure only splices a fibre through. A splitter drawn but not
-    // connected to the root is not a port either - nothing feeds it yet, it already carries
-    // validate's "not connected" warning, and charging it would refuse a drawing that is still in
-    // progress.
+    // The unit is the fibre, and the count stops where a fibre stops. A cascade is legal and
+    // shares a port, because the second splitter is fed by the first one's output; a customer
+    // behind a splitter is that splitter's output, not a port of its own; and a customer behind an
+    // enclosure is the enclosure's - the same "ends the walk" rule the splitter-port count above
+    // uses one level down. The enclosure is this model's fibre-management point: what it fans out
+    // is its own cable-port count (`ports`) and the cable's `strands`, and those are the surfaces
+    // that bound a 12-drop NAP - this count reads 0 for a plant of boxes and no splitter, which is
+    // the honest answer when no fibre count is declared. A node drawn but not connected to the
+    // root is not a port either - nothing feeds it yet, it already carries validate's "not
+    // connected" warning, and charging it would refuse a drawing that is still in progress.
     ponPorts = 0;
-    for (const node of listOf(plant, 'nodes')) {
-      if (!isEntry(node) || node.type !== 'splitter' || !parentOf.has(node.id)) continue;
-      let ancestralSplitter = false;
-      for (let up = parentOf.get(node.id); up !== undefined; up = parentOf.get(up)) {
-        if (typeOf.get(up) === 'splitter') { ancestralSplitter = true; break; }
+    const behind = function (id, kinds) {
+      for (let up = parentOf.get(id); up !== undefined; up = parentOf.get(up)) {
+        if (kinds.indexOf(typeOf.get(up)) !== -1) return true;
       }
-      if (!ancestralSplitter) ponPorts += 1;
+      return false;
+    };
+    for (const node of listOf(plant, 'nodes')) {
+      if (!isEntry(node) || !parentOf.has(node.id)) continue;
+      if (node.type === 'splitter') {
+        if (behind(node.id, ['splitter'])) continue;
+        splitterSites += 1;
+      } else if (node.type === 'ont') {
+        // One fibre unless a splitter or an enclosure is between it and the OLT: both end the walk.
+        if (behind(node.id, ['splitter', 'closure'])) continue;
+        homeRunOnts += 1;
+      } else {
+        continue;
+      }
+      ponPorts += 1;
     }
   }
 
@@ -1503,16 +1520,24 @@ function capacity(plant, registry) {
   if (theoreticalMax !== null && onts.length > theoreticalMax) {
     problems.push(onts.length + ' ONTs exceed ' + ports + ' ports x 1:' + limitRatio + ' = ' + theoreticalMax);
   }
-  // The other limit the chassis has, and the one gh#636 found missing: a splitter site needs a
-  // port of its own, so a plant with more sites than the OLT has ports cannot be built. The
-  // sentence names the count, the model and its ports, and both ways out - cascade two sites
-  // behind one (legal, and one port), or buy a bigger chassis. It is an error, like every other
-  // `capacity` problem, because `validate` pushes these onto its own list: a warning would leave
-  // a saveable plant whose printed plan looks reviewed.
+  // The other limit the chassis has, and the one gh#636 found missing: a port is one fibre, so a
+  // plant that spends more of them than the OLT has ports cannot be built. The sentence names the
+  // count, the terms it is made of (a splitter site and a home run have different ways out, so
+  // "9 PON port(s)" alone leaves the caller guessing), the model and its ports. It is an error,
+  // like every other `capacity` problem, because `validate` pushes these onto its own list: a
+  // warning would leave a saveable plant whose printed plan looks reviewed.
   if (typeof ports === 'number' && ponPorts !== null && ponPorts > ports) {
-    problems.push('the plant needs ' + ponPorts + ' PON port(s) - one feeder fibre per splitter ' +
-      'site - but ' + olt.model + ' has ' + ports + ': feed one site from another splitter, which ' +
-      'spends one port for the pair, or name an OLT with ' + ponPorts + ' ports');
+    const terms = [];
+    if (splitterSites) terms.push(splitterSites + (splitterSites === 1 ? ' splitter site' : ' splitter sites'));
+    if (homeRunOnts) terms.push(homeRunOnts + (homeRunOnts === 1 ? ' customer fed straight from the OLT' : ' customers fed straight from the OLT'));
+    const termList = terms.length < 2 ? terms[0] : terms.slice(0, -1).join(', ') + ' and ' + terms[terms.length - 1];
+    const ways = [];
+    if (homeRunOnts) ways.push('put a splitter in front of those customers, so one port serves the whole branch');
+    if (splitterSites > 1) ways.push('feed one site from another splitter, which spends one port for the pair');
+    ways.push('name an OLT with ' + ponPorts + ' ports');
+    const wayOut = ways.length === 1 ? ways[0] : ways.slice(0, -1).join(', ') + ', or ' + ways[ways.length - 1];
+    problems.push('the plant needs ' + ponPorts + ' PON port(s) - ' + termList +
+      ', one fibre each - but ' + olt.model + ' has ' + ports + ': ' + wayOut);
   }
 
   return {
