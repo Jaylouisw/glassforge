@@ -1422,8 +1422,37 @@ function design(input, registry) {
   // Resolved once, after routing: a leg with no interior joint buys no closure, so a small default
   // there is not a defect and must not be warned about. A splice event that melds nothing (`splices`
   // given as 0) makes no splices, so capacity is not the question at that joint either.
-  const jointCount = sum(legs, function (leg) { return leg.joints.length; });
-  const splicesPerClosure = legs.some(function (leg) { return leg.spliceEvents > 0; }) ? opts.splicesPerJoint : 0;
+  // A chamber both legs pass through is ONE closure holding both legs' joints, not one per leg.
+  //
+  // This is the rule `engine/design.js` applies to a planted tree (a closure is sized by its joint,
+  // gh#1080), read for a circuit. The count was `sum(legs, leg => leg.joints.length)` and the size
+  // `opts.splicesPerJoint`, both of which answer a one-leg question: on the four-way block of
+  // `test/link-shared-chamber-closure.test.js` (24 fibres, two edge-disjoint legs meeting at one
+  // degree-4 chamber) it bought `{ model: 'mufa-inline-24', count: 2 }` - two 24-splice boxes for one
+  // chamber whose joint is 48 splices, the figure `bom.splices` states a few lines below. A crew has
+  // one hole to open and one joint to make in it, so the answer is one box that holds the splices of
+  // every leg through it; where the catalogue has none, `closureForLink` names the shortfall in its
+  // warning exactly as it does for a single leg.
+  //
+  // The splices in one chamber are one per fibre per leg: each leg's cable enters the box and leaves
+  // it, so both legs' 24 fibres are spliced there. A stated `splices` count is not a graph joint
+  // (gh#973 owns what that reserve is per), so a circuit with no joint on its route keeps the
+  // one-joint reading it has always had.
+  const legsAtChamber = new Map();
+  legs.forEach(function (leg) {
+    leg.joints.forEach(function (joint) {
+      legsAtChamber.set(joint.nodeId, (legsAtChamber.get(joint.nodeId) || 0) + 1);
+    });
+  });
+  const jointCount = legsAtChamber.size;
+  // One model is ordered for the whole circuit, so the size asked for is the largest joint in it.
+  let mostLegsAtOneChamber = 1;
+  legsAtChamber.forEach(function (legsHere) {
+    if (legsHere > mostLegsAtOneChamber) mostLegsAtOneChamber = legsHere;
+  });
+  const splicesPerClosure = legs.some(function (leg) { return leg.spliceEvents > 0; })
+    ? opts.splicesPerJoint * mostLegsAtOneChamber
+    : 0;
   const closureChoice = closureForLink(opts.closure, splicesPerClosure, registry);
   if (jointCount > 0 && closureChoice.warning) warnings.push(closureChoice.warning);
 

@@ -596,15 +596,19 @@ the EX launches its floor into the LX receiver's -3 dBm overload point: a 5 dB p
 option - and is what each leg's budget charges; `legs[].splices` is the crew's count, that number times
 `splicesPerJoint` (default `fibres`), and `bom.splices` sums it. A 24-fibre leg through one joint is one
 splice event and 24 splices to perform.
-`closure` is the model the BOM orders at every interior joint, and it was the one option this endpoint
-**echoed instead of read**: `{"closure":"mufa-inline-99"}` answered `200`, `ok: true`, with a part
-nobody makes in `bom.closures.model`, and a 48-fibre leg through one joint billed a 24-splice mufa in
-silence. A model the closure catalogue does not have is now a `400` naming the models that exist; a
-closure too small for the splices made in it — `splicesPerJoint`, one joint's worth — is a `warnings`
-entry instead of a refusal, naming the inline closures that hold them (`closure "mufa-inline-24" would
-carry 48 splices, capacity 24 … fosc-600c-inline-216 (216)`), because the plant reports the same
-overrun as a note and the larger closure is a substitution, not a redesign. A leg with no interior
-joint buys no closure and is never challenged: 2 splices in a 24-splice mufa is silent.
+`closure` is the model the BOM orders, **one box per chamber**: a joint node is one hole in the ground,
+so a chamber both legs pass through takes one closure, not two, and it is sized for every leg's splices
+there (`splicesPerJoint` x the number of legs through it, 2 x 48 = 96 on a 48-fibre protected pair).
+`bom.closures.count` is the number of distinct joint nodes and `bom.splices` remains the crew's total,
+so the two now agree. It was also the one option this endpoint **echoed instead of read**:
+`{"closure":"mufa-inline-99"}` answered `200`, `ok: true`, with a part nobody makes in
+`bom.closures.model`, and a 48-fibre leg through one joint billed a 24-splice mufa in silence. A model
+the closure catalogue does not have is now a `400` naming the models that exist; a closure too small
+for the joint it holds — one leg's `splicesPerJoint`, times the legs spliced in that chamber — is a
+`warnings` entry instead of a refusal, naming the inline closures that hold them (`closure
+"mufa-inline-24" would carry 48 splices, capacity 24 … fosc-400a4-inline-48 (48)`), because the plant
+reports the same overrun as a note and the larger closure is a substitution, not a redesign. A leg with
+no interior joint buys no closure and is never challenged: 2 splices in a 24-splice mufa is silent.
 
 `connectorModel`, `spliceModel` and `allowanceDb` are the parts and the slack a leg's budget charges,
 and the link reads them exactly as `/api/design/budget` and a project's budget do: `connectorModel`
