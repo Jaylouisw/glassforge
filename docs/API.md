@@ -747,8 +747,14 @@ The difference is a verdict: the same 16 km GPON B+ plant through a 1:64 is `fai
 (headroom 1.40 dB) and would have been `marginal` at 1550 nm (3.64 dB). A wavelength the budget cannot
 read (`""`, `0`, `"1550 "`) is refused by the same check instead of falling through to the default, and
 the check runs once per request, so an impossible pair is one 400 rather than a 200 whose every row
-repeats it. An **active** plant is not bound by it: a single-fibre circuit runs both directions at its
-optic's own wavelength, which `pointToPoint` enforces separately.
+repeats it. An **active** plant is not bound by that rule: it is budgeted at the window of the optic
+transmitting in the direction asked for - the head-end optic downstream, the customer optic upstream -
+and its pair is tested cross-handed, each receiver on the other end's transmit window. A duplex pair
+therefore prices both passes at its one window, while a single-fibre (BiDi) pair prices the same strand
+at 1310 nm one way and 1490 nm the other (gh#1006). A `wavelength` that is not the transmitting optic's
+is not a `400` on this path, because the check above is an OLT's: the mismatch reaches the rows, as a
+per-ONT `error` naming the rule - `a 1310 nm optic cannot be budgeted at 1550 nm - a link is budgeted
+at the wavelength it transmits on`.
 
 `direction`, `marginDb`, `allowanceDb` and `txDbm` are checked once, before any ONT is budgeted: a value
 that is present and unusable is a `400` naming the field (`{"allowanceDb":-1}`, `{"marginDb":"3"}`,

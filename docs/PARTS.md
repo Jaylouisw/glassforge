@@ -114,12 +114,37 @@ against, instead of a PON class.
 }
 ```
 
+The window is **one of two shapes, never both**:
+
+- duplex - `wavelengthNm`, launched and heard both ways (the example above);
+- single-fibre (BiDi) - `txWavelengthNm` and `rxWavelengthNm` instead, never beside `wavelengthNm`.
+  1000BASE-BX10-U transmits 1310 nm and receives 1490 nm, its `-D` partner does the reverse, and both
+  ride one strand. A single-fibre row writes `txWavelengthNm: 1310` and `rxWavelengthNm: 1490` in
+  place of `wavelengthNm: 1310`.
+
+Each window that is present must be in [1260, 1675], and the validator refuses both shapes in one row
+(`wavelengthNm and txWavelengthNm/rxWavelengthNm are two shapes for one fact - publish wavelengthNm
+for a duplex optic, or the pair for a single-fibre one, never both`), a `txWavelengthNm` with no
+`rxWavelengthNm` (`rxWavelengthNm is required beside txWavelengthNm - a single-fibre optic hears on the
+window its partner launches at`), a pair naming one window twice (`... are the same 1310 nm window -
+that is a duplex optic, so publish wavelengthNm instead`), and a row with no window at all
+(`wavelengthNm is required (or txWavelengthNm and rxWavelengthNm for a single-fibre optic) - a link is
+budgeted at the window it launches on`).
+
 - `speedMbps` any positive whole number up to 1,600,000 Mb/s, so 40G, 200G and 800G rows are as
   valid as 1G; the catalogue ships 1000, 10000, 25000, 40000, 50000, 100000, 200000, 400000 and
-  800000 today. `wavelengthNm` in [1260, 1675]; `reachM` up to 200 km.
-- The link budget is `txPowerDbmMin − rxSensitivityDbm` (10GBASE-LR: 6.2 dB), and reach is checked
-  separately. Sensitivity must be below overload.
-- Both ends must agree on speed and wavelength, or `budget.pointToPoint` refuses the pair.
+  800000 today. `reachM` up to 200 km.
+- The link budget is `txPowerDbmMin − rxSensitivityDbm` (10GBASE-LR: 6.2 dB), and the route is checked
+  against the **shorter** of the two optics' `reachM`. Sensitivity must be below overload.
+- Both ends must run at the same rate, or `budget.pointToPoint` refuses the pair (`the optics run at
+  different rates (1000 and 10000 Mb/s) - they cannot form a link`).
+- Both ends must **pair**, and the test is cross-handed: each receiver on the other end's transmit
+  window (`a.tx === b.rx` and `b.tx === a.rx`). Two duplex optics pair when their `wavelengthNm` agree;
+  a `-U` with a `-D` pairs; two `-U` rows are refused by name (`the optics cannot hear each other: ... -
+  a link needs each receiver on the other end's transmit window`).
+- A span is priced at the **transmitting** optic's window for the direction being budgeted - the head
+  end downstream, the customer optic upstream - so a BiDi pair pays the 1310 nm attenuation one way and
+  the 1490 nm one the other over the same strand.
 
 ## closure
 
