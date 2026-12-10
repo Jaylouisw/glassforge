@@ -140,4 +140,22 @@ test('the 17-port row ties the cassette box and neither displaces the 32-drop hu
   assert.ok(models.indexOf(BOX) > models.indexOf(HUB32), 'never above the 36-port hub');
 });
 
+// On 2026-12-10 the sheet this row cited - CommScope asset 454520, the P360 for 760245262 - answered a
+// plain 404 from CommScope's own host, and no successor address could be found. The row had quoted it
+// for its ports, its tray stack and its optical figures, so a dead citation left every one of those
+// unarguable; sourceUrl is now the Internet Archive capture of that same three-page sheet, and the note
+// says so. This holds the row to that copy: a lane that "repairs" it back to a live-looking
+// commscope.com link has re-cited a document nobody can open.
+test('the P360 the row quotes is cited through the capture of it that still resolves', function () {
+  const row = registry.get('closure', BOX);
+  assert.ok(/^https:\/\/web\.archive\.org\/web\/\d{14}\//.test(row.sourceUrl),
+    'sourceUrl is an archive capture of the vendor sheet: ' + row.sourceUrl);
+  assert.ok(row.sourceUrl.indexOf('760245262') !== -1,
+    'and of the P360 for ordering code 760245262: ' + row.sourceUrl);
+  assert.ok(row.notes.indexOf('WHERE THIS SHEET LIVES') !== -1,
+    'the note records where the sheet now lives and why the URL looks like that');
+  assert.ok(row.notes.indexOf('plain 404') !== -1,
+    'and that the vendor copy answers a 404, so nobody goes looking for the live one');
+});
+
 done();
