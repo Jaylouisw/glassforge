@@ -1,0 +1,31 @@
+{
+  "kind": "cable",
+  "model": "g657a2-drop-24",
+  "vendor": "prysmian",
+  "label": "Prysmian ResiLink ADF flat drop 24F, G.657.A2",
+  "fiberCount": 24,
+  "fibersPerTube": 24,
+  "construction": "tight-buffer",
+  "fiberStandard": "G.657.A2",
+  "use": [
+    "drop"
+  ],
+  "drumM": 800,
+  "attenuationDbPerKm": {
+    "1270": 0.47,
+    "1310": 0.35,
+    "1330": 0.4,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-602-0825_ResiLink%E2%84%A2%20ADF%20Flat%20Drop%20Dielectric%20Cable%20(1%20to%2024%20Fibers).pdf",
+  "notes": "Prysmian ResiLink ADF (All-Dielectric Flat Drop) technical data sheet TLS-DS-A-602-0825 - the same sheet the other four rungs of this family cite (g657a2-drop-1 / -2 / -4 / -6 / -12): all-dielectric flat drop, HDPE outer jacket over one 3.0 mm gel-filled buffer tube carrying up to 24 fibres, dual dielectric strength members, water-blocking material, 4.3 mm x 8.3 mm section, 34 kg/km, maximum cable length 10,000 m, 150 mm dynamic and 100 mm static bend radius, 1,336 N (300 lbf) installation load, -40 to +70 C operating and -30 to +60 C installation, built to Telcordia GR-20 and ICEA 717.\n\nWHY THIS RUNG AND NOT AN EIGHT. The sheet's own part-number table prints exactly six counts - 1, 2, 4, 6 and 12 in the grouping-12 build and 24 in the grouping-24 build - so 8 is not a product this sheet sells, and a row for it would be an invented SKU. Twenty-four is the top rung, and the catalogue stopped one below it at 12: a 13-to-24-fibre short span had no drop rung to name, and the alternatives were g657a2-indoor-24 (an indoor plenum riser - wrong jacket for an aerial or duct drop) or g652d-loose-24 (twelve-position gel-filled loose tube, not a flat drop). Measured on this engine: cableForSpan(16, 100, [g657a2-drop-12, g657a2-drop-2, g657a2-drop-1]) answers g657a2-drop-12, which the builders read as bundles = ceil(16/12) = 2 - 32 strands bought for 16 needed - and with this row in the same ladder it answers g657a2-drop-24, one cable, 16 of 24 fibres live. This row is the drop family's answer to a 24-port tap or a 24-flat MDU riser fed from an aerial or duct drop.\n\nWHAT 24 IN ONE TUBE MEANS, AND IT IS NOT COSMETIC. The whole family is a single-tube build - the sheet draws 'Gel-Filled Buffer Tube (up to 24 Fibers)' and its ordering guide sets grouping 24 for 14-to-24 fibre counts - so this row carries fibersPerTube 24, not 12. Positions 13-24 in that tube repeat the twelve TIA-598 colours with a black tracer (blue, then 'blue with black tracer'), which engine/fiber.ts already addresses: addressFor(13, {fibersPerTube: 24}) reads T01-F13, 'blue with black tracer', beside T01-F01 plain blue. Two consequences a planner has to price: one tube is one failure domain, so a cut or a bend fault takes all 24 strands where two 12-fibre drops would take twelve each, and a crew reading the tray has to read the tracer, not the colour alone. The 12-fibre rows in this family are one tube of twelve; this is the only rung where the two colour bands meet in one tube.\n\nATTENUATION, AND WHAT EACH FIGURE IS. The sheet publishes one grade, E3, as MAXIMUM attenuation 0.35 dB/km at 1310 nm, 0.35 at 1383 and 0.25 at 1550, and no 1490 nm figure at all - the same grade and the same ceiling as the other four rungs, because it is the same glass (B2 = ITU-T G.657.A2, also sold as G.652.D). This row carries 0.35 / 0.22 / 0.21, the typical installed row every cable in this catalogue carries, so a 24-fibre drop budgets exactly as the drop it replaces: 0.35 and 0.21 sit at and 0.04 under the sheet ceilings and 1490 nm is interpolated between the two published windows - a convention, not a citation. The O-band pair 0.47 at 1270 nm and 0.40 at 1330 nm is the IEEE 802.3 cable-attenuation ceiling for B-657.A2 glass (Table 141-15, the table IEEE P802.3ca completed; see g657a2-drop-4 for the provenance), not this vendor's measurement - it is there so a 10G/25G single-fibre (BiDi) circuit on this drop budgets instead of throwing 'publishes no attenuation at 1270 nm'. Replace all five figures with the as-built OTDR trace before construction.\n\nLENGTH AND MOUNTING. Drop cable is the last leg in this engine - at most 300 m (engine/cable-class), and over that the span goes to the ladder's 12-fibre-floor distribution rung whatever this row says - so a 24-fibre span above 300 m is a cable run, not a drop, and no rung here changes that. The flats are all-dielectric and NOT self-supporting: the sheet names the Belden 23-88881 clamp and its NESC aerial ratings at 1 % sag are 45 m Heavy, 79 m Medium and 100 m Light (49 / 85 / 112 at 1.5 %, 56 / 100 / 137 at 3 %) - all shorter than the engine's 300 m drop ceiling, so a span over those figures needs a messenger and the self-supporting aerial row is g657a2-fig8-drop-*. drumM 800 is the sheet's 18 in plywood reel (2,600 ft / 800 m; the other package is a 29.5 in reel at 8,000 ft / 2,450 m) and keeps the drop BOM in reels instead of the engine's 2,000 m fallback. Replace it with the putup of the cable actually bought, and every figure on this row with that cable as-built.",
+  "tags": [
+    "prysmian",
+    "resilink",
+    "flat-drop",
+    "drop",
+    "g.657.a2",
+    "24f"
+  ]
+}
