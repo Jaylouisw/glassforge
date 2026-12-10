@@ -1,0 +1,31 @@
+{
+  "kind": "cable",
+  "model": "g652d-fig8-aerial-96",
+  "vendor": "Prysmian",
+  "label": "Prysmian AeroLink Figure-8 self-supporting aerial cable 96F, G.652.D",
+  "fiberCount": 96,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-503-0124_AeroLink%20Figure-8%20Self-Supporting%20Cable.pdf",
+  "tags": [
+    "aerial",
+    "figure-8",
+    "self-supporting",
+    "messenger",
+    "g652d",
+    "prysmian",
+    "96"
+  ],
+  "notes": "THE 84..96 BAND OF THE AEROLINK FIGURE-8 LADDER. Prysmian AeroLink Figure-8 data sheet TLS-DS-A-504-1024 (published as TLS-DS-A-503-0124), fibre-count table, row \"84 to 96\": recommended part number F8D1JKT-12-AA-096-BB (General Cable XX0964M1Y-DT), EIGHT buffer tubes, 0.50 x 0.96 in / 12.6 x 24.3 mm cable section, 212 lb/kft / 315 kg/km, maximum reel length 26,204 ft / 7,989 m, and typical sag on a 150 ft span of 0.88 / 0.66 / 0.53 ft at 750 / 1,000 / 1,250 lbf. Eight tubes of twelve is 96 = 8 x 12, so this row addresses T01-F01 .. T08-F12; the sheet's recommended count for the band is 96, which is why 84 to 96 strands buy this row and not a 7-tube build nobody prints a part number for.\n\nWHY THE ROW EXISTS, AND WHAT IT COSTS NOT TO HAVE IT. The aerial ladder here ran 12, 24 and 48, so every self-supporting aerial span of 49 to 96 strands bought parallel cables - measured on this engine, design.cableFor(96, [g652d-fig8-aerial-48, -24, -12]) answers g652d-fig8-aerial-48 and the builder bills bundles = ceil(96 / 48) = 2, two reels and two pulls for one route. With this row the same call answers g652d-fig8-aerial-96 at bundles 1. It is the same arithmetic as the 72 rung above it (g652d-fig8-aerial-72, whose note carries the full synthesise measurement: a 72-strand aerial tree went from 2 x 48 to one 72 and stopped billing the second cable's spare fibres).\n\nFIGURES, AND WHAT KIND EACH ONE IS. The sheet prints no attenuation per window: E1 = 0.40 / 0.40 / 0.30 dB/km and E3 = 0.35 / 0.35 / 0.25 dB/km against 1310 / 1383 / 1550 nm, both MAXIMA, so the 0.35 / 0.22 / 0.21 this row charges is the catalogue's G.652.D typical row (the same convention g652d-fig8-aerial-12/24/48 follow) and the maxima above are what a worse build can be priced from. 1490 nm is printed nowhere on this sheet; 0.22 is this catalogue's G.652.D typical at that window. Section, mass, reel and sag are the sheet's own figures for the 8-tube build; 7,989 m is a MAXIMUM length shipped, not a stock drum.\n\nUSE AND THE DRUM. use is feeder and distribution and never drop, so isDropCable is false and cableForSpan's 300 m drop rule cannot send a span here. drumM 2000 is the catalogue's typical put-up, not the sheet's figure - state the drum bought. The integral 1/4 in EHS (6.6M) messenger is the product (self-supporting, no over-lashing), and its rating and sag are inputs to a pole-and-stay calculation this tool does not do.\n\nNot on design.js's DEFAULT_LADDER (no aerial cable is), so this row re-ranks no stored design. One vendor's sheet for one build, not a measured install: replace the section, the mass, the reel and the attenuation with the cable actually purchased before pricing a build."
+}

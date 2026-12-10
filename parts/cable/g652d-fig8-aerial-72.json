@@ -1,0 +1,31 @@
+{
+  "kind": "cable",
+  "model": "g652d-fig8-aerial-72",
+  "vendor": "Prysmian",
+  "label": "Prysmian AeroLink Figure-8 self-supporting aerial cable 72F, G.652.D",
+  "fiberCount": 72,
+  "fibersPerTube": 12,
+  "construction": "loose-tube",
+  "fiberStandard": "G.652.D",
+  "use": [
+    "feeder",
+    "distribution"
+  ],
+  "drumM": 2000,
+  "attenuationDbPerKm": {
+    "1310": 0.35,
+    "1490": 0.22,
+    "1550": 0.21
+  },
+  "sourceUrl": "https://na.prysmian.com/sites/na.prysmian.com/files/media/products/TLS-DS-A-503-0124_AeroLink%20Figure-8%20Self-Supporting%20Cable.pdf",
+  "tags": [
+    "aerial",
+    "figure-8",
+    "self-supporting",
+    "messenger",
+    "g652d",
+    "prysmian",
+    "72"
+  ],
+  "notes": "THE 72-FIBRE RUNG OF THE AEROLINK FIGURE-8 LADDER, and the first rung above the 5-tube build every g652d-fig8-aerial-12/24/48 row lives in. Prysmian AeroLink Figure-8 data sheet TLS-DS-A-504-1024 (published as TLS-DS-A-503-0124), fibre-count table, row 72: recommended part number F8D1JKT-12-AA-072-BB (General Cable XX0724M1Y-DT), SIX buffer tubes, 0.43 x 0.89 in / 10.9 x 22.6 mm cable section, 197 lb/kft / 293 kg/km, maximum reel length 31,977 ft / 9,749 m, and typical sag on a 150 ft span of 0.81 / 0.61 / 0.49 ft at 750 / 1,000 / 1,250 lbf. Six tubes of twelve is 72 = 6 x 12, which is why this row addresses T01-F01 .. T06-F12 and not some other split. The sheet's fibre-count RANGE column prints \"72\" as a count of its own rather than a band: 4 to 60 is the 5-tube build, 72 is this 6-tube one, and 84 to 96 is the 8-tube one.\n\nWHY THE ROW EXISTS. The aerial ladder here ran 12, 24 and 48 and stopped, while the sheet prints 72, 96, 144 and 216 - so a self-supporting aerial route above 48 strands bought parallel cables: two reels, two pulls, two sets of dead ends for a live count the route already knew. g652d-fig8-aerial-48's own note said exactly where that starts (\"60 F is the row's ceiling and 72 F moves to the 6-tube, 10.9 x 22.6 mm, 293 kg/km build, so a route that outgrows 48 F changes cable section and reel, not only glass\") and the catalogue never followed it. Measured on this engine, 36 houses 12 m apart on a straight street (two fibres a terminal = 72 strands on the widest span), an active tree over an aerial-only ladder: BEFORE this row the widest span is 2 x g652d-fig8-aerial-48, TWELVE spans are parallel pulls, and the plant bills 932.6 m of cable and 38,187.8 fibre-metres over a 960.62 m design length; AFTER it the widest span is one g652d-fig8-aerial-72, no span bundles, and the plant bills 643.9 m of cable and 31,259.0 fibre-metres over a 663.25 m design length - 288.7 m of cable and 6,928.8 fibre-metres that are no longer bought. The arithmetic ties: the bundled span carried 96 fibres of CAPACITY (2 x 48) for 72 live strands, and 24 spare fibres over 288.7 m is the 6,928.8 fibre-metres; designM falls by 297.37 because it is cableM plus the design’s 3% overlength (932.6 x 1.03 = 960.6, 643.9 x 1.03 = 663.3). The row does not shorten a route; it stops the same metres being bought twice.\n\nFIGURES, AND WHAT KIND EACH ONE IS. The sheet prints no attenuation per window: it prints two fibre/attenuation codes against 1310/1383/1550 nm - E1 = 0.40/0.40/0.30 dB/km and E3 = 0.35/0.35/0.25, both maxima - so the values this row charges (0.35 / 0.22 / 0.21) are the catalogue's G.652.D typical row, the same convention g652d-fig8-aerial-48 follows, and the maxima are named above so a worse build can be priced from them. 1490 nm is printed nowhere on this sheet at all; 0.22 is the G.652.D typical this catalogue uses at that window on every G.652.D row. The section, mass, reel and sag figures are the sheet's own, and the reel is a MAXIMUM length shipped, not a drum anyone stocks.\n\nADDRESSING AND THE COLOUR CODE: twelve fibres a tube, Telcordia colours blue/orange/green/brown/slate/white/red/black/yellow/violet/rose/aqua, so T01-F01 is blue and T06-F12 is aqua. engine/fiber.js addresses TIA-598 for the diagram, which is the same order.\n\nUSE AND THE DRUM. use is feeder and distribution and never drop, so isDropCable is false and cableForSpan's 300 m drop rule can never send a span here - a self-supporting messenger cable is not a drop, and a drop has its own rows (g657a2-fig8-drop-*). drumM 2000 is the catalogue's typical put-up, NOT the sheet's figure: 31,977 ft / 9,749 m is the longest single length shipped for this build, so state the drum bought. The messenger is a cable rating (14,923 N maximum rated cable load with the messenger, from the same sheet), not a span design: the sag table and the pole-and-stay calculation are not something this tool does.\n\nNot on design.js's DEFAULT_LADDER (no aerial cable is), so this file re-ranks no stored design: pass it in a design's ladder. One vendor's sheet for one build, not a measured install: replace the section, the mass, the reel and the attenuation with the cable actually purchased before pricing a build."
+}
