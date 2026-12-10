@@ -59,7 +59,7 @@ Rules the engine enforces:
   accepts supplied ids and refuses duplicates.
 - **A cycle or an extra span is a warning, not a refusal.** You may be mid-drawing. A *contradiction*
   (two OLTs, an unknown splitter model, a split ratio over the class limit, more strands on a span than
-  its cable carries - §6) is an error.
+  its cable carries - §6, a closure fanning more customers than its feeder carries - §8) is an error.
 - **A splitter has as many branches as it has ports.** The port count is the part's ratio, counted per
   site: a downstream splitter costs its parent one port, and a ninth drop on a 1:8 is a contradiction,
   because the OLT-level checks (deepest cascade, total ONTs) cannot see it — nine ONTs behind one 1:8
@@ -355,6 +355,18 @@ renamed.
   but gpon-c-plus-8 has 8: ...`, with nine home-run ONTs reading `9 customers fed straight from the
   OLT` in place of the first term (gh#636, gh#1087). Before both fixes the save gate accepted a plant
   whose fibre landed on no port, while `engine/design.js` refused the same topology by name.
+- **A closure that fans more customers than its feeder carries → error.** A box is not a splitter: a
+  `nap-16` with sixteen drops and no `splitter` node on its path needs sixteen fibres from the OLT, and
+  a 12-fibre feeder cannot carry them however the chassis is drawn. `capacity()` adds the fibres on the
+  cable that enters the box (× `bundles`, and across both cables when two enter it) and refuses K drops
+  on fewer than K fibres: `closure "NAP 1" (nap) fans 16 customers onto a 12-fibre feeder
+  (g652d-loose-12) with no splitter on the path: 16 drops need 16 fibres from the OLT and the cable
+  carries 12, so the plant cannot be built as drawn - draw the splitter as its own node on a short tail
+  from this closure, so one fibre serves the branch, or feed the box from a cable with at least 16
+  fibres` (gh#1102). The gate is the fibre count, not the presence of a box: twelve drops on a 12-fibre
+  feeder are twelve direct fibres and validate clean, and a box behind a splitter is the cassette's
+  outputs, counted at that site. Like the two rules above it is a `capacity.problems` entry, so a `PUT`
+  answers `400 the design does not validate`.
 - **A span's `lengthM` is refused by the value that arrived**, and missing is only one of the states.
   A key absent, `null` or `0` is `span "s1" has no measured length - measure the route in metres`;
   `"300"` is `span "s1" has measured length "300", which is not a number of metres - the quotes are
