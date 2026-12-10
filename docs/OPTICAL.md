@@ -113,13 +113,13 @@ says so itself. `fusion-ribbon` is a **splicer datasheet average**, not a contra
 fused in one pass, and prints no maximum at all, so 0.05 dB is what the machine averages across a
 whole ribbon and not what an acceptance sheet will demand; the row keeps fusion's 0.15 dB ceiling for
 the report and charges the 0.05. It exists because a ribbon plant makes ribbon joints: the catalogue
-carries ribbon cable to 432 fibres, a mass-fusion splicer is what terminates it, and until this row a
-ribbon ring could only be priced as single-fibre arc fusion. Driven on 25 km of `g652d-ribbon-432`,
-one spliced 1:64 PLC, four SC/APC matings and twelve joints, `spliceModel: "fusion"` reads ODN
-28.40 dB and headroom 4.60 dB (**`marginal`**) where `fusion-ribbon` reads 27.80 dB and 5.20 dB
-(**`ok`**); forty joints in the same route read 31.20 dB (**`fail`**) on `fusion` and 29.20 dB
-(**`marginal`**) on the ribbon row. A contract that holds ribbon joints to 0.10 or 0.15 dB budgets
-with `fusion`, which stays the default.
+carries ribbon cable to 576 fibres (`g652d-ribbon-576`, the largest count a closure here can joint),
+a mass-fusion splicer is what terminates it, and until this row a ribbon ring could only be priced
+as single-fibre arc fusion. Driven on 25 km of `g652d-ribbon-432`, one spliced 1:64 PLC, four SC/APC
+matings and twelve joints, `spliceModel: "fusion"` reads ODN 28.40 dB and headroom 4.60 dB
+(**`marginal`**) where `fusion-ribbon` reads 27.80 dB and 5.20 dB (**`ok`**); forty joints in the
+same route read 31.20 dB (**`fail`**) on `fusion` and 29.20 dB (**`marginal`**) on the ribbon row. A
+contract that holds ribbon joints to 0.10 or 0.15 dB budgets with `fusion`, which stays the default.
 
 `fusion` stays the default for a joint nobody has bought yet; `DEFAULT_SPLICE_MODEL` in
 `engine/budget.js` reads `fusion` (0.10 dB), so a plant that has not bought a joint budgets the
