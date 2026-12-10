@@ -1,0 +1,23 @@
+{
+  "kind": "transceiver",
+  "model": "sfp-1g-bx10-d",
+  "vendor": "generic",
+  "label": "SFP 1000BASE-BX10-D 10 km (1490 nm tx / 1310 nm rx, single fibre)",
+  "speedMbps": 1000,
+  "txWavelengthNm": 1490,
+  "rxWavelengthNm": 1310,
+  "reachM": 10000,
+  "txPowerDbmMin": -9,
+  "txPowerDbmMax": -3,
+  "rxSensitivityDbm": -19.5,
+  "rxOverloadDbm": -3,
+  "polish": "upc",
+  "sourceUrl": "https://standards.ieee.org/ieee/802.3/7071/",
+  "notes": "IEEE 802.3 Clause 59, 1000BASE-BX10-D: the mirror image of sfp-1g-bx10-u and useless without it. Average launch power -9.0..-3.0 dBm at 1490 nm (Table 59-3), receive sensitivity -19.5 dBm and overload -3.0 dBm in the 1260-1360 nm receive window (Table 59-7), 10 km class reach. Class limits from the recommendation, not a module datasheet - a bought module is usually specified a little better, and these figures must be replaced with the part actually purchased before a build is priced. The pair is cross-handed, so this row launches on the window its partner hears on: driven through budget.pointToPoint, the downstream pass is the -U's 1310 nm and the upstream pass is this optic's 1490 nm, priced at 0.22 dB/km rather than 0.35. On 10 km of g652d-loose-12 that is ODN 2.80 dB (2.2 fibre + 0.6 for two SC/APC matings), receive -11.80 dBm and headroom 7.70 dB, verdict ok, against the downstream 4.10 dB / -13.10 dBm / 6.40 dB. The 10.5 dB width is the same on both sides (-9.0 minus -19.5), so a circuit's verdict is decided by the direction that loses more, and on G.652 that is always the 1310 nm downstream. Reach is the verdict that binds inside the class: 20 km reads 7.60 dB of ODN and 2.90 dB of headroom, fail, and also \"the route is 20000 m but the shorter optic reaches 10000 m\". Two -D optics are two lasers on 1490 nm shouting the same way and are refused by name, as is pairing this row with a duplex optic. The 10 km is the class reach for a 1.25 Gbd signal on G.652, not a promise about the installed span.",
+  "tags": [
+    "1000",
+    "1490nm",
+    "bidi",
+    "single-fibre"
+  ]
+}

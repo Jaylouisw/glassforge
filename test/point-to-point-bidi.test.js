@@ -1,11 +1,12 @@
 'use strict';
 // A single-fibre (BiDi) circuit: one strand, two windows, one optic at each end (gh#1006).
 //
-// The catalogue holds no BiDi row yet, so the fixture is built here from the shipped 10G-LR row:
-// same launch, same sensitivity, same reach - only the window shape changes. That keeps the
-// arithmetic comparable to `test/point-to-point.test.js` (1 km at 0.35 dB/km is 0.35 dB down and
-// 0.22 dB/km is 0.22 dB up, two connectors 0.60 dB), which is what proves the *window* moved and
-// nothing else did.
+// The rule is proved here with a fixture built from the shipped 10G-LR row - same launch, same
+// sensitivity, same reach, only the window shape changes. That keeps the arithmetic comparable to
+// `test/point-to-point.test.js` (1 km at 0.35 dB/km is 0.35 dB down and 0.22 dB/km is 0.22 dB up,
+// two connectors 0.60 dB), which is what proves the *window* moved and nothing else did. The
+// catalogue's own BX10 pair is covered by `test/parts-bidi-pair.test.js`; this suite does not depend
+// on which catalogue rows exist.
 const { test, assert, throws, close, done } = require('./harness');
 const engine = require('../engine');
 
