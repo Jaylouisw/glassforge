@@ -976,8 +976,9 @@ GET /print/project/:id      → text/html: the plan, the cable to buy, the splic
 ```
 
 This is the page a crew takes to site. It carries the drawing with a **scale bar and its `1 px = … m`
-figure**, the validation errors and warnings as they stand, the cable-to-buy table (per model and per
-span), and a splice schedule for every closure and splitter **whose touching spans carry `strands`**:
+figure** on a plant with at least one placed node, the validation errors and warnings as they stand,
+the cable-to-buy table (per model and per span), and a splice schedule for every closure and
+splitter **whose touching spans carry `strands`**:
 one row for each assigned strand on each touching cable, the engine's TIA-598 address and colour
 (cable-qualified, `C02/T01-F06`, on a bundled span — SPEC §6; positions that repeat a colour print
 their marking, `T01-F13 blue with black tracer`), and how it is terminated — the strand it is spliced
@@ -995,6 +996,24 @@ that the design never made. Strands arrive with an auto-designed plant, and on a
 `PUT` / `/ops` (`span.strands`); the canvas has no strand editor of its own, so a plant drawn there
 prints the empty line until one is sent. The browser's own **Print → Save as PDF** is the
 PDF path; nothing is rendered into a PDF on the server and no library is loaded.
+
+The scale bar is conditional, because a bar needs an extent to measure. A node is placed at `lat` and
+`lon` or at neither, and the project `POST /api/projects` creates has one OLT with `lat: null, lon:
+null`; a plant with nothing placed draws no bar and prints `scale unavailable: no placed nodes`
+instead of the 25 m "one place" scale `scene.project` hands the canvas. A node with no coordinates
+is left off the drawing - not drawn at the centre of the sheet, where that fallback would put it -
+and named in a sentence beneath it, up to eight names and then `and N more`:
+
+```
+1 node has no coordinates and is not on the drawing: Mufa (n2). A node is drawn once it has a
+latitude and a longitude.
+10 nodes have no coordinates and are not on the drawing: Box 2 (n2), Box 3 (n3), Box 4 (n4),
+Box 5 (n5), Box 6 (n6), Box 7 (n7), Box 8 (n8), Box 9 (n9), and 2 more. A node is drawn once it has
+a latitude and a longitude.
+```
+
+A span with an unplaced end is not drawn either, so the sheet never shows a cable to a point it
+cannot place (gh#1144, gh#1145).
 
 The **Checks** section opens its budget warnings with one plant-level sentence about the OLT's launch
 window, built by `budget.launchWindowNote` — the same sentence a synthesised design puts in its
